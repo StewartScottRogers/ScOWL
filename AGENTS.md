@@ -18,7 +18,7 @@ Each folder in `Ontologies/` is about one database and has the name of its datas
 To ask a question:
 
 1. In a ScOWL-Nest checkout, run `./scowl-nest prepare sqlserver/adventureworks` once, then `./scowl-nest up sqlserver/adventureworks`. It prints an ID and a `connection`.
-2. In a ScOWL checkout, with this repository beside it:
+2. In a ScOWL checkout, with this repository beside it. ScOWL needs Microsoft's ODBC Driver 17 or 18 for SQL Server:
 
    ```sh
    dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology ../ScOWL-Wisdom/Ontologies/adventureworks/ontology \
