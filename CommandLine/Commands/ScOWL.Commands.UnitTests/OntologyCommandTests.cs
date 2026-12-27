@@ -63,7 +63,67 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    public void Describe_Property_SaysWhereItsValuesAre()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("NAME", "--ontology", "shop"));
+
+        string[] expected =
+        [
+            "name  <http://example.com/name>",
+            "  Its name.",
+            "  In the database: Sales.Store (Name)",
+            "  Property of: Party",
+            "  Its value: Literal",
+        ];
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_PropertyThatIsALink_NamesTheColumnsOfItsRow()
+    {
+        _files.Add("links.ttl", Prefixes + """
+            ex:O rr:logicalTable [ rr:tableName "Order" ] ; rr:subjectMap [ rr:template "x:/{ID}" ] ;
+                rr:predicateObjectMap [ rr:predicate ex:soldBy ; rr:objectMap [ rr:template "x:/{Region}/{StoreID}" ] ] ;
+                rr:predicateObjectMap [ rr:predicate ex:soldBy ; rr:objectMap [ rr:parentTriplesMap ex:S ; rr:joinCondition [ rr:child "ShopID" ; rr:parent "ID" ] ] ] .
+            """);
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("soldBy", "--ontology", "shop", "--ontology", "links.ttl"), _error.ToString());
+
+        Assert.Contains("In the database: Order (Region, StoreID), Order (ShopID)", _output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("Store")]
+    [DataRow("Sales.Store")]
+    public void Describe_ClassThatOnlyALinkNames_SaysThatNothingExplainsIt(string name)
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe(name, "--ontology", "shop/tables.ttl"));
+
+        string[] expected = ["Store  <http://example.com/Store>", "  The ontology files give no description of it.", "  In the database: Sales.Store"];
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_NoNameAndOnlyLinks_ListsTheLinkedClasses()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("--ontology", "shop/tables.ttl"));
+
+        CollectionAssert.AreEqual(new[] { "Store  (Sales.Store)" }, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_TableWithoutAClass_SaysWhatIsMissing()
+    {
+        _files.Add("plain.ttl", Prefixes + """ex:T rr:logicalTable [ rr:tableName "Truck" ] ; rr:subjectMap [ rr:template "x:/{ID}" ] .""");
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, Describe("truck", "--ontology", "plain.ttl"));
+
+        Assert.Contains("link the table 'truck', but do not say which class", _error.ToString());
+    }
+
+    [TestMethod]
     [DataRow(1, "say nothing about 'Truck'", "Truck", "--ontology", "shop")]
+    [DataRow(1, "None of them links a table", "Sales.Store", "--ontology", "shop/meaning.ttl")]
     [DataRow(1, "There are no ontology files in empty", "--ontology", "empty")]
     [DataRow(2, "--ontology is missing", "Store")]
     [DataRow(2, "unexpected argument 'extra'", "Store", "extra")]

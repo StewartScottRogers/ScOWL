@@ -19,7 +19,7 @@
 ScOWL answers questions from SQL Server and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 21 production projects and 17 test projects.
-- **Tests.** 329 tests pass on Windows, 28 of them against a real SQL Server. The other 301 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
+- **Tests.** 336 tests pass on Windows, 28 of them against a real SQL Server. The other 308 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
@@ -78,7 +78,7 @@ The question does not say that some buyers are people and others are stores, or 
 
 | Command line | What it does |
 |---|---|
-| `scowl describe [name]` | Says what a class or a table means. Without a name, lists every class |
+| `scowl describe [name]` | Says what a class, a table or a property means. Without a name, lists every class |
 | `scowl check` | Compares the ontology's links with the columns that the database really has |
 | `scowl ask` | Answers a SPARQL question |
 | `scowl status`, `--version`, `--help` | About ScOWL itself |

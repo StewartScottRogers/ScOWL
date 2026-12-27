@@ -42,9 +42,9 @@ public sealed class McpServer
         [
             new McpTool(
                 "describe",
-                "Lists the classes of the database's ontology or, given a name, says what one class or table means and which properties it has, with the IRIs that 'ask' needs. Call it before 'ask'.",
+                "Lists the classes of the database's ontology or, given a name, says what one class, table or property means and where it is in the database, with the IRIs that 'ask' needs. Call it before 'ask'.",
                 "name",
-                "A class or a table, such as Customer or Sales.Customer. Leave it out to list every class.",
+                "A class, a table or a property, such as Customer, Sales.Customer or buyer. Leave it out to list every class.",
                 IsRequired: false,
                 name => ["describe", .. ontologyOptions, .. name is null ? Array.Empty<string>() : [name]]),
             new McpTool(
