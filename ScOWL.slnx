@@ -10,12 +10,30 @@
     <File Path="MSTestSettings.cs" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/CommandLine/" />
+  <Folder Name="/CommandLine/Abstractions/">
+    <Project Path="CommandLine/Abstractions/ScOWL.Command.Abstractions.UnitLibrary/ScOWL.Command.Abstractions.UnitLibrary.csproj" />
+  </Folder>
+  <Folder Name="/CommandLine/Cli/">
+    <Project Path="CommandLine/Cli/ScOWL.Cli.UnitLibrary/ScOWL.Cli.UnitLibrary.csproj" />
+    <Project Path="CommandLine/Cli/ScOWL.Cli.UnitTests/ScOWL.Cli.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/CommandLine/Composition/">
+    <Project Path="CommandLine/Composition/ScOWL.Composition.UnitLibrary/ScOWL.Composition.UnitLibrary.csproj" />
+    <Project Path="CommandLine/Composition/ScOWL.Composition.UnitTests/ScOWL.Composition.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Hosts/" />
+  <Folder Name="/Hosts/Api/">
+    <Project Path="Hosts/Api/ScOWL.Api/ScOWL.Api.csproj" />
+    <Project Path="Hosts/Api/ScOWL.Api.UnitLibrary/ScOWL.Api.UnitLibrary.csproj" />
+    <Project Path="Hosts/Api/ScOWL.Api.UnitTests/ScOWL.Api.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Hosts/Mcp/">
     <Project Path="Hosts/Mcp/ScOWL.Mcp/ScOWL.Mcp.csproj" />
   </Folder>
   <Folder Name="/Hosts/ScOWL/">
     <Project Path="Hosts/ScOWL/ScOWL.Console/ScOWL.Console.csproj" />
+    <Project Path="Hosts/ScOWL/ScOWL.Console.UnitTests/ScOWL.Console.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Ontology/">
     <Project Path="Ontology/ScOWL.Ontology.UnitLibrary/ScOWL.Ontology.UnitLibrary.csproj" />

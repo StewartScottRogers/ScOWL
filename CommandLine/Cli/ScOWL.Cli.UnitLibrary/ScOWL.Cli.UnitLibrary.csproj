@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\ScOWL.Command.Abstractions.UnitLibrary\ScOWL.Command.Abstractions.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

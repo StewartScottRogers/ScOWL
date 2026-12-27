@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Api.UnitLibrary\ScOWL.Api.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Composition\ScOWL.Composition.UnitLibrary\ScOWL.Composition.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
