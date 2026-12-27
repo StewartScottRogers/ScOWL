@@ -27,9 +27,17 @@
     <File Path="Datasets/adventureworks/dataset.json" />
     <File Path="Datasets/adventureworks/tables.json" />
   </Folder>
+  <Folder Name="/Solution Items/Datasets/airline/">
+    <File Path="Datasets/airline/dataset.json" />
+    <File Path="Datasets/airline/tables.json" />
+  </Folder>
   <Folder Name="/Solution Items/Datasets/chinook/">
     <File Path="Datasets/chinook/dataset.json" />
     <File Path="Datasets/chinook/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/contoso/">
+    <File Path="Datasets/contoso/dataset.json" />
+    <File Path="Datasets/contoso/tables.json" />
   </Folder>
   <Folder Name="/Solution Items/Datasets/gaps/">
     <File Path="Datasets/gaps/dataset.json" />
@@ -48,6 +56,18 @@
     <File Path="Datasets/names/rows/employee.jsonl" />
     <File Path="Datasets/names/rows/order-line.jsonl" />
     <File Path="Datasets/names/rows/order.jsonl" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/northwind/">
+    <File Path="Datasets/northwind/dataset.json" />
+    <File Path="Datasets/northwind/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/sakila/">
+    <File Path="Datasets/sakila/dataset.json" />
+    <File Path="Datasets/sakila/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/wideworldimporters/">
+    <File Path="Datasets/wideworldimporters/dataset.json" />
+    <File Path="Datasets/wideworldimporters/tables.json" />
   </Folder>
   <Folder Name="/Solution Items/Docs/">
     <File Path="Docs/Adding.md" />

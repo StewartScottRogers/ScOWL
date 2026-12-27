@@ -17,6 +17,11 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `names` | Our own: names that are hard to quote | SQL Server, PostgreSQL, SQLite |
 | `chinook` | A music store, 11 tables | SQL Server, PostgreSQL, SQLite |
 | `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server |
+| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server |
+| `sakila` | A DVD rental shop, 15 tables | SQL Server, PostgreSQL, SQLite |
+| `northwind` | Microsoft's small trading company, 13 tables | SQL Server, PostgreSQL, SQLite |
+| `contoso` | A retailer, about half a million rows, 8 tables | SQL Server, PostgreSQL, SQLite |
+| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL |
 
 You need the .NET 10 SDK, and Docker for the server databases.
 

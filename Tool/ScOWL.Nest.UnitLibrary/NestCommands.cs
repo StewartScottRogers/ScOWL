@@ -167,7 +167,8 @@ public sealed class NestCommands
         {
             foreach (Dataset dataset in _datasets.Where(dataset => dataset.FitsEngine(engine.Name)))
             {
-                if (await engine.PublishAsync(dataset).ConfigureAwait(false) is { } name)
+                // Only what the tests prepared: they leave out the databases that are too large to build on GitHub.
+                if (await engine.IsPreparedAsync(dataset).ConfigureAwait(false) && await engine.PublishAsync(dataset).ConfigureAwait(false) is { } name)
                 {
                     published.Add(name);
                 }

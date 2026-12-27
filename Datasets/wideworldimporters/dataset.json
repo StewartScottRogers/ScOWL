@@ -1,0 +1,58 @@
+{
+  "about": "Microsoft's sample wholesaler, Wide World Importers: customers, suppliers, stock, orders and invoices. Its row security is off and its masked columns are readable.",
+  "tests": "A second real-sized schema, newer than AdventureWorks: history tables, computed columns and geography.",
+  "licence": "MIT, Microsoft (github.com/microsoft/sql-server-samples)",
+  "backup": {
+    "engine": "sqlserver",
+    "database": "WideWorldImporters",
+    "url": "https://github.com/microsoft/sql-server-samples/releases/download/wide-world-importers-v1.0/WideWorldImporters-Standard.bak",
+    "sha256": "066279a8cd28c8d85cbd8215ea71a5d672b420cfbc19756b635c27bd8027dada",
+    "files": {
+      "WWI_Primary": "wwi.mdf",
+      "WWI_UserData": "wwi_userdata.ndf",
+      "WWI_Log": "wwi_log.ldf"
+    }
+  },
+  "facts": [
+    {
+      "about": "Customers: all of them, though the backup hides them by sales territory",
+      "sql": "SELECT COUNT(*) FROM Sales.Customers",
+      "answer": "663"
+    },
+    {
+      "about": "Customers in no buying group",
+      "sql": "SELECT COUNT(*) FROM Sales.Customers WHERE BuyingGroupID IS NULL",
+      "answer": "261"
+    },
+    {
+      "about": "Customers whose bills go to another customer",
+      "sql": "SELECT COUNT(*) FROM Sales.Customers WHERE BillToCustomerID <> CustomerID",
+      "answer": "400"
+    },
+    {
+      "about": "Orders that have no invoice",
+      "sql": "SELECT COUNT(*) FROM Sales.Orders o WHERE NOT EXISTS (SELECT 1 FROM Sales.Invoices i WHERE i.OrderID = o.OrderID)",
+      "answer": "3085"
+    },
+    {
+      "about": "Orders that have a backorder",
+      "sql": "SELECT COUNT(*) FROM Sales.Orders WHERE BackorderOrderID IS NOT NULL",
+      "answer": "7538"
+    },
+    {
+      "about": "All invoice lines together",
+      "sql": "SELECT CAST(SUM(ExtendedPrice) AS decimal(18,2)) FROM Sales.InvoiceLines",
+      "answer": "198043439.45"
+    },
+    {
+      "about": "Stock items without a colour",
+      "sql": "SELECT COUNT(*) FROM Warehouse.StockItems WHERE ColorID IS NULL",
+      "answer": "99"
+    },
+    {
+      "about": "The customer invoiced for the most",
+      "sql": "SELECT TOP 1 c.CustomerName FROM Sales.Customers c JOIN Sales.Invoices i ON i.CustomerID = c.CustomerID JOIN Sales.InvoiceLines l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC",
+      "answer": "Tailspin Toys (Inguadona, MN)"
+    }
+  ]
+}

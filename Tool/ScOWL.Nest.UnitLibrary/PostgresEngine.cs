@@ -23,13 +23,15 @@ public sealed class PostgresEngine(NestRepository repository, NestStorage storag
     {
         ArgumentNullException.ThrowIfNull(dataset);
         string database = Dialect.QuoteTable(dataset.DatabaseName);
+
+        // A dump drops and makes its own database, so there has to be one to drop.
+        IEnumerable<string> data = dataset.Description.Backup is null
+            ? [$"\\connect {database}\n", "BEGIN;\n", .. statements.Select(statement => $"{statement};\n"), "COMMIT;\n"]
+            : ["\\i /nest/data.bak\n", $"\\connect {database}\n"];
         return string.Concat(
         [
             $"CREATE DATABASE {database};\n",
-            $"\\connect {database}\n",
-            "BEGIN;\n",
-            .. statements.Select(statement => $"{statement};\n"),
-            "COMMIT;\n",
+            .. data,
             $"CREATE ROLE reader LOGIN PASSWORD '{ReaderPassword}';\n",
             "GRANT pg_read_all_data TO reader;\n",
             "ALTER ROLE reader SET default_transaction_read_only = on;\n",

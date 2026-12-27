@@ -13,14 +13,16 @@ public sealed record KnownAnswer(string About, string Sql, string Answer);
 /// <param name="Database">The name of the database inside it.</param>
 /// <param name="Url">Where it is downloaded from.</param>
 /// <param name="Sha256">What the download must hash to.</param>
-/// <param name="Files">The logical files in the backup, and the file name each one gets.</param>
-public sealed record DatasetBackup(string Engine, string Database, string Url, string Sha256, IReadOnlyDictionary<string, string> Files);
+/// <param name="Files">For SQL Server: the logical files in the backup, and the file name each one gets.</param>
+public sealed record DatasetBackup(string Engine, string Database, string Url, string Sha256, IReadOnlyDictionary<string, string>? Files = null);
 
-/// <summary>Rows that are downloaded instead of being kept in git, in one JSON file that every engine is loaded from.</summary>
-/// <param name="Url">Where it is downloaded from: an object with a list of rows for each table, each row an object.</param>
+/// <summary>Rows that are downloaded instead of being kept in git, in one file that every engine is loaded from.</summary>
+/// <param name="Url">Where it is downloaded from.</param>
 /// <param name="Sha256">What the download must hash to.</param>
-/// <param name="CleanText">Whether to drop spaces at the end of a text, and take an empty text for a missing value.</param>
-public sealed record DatasetDownload(string Url, string Sha256, bool CleanText = false);
+/// <param name="CleanText">Whether to drop spaces at the end of a text, and take an empty text for a missing value. JSON only.</param>
+/// <param name="Format">What the file is: "json", an object with a list of rows for each table, each row an object; or
+/// "sql", a script whose INSERT statements hold the rows; or "csv-7z", a 7z file with a CSV file for each table.</param>
+public sealed record DatasetDownload(string Url, string Sha256, bool CleanText = false, string Format = "json");
 
 /// <summary>A column of a table.</summary>
 /// <param name="Name">The name.</param>
@@ -84,6 +86,16 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <returns>The rows of each table by its name. Each row has its values in the order of the columns.</returns>
     public IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<JsonElement>>> ReadRows(string? download)
     {
+        switch (download is null ? null : Description.Download?.Format)
+        {
+            case "sql":
+                return SqlInserts.Read(File.ReadAllText(download!), Tables);
+            case "csv-7z":
+                return CsvArchive.Read(download!, Tables);
+            default:
+                break;
+        }
+
         JsonElement? all = download is null ? null : NestJson.Read<JsonElement>(File.ReadAllText(download), download);
         return Tables.ToDictionary(table => table.Name, table => all is { } file ? PickRows(table, file.GetProperty(table.Name)) : ReadRowsFile(table));
     }

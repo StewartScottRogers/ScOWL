@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 
 namespace ScOWL.Nest;
 
@@ -56,7 +57,8 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         string? download = null;
         if (dataset.Description.Backup is { } source)
         {
-            File.Copy(await storage.DownloadAsync(source.Url, source.Sha256).ConfigureAwait(false), backup, overwrite: true);
+            string file = await storage.DownloadAsync(source.Url, source.Sha256).ConfigureAwait(false);
+            await CopyUnpackedAsync(file, backup).ConfigureAwait(false);
         }
         else if (dataset.Description.Download is { } rows)
         {
@@ -193,6 +195,15 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
 
     private string WriteLoadScript(Dataset dataset, string? download) =>
         WriteLoadScript(dataset, dataset.Description.Backup is null ? Dialect.WriteStatements(dataset, dataset.ReadRows(download)) : []);
+
+    // A dump of SQL text is often packed with gzip, which the server's command line cannot read.
+    private static async Task CopyUnpackedAsync(string source, string target)
+    {
+        await using FileStream read = File.OpenRead(source);
+        await using Stream unpacked = source.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? new GZipStream(read, CompressionMode.Decompress) : read;
+        await using FileStream written = File.Create(target);
+        await unpacked.CopyToAsync(written).ConfigureAwait(false);
+    }
 
     // Another processor, no network, or a change that is not published yet: then it is built here.
     private async Task<bool> PullAsync(Dataset dataset)

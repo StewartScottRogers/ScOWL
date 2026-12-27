@@ -1,0 +1,53 @@
+{
+  "about": "Postgres Professional's airline bookings: airports, airplanes, routes, flights, bookings, tickets and boarding passes, for three months. About 11 million rows. Passengers' names are generated.",
+  "tests": "Millions of rows, and what only PostgreSQL has: JSON names in two languages, points, time ranges and views.",
+  "licence": "MIT, Postgres Professional (github.com/postgrespro/demodb)",
+  "backup": {
+    "engine": "postgres",
+    "database": "demo",
+    "url": "https://edu.postgrespro.ru/demo-20250901-3m.sql.gz",
+    "sha256": "fe341811a2f8e19765b9841accda7652ee897cbc7e7f749496d82a32e9729e9b"
+  },
+  "facts": [
+    {
+      "about": "Airports",
+      "sql": "SELECT COUNT(*) FROM bookings.airports_data",
+      "answer": "5501"
+    },
+    {
+      "about": "Airports that no route leaves from",
+      "sql": "SELECT COUNT(*) FROM bookings.airports_data a WHERE a.airport_code NOT IN (SELECT departure_airport FROM bookings.routes)",
+      "answer": "5428"
+    },
+    {
+      "about": "Flights that were cancelled",
+      "sql": "SELECT COUNT(*) FROM bookings.flights WHERE status = 'Cancelled'",
+      "answer": "121"
+    },
+    {
+      "about": "Flights that have not departed: no actual departure",
+      "sql": "SELECT COUNT(*) FROM bookings.flights WHERE actual_departure IS NULL",
+      "answer": "10772"
+    },
+    {
+      "about": "The largest total of a booking",
+      "sql": "SELECT MAX(total_amount) FROM bookings.bookings",
+      "answer": "915250.00"
+    },
+    {
+      "about": "The airplane model with the longest range, in English",
+      "sql": "SELECT model ->> 'en' FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1",
+      "answer": "Airbus A350-1000"
+    },
+    {
+      "about": "Tickets without a boarding pass",
+      "sql": "SELECT COUNT(*) FROM bookings.tickets t WHERE NOT EXISTS (SELECT 1 FROM bookings.boarding_passes b WHERE b.ticket_no = t.ticket_no)",
+      "answer": "1032282"
+    },
+    {
+      "about": "Seats of business class in all airplanes",
+      "sql": "SELECT COUNT(*) FROM bookings.seats WHERE fare_conditions = 'Business'",
+      "answer": "207"
+    }
+  ]
+}

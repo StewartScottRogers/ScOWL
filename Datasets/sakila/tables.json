@@ -1,0 +1,235 @@
+[
+  {
+    "name": "language",
+    "rows": 6,
+    "columns": [
+      {"name": "language_id", "type": "int"},
+      {"name": "name", "type": "text(20)"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["language_id"]
+  },
+  {
+    "name": "category",
+    "rows": 16,
+    "columns": [
+      {"name": "category_id", "type": "int"},
+      {"name": "name", "type": "text(25)"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["category_id"]
+  },
+  {
+    "name": "country",
+    "rows": 109,
+    "columns": [
+      {"name": "country_id", "type": "int"},
+      {"name": "country", "type": "text(50)"},
+      {"name": "last_update", "type": "datetime", "nullable": true}
+    ],
+    "primaryKey": ["country_id"]
+  },
+  {
+    "name": "city",
+    "rows": 600,
+    "columns": [
+      {"name": "city_id", "type": "int"},
+      {"name": "city", "type": "text(50)"},
+      {"name": "country_id", "type": "int"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["city_id"],
+    "foreignKeys": [
+      {"columns": ["country_id"], "table": "country", "references": ["country_id"]}
+    ]
+  },
+  {
+    "name": "address",
+    "rows": 603,
+    "columns": [
+      {"name": "address_id", "type": "int"},
+      {"name": "address", "type": "text(50)"},
+      {"name": "address2", "type": "text(50)", "nullable": true},
+      {"name": "district", "type": "text(20)", "nullable": true},
+      {"name": "city_id", "type": "int"},
+      {"name": "postal_code", "type": "text(10)", "nullable": true},
+      {"name": "phone", "type": "text(20)", "nullable": true},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["address_id"],
+    "foreignKeys": [
+      {"columns": ["city_id"], "table": "city", "references": ["city_id"]}
+    ]
+  },
+  {
+    "name": "actor",
+    "rows": 200,
+    "columns": [
+      {"name": "actor_id", "type": "int"},
+      {"name": "first_name", "type": "text(45)"},
+      {"name": "last_name", "type": "text(45)"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["actor_id"]
+  },
+  {
+    "name": "film",
+    "rows": 1000,
+    "columns": [
+      {"name": "film_id", "type": "int"},
+      {"name": "title", "type": "text(255)"},
+      {"name": "description", "type": "text(255)", "nullable": true},
+      {"name": "release_year", "type": "text(4)", "nullable": true},
+      {"name": "language_id", "type": "int"},
+      {"name": "original_language_id", "type": "int", "nullable": true},
+      {"name": "rental_duration", "type": "int"},
+      {"name": "rental_rate", "type": "decimal(4,2)"},
+      {"name": "length", "type": "int", "nullable": true},
+      {"name": "replacement_cost", "type": "decimal(5,2)"},
+      {"name": "rating", "type": "text(10)", "nullable": true},
+      {"name": "special_features", "type": "text(100)", "nullable": true},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["film_id"],
+    "foreignKeys": [
+      {"columns": ["language_id"], "table": "language", "references": ["language_id"]},
+      {"columns": ["original_language_id"], "table": "language", "references": ["language_id"]}
+    ]
+  },
+  {
+    "name": "film_actor",
+    "rows": 5462,
+    "columns": [
+      {"name": "actor_id", "type": "int"},
+      {"name": "film_id", "type": "int"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["actor_id", "film_id"],
+    "foreignKeys": [
+      {"columns": ["actor_id"], "table": "actor", "references": ["actor_id"]},
+      {"columns": ["film_id"], "table": "film", "references": ["film_id"]}
+    ]
+  },
+  {
+    "name": "film_category",
+    "rows": 1000,
+    "columns": [
+      {"name": "film_id", "type": "int"},
+      {"name": "category_id", "type": "int"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["film_id", "category_id"],
+    "foreignKeys": [
+      {"columns": ["film_id"], "table": "film", "references": ["film_id"]},
+      {"columns": ["category_id"], "table": "category", "references": ["category_id"]}
+    ]
+  },
+  {
+    "name": "store",
+    "rows": 2,
+    "columns": [
+      {"name": "store_id", "type": "int"},
+      {"name": "manager_staff_id", "type": "int"},
+      {"name": "address_id", "type": "int"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["store_id"],
+    "foreignKeys": [
+      {"columns": ["address_id"], "table": "address", "references": ["address_id"]}
+    ]
+  },
+  {
+    "name": "staff",
+    "rows": 2,
+    "columns": [
+      {"name": "staff_id", "type": "int"},
+      {"name": "first_name", "type": "text(45)"},
+      {"name": "last_name", "type": "text(45)"},
+      {"name": "address_id", "type": "int"},
+      {"name": "email", "type": "text(50)", "nullable": true},
+      {"name": "store_id", "type": "int"},
+      {"name": "active", "type": "int"},
+      {"name": "username", "type": "text(16)"},
+      {"name": "password", "type": "text(40)", "nullable": true},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["staff_id"],
+    "foreignKeys": [
+      {"columns": ["store_id"], "table": "store", "references": ["store_id"]},
+      {"columns": ["address_id"], "table": "address", "references": ["address_id"]}
+    ]
+  },
+  {
+    "name": "customer",
+    "rows": 599,
+    "columns": [
+      {"name": "customer_id", "type": "int"},
+      {"name": "store_id", "type": "int"},
+      {"name": "first_name", "type": "text(45)"},
+      {"name": "last_name", "type": "text(45)"},
+      {"name": "email", "type": "text(50)", "nullable": true},
+      {"name": "address_id", "type": "int"},
+      {"name": "active", "type": "text(1)"},
+      {"name": "create_date", "type": "datetime"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["customer_id"],
+    "foreignKeys": [
+      {"columns": ["store_id"], "table": "store", "references": ["store_id"]},
+      {"columns": ["address_id"], "table": "address", "references": ["address_id"]}
+    ]
+  },
+  {
+    "name": "inventory",
+    "rows": 4581,
+    "columns": [
+      {"name": "inventory_id", "type": "int"},
+      {"name": "film_id", "type": "int"},
+      {"name": "store_id", "type": "int"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["inventory_id"],
+    "foreignKeys": [
+      {"columns": ["film_id"], "table": "film", "references": ["film_id"]},
+      {"columns": ["store_id"], "table": "store", "references": ["store_id"]}
+    ]
+  },
+  {
+    "name": "rental",
+    "rows": 16044,
+    "columns": [
+      {"name": "rental_id", "type": "int"},
+      {"name": "rental_date", "type": "datetime"},
+      {"name": "inventory_id", "type": "int"},
+      {"name": "customer_id", "type": "int"},
+      {"name": "return_date", "type": "datetime", "nullable": true},
+      {"name": "staff_id", "type": "int"},
+      {"name": "last_update", "type": "datetime"}
+    ],
+    "primaryKey": ["rental_id"],
+    "foreignKeys": [
+      {"columns": ["inventory_id"], "table": "inventory", "references": ["inventory_id"]},
+      {"columns": ["customer_id"], "table": "customer", "references": ["customer_id"]},
+      {"columns": ["staff_id"], "table": "staff", "references": ["staff_id"]}
+    ]
+  },
+  {
+    "name": "payment",
+    "rows": 16049,
+    "columns": [
+      {"name": "payment_id", "type": "int"},
+      {"name": "customer_id", "type": "int"},
+      {"name": "staff_id", "type": "int"},
+      {"name": "rental_id", "type": "int", "nullable": true},
+      {"name": "amount", "type": "decimal(5,2)"},
+      {"name": "payment_date", "type": "datetime"},
+      {"name": "last_update", "type": "datetime", "nullable": true}
+    ],
+    "primaryKey": ["payment_id"],
+    "foreignKeys": [
+      {"columns": ["customer_id"], "table": "customer", "references": ["customer_id"]},
+      {"columns": ["staff_id"], "table": "staff", "references": ["staff_id"]},
+      {"columns": ["rental_id"], "table": "rental", "references": ["rental_id"]}
+    ]
+  }
+]

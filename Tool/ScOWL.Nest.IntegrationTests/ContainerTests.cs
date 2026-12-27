@@ -7,13 +7,22 @@ namespace ScOWL.Nest.IntegrationTests;
 [TestClass]
 public sealed class ContainerTests
 {
-    private static readonly string[] Names = ["postgres/gaps", "postgres/names", "postgres/chinook", "sqlserver/gaps", "sqlserver/names", "sqlserver/chinook", "sqlserver/adventureworks"];
+    private static readonly string[] Names = ["postgres/gaps", "postgres/names", "postgres/chinook", "sqlserver/gaps", "sqlserver/names", "sqlserver/chinook", "sqlserver/adventureworks", "sqlserver/wideworldimporters",
+        "postgres/sakila", "sqlserver/sakila", "postgres/northwind", "sqlserver/northwind"];
+    // Contoso and airline are left out: they are too large to build on GitHub at every push.
 
     [ClassInitialize]
     public static async Task PrepareAsync(TestContext context) => await RunAsync(NestExitCode.Done, ["prepare", "sqlite/gaps", .. Names]);
 
     [TestMethod]
-    public async Task EveryDatabaseGivesItsKnownAnswers() => await Task.WhenAll(Names.Select(name => RunAsync(NestExitCode.Done, "verify", name)));
+    public async Task EveryDatabaseGivesItsKnownAnswers()
+    {
+        // A few at a time: all at once is more memory than all sets together may have.
+        foreach (string[] some in Names.Chunk(3))
+        {
+            await Task.WhenAll(some.Select(name => RunAsync(NestExitCode.Done, "verify", name)));
+        }
+    }
 
     [TestMethod]
     public async Task TwoAgentsStartMixesAtTheSameTimeAndDownStopsOnlyOne()

@@ -17,6 +17,10 @@ The data is downloaded, never kept in git. Prefer rows as JSON, because one file
 
 **From JSON.** `Datasets/chinook` is the example. `download` names the file, its SHA-256, and `cleanText` when missing values are written as empty text. The file is an object with a list of rows for each table, and each row an object with a value for each column. Write `tables.json` as for a dataset of our own. Work out the known answers from the file with a small script, not from a database. When the code that reads rows changes, raise `RowReader` in `Fingerprint`.
 
+**From a script or from CSV files,** when there is no JSON. Set `format` in `download`. `sql` reads the rows out of a script's `INSERT` statements (`Datasets/sakila`, `Datasets/northwind`). `csv-7z` reads a 7z file with one CSV file for each table, named after it (`Datasets/contoso`). Write `tables.json` yourself. A column or table that you leave out is skipped, such as a picture. Compare every value with the source once.
+
+**From a PostgreSQL dump.** `Datasets/airline` is the example. Fill in `backup` with `"engine": "postgres"`; a `.gz` file is unpacked. The dump must drop and create the database that `backup` names.
+
 **From a SQL Server backup.** `Datasets/adventureworks` is the example. It works in that engine only.
 
 1. Check that its licence allows it, and name the licence in `dataset.json`.

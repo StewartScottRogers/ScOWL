@@ -1,0 +1,52 @@
+{
+  "about": "Sakila, a DVD rental shop from the MySQL team: films, actors, stores, customers, rentals and payments. All people are made up. This port has no accented letters, and its staff pictures, film_text and the link from a store to its manager are left out.",
+  "tests": "A well-known schema that is the same in every engine: link tables with two-column keys, two links to one table, and tables of more than ten thousand rows.",
+  "licence": "BSD-2-Clause, jOOQ port of the MySQL sample (github.com/jOOQ/sakila)",
+  "download": {
+    "url": "https://raw.githubusercontent.com/jOOQ/sakila/e089a5b1ec9af0df7a9c6a5d47d49fa1736a4e84/sqlite-sakila-db/sqlite-sakila-insert-data.sql",
+    "sha256": "4d69a56acbd3f60501e45737353707df0cf51fdb7fcab65cc9db3a72c8c85f34",
+    "format": "sql"
+  },
+  "facts": [
+    {
+      "about": "Films",
+      "sql": "SELECT COUNT(*) FROM film",
+      "answer": "1000"
+    },
+    {
+      "about": "Films with no copy in any store",
+      "sql": "SELECT COUNT(*) FROM film f WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.film_id = f.film_id)",
+      "answer": "42"
+    },
+    {
+      "about": "Rentals not yet returned",
+      "sql": "SELECT COUNT(*) FROM rental WHERE return_date IS NULL",
+      "answer": "183"
+    },
+    {
+      "about": "Films without an original language: missing in every one",
+      "sql": "SELECT COUNT(*) FROM film WHERE original_language_id IS NULL",
+      "answer": "1000"
+    },
+    {
+      "about": "All payments together, in cents",
+      "sql": "SELECT CAST(ROUND(SUM(amount) * 100, 0) AS INTEGER) FROM payment",
+      "answer": "6741651"
+    },
+    {
+      "about": "Actors in the film ACADEMY DINOSAUR",
+      "sql": "SELECT COUNT(*) FROM film_actor a JOIN film f ON f.film_id = a.film_id WHERE f.title = 'ACADEMY DINOSAUR'",
+      "answer": "10"
+    },
+    {
+      "about": "Films in the category Horror",
+      "sql": "SELECT COUNT(*) FROM film_category fc JOIN category c ON c.category_id = fc.category_id WHERE c.name = 'Horror'",
+      "answer": "56"
+    },
+    {
+      "about": "Customers who live in Canada",
+      "sql": "SELECT COUNT(*) FROM customer c JOIN address a ON a.address_id = c.address_id JOIN city t ON t.city_id = a.city_id JOIN country n ON n.country_id = t.country_id WHERE n.country = 'Canada'",
+      "answer": "5"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "about": "Contoso, a made-up electronics retailer, from SQLBI's data generator: customers, products, stores, orders and sales. About half a million rows. All people are made up. Some brand names end in spaces, which SQL Server ignores when it compares text and the other engines do not.",
+  "tests": "Large tables and a star schema: facts with dimensions, the same orders both as two tables and as one wide one, and a table named date.",
+  "licence": "MIT, SQLBI (github.com/sql-bi/Contoso-Data-Generator-V2-Data)",
+  "download": {
+    "url": "https://github.com/sql-bi/Contoso-Data-Generator-V2-Data/releases/download/ready-to-use-data-2024/csv-100k.7z",
+    "sha256": "5678e9bd0ca2fab1e3f0543f8cb9f2148a80411a7748a459ad4a987751b74e64",
+    "format": "csv-7z"
+  },
+  "facts": [
+    {
+      "about": "Customers who never ordered",
+      "sql": "SELECT COUNT(*) FROM \"customer\" WHERE \"CustomerKey\" NOT IN (SELECT \"CustomerKey\" FROM \"orders\")",
+      "answer": "55503"
+    },
+    {
+      "about": "Order lines",
+      "sql": "SELECT COUNT(*) FROM \"orderrows\"",
+      "answer": "199873"
+    },
+    {
+      "about": "All units sold",
+      "sql": "SELECT SUM(CAST(\"Quantity\" AS INTEGER)) FROM \"sales\"",
+      "answer": "628370"
+    },
+    {
+      "about": "Stores that are closed",
+      "sql": "SELECT COUNT(*) FROM \"store\" WHERE \"Status\" = 'Closed'",
+      "answer": "8"
+    },
+    {
+      "about": "Customers without a company: missing, not empty",
+      "sql": "SELECT COUNT(*) FROM \"customer\" WHERE \"Company\" IS NULL",
+      "answer": "105"
+    },
+    {
+      "about": "Products of the brand Proseware",
+      "sql": "SELECT COUNT(*) FROM \"product\" WHERE \"Brand\" = 'Proseware'",
+      "answer": "244"
+    },
+    {
+      "about": "Orders placed in 2020",
+      "sql": "SELECT COUNT(*) FROM \"orders\" WHERE \"OrderDate\" >= '2020-01-01' AND \"OrderDate\" < '2021-01-01'",
+      "answer": "4806"
+    },
+    {
+      "about": "Days on which nothing was ordered",
+      "sql": "SELECT COUNT(*) FROM \"date\" WHERE \"Date\" NOT IN (SELECT \"OrderDate\" FROM \"orders\")",
+      "answer": "359"
+    }
+  ]
+}

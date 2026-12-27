@@ -19,7 +19,8 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 | `scowl-nest verify <database>` | Starts a private copy, checks every row count and known answer, and stops it |
 
 - A database is `<engine>/<dataset>`, such as `postgres/chinook`. Name several, or the same one twice, in one `up`. The engines are `sqlserver`, `postgres` and `sqlite`.
-- A dataset has the same tables, names and rows in every engine. In PostgreSQL, put names with capitals in double quotes: `"Invoice"`.
+- A dataset has the same tables, names and rows in every engine. Three come as a backup or dump and work in one engine only: `sqlserver/adventureworks`, `sqlserver/wideworldimporters` and `postgres/airline`.
+- The first `prepare` of `airline` or `contoso` takes about 5 minutes, and the airline image needs 4 GB of disk. In PostgreSQL, put names with capitals in double quotes: `"Invoice"`.
 - Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do. The very first run also prints build text on stderr, so do not mix the two streams.
 - Exit codes: 0 done; 1 failed; 2 command line not understood; 3 not prepared yet; 4 no memory left for it; 5 Docker is not running.
 - `connection` is in the form that .NET uses: Microsoft.Data.SqlClient, Npgsql or Microsoft.Data.Sqlite. For any other program, build its form from `parts`: `host`, `port`, `database`, `user` and `password`, or `file` for SQLite.

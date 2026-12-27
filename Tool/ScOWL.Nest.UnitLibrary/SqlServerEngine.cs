@@ -30,7 +30,7 @@ public sealed class SqlServerEngine(NestRepository repository, NestStorage stora
         ArgumentNullException.ThrowIfNull(dataset);
         string database = Dialect.QuoteTable(dataset.DatabaseName);
         List<string> batches = dataset.Description.Backup is { } backup
-            ? [$"RESTORE DATABASE {database} FROM DISK = N'/nest/data.bak' WITH {string.Join(", ", backup.Files.Select(file => $"MOVE N'{file.Key}' TO N'/var/opt/mssql/data/{file.Value}'"))}"]
+            ? [$"RESTORE DATABASE {database} FROM DISK = N'/nest/data.bak' WITH {string.Join(", ", (backup.Files ?? new Dictionary<string, string>()).Select(file => $"MOVE N'{file.Key}' TO N'/var/opt/mssql/data/{file.Value}'"))}"]
             : [$"CREATE DATABASE {database}", $"USE {database}", .. statements];
         batches.AddRange(
         [
@@ -40,9 +40,17 @@ public sealed class SqlServerEngine(NestRepository repository, NestStorage stora
             "CREATE USER reader FOR LOGIN reader",
             "ALTER ROLE db_datareader ADD MEMBER reader",
             "GRANT VIEW DEFINITION TO reader",
+            .. dataset.Description.Backup is null ? [] : (IEnumerable<string>)ShowEveryRow,
         ]);
         return string.Concat(batches.Select(batch => $"{batch}\nGO\n"));
     }
+
+    // A backup can hide rows or values from a login like reader, and then every count it reads is wrong (decision 13).
+    private static readonly string[] ShowEveryRow =
+    [
+        "GRANT UNMASK TO reader",
+        "DECLARE @off nvarchar(max) = (SELECT STRING_AGG(CONVERT(nvarchar(max), N'ALTER SECURITY POLICY ' + QUOTENAME(SCHEMA_NAME(schema_id)) + N'.' + QUOTENAME(name) + N' WITH (STATE = OFF)'), N'; ') FROM sys.security_policies); EXEC (@off)",
+    ];
 
     /// <inheritdoc/>
     protected override RunningDatabase Connect(Dataset dataset, string container, string port)
