@@ -48,6 +48,7 @@ Exit codes: 0 all right; 1 something is wrong, and it says what; 2 command line 
 
 ## Change it
 
+- `ScOWL-Wisdom.slnx` opens the repository in Visual Studio and builds nothing. New files in a folder show up by themselves. A new top-level folder needs its own shared project there, and a new root file its own line.
 - Adding or extending an ontology: `Docs/Adding.md`.
 - An expected answer comes from plain SQL on the database, or from the raw data, never from ScOWL's own output, or the check proves nothing.
 - Before changing how something works, read `Docs/Decisions/`. Add to it when you decide something a later agent might undo.
