@@ -1,0 +1,11 @@
+# Decisions
+
+Each one says what was decided and why. Do not undo one without a new decision that names it.
+
+1. **Agents come first** (Stewart, 2026-12-27). Files, commands and output are made for AI programming agents. People come second.
+2. **Ontologies apart from databases** (Stewart, 2026-12-27). ScOWL-Nest can serve programs that know nothing of ontologies, and this repository can be read without starting anything.
+3. **Only well-known databases** (Stewart, 2026-12-27). The ontologies for ScOWL's own small test databases are beside its tests.
+4. **The same folder name in both repositories.** An agent that knows one finds the other without a list.
+5. **Every question has a checked answer,** worked out with plain SQL. An example that nobody ran teaches agents mistakes.
+6. **`check.cs` keeps its own clones** of ScOWL and ScOWL-Nest. Building in the checkouts beside this one would disturb the sessions that work there.
+7. **AdventureWorks started as a copy** of ScOWL's `Samples/AdventureWorks` on 2026-12-27. ScOWL keeps its copy, because its tests use it. The two may now differ.

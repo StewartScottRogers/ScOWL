@@ -1,0 +1,8 @@
+# The same, but only the stores.
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?name ?total WHERE {
+  ?order aw:placedBy ?customer ; aw:total ?total .
+  ?customer aw:buyer ?store .
+  ?store a aw:Store ; aw:name ?name
+  FILTER(?total > 150000)
+} ORDER BY DESC(?total)

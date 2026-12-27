@@ -1,0 +1,13 @@
+# ScOWL-Wisdom
+
+What well-known databases mean, written down as ontologies (OWL, R2RML) that [ScOWL](https://github.com/StewartScottRogers/ScOWL) reads. Each one comes with questions whose answers are checked against the real database.
+
+| Ontology | Database |
+|---|---|
+| [adventureworks](Ontologies/adventureworks) | Microsoft's sample bicycle maker |
+
+The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest).
+
+**[AGENTS.md](AGENTS.md) has the commands and rules**, for people as well as agents. To check everything, with the .NET 10 SDK and Docker: `dotnet run check.cs`.
+
+[MIT licence](LICENSE.txt).

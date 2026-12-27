@@ -1,0 +1,31 @@
+# Where the things in meaning.ttl and sales.ttl are in the AdventureWorks database.
+# The words that start with rr: are R2RML, the W3C's language for this.
+@prefix aw:  <http://example.com/adventureworks/> .
+@prefix map: <http://example.com/adventureworks/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Person
+    rr:logicalTable [ rr:tableName "Person.Person" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Person ] ;
+    rr:predicateObjectMap [ rr:predicate aw:lastName ; rr:objectMap [ rr:column "LastName" ] ] .
+
+map:Store
+    rr:logicalTable [ rr:tableName "Sales.Store" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Store ] ;
+    rr:predicateObjectMap [ rr:predicate aw:name ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Customer
+    rr:logicalTable [ rr:tableName "Sales.Customer" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/customer/{CustomerID}" ; rr:class aw:Customer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{PersonID}" ] ] ,
+        [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{StoreID}" ] ] .
+
+map:Order
+    rr:logicalTable [ rr:tableName "Sales.SalesOrderHeader" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/order/{SalesOrderID}" ; rr:class aw:Order ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
+        [ rr:predicate aw:total ; rr:objectMap [ rr:column "TotalDue" ] ] ,
+        [ rr:predicate aw:placedBy ;
+          rr:objectMap [ rr:parentTriplesMap map:Customer ; rr:joinCondition [ rr:child "CustomerID" ; rr:parent "CustomerID" ] ] ] .
