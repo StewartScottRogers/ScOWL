@@ -136,6 +136,18 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         }
 
         await Docker.RunAsync("tag", ImageName(dataset), published).ConfigureAwait(false);
+
+        // GitHub refuses pushes for some time after a package is first made, and then takes the same push.
+        for (int tries = 1; tries < 6; tries++)
+        {
+            if ((await Docker.TryAsync("push", "--quiet", published).ConfigureAwait(false)).ExitCode == 0)
+            {
+                return published;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+        }
+
         await Docker.RunAsync("push", "--quiet", published).ConfigureAwait(false);
         return published;
     }

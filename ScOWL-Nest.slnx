@@ -1,4 +1,19 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="hrdrClaudeNative.cmd" />
+    <File Path="LICENSE.txt" />
+    <File Path="README.md" />
+    <File Path="scowl-nest" />
+    <File Path="scowl-nest.cmd" />
+  </Folder>
   <Project Path="Tool/ScOWL.Nest.Console/ScOWL.Nest.Console.csproj" />
   <Project Path="Tool/ScOWL.Nest.IntegrationTests/ScOWL.Nest.IntegrationTests.csproj" />
   <Project Path="Tool/ScOWL.Nest.UnitLibrary/ScOWL.Nest.UnitLibrary.csproj" />
