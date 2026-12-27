@@ -81,7 +81,7 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
         && number.ToString(CultureInfo.InvariantCulture) == text;
 
     // To PostgreSQL, NULL is larger than every value unless it is told otherwise.
-    public override string WriteDirection(bool isDescending) => isDescending ? " DESC NULLS LAST" : " NULLS FIRST";
+    public override string WriteDirection(bool isDescending) => isDescending ? " DESC" : "";
 
     public override string WritePaging(long offset, long? limit) => limit is null ? $"OFFSET {offset}" : $"LIMIT {limit} OFFSET {offset}";
 }
