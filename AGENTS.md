@@ -46,6 +46,7 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 - The launcher does not rebuild. After changing `Tool/`, run `dotnet build Tool/ScOWL.Nest.Console -c Release`.
 - Adding a dataset or an engine: `Docs/Adding.md`.
 - Before changing how something works, read `Docs/Decisions/`. Add a file there when you decide something a later agent might undo.
+- List every file in `ScOWL-Nest.slnx`, in the same commit that adds, moves or removes it. Files inside a project folder are listed by their project. `RepositoryTests` fails otherwise.
 - Keep this file true: change it in the same commit as the behaviour it describes.
 - Data must have a licence that lets us publish it, and `dataset.json` names it. Use made-up people only.
 - Never delete with a wildcard or a variable. Name each file.

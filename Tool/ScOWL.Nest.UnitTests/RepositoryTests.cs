@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Xml.Linq;
 
 namespace ScOWL.Nest.UnitTests;
 
@@ -71,6 +72,28 @@ public sealed class RepositoryTests
                 }
             }
         }
+    }
+
+    [TestMethod]
+    public void TheSolutionListsEveryFile()
+    {
+        HashSet<string> listed = [.. XDocument.Load(Path.Combine(Repository.Root, "ScOWL-Nest.slnx"))
+            .Descendants()
+            .Where(element => element.Name.LocalName is "File" or "Project")
+            .Select(element => element.Attribute("Path")!.Value)];
+        string[] projectFolders = [.. listed
+            .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal))
+            .Select(path => path[..(path.LastIndexOf('/') + 1)])];
+
+        // A project shows its own folder, and the solution file is the list itself.
+        string[] files = [.. ReadFilesOfGit()
+            .Where(file => File.Exists(Path.Combine(Repository.Root, file)))
+            .Where(file => file != "ScOWL-Nest.slnx" && !projectFolders.Any(folder => file.StartsWith(folder, StringComparison.Ordinal)))];
+        string[] missing = [.. files.Where(file => !listed.Contains(file))];
+        string[] gone = [.. listed.Where(path => !File.Exists(Path.Combine(Repository.Root, path)))];
+
+        Assert.IsEmpty(missing, $"Add to ScOWL-Nest.slnx: {string.Join(", ", missing)}");
+        Assert.IsEmpty(gone, $"Remove from ScOWL-Nest.slnx: {string.Join(", ", gone)}");
     }
 
     // Files that git does not know yet count as well, so the test fails before the commit.

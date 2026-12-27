@@ -14,6 +14,68 @@
     <File Path="scowl-nest" />
     <File Path="scowl-nest.cmd" />
   </Folder>
+  <Folder Name="/Solution Items/.claude/">
+    <File Path=".claude/settings.json" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/skills/message/">
+    <File Path=".claude/skills/message/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github/workflows/check.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/adventureworks/">
+    <File Path="Datasets/adventureworks/dataset.json" />
+    <File Path="Datasets/adventureworks/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/chinook/">
+    <File Path="Datasets/chinook/dataset.json" />
+    <File Path="Datasets/chinook/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/gaps/">
+    <File Path="Datasets/gaps/dataset.json" />
+    <File Path="Datasets/gaps/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/gaps/rows/">
+    <File Path="Datasets/gaps/rows/author.jsonl" />
+    <File Path="Datasets/gaps/rows/book.jsonl" />
+    <File Path="Datasets/gaps/rows/loan.jsonl" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/names/">
+    <File Path="Datasets/names/dataset.json" />
+    <File Path="Datasets/names/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/names/rows/">
+    <File Path="Datasets/names/rows/employee.jsonl" />
+    <File Path="Datasets/names/rows/order-line.jsonl" />
+    <File Path="Datasets/names/rows/order.jsonl" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/">
+    <File Path="Docs/Adding.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/Decisions/">
+    <File Path="Docs/Decisions/README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/postgres/">
+    <File Path="Engines/postgres/Dockerfile" />
+    <File Path="Engines/postgres/engine.json" />
+    <File Path="Engines/postgres/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/sqlite/">
+    <File Path="Engines/sqlite/engine.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/sqlserver/">
+    <File Path="Engines/sqlserver/describe.py" />
+    <File Path="Engines/sqlserver/describe.sql" />
+    <File Path="Engines/sqlserver/Dockerfile" />
+    <File Path="Engines/sqlserver/engine.json" />
+    <File Path="Engines/sqlserver/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Messages/">
+    <File Path="Messages/.gitattributes" />
+    <File Path="Messages/Links.md" />
+    <File Path="Messages/messages.sh" />
+    <File Path="Messages/README.md" />
+  </Folder>
   <Project Path="Tool/ScOWL.Nest.Console/ScOWL.Nest.Console.csproj" />
   <Project Path="Tool/ScOWL.Nest.IntegrationTests/ScOWL.Nest.IntegrationTests.csproj" />
   <Project Path="Tool/ScOWL.Nest.UnitLibrary/ScOWL.Nest.UnitLibrary.csproj" />
