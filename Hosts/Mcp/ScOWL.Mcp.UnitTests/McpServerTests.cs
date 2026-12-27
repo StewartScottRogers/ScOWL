@@ -1,0 +1,152 @@
+using System.Text.Json.Nodes;
+using ScOWL.Command.Abstractions;
+
+namespace ScOWL.Mcp;
+
+[TestClass]
+public sealed class McpServerTests
+{
+    private readonly StringWriter _error = new();
+
+    [TestMethod]
+    public void Initialize_OlderClient_GetsItsOwnVersion()
+    {
+        JsonNode result = Send("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""")["result"]!;
+
+        Assert.AreEqual("2025-06-18", (string?)result["protocolVersion"]);
+        Assert.IsNotNull(result["capabilities"]!["tools"]);
+    }
+
+    [TestMethod]
+    public void Initialize_UnknownVersion_GetsTheNewestHandshakeVersion()
+    {
+        JsonNode answer = Send("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}""");
+
+        Assert.AreEqual("2025-11-25", (string?)answer["result"]!["protocolVersion"]);
+    }
+
+    [TestMethod]
+    public void Discover_NewerClient_GetsTheVersions()
+    {
+        JsonNode result = Send("""{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}""")["result"]!;
+
+        Assert.AreEqual("2026-07-28", (string?)result["supportedVersions"]![0]);
+        Assert.AreEqual("complete", (string?)result["resultType"]);
+    }
+
+    [TestMethod]
+    public void ToolsList_EveryTool_IsReadOnly()
+    {
+        JsonArray tools = Send("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")["result"]!["tools"]!.AsArray();
+
+        CollectionAssert.AreEqual(new[] { "describe", "ask" }, tools.Select(tool => (string?)tool!["name"]).ToArray());
+        Assert.IsTrue(tools.All(tool => (bool)tool!["annotations"]!["readOnlyHint"]!));
+    }
+
+    [TestMethod]
+    public void ToolsCall_Ask_RunsTheCommandWithTheServersOptions()
+    {
+        JsonNode result = Call("ask", """{"query":"--sneaky"}""");
+
+        Assert.IsFalse((bool)result["isError"]!);
+        Assert.AreEqual("--ontology|a.ttl|--database|db|--connection|here|--most-answers|200|--query|--sneaky", TextOf(result));
+    }
+
+    [TestMethod]
+    public void ToolsCall_Describe_GetsOnlyTheOntology()
+    {
+        Assert.AreEqual("--ontology|a.ttl|Store", TextOf(Call("describe", """{"name":"Store"}""")));
+        Assert.AreEqual("--ontology|a.ttl", TextOf(Call("describe", "{}")));
+    }
+
+    [TestMethod]
+    public void ToolsCall_FailingCommand_TellsTheAgentWhy()
+    {
+        JsonNode result = Call("ask", """{"query":"fail"}""");
+
+        Assert.IsTrue((bool)result["isError"]!);
+        Assert.Contains("it failed", TextOf(result));
+    }
+
+    [TestMethod]
+    public void ToolsCall_MissingQuery_IsAnErrorResult()
+    {
+        Assert.IsTrue((bool)Call("ask", "{}")["isError"]!);
+    }
+
+    [TestMethod]
+    [DataRow("junk", -32700)]
+    [DataRow("[]", -32600)]
+    [DataRow("""{"id":1,"method":"nope"}""", -32601)]
+    [DataRow("""{"id":1,"method":"tools/call","params":{"name":"nope"}}""", -32602)]
+    [DataRow("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"crash"}}}""", -32603)]
+    [DataRow("""{"id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01"}}}""", -32022)]
+    public void Run_BadMessage_GetsAnErrorAndTheServerGoesOn(string message, int code)
+    {
+        JsonNode[] answers = SendAll(message, """{"id":2,"method":"ping"}""");
+
+        Assert.AreEqual(code, (int)answers[0]["error"]!["code"]!);
+        Assert.IsNotNull(answers[1]["result"]);
+    }
+
+    [TestMethod]
+    public void Run_Notification_GetsNoAnswer()
+    {
+        Assert.IsEmpty(SendAll("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", ""));
+    }
+
+    [TestMethod]
+    [DataRow]
+    [DataRow("--ontology", "a.ttl")]
+    [DataRow("--ontology", "a.ttl", "--database")]
+    [DataRow("--ontology", "a.ttl", "--database", "db", "--colour", "red")]
+    public void Run_WrongOptions_PrintsTheUsage(params string[] options)
+    {
+        int exitCode = McpServer.Run([], options, TextReader.Null, TextWriter.Null, _error);
+
+        Assert.AreEqual(ScOWLExitCodes.UsageError, exitCode);
+        Assert.StartsWith("Usage: scowl-mcp", _error.ToString());
+    }
+
+    private static string TextOf(JsonNode result) => (string)result["content"]![0]!["text"]!;
+
+    private JsonNode Call(string tool, string arguments) =>
+        Send("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"TOOL","arguments":ARGUMENTS}}""".Replace("TOOL", tool).Replace("ARGUMENTS", arguments))["result"]!;
+
+    private JsonNode Send(string message) => SendAll(message).Single();
+
+    private JsonNode[] SendAll(params string[] messages)
+    {
+        using StringWriter output = new();
+        string[] options = ["--ontology", "a.ttl", "--database", "db", "--connection", "here"];
+
+        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe")], options, new StringReader(string.Join('\n', messages)), output, _error);
+
+        return output.ToString()
+            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => JsonNode.Parse(line)!)
+            .ToArray();
+    }
+
+    private sealed class FakeCommand(string name) : IScOWLCommand
+    {
+        public string Name => name;
+
+        public string Summary => "For tests";
+
+        public int Run(ScOWLInvocation invocation)
+        {
+            switch (invocation.Arguments[^1])
+            {
+                case "crash":
+                    throw new InvalidOperationException("A mistake in a command.");
+                case "fail":
+                    invocation.Error.Write("it failed");
+                    return ScOWLExitCodes.Failure;
+                default:
+                    invocation.Output.Write(string.Join('|', invocation.Arguments));
+                    return ScOWLExitCodes.Success;
+            }
+        }
+    }
+}

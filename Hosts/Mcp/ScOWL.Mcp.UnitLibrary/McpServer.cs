@@ -1,0 +1,237 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ScOWL.Cli;
+using ScOWL.Command.Abstractions;
+
+namespace ScOWL.Mcp;
+
+/// <summary>
+/// Lets AI agents ask questions over the Model Context Protocol: one JSON message on each line. It speaks the
+/// version of July 2026, and the older ones that start with a handshake.
+/// </summary>
+public sealed class McpServer
+{
+    private const string MostAnswers = "200";
+    private const string CurrentVersion = "2026-07-28";
+    private const string MetaPrefix = "io.modelcontextprotocol/";
+
+    private const int ParseError = -32700;
+    private const int InvalidRequest = -32600;
+    private const int UnknownMethod = -32601;
+    private const int InvalidParameters = -32602;
+    private const int InternalError = -32603;
+    private const int UnsupportedVersion = -32022;
+
+    private static readonly string[] HandshakeVersions = ["2025-11-25", "2025-06-18", "2024-11-05"];
+    private static readonly string[] KnownOptions = ["--ontology", "--database", "--connection"];
+
+    private readonly IReadOnlyList<IScOWLCommand> _commands;
+    private readonly McpTool[] _tools;
+    private readonly TextWriter _error;
+
+    private McpServer(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> options, TextWriter error)
+    {
+        _commands = commands;
+        _error = error;
+        string[] ontologyOptions = options
+            .Chunk(2)
+            .Where(option => option[0] == "--ontology")
+            .SelectMany(option => option)
+            .ToArray();
+        _tools =
+        [
+            new McpTool(
+                "describe",
+                "Lists the classes of the database's ontology or, given a name, says what one class or table means and which properties it has, with the IRIs that 'ask' needs. Call it before 'ask'.",
+                "name",
+                "A class or a table, such as Customer or Sales.Customer. Leave it out to list every class.",
+                IsRequired: false,
+                name => ["describe", .. ontologyOptions, .. name is null ? Array.Empty<string>() : [name]]),
+            new McpTool(
+                "ask",
+                $"Answers a SPARQL question from the database, read-only, as CSV with at most {MostAnswers} answers. Supported: PREFIX, SELECT [DISTINCT], triple patterns, FILTER comparisons joined by &&, ORDER BY, LIMIT and OFFSET.",
+                "query",
+                "The SPARQL question.",
+                IsRequired: true,
+                query => ["ask", .. options, "--most-answers", MostAnswers, "--query", query!]),
+        ];
+    }
+
+    /// <summary>Serves until the input ends.</summary>
+    /// <param name="commands">The ScOWL commands.</param>
+    /// <param name="arguments">The ontology and database to serve, as <c>scowl ask</c> takes them.</param>
+    /// <param name="input">The messages from the agent.</param>
+    /// <param name="output">Where the answers go. Nothing else may be written there.</param>
+    /// <param name="error">Where messages for people go.</param>
+    /// <returns>The exit code.</returns>
+    public static int Run(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> arguments, TextReader input, TextWriter output, TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(arguments);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+
+        bool isUnderstood = arguments.Count % 2 == 0 && arguments.Chunk(2).All(option => KnownOptions.Contains(option[0]));
+        if (!isUnderstood || !arguments.Contains("--ontology") || !arguments.Contains("--database"))
+        {
+            error.WriteLine("Usage: scowl-mcp --ontology <file or folder>... --database <kind> [--connection <information>]");
+            return ScOWLExitCodes.UsageError;
+        }
+
+        McpServer server = new(commands, arguments, error);
+        while (input.ReadLine() is string line)
+        {
+            JsonObject? answer = string.IsNullOrWhiteSpace(line) ? null : server.Answer(line);
+            if (answer is not null)
+            {
+                output.WriteLine(answer.ToJsonString());
+            }
+        }
+
+        return ScOWLExitCodes.Success;
+    }
+
+    // One bad message must not end the server, so everything that goes wrong becomes an answer.
+    private JsonObject? Answer(string line)
+    {
+        JsonNode? id = null;
+        try
+        {
+            if (JsonNode.Parse(line) is not JsonObject message || message["method"] is not JsonValue methodNode || !methodNode.TryGetValue(out string? method))
+            {
+                throw new McpException(InvalidRequest, "This is not a request.");
+            }
+
+            // A message without an id is a notification, which gets no answer.
+            if (!message.TryGetPropertyValue("id", out id))
+            {
+                return null;
+            }
+
+            JsonObject parameters = message["params"] as JsonObject ?? [];
+            return CreateAnswer(id, "result", CreateResult(method, parameters));
+        }
+        catch (JsonException)
+        {
+            return CreateError(id, new McpException(ParseError, "This is not JSON."));
+        }
+        catch (McpException exception)
+        {
+            return CreateError(id, exception);
+        }
+        catch (Exception exception)
+        {
+            _error.WriteLine(exception);
+            return CreateError(id, new McpException(InternalError, "ScOWL failed. Its error output says why."));
+        }
+    }
+
+    private JsonObject CreateResult(string method, JsonObject parameters)
+    {
+        ThrowIfVersionIsUnsupported(parameters);
+        return method switch
+        {
+            "initialize" => CreateHandshake(parameters),
+            "server/discover" => Cacheable(new JsonObject
+            {
+                ["supportedVersions"] = SupportedVersions(),
+                ["capabilities"] = Capabilities(),
+            }),
+            "ping" => [],
+            "tools/list" => Cacheable(new JsonObject { ["tools"] = new JsonArray([.. _tools.Select(tool => tool.ToJson())]) }),
+            "tools/call" => Complete(CallTool(parameters)),
+            _ => throw new McpException(UnknownMethod, $"There is no method '{method}'."),
+        };
+    }
+
+    private JsonObject CallTool(JsonObject parameters)
+    {
+        string? name = TextOf(parameters, "name");
+        McpTool tool = _tools.FirstOrDefault(candidate => candidate.Name == name)
+            ?? throw new McpException(InvalidParameters, $"There is no tool '{name}'.");
+        string? text = TextOf(parameters["arguments"] as JsonObject ?? [], tool.Parameter);
+        if (text is null && tool.IsRequired)
+        {
+            return CreateToolResult($"'{tool.Parameter}' is missing.", isError: true);
+        }
+
+        using StringWriter output = new();
+        using StringWriter error = new();
+        ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, CancellationToken.None);
+        int exitCode = ScOWLCli.Run(_commands, invocation);
+        return CreateToolResult(output.ToString() + error, exitCode != ScOWLExitCodes.Success);
+    }
+
+    private static JsonObject CreateToolResult(string text, bool isError) => new()
+    {
+        ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }),
+        ["isError"] = isError,
+    };
+
+    private static JsonObject CreateHandshake(JsonObject parameters)
+    {
+        string? requested = TextOf(parameters, "protocolVersion");
+        return new JsonObject
+        {
+            ["protocolVersion"] = HandshakeVersions.Contains(requested) ? requested : HandshakeVersions[0],
+            ["capabilities"] = Capabilities(),
+            ["serverInfo"] = ServerInformation(),
+        };
+    }
+
+    private static void ThrowIfVersionIsUnsupported(JsonObject parameters)
+    {
+        string? requested = parameters["_meta"] is JsonObject meta ? TextOf(meta, MetaPrefix + "protocolVersion") : null;
+        if (requested is not null && requested != CurrentVersion && !HandshakeVersions.Contains(requested))
+        {
+            throw new McpException(
+                UnsupportedVersion,
+                "Unsupported protocol version",
+                new JsonObject { ["supported"] = SupportedVersions(), ["requested"] = requested });
+        }
+    }
+
+    private static string? TextOf(JsonObject json, string name) =>
+        json[name] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+
+    private static JsonArray SupportedVersions() => [CurrentVersion, .. HandshakeVersions];
+
+    private static JsonObject Capabilities() => new() { ["tools"] = new JsonObject() };
+
+    private static JsonObject ServerInformation() => new() { ["name"] = "scowl", ["version"] = ScOWLCli.Version };
+
+    private static JsonObject Cacheable(JsonObject result)
+    {
+        const int OneHour = 3_600_000;
+        result["ttlMs"] = OneHour;
+        result["cacheScope"] = "private";
+        return Complete(result);
+    }
+
+    // Older clients ignore these members.
+    private static JsonObject Complete(JsonObject result)
+    {
+        result["resultType"] = "complete";
+        result["_meta"] = new JsonObject { [MetaPrefix + "serverInfo"] = ServerInformation() };
+        return result;
+    }
+
+    private static JsonObject CreateAnswer(JsonNode? id, string kind, JsonObject content) => new()
+    {
+        ["jsonrpc"] = "2.0",
+        ["id"] = id?.DeepClone(),
+        [kind] = content,
+    };
+
+    private static JsonObject CreateError(JsonNode? id, McpException exception)
+    {
+        JsonObject error = new() { ["code"] = exception.Code, ["message"] = exception.Message };
+        if (exception.Details is not null)
+        {
+            error["data"] = exception.Details;
+        }
+
+        return CreateAnswer(id, "error", error);
+    }
+}

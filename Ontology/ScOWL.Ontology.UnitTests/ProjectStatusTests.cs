@@ -4,8 +4,8 @@ namespace ScOWL.Ontology;
 public sealed class ProjectStatusTests
 {
     [TestMethod]
-    public void Message_SaysNothingIsImplementedYet()
+    public void Message_SaysWhatWorks()
     {
-        Assert.AreEqual("ScOWL is a starter project. Nothing is implemented yet.", ProjectStatus.Message);
+        Assert.Contains("read-only", ProjectStatus.Message);
     }
 }

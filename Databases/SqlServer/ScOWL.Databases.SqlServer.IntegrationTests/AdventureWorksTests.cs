@@ -1,0 +1,63 @@
+using ScOWL.Command.Abstractions;
+using ScOWL.Commands;
+using ScOWL.Formats.Turtle;
+
+namespace ScOWL.Databases.SqlServer;
+
+/// <summary>The whole way, from the sample's three ontology files to answers from a real SQL Server.</summary>
+[TestClass]
+public sealed class AdventureWorksTests
+{
+    private readonly StringWriter _output = new();
+    private readonly StringWriter _error = new();
+
+    [TestMethod]
+    public void Check_Sample_FindsEveryColumn()
+    {
+        int exitCode = Run(new CheckCommand([new TurtleReader()], new DiskFileSource(), [new SqlServerProvider()], _ => null));
+
+        Assert.AreEqual(ScOWLExitCodes.Success, exitCode, _error.ToString());
+        Assert.StartsWith("11 of 11 linked columns", _output.ToString());
+    }
+
+    [TestMethod]
+    public void Ask_WhoOrderedForMoreThan100_FindsPeopleAndStores()
+    {
+        string[] answers = Ask("SELECT ?name ?total WHERE { ?order aw:placedBy ?c ; aw:total ?total . ?c aw:buyer ?b . ?b aw:name ?name FILTER(?total > 100) } ORDER BY DESC(?total) ?name");
+
+        CollectionAssert.AreEqual(new[] { "name,total", "Bike World,900", "Bike World,120.5", "\"O'Brien, Jr\",120.5" }, answers);
+    }
+
+    [TestMethod]
+    public void Ask_MoreGeneralClass_FindsEveryKind()
+    {
+        Assert.HasCount(4, Ask("SELECT ?p WHERE { ?p a aw:Party }"));
+        Assert.HasCount(3, Ask("SELECT ?p WHERE { ?p a aw:Person }"));
+    }
+
+    [TestMethod]
+    public void Ask_AboutOneThing_UsesItsIri()
+    {
+        string[] answers = Ask("SELECT ?name WHERE { <http://example.com/adventureworks/customer/100> aw:buyer ?b . ?b aw:lastName ?name }");
+
+        CollectionAssert.AreEqual(new[] { "name", "Müller" }, answers);
+    }
+
+    private string[] Ask(string query)
+    {
+        _output.GetStringBuilder().Clear();
+        AskCommand command = new([new TurtleReader()], new DiskFileSource(), [new SqlServerProvider()], _ => null);
+
+        int exitCode = Run(command, "--query", "PREFIX aw: <http://example.com/adventureworks/> " + query);
+
+        Assert.AreEqual(ScOWLExitCodes.Success, exitCode, _error.ToString());
+        return _output.ToString().Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private int Run(IScOWLCommand command, params string[] others)
+    {
+        string samples = Path.Combine(AppContext.BaseDirectory, "AdventureWorks");
+        string[] arguments = ["--ontology", samples, "--database", "sqlserver", "--connection", TestDatabase.ConnectionInformation, .. others];
+        return command.Run(new ScOWLInvocation(arguments, TextReader.Null, _output, _error, CancellationToken.None));
+    }
+}

@@ -6,7 +6,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Ontology\ScOWL.Ontology.UnitLibrary\ScOWL.Ontology.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Composition\ScOWL.Composition.UnitLibrary\ScOWL.Composition.UnitLibrary.csproj" />
+    <ProjectReference Include="..\ScOWL.Mcp.UnitLibrary\ScOWL.Mcp.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

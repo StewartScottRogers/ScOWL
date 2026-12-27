@@ -4,6 +4,7 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
     <File Path="hrdrClaudeNative.cmd" />
@@ -19,25 +20,69 @@
     <Project Path="CommandLine/Cli/ScOWL.Cli.UnitLibrary/ScOWL.Cli.UnitLibrary.csproj" />
     <Project Path="CommandLine/Cli/ScOWL.Cli.UnitTests/ScOWL.Cli.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/CommandLine/Commands/">
+    <Project Path="CommandLine/Commands/ScOWL.Commands.UnitLibrary/ScOWL.Commands.UnitLibrary.csproj" />
+    <Project Path="CommandLine/Commands/ScOWL.Commands.UnitTests/ScOWL.Commands.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/CommandLine/Composition/">
     <Project Path="CommandLine/Composition/ScOWL.Composition.UnitLibrary/ScOWL.Composition.UnitLibrary.csproj" />
     <Project Path="CommandLine/Composition/ScOWL.Composition.UnitTests/ScOWL.Composition.UnitTests.csproj" />
   </Folder>
+  <!-- One line for each project and no folders inside, because two branches that each add a folder would merge into broken XML. -->
+  <Folder Name="/Databases/">
+    <File Path="Databases/ProviderContractTests.cs" />
+    <Project Path="Databases/Abstractions/ScOWL.Databases.Abstractions.UnitLibrary/ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
+    <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitLibrary/ScOWL.Databases.Odbc.UnitLibrary.csproj" />
+    <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitTests/ScOWL.Databases.Odbc.UnitTests.csproj" />
+    <Project Path="Databases/Sql/ScOWL.Databases.Sql.UnitLibrary/ScOWL.Databases.Sql.UnitLibrary.csproj" />
+    <Project Path="Databases/Sql/ScOWL.Databases.Sql.UnitTests/ScOWL.Databases.Sql.UnitTests.csproj" />
+    <Project Path="Databases/SqlServer/ScOWL.Databases.SqlServer.IntegrationTests/ScOWL.Databases.SqlServer.IntegrationTests.csproj" />
+    <Project Path="Databases/SqlServer/ScOWL.Databases.SqlServer.UnitLibrary/ScOWL.Databases.SqlServer.UnitLibrary.csproj" />
+    <Project Path="Databases/SqlServer/ScOWL.Databases.SqlServer.UnitTests/ScOWL.Databases.SqlServer.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Formats/">
+    <File Path="Formats/ReaderContractTests.cs" />
+    <Project Path="Formats/Turtle/ScOWL.Formats.Turtle.UnitLibrary/ScOWL.Formats.Turtle.UnitLibrary.csproj" />
+    <Project Path="Formats/Turtle/ScOWL.Formats.Turtle.UnitTests/ScOWL.Formats.Turtle.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Foundation/">
+    <Project Path="Foundation/ScOWL.Foundation.UnitLibrary/ScOWL.Foundation.UnitLibrary.csproj" />
+  </Folder>
   <Folder Name="/Hosts/" />
   <Folder Name="/Hosts/Api/">
-    <Project Path="Hosts/Api/ScOWL.Api/ScOWL.Api.csproj" />
     <Project Path="Hosts/Api/ScOWL.Api.UnitLibrary/ScOWL.Api.UnitLibrary.csproj" />
     <Project Path="Hosts/Api/ScOWL.Api.UnitTests/ScOWL.Api.UnitTests.csproj" />
+    <Project Path="Hosts/Api/ScOWL.Api/ScOWL.Api.csproj" />
   </Folder>
   <Folder Name="/Hosts/Mcp/">
+    <Project Path="Hosts/Mcp/ScOWL.Mcp.UnitLibrary/ScOWL.Mcp.UnitLibrary.csproj" />
+    <Project Path="Hosts/Mcp/ScOWL.Mcp.UnitTests/ScOWL.Mcp.UnitTests.csproj" />
     <Project Path="Hosts/Mcp/ScOWL.Mcp/ScOWL.Mcp.csproj" />
   </Folder>
   <Folder Name="/Hosts/ScOWL/">
-    <Project Path="Hosts/ScOWL/ScOWL.Console/ScOWL.Console.csproj" />
     <Project Path="Hosts/ScOWL/ScOWL.Console.UnitTests/ScOWL.Console.UnitTests.csproj" />
+    <Project Path="Hosts/ScOWL/ScOWL.Console/ScOWL.Console.csproj" />
+  </Folder>
+  <Folder Name="/Mapping/">
+    <Project Path="Mapping/ScOWL.Mapping.UnitLibrary/ScOWL.Mapping.UnitLibrary.csproj" />
+    <Project Path="Mapping/ScOWL.Mapping.UnitTests/ScOWL.Mapping.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Ontology/">
     <Project Path="Ontology/ScOWL.Ontology.UnitLibrary/ScOWL.Ontology.UnitLibrary.csproj" />
     <Project Path="Ontology/ScOWL.Ontology.UnitTests/ScOWL.Ontology.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Query/">
+    <Project Path="Query/ScOWL.Query.UnitLibrary/ScOWL.Query.UnitLibrary.csproj" />
+    <Project Path="Query/ScOWL.Query.UnitTests/ScOWL.Query.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Rdf/">
+    <Project Path="Rdf/ScOWL.Rdf.UnitLibrary/ScOWL.Rdf.UnitLibrary.csproj" />
+    <Project Path="Rdf/ScOWL.Rdf.UnitTests/ScOWL.Rdf.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Samples/" />
+  <Folder Name="/Samples/AdventureWorks/">
+    <File Path="Samples/AdventureWorks/meaning.ttl" />
+    <File Path="Samples/AdventureWorks/sales.ttl" />
+    <File Path="Samples/AdventureWorks/tables.ttl" />
   </Folder>
 </Solution>

@@ -1,0 +1,19 @@
+namespace ScOWL.Databases.Abstractions;
+
+/// <summary>One open connection. It can only read. Use it from one thread at a time.</summary>
+public interface IDatabaseSession : IDisposable
+{
+    /// <summary>Reads the columns of every table and view.</summary>
+    /// <returns>The columns.</returns>
+    IReadOnlyList<DatabaseColumn> ReadColumns();
+
+    /// <summary>Runs a query and hands over its rows one at a time, without holding them all in memory.</summary>
+    /// <param name="query">The query.</param>
+    /// <param name="cancellationToken">Stops between rows.</param>
+    /// <returns>
+    /// The rows. A value is null, <see cref="string"/>, <see cref="long"/>, <see cref="decimal"/>, <see cref="double"/>,
+    /// <see cref="bool"/>, <see cref="DateOnly"/>, <see cref="DateTime"/> or an array of <see cref="byte"/>.
+    /// </returns>
+    /// <exception cref="DatabaseException">The database refused the query.</exception>
+    IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken);
+}

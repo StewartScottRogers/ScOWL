@@ -1,0 +1,176 @@
+using ScOWL.Databases.Abstractions;
+
+namespace ScOWL.Databases;
+
+/// <summary>
+/// What every provider must do. A provider's integration tests link this file and add a class that derives from it.
+/// The derived class creates the table <c>ScOWL Thing</c> in its own SQL, with these columns and rows:
+/// <code>
+/// Id (whole number)  Name (unicode text, can be NULL)  Price (decimal(9,2))  Size (double)  IsOpen (boolean)  Day (date)    At (date and time)
+/// 1                  Käse 'n' "Co"                     1.50                  0.5            true              2025-01-02    2025-01-02 03:04:05
+/// 2                  NULL                              20.00                 2              false             2025-02-03    2025-02-03 00:00:00
+/// 3                  the letter x, 10 000 times        300.25                -1             true              2025-03-04    2025-03-04 00:00:00
+/// </code>
+/// </summary>
+public abstract class ProviderContractTests
+{
+    private const string TableNameText = "ScOWL Thing";
+
+    /// <summary>Gets the provider.</summary>
+    protected abstract IDatabaseProvider Provider { get; }
+
+    /// <summary>Gets what it needs to connect to the test database.</summary>
+    protected abstract string ConnectionInformation { get; }
+
+    // Asks first, outside every assertion, so that a computer without the database skips the test instead of failing it.
+    [TestInitialize]
+    public void SkipWithoutADatabase() => _ = ConnectionInformation;
+
+    [TestMethod]
+    public void ReadColumns_FindsTheTable()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        string[] columns = session.ReadColumns()
+            .Where(column => column.Table.Name == TableNameText)
+            .Select(column => column.Name)
+            .ToArray();
+
+        CollectionAssert.AreEquivalent(new[] { "Id", "Name", "Price", "Size", "IsOpen", "Day", "At" }, columns);
+    }
+
+    [TestMethod]
+    public void Run_EveryType_BecomesTheAgreedDotNetType()
+    {
+        IReadOnlyList<object?> row = Run(Select(["Id", "Name", "Price", "Size", "IsOpen", "Day", "At"], IdIs(1))).Single();
+
+        object[] expected = [1L, "Käse 'n' \"Co\"", 1.50m, 0.5, true, new DateOnly(2025, 1, 2), new DateTime(2025, 1, 2, 3, 4, 5)];
+        CollectionAssert.AreEqual(expected, row.ToArray());
+    }
+
+    [TestMethod]
+    public void Run_Null_IsNull()
+    {
+        Assert.IsNull(Run(Select(["Name"], IdIs(2))).Single()[0]);
+    }
+
+    [TestMethod]
+    public void Run_LongText_ArrivesWhole()
+    {
+        Assert.AreEqual(new string('x', 10_000), Run(Select(["Name"], IdIs(3))).Single()[0]);
+    }
+
+    [TestMethod]
+    public void Run_ValueOfEveryType_IsComparedAsThatType()
+    {
+        AssertFinds(1, "Name", "Käse 'n' \"Co\"");
+        AssertFinds(2, "Price", 20m);
+        AssertFinds(3, "Size", -1.0);
+        AssertFinds(2, "IsOpen", false);
+    }
+
+    [TestMethod]
+    public void Run_TextThatLooksLikeSql_IsOnlyAText()
+    {
+        Assert.IsEmpty(Run(Select(["Id"], Compare("Name", "' OR 1=1 --"))));
+    }
+
+    [TestMethod]
+    public void Run_OrderOffsetAndLimit_PickTheRightRows()
+    {
+        RelationalQuery all = Select(["Id"]) with { Order = [new SlotOrder(0, IsDescending: true)] };
+
+        CollectionAssert.AreEqual(new object[] { 3L, 2L, 1L }, Ids(all));
+        CollectionAssert.AreEqual(new object[] { 2L }, Ids(all with { Offset = 1, Limit = 1 }));
+        CollectionAssert.AreEqual(new object[] { 1L }, Ids(all with { Offset = 2 }));
+        Assert.IsEmpty(Ids(all with { Limit = 0 }));
+    }
+
+    [TestMethod]
+    public void Run_ThreeBlocksWithSlotsOfDifferentTypes_KeepTheTypesApart()
+    {
+        TableName table = FindTable();
+        ColumnReference price = new("t0", "Price");
+        Slot[] slots = [new EmptySlot(table, "Name"), new EmptySlot(table, "Day"), new EmptySlot(table, "Price")];
+        SelectBlock empty = new([new TableUse(table, "t0")], [IdIs(1)], slots);
+
+        IReadOnlyList<object?>[] rows = Run(new RelationalQuery(
+            [
+                empty with { Slots = [new ColumnSlot(new ColumnReference("t0", "Name")), slots[1], slots[2]] },
+                empty with { Slots = [slots[0], new ColumnSlot(new ColumnReference("t0", "Day")), slots[2]] },
+                empty with { Slots = [slots[0], slots[1], new ColumnSlot(price)] },
+            ],
+            [0, 1, 2],
+            false,
+            [],
+            0,
+            null));
+
+        CollectionAssert.AreEquivalent(new object[] { "Käse 'n' \"Co\"", new DateOnly(2025, 1, 2), 1.50m }, rows.Select(row => row.Single(value => value is not null)).ToArray());
+    }
+
+    [TestMethod]
+    public void Run_StoppedHalfway_LeavesTheSessionUsable()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        _ = session.Run(Select(["Id"]), CancellationToken.None).First();
+
+        Assert.HasCount(3, session.Run(Select(["Id"]), CancellationToken.None));
+    }
+
+    [TestMethod]
+    public void Run_Cancelled_Throws()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => session.Run(Select(["Id"]), new CancellationToken(canceled: true)).ToArray());
+    }
+
+    [TestMethod]
+    public void Run_UnknownColumn_SaysWhatTheDatabaseSaid()
+    {
+        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => Run(Select(["Missing"])));
+
+        Assert.Contains("Missing", exception.Message);
+    }
+
+    [TestMethod]
+    public void Open_ManySessionsAtOnce_Work()
+    {
+        int[] counts = new int[20];
+
+        Parallel.For(0, counts.Length, index => counts[index] = Run(Select(["Id"])).Length);
+
+        Assert.IsTrue(counts.All(count => count == 3));
+    }
+
+    private static Comparison IdIs(long id) => Compare("Id", id);
+
+    private static Comparison Compare(string column, object value) =>
+        new(new ColumnOperand(new ColumnReference("t0", column)), ComparisonOperator.Equal, new ValueOperand(value));
+
+    private RelationalQuery Select(string[] columns, params Condition[] conditions)
+    {
+        Slot[] slots = [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
+        SelectBlock block = new([new TableUse(FindTable(), "t0")], conditions, slots);
+        return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length)], false, [], 0, null);
+    }
+
+    private TableName FindTable()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        return session.ReadColumns().First(column => column.Table.Name == TableNameText).Table;
+    }
+
+    private void AssertFinds(long id, string column, object value) =>
+        CollectionAssert.AreEqual(new object[] { id }, Ids(Select(["Id"], Compare(column, value))));
+
+    private object?[] Ids(RelationalQuery query) => [.. Run(query).Select(row => row[0])];
+
+    private IReadOnlyList<object?>[] Run(RelationalQuery query)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        return session.Run(query, CancellationToken.None).ToArray();
+    }
+}

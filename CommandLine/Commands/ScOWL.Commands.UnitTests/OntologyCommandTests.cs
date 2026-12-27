@@ -1,0 +1,246 @@
+using ScOWL.Command.Abstractions;
+using ScOWL.Databases.Abstractions;
+using ScOWL.Formats.Turtle;
+
+namespace ScOWL.Commands;
+
+[TestClass]
+public sealed class OntologyCommandTests
+{
+    private const string Prefixes = "@prefix ex: <http://example.com/> . @prefix rr: <http://www.w3.org/ns/r2rml#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix owl: <http://www.w3.org/2002/07/owl#> . ";
+    private const string Query = "SELECT ?s ?name { ?s <http://example.com/name> ?name }";
+
+    private readonly StringWriter _output = new();
+    private readonly StringWriter _error = new();
+    private readonly FakeFiles _files = new();
+    private readonly FakeDatabase _database = new();
+    private string? _connectionVariable;
+
+    [TestInitialize]
+    public void AddFiles()
+    {
+        _files.Add("shop/meaning.ttl", Prefixes + """
+            ex:Store a owl:Class ; rdfs:label "Store" ; rdfs:comment "A shop." ; rdfs:subClassOf ex:Party .
+            ex:name a owl:DatatypeProperty ; rdfs:domain ex:Party ; rdfs:range rdfs:Literal ; rdfs:comment "Its name." .
+            """);
+        _files.Add("shop/tables.ttl", Prefixes + """
+            ex:S rr:logicalTable [ rr:tableName "Sales.Store" ] ; rr:subjectMap [ rr:template "x:/{ID}" ; rr:class ex:Store ] ;
+                rr:predicateObjectMap [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ] ] .
+            """);
+    }
+
+    [TestMethod]
+    public void Describe_Table_SaysWhatItMeans()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("sales.store", "--ontology", "shop"));
+
+        string[] expected =
+        [
+            "Store  <http://example.com/Store>",
+            "  A shop.",
+            "  In the database: Sales.Store",
+            "  Kind of: Party",
+            "  - name  <http://example.com/name>: Literal  Its name.",
+        ];
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_NoName_ListsEveryClass()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("--ontology", "shop/meaning.ttl", "--ontology", "shop/tables.ttl"));
+
+        CollectionAssert.AreEqual(new[] { "Party  (Sales.Store)", "Store  (Sales.Store)" }, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_ClassWithoutATable_SaysSoAndListsItsKinds()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("Party", "--ontology", "shop/meaning.ttl"));
+
+        Assert.Contains("not linked to a table", _output.ToString());
+        Assert.Contains("Kinds of it: Store", _output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow(1, "say nothing about 'Truck'", "Truck", "--ontology", "shop")]
+    [DataRow(1, "There are no ontology files in empty", "--ontology", "empty")]
+    [DataRow(2, "--ontology is missing", "Store")]
+    [DataRow(2, "unexpected argument 'extra'", "Store", "extra")]
+    [DataRow(2, "unknown option '--colour'", "--colour", "red")]
+    [DataRow(2, "--ontology needs a value", "--ontology")]
+    public void Describe_Problem_IsExplained(int exitCode, string expected, params string[] arguments)
+    {
+        Assert.AreEqual(exitCode, Describe(arguments));
+
+        Assert.StartsWith("scowl describe: ", _error.ToString());
+        Assert.Contains(expected, _error.ToString());
+        Assert.AreEqual(string.Empty, _output.ToString());
+    }
+
+    [TestMethod]
+    public void Ask_Csv_QuotesWhereNeeded()
+    {
+        _database.Rows = [["1", "Plain"], ["2", "a \"b\", c"]];
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Ask("--connection", "here", "--query", Query));
+
+        Assert.AreEqual("s,name\r\nx:/1,Plain\r\nx:/2,\"a \"\"b\"\", c\"\r\n", _output.ToString());
+        Assert.AreEqual("here", _database.Connection);
+        Assert.IsTrue(_database.IsDisposed);
+    }
+
+    [TestMethod]
+    public void Ask_Json_IsValidAndKeepsTheKinds()
+    {
+        _database.Rows = [["1", "a \"b\""], ["2", 5L]];
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Ask("--connection", "here", "--format", "json", "--query", Query));
+
+        using System.Text.Json.JsonDocument json = System.Text.Json.JsonDocument.Parse(_output.ToString());
+        System.Text.Json.JsonElement bindings = json.RootElement.GetProperty("results").GetProperty("bindings");
+        Assert.AreEqual("uri", bindings[0].GetProperty("s").GetProperty("type").GetString());
+        Assert.AreEqual("a \"b\"", bindings[0].GetProperty("name").GetProperty("value").GetString());
+        Assert.AreEqual("http://www.w3.org/2001/XMLSchema#integer", bindings[1].GetProperty("name").GetProperty("datatype").GetString());
+    }
+
+    [TestMethod]
+    public void Ask_MostAnswers_SaysThatThereAreMore()
+    {
+        _database.Rows = [["1", "a"], ["2", "b"], ["3", "c"]];
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Ask("--connection", "here", "--most-answers", "2", "--query", Query));
+
+        Assert.HasCount(3, _output.ToString().Split("\r\n", StringSplitOptions.RemoveEmptyEntries));
+        Assert.Contains("there are more answers. These are the first 2.", _error.ToString());
+    }
+
+    [TestMethod]
+    public void Ask_QueryFileAndConnectionVariable_AreRead()
+    {
+        _files.Add("question.rq", Query);
+        _connectionVariable = "from the variable";
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Ask("--query-file", "question.rq"), _error.ToString());
+
+        Assert.AreEqual("from the variable", _database.Connection);
+    }
+
+    [TestMethod]
+    [DataRow("give either --query or --query-file", "--connection", "x")]
+    [DataRow("--connection is missing", "--query", Query)]
+    [DataRow("unknown format 'xml'", "--query", Query, "--format", "xml")]
+    [DataRow("needs a whole number, not 'many'", "--query", Query, "--most-answers", "many")]
+    [DataRow("--query can be given only once", "--query", Query, "--query", Query)]
+    [DataRow("unexpected argument 'extra'", "extra")]
+    public void Ask_WrongCommandLine_IsAUsageError(string expected, params string[] arguments)
+    {
+        Assert.AreEqual(ScOWLExitCodes.UsageError, Ask(arguments));
+
+        Assert.Contains(expected, _error.ToString());
+    }
+
+    [TestMethod]
+    public void Ask_UnknownDatabase_ListsTheSupportedOnes()
+    {
+        Assert.AreEqual(ScOWLExitCodes.UsageError, Run(CreateAsk(), "--ontology", "shop", "--database", "dbase", "--connection", "x", "--query", Query));
+
+        Assert.Contains("unknown database 'dbase'. Supported: fake.", _error.ToString());
+    }
+
+    [TestMethod]
+    public void Check_ColumnThatIsNotThere_IsNamed()
+    {
+        _database.Columns = [new DatabaseColumn(new TableName("SALES", "store"), "id", "int")];
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, Check("--connection", "x"));
+
+        CollectionAssert.AreEqual(new[] { "Missing: Sales.Store, column Name", "1 of 2 linked columns are in the database." }, OutputLines());
+    }
+
+    [TestMethod]
+    public void Check_UnexpectedArgument_IsAUsageError()
+    {
+        Assert.AreEqual(ScOWLExitCodes.UsageError, Check("extra"));
+    }
+
+    [TestMethod]
+    public void DiskFileSource_Folder_ListsOnlyOntologyFiles()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("scowl");
+        try
+        {
+            string inner = Path.Combine(folder.CreateSubdirectory("inner").FullName, "a.TTL");
+            File.WriteAllText(inner, "text");
+            File.WriteAllText(Path.Combine(folder.FullName, "notes.txt"), "text");
+            DiskFileSource source = new();
+
+            CollectionAssert.AreEqual(new[] { inner }, source.List(folder.FullName, [".ttl"]).ToArray());
+            Assert.StartsWith("file:///", source.BaseIriOf(inner));
+            using TextReader reader = source.Open(inner);
+            Assert.AreEqual("text", reader.ReadToEnd());
+            Assert.Contains("Cannot read", Assert.ThrowsExactly<Foundation.ScOWLException>(() => source.Open(inner + "x")).Message);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private int Describe(params string[] arguments) => Run(new DescribeCommand([new TurtleReader()], _files), arguments);
+
+    private int Ask(params string[] arguments) => Run(CreateAsk(), ["--ontology", "shop", "--database", "fake", .. arguments]);
+
+    private int Check(params string[] arguments) =>
+        Run(new CheckCommand([new TurtleReader()], _files, [_database], _ => _connectionVariable), ["--ontology", "shop", "--database", "fake", .. arguments]);
+
+    private AskCommand CreateAsk() => new([new TurtleReader()], _files, [_database], _ => _connectionVariable);
+
+    private int Run(IScOWLCommand command, params string[] arguments) =>
+        command.Run(new ScOWLInvocation(arguments, TextReader.Null, _output, _error, CancellationToken.None));
+
+    private string[] OutputLines() => _output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+    private sealed class FakeFiles : IFileSource
+    {
+        private readonly SortedDictionary<string, string> _texts = new(StringComparer.Ordinal);
+
+        public void Add(string path, string text) => _texts[path] = text;
+
+        public IReadOnlyList<string> List(string path, IReadOnlyList<string> extensions) =>
+            _texts.ContainsKey(path) ? [path] : [.. _texts.Keys.Where(file => file.StartsWith(path + "/", StringComparison.Ordinal))];
+
+        public TextReader Open(string path) => new StringReader(_texts[path]);
+
+        public string BaseIriOf(string path) => "http://base.example/" + path;
+    }
+
+    private sealed class FakeDatabase : IDatabaseProvider, IDatabaseSession
+    {
+        public string Name => "fake";
+
+        public string Description => "For tests";
+
+        public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
+
+        public string? Connection { get; private set; }
+
+        public bool IsDisposed { get; private set; }
+
+        public object?[][] Rows { get; set; } = [];
+
+        public IReadOnlyList<DatabaseColumn> Columns { get; set; } = [];
+
+        public IDatabaseSession Open(string connectionInformation)
+        {
+            Connection = connectionInformation;
+            return this;
+        }
+
+        public IReadOnlyList<DatabaseColumn> ReadColumns() => Columns;
+
+        public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken) => Rows;
+
+        public void Dispose() => IsDisposed = true;
+    }
+}

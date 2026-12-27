@@ -1,0 +1,35 @@
+# What selling means in AdventureWorks. It builds on meaning.ttl.
+@prefix aw:   <http://example.com/adventureworks/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+aw:Customer a owl:Class ;
+    rdfs:label "Customer"@en ;
+    rdfs:comment "Someone who buys from the company: a person, a store, or a person who buys for a store."@en .
+
+aw:Order a owl:Class ;
+    rdfs:label "Sales Order"@en ;
+    rdfs:comment "One purchase by one customer."@en .
+
+aw:buyer a owl:ObjectProperty ;
+    rdfs:label "buyer"@en ;
+    rdfs:comment "Who the customer is."@en ;
+    rdfs:domain aw:Customer ;
+    rdfs:range aw:Party .
+
+aw:placedBy a owl:ObjectProperty ;
+    rdfs:label "placed by"@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range aw:Customer .
+
+aw:orderDate a owl:DatatypeProperty ;
+    rdfs:label "order date"@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:dateTime .
+
+aw:total a owl:DatatypeProperty ;
+    rdfs:label "total"@en ;
+    rdfs:comment "What the customer pays, with tax and freight."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:decimal .

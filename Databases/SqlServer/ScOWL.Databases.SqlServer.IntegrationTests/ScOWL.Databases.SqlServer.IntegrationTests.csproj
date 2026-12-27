@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Every provider passes the same tests. -->
+    <Compile Include="..\..\ProviderContractTests.cs" Link="ProviderContractTests.cs" />
+    <Content Include="..\..\..\Samples\AdventureWorks\*.ttl" Link="AdventureWorks\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Databases.SqlServer.UnitLibrary\ScOWL.Databases.SqlServer.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Commands\ScOWL.Commands.UnitLibrary\ScOWL.Commands.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Formats\Turtle\ScOWL.Formats.Turtle.UnitLibrary\ScOWL.Formats.Turtle.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

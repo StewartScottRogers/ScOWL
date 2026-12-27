@@ -1,0 +1,81 @@
+using ScOWL.Databases.Abstractions;
+
+namespace ScOWL.Databases.Sql;
+
+[TestClass]
+public sealed class SqlQueryWriterTests
+{
+    private static readonly TableName Store = new("Sales", "Store");
+    private static readonly ColumnReference Name = new("t0", "Name");
+
+    [TestMethod]
+    public void Write_ValuesFromTheQuestion_NeverReachTheText()
+    {
+        Comparison comparison = new(new ColumnOperand(Name), ComparisonOperator.Equal, new ValueOperand("'; DROP TABLE x"));
+
+        SqlStatement statement = Write(CreateQuery(comparison));
+
+        Assert.DoesNotContain("DROP", statement.Text);
+        CollectionAssert.AreEqual(new object[] { "'; DROP TABLE x" }, statement.Parameters.ToArray());
+        Assert.Contains("WHERE t0.<Name> = ?", statement.Text);
+    }
+
+    [TestMethod]
+    public void Write_TwoBlocks_AreAUnionInTheOrderOfTheirParameters()
+    {
+        SelectBlock first = CreateBlock(new Comparison(new ValueOperand(1L), ComparisonOperator.Less, new ColumnOperand(Name)));
+        SelectBlock second = CreateBlock(new HasValue(Name)) with { Slots = [new EmptySlot(Store, "Name")] };
+
+        SqlStatement statement = Write(new RelationalQuery([first, second], [0], true, [new SlotOrder(0, true)], 0, null));
+
+        Assert.AreEqual(
+            """
+            SELECT DISTINCT q.s0
+            FROM (
+            SELECT DISTINCT t0.<Name> AS s0
+            FROM <Sales>.<Store> AS t0
+            WHERE ? < t0.<Name>
+            UNION
+            SELECT DISTINCT (SELECT e.<Name> FROM <Sales>.<Store> AS e WHERE 1 = 0) AS s0
+            FROM <Sales>.<Store> AS t0
+            WHERE t0.<Name> IS NOT NULL
+            ) AS q
+            ORDER BY q.s0 DESC
+            """.ReplaceLineEndings("\n"),
+            statement.Text);
+    }
+
+    [TestMethod]
+    public void Write_PagingWithoutAnOrder_StillSorts()
+    {
+        SqlStatement statement = Write(CreateQuery() with { Limit = 5 });
+
+        Assert.EndsWith("ORDER BY 1\nPAGE 0 5", statement.Text);
+        Assert.DoesNotContain("WHERE", statement.Text);
+    }
+
+    [TestMethod]
+    [DataRow(ComparisonOperator.NotEqual, "<>")]
+    [DataRow(ComparisonOperator.LessOrEqual, "<=")]
+    [DataRow(ComparisonOperator.Greater, ">")]
+    [DataRow(ComparisonOperator.GreaterOrEqual, ">=")]
+    public void Write_Operator_IsTheSqlOne(ComparisonOperator comparison, string expected)
+    {
+        SqlStatement statement = Write(CreateQuery(new Comparison(new ColumnOperand(Name), comparison, new ValueOperand(1L))));
+
+        Assert.Contains($"t0.<Name> {expected} ?", statement.Text);
+    }
+
+    private static SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(query, new PlainDialect());
+
+    private static RelationalQuery CreateQuery(params Condition[] conditions) => new([CreateBlock(conditions)], [0], false, [], 0, null);
+
+    private static SelectBlock CreateBlock(params Condition[] conditions) => new([new TableUse(Store, "t0")], conditions, [new ColumnSlot(Name)]);
+
+    private sealed class PlainDialect : SqlDialect
+    {
+        public override string QuoteIdentifier(string identifier) => $"<{identifier}>";
+
+        public override string WritePaging(long offset, long? limit) => $"PAGE {offset} {limit}";
+    }
+}

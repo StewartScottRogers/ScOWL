@@ -2,3 +2,9 @@
 
 # Shell scripts run on Linux and macOS, where CRLF breaks them.
 *.sh text eol=lf
+
+# Lists with one line for each entry. Two branches that each add a line merge without a conflict.
+**/ReaderCatalogue.cs merge=union
+**/DatabaseCatalogue.cs merge=union
+**/CommandCatalogue.cs merge=union
+ScOWL.slnx merge=union

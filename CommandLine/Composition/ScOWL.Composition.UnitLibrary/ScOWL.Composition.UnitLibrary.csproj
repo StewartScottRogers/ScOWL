@@ -2,7 +2,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\ScOWL.Command.Abstractions.UnitLibrary\ScOWL.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Commands\ScOWL.Commands.UnitLibrary\ScOWL.Commands.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Ontology\ScOWL.Ontology.UnitLibrary\ScOWL.Ontology.UnitLibrary.csproj" />
+  </ItemGroup>
+
+  <!-- Every plug-in, found by where it is, so that adding one changes nothing here. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Databases\*\*.UnitLibrary\*.csproj" />
+    <ProjectReference Include="..\..\..\Formats\*\*.UnitLibrary\*.csproj" />
   </ItemGroup>
 
 </Project>

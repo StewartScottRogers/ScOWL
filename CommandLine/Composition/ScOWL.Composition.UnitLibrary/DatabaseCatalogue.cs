@@ -1,0 +1,14 @@
+using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.SqlServer;
+
+namespace ScOWL.Composition;
+
+/// <summary>Every kind of database. One line for each, so that people and agents who each add one never conflict.</summary>
+public static class DatabaseCatalogue
+{
+    /// <summary>Gets every kind of database.</summary>
+    public static IReadOnlyList<IDatabaseProvider> All { get; } =
+    [
+        new SqlServerProvider(),
+    ];
+}

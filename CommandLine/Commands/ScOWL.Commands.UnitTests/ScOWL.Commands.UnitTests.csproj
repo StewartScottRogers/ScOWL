@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Commands.UnitLibrary\ScOWL.Commands.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Formats\Turtle\ScOWL.Formats.Turtle.UnitLibrary\ScOWL.Formats.Turtle.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -14,18 +14,19 @@
   <PropertyGroup>
     <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.UnitLibrary'))">$(MSBuildProjectName.Replace('.UnitLibrary', ''))</RootNamespace>
     <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.UnitTests'))">$(MSBuildProjectName.Replace('.UnitTests', ''))</RootNamespace>
+    <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.IntegrationTests'))">$(MSBuildProjectName.Replace('.IntegrationTests', ''))</RootNamespace>
   </PropertyGroup>
 
   <!-- Test projects are never packed. Every one shares MSTestSettings.cs. -->
-  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('UnitTests'))">
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
     <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('UnitTests'))">
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
     <Compile Include="$(MSBuildThisFileDirectory)MSTestSettings.cs" Link="MSTestSettings.cs" />
   </ItemGroup>
 
   <!-- Production projects document every public member. -->
-  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('UnitTests'))">
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 

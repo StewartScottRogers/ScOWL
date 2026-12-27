@@ -10,6 +10,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ScOWL.Ontology.UnitLibrary\ScOWL.Ontology.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Formats\Turtle\ScOWL.Formats.Turtle.UnitLibrary\ScOWL.Formats.Turtle.UnitLibrary.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Ontology\OntologyText.cs" Link="OntologyText.cs" />
   </ItemGroup>
 
 </Project>

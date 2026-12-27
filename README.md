@@ -12,61 +12,99 @@
 
 [![Code coverage: lines and branches covered by the tests - click for the full report](https://github.com/StewartScottRogers/ScOWL/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL/coverage/)
 
-*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The MCP server is a placeholder with no tests, so it is not counted.*
+*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server do not run there, so the code that talks to one counts as not covered.*
 
-## Status: just started (figures below dated 2026-12-27)
+## Status: early, and read-only (figures below dated 2026-12-27)
 
-The command line and the .NET API run, but their only command is `status`. **No ontology feature is written yet**, and ScOWL does not connect to a database yet.
+ScOWL answers questions from SQL Server through an ontology. It understands one ontology format and a small part of SPARQL so far.
 
-- **Size.** `ScOWL.slnx` lists 8 production projects and 5 test projects.
-- **Tests.** 18 tests pass on Windows and Linux. macOS has not been tried.
+- **Size.** `ScOWL.slnx` lists 19 production projects and 15 test projects.
+- **Tests.** 214 tests pass on Windows, 17 of them against a real SQL Server. The other 197 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
-### What is built
+| Part | Works | Not yet |
+|---|---|---|
+| Ontology files | Turtle (`.ttl`). Any number of files, in any order | RDF/XML and other formats |
+| Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `FILTER` comparisons joined by `&&`, `ORDER BY`, `LIMIT`, `OFFSET` | `OPTIONAL`, `UNION`, counting and the rest of SPARQL |
+| Databases | SQL Server | Every other database |
+| Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
-| Part | State |
-|---|---|
-| Command line, `scowl` | Works: `--help`, `--version` and `status` |
-| .NET API, `ScOWL.Api` | Works: runs the same commands from C# code |
-| MCP server, `scowl-mcp` | Placeholder: it says that nothing is implemented, and ends with exit code 1 |
-| Ontology library | Placeholder: it holds only the status message |
-| Reading a database | Not started |
+Anything not supported is refused with a message that names it. ScOWL never skips it silently.
 
 ## What this is
 
 A database stores rows. It does not say what they mean. An *ontology* is a map of that meaning: a customer is a person or a store, and customers place orders.
 
-ScOWL will put an ontology on top of a database you already have, so that people and AI agents can ask questions in terms of meaning instead of tables. It is written in C# on .NET 10 and will use the open standards RDF and OWL. AdventureWorks, Microsoft's sample database, is the planned example.
+ScOWL puts an ontology on top of a database you already have, so that people and AI agents can ask questions in terms of meaning instead of tables. It is written in C# on .NET 10 with no packages, and uses the W3C's open standards RDF, OWL, R2RML and SPARQL.
 
-## Using the command line
+## Try it
 
-After [building](#build-and-test), run `scowl` from the root of the repository:
+[`Samples/AdventureWorks`](Samples/AdventureWorks) describes a small part of Microsoft's sample database in three files: what people and stores are, what selling means, and which tables hold them. This needs no database:
 
 ```
-dotnet run --project Hosts/ScOWL/ScOWL.Console -- status
+dotnet run --project Hosts/ScOWL/ScOWL.Console -- describe Sales.Customer --ontology Samples/AdventureWorks
 ```
 
 It prints:
 
 ```
-ScOWL is a starter project. Nothing is implemented yet.
+Customer  <http://example.com/adventureworks/Customer>
+  Someone who buys from the company: a person, a store, or a person who buys for a store.
+  In the database: Sales.Customer
+  - buyer  <http://example.com/adventureworks/buyer>: Party  Who the customer is.
 ```
 
-What follows `--` goes to `scowl`:
+With an AdventureWorks database, ask who ordered for more than 100. Save this as `question.rq`:
+
+```sparql
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?name ?total WHERE {
+  ?order aw:placedBy ?customer ; aw:total ?total .
+  ?customer aw:buyer ?buyer .
+  ?buyer aw:name ?name
+  FILTER(?total > 100)
+} ORDER BY DESC(?total) LIMIT 10
+```
+
+```
+dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology Samples/AdventureWorks --database sqlserver --connection "Server=localhost;Database=AdventureWorks2022;Trusted_Connection=yes" --query-file question.rq
+```
+
+The question does not say that some buyers are people and others are stores, or that their names are in different tables. The ontology does. The tests run the sample against tables with the same names and rows of our own. It has not been run on Microsoft's full AdventureWorks database.
+
+## Using the command line
 
 | Command line | What it does |
 |---|---|
-| `scowl`, `scowl -h` or `scowl --help` | Lists the commands and options |
-| `scowl --version` | Prints the version |
-| `scowl status` | Says how far along ScOWL is |
+| `scowl describe [name]` | Says what a class or a table means. Without a name, lists every class |
+| `scowl check` | Compares the ontology's links with the columns that the database really has |
+| `scowl ask` | Answers a SPARQL question |
+| `scowl status`, `--version`, `--help` | About ScOWL itself |
 
-Results go to standard output, and error messages go to standard error. The exit codes are:
+| Option | Meaning |
+|---|---|
+| `--ontology <file or folder>` | Give it once for each file or folder. All files become one ontology, and a contradiction between two files is an error that names both |
+| `--database <kind>` | `sqlserver` |
+| `--connection <information>` | An ODBC connection string. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
+| `--query <SPARQL>` or `--query-file <file>` | The question |
+| `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
+| `--most-answers <number>` | Stops after that many answers, and says so |
+
+Answers go to standard output, and messages go to standard error. The exit codes are:
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The command succeeded |
-| 2 | The command line was not understood, such as an unknown command |
+| 1 | The work could not be done, or `check` found a missing column |
+| 2 | The command line was not understood |
+
+SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC.
+
+> **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
+
+Values are compared by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`.
 
 ## Using ScOWL from C#
 
@@ -75,7 +113,7 @@ Results go to standard output, and error messages go to standard error. The exit
 ```csharp
 using ScOWL.Api;
 
-ScOWLResult result = await ScOWLClients.CreateDefault().RunAsync(["status"]);
+ScOWLResult result = await ScOWLClients.CreateDefault().RunAsync(["describe", "Customer", "--ontology", "Samples/AdventureWorks"]);
 Console.Write(result.StandardOutput);
 ```
 
@@ -83,7 +121,13 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-Not yet. `scowl-mcp` will be an MCP server that lets AI agents use ScOWL. Today it is a placeholder that no MCP client can connect to.
+`scowl-mcp` is an MCP server with two tools, `describe` and `ask`. Both only read, and `ask` gives at most 200 answers at a time. Build it, set `SCOWL_CONNECTION`, and give your agent this command:
+
+```
+Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
+```
+
+It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server.
 
 ## Build and test
 
@@ -93,6 +137,8 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet build ScOWL.slnx
 dotnet test ScOWL.slnx
 ```
+
+The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Without a server they are skipped.
 
 ## Work on it with Claude Code
 
@@ -112,14 +158,31 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 |---|---|
 | `Hosts/ScOWL/` | The command-line program, `scowl` (`ScOWL.Console`) |
 | `Hosts/Api/` | The .NET API: `ScOWL.Api`, and the client it is built on, `ScOWL.Api.UnitLibrary` |
-| `Hosts/Mcp/` | The MCP server, `scowl-mcp` (`ScOWL.Mcp`) |
+| `Hosts/Mcp/` | The MCP server: `scowl-mcp` (`ScOWL.Mcp`), and the library it is built on |
 | `CommandLine/Abstractions/` | What a command is: its interface, its input and output, and the exit codes |
 | `CommandLine/Cli/` | Help, version, and finding the command to run |
-| `CommandLine/Composition/` | The commands, and the list of them |
-| `Ontology/` | The ontology library |
+| `CommandLine/Commands/` | `describe`, `check` and `ask` |
+| `CommandLine/Composition/` | The lists of commands, formats and databases. The only place that knows them all |
+| `Foundation/`, `Rdf/` | The base error type, and RDF statements with the `IRdfReader` that every format implements |
+| `Formats/` | One folder for each ontology format |
+| `Ontology/` | Merges the files, finds contradictions, and knows classes and properties |
+| `Mapping/` | Reads R2RML: which table holds what |
+| `Query/` | Reads SPARQL and plans a query that belongs to no one database |
+| `Databases/` | `Abstractions` has the `IDatabaseProvider` that every database implements. `Sql` and `Odbc` are shared help for providers. Each other folder is one database |
+| `Samples/` | Ontologies to try |
 | `.github/` | The workflow that makes the video and the coverage report, and its tools |
 
-To add a command, write a class that implements `IScOWLCommand` and add it to [`CommandCatalogue.cs`](CommandLine/Composition/ScOWL.Composition.UnitLibrary/CommandCatalogue.cs). The command line and the .NET API then both have it.
+## Add a format, a database or a command
+
+Many people and AI agents can do this at the same time, because each addition is a folder of its own and one line in a list.
+
+- **A format:** implement `IRdfReader` in `Formats/<Name>/`, as [`Formats/Turtle`](Formats/Turtle) does. Its tests link [`ReaderContractTests.cs`](Formats/ReaderContractTests.cs), which every format must pass. Add it to `ReaderCatalogue.cs`.
+- **A database:** implement `IDatabaseProvider` in `Databases/<Name>/`, as [`Databases/SqlServer`](Databases/SqlServer) does. Its tests link [`ProviderContractTests.cs`](Databases/ProviderContractTests.cs), which every database must pass. Add it to `DatabaseCatalogue.cs`.
+- **A command:** implement `IScOWLCommand` and add it to [`CommandCatalogue.cs`](CommandLine/Composition/ScOWL.Composition.UnitLibrary/CommandCatalogue.cs). The command line and the .NET API then both have it.
+
+Add the new projects to `ScOWL.slnx` as single lines in the folder that is already there. Git keeps both sides when two branches add lines to these lists.
+
+The build stops when a format or database references another one, or when the engine references any of them. Change the interfaces in `Rdf/` and `Databases/Abstractions/` rarely, and in a change of their own, because everybody builds on them.
 
 ## Read more
 

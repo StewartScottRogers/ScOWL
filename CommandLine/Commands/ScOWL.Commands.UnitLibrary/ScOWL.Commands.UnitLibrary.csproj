@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Commands.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\ScOWL.Command.Abstractions.UnitLibrary\ScOWL.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Foundation\ScOWL.Foundation.UnitLibrary\ScOWL.Foundation.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Rdf\ScOWL.Rdf.UnitLibrary\ScOWL.Rdf.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Ontology\ScOWL.Ontology.UnitLibrary\ScOWL.Ontology.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Databases\Abstractions\ScOWL.Databases.Abstractions.UnitLibrary\ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Mapping\ScOWL.Mapping.UnitLibrary\ScOWL.Mapping.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Query\ScOWL.Query.UnitLibrary\ScOWL.Query.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

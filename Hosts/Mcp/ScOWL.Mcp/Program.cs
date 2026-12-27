@@ -1,6 +1,9 @@
-using ScOWL.Ontology;
+using System.Text;
+using ScOWL.Composition;
+using ScOWL.Mcp;
 
-// An MCP server keeps standard output for protocol messages, so this goes to standard error.
-// Exit code 1 tells an AI client that no server is running yet.
-Console.Error.WriteLine(ProjectStatus.Message);
-return 1;
+// MCP is UTF-8 on every computer, whatever the console uses, and must not start with a byte order mark.
+UTF8Encoding encoding = new(encoderShouldEmitUTF8Identifier: false);
+using StreamReader input = new(Console.OpenStandardInput(), encoding);
+using StreamWriter output = new(Console.OpenStandardOutput(), encoding) { AutoFlush = true, NewLine = "\n" };
+return McpServer.Run(CommandCatalogue.All, args, input, output, Console.Error);
