@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="LICENSE.txt" />
+    <File Path="MSTestSettings.cs" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Hosts/" />
+  <Folder Name="/Hosts/Mcp/">
+    <Project Path="Hosts/Mcp/ScOWL.Mcp/ScOWL.Mcp.csproj" />
+  </Folder>
+  <Folder Name="/Hosts/ScOWL/">
+    <Project Path="Hosts/ScOWL/ScOWL.Console/ScOWL.Console.csproj" />
+  </Folder>
+  <Folder Name="/Ontology/">
+    <Project Path="Ontology/ScOWL.Ontology.UnitLibrary/ScOWL.Ontology.UnitLibrary.csproj" />
+    <Project Path="Ontology/ScOWL.Ontology.UnitTests/ScOWL.Ontology.UnitTests.csproj" />
+  </Folder>
+</Solution>
