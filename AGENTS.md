@@ -15,12 +15,14 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 | `scowl-nest prepare <database>...` | Once per computer: builds the image or file. Takes minutes the first time, so run it in the background |
 | `scowl-nest up <database>... [--minutes 60]` | Starts fresh copies, waits until each answers a query, prints an ID and connection strings |
 | `scowl-nest status` | The sets that are running now, on this computer |
-| `scowl-nest down <id>` | Stops one set. Only stop a set you started |
+| `scowl-nest down <id>` | Stops one set. Only stop a set you started. An ID that is not running gives exit code 0 and a `note`, because the set may have stopped itself |
 | `scowl-nest verify <database>` | Starts a private copy, checks every row count and known answer, and stops it |
 
 - A database is `<engine>/<dataset>`, such as `sqlserver/gaps`. Name several, or the same one twice, in one `up`.
-- Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do.
+- Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do. The very first run also prints build text on stderr, so do not mix the two streams.
 - Exit codes: 0 done; 1 failed; 2 command line not understood; 3 not prepared yet; 4 no memory left for it; 5 Docker is not running.
+- SQL Server's strings work unchanged in ScOWL and Microsoft.Data.SqlClient. Another ODBC program also needs `Driver={ODBC Driver 18 for SQL Server};` in front.
+- SQLite's strings are for Microsoft.Data.Sqlite. Another program needs only the path after `Data Source=`.
 - `connection` can only read. Use `adminConnection` only to test writing. Every `up` is a fresh copy, so nothing you change is kept.
 - A set stops itself after its minutes. Call `down` anyway when you finish: other agents share the memory.
 - All sets together get 16 GB. `SCOWL_NEST_MEMORY_GB` changes that.
