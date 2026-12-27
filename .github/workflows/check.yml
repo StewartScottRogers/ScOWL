@@ -38,7 +38,6 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_NOLOGO: 1
-      SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +58,8 @@ jobs:
         run: dotnet build ScOWL.slnx
 
       - name: Test
+        env:
+          SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
       # Without a server these tests are skipped, and that would look like success.
