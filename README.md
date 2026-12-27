@@ -2,13 +2,25 @@
 
 > **ScOWL: teach your database what its data means.**
 
-## Status: just started (figures below dated 2026-12-26)
+<a href="https://stewartscottrogers.github.io/ScOWL/"><img src="https://github.com/StewartScottRogers/ScOWL/raw/gource/gource.gif" alt="Gource animation of ScOWL's commit history across every branch - click to watch in 4K, full screen" width="800"></a>
+
+### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/ScOWL/)
+
+*Every commit on every branch, human and AI, drawn by [Gource](https://gource.io). It is made again after every push to `master`, and daily when another branch has new commits.*
+
+### Code coverage
+
+[![Code coverage: lines and branches covered by the tests - click for the full report](https://github.com/StewartScottRogers/ScOWL/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL/coverage/)
+
+*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The MCP server is a placeholder with no tests, so it is not counted.*
+
+## Status: just started (figures below dated 2026-12-27)
 
 The command line and the .NET API run, but their only command is `status`. **No ontology feature is written yet**, and ScOWL does not connect to a database yet.
 
 - **Size.** `ScOWL.slnx` lists 8 production projects and 5 test projects.
-- **Tests.** 17 tests pass on Windows. Linux and macOS have not been tried.
-- **Gates.** Every compiler warning is an error. There is no CI yet.
+- **Tests.** 18 tests pass on Windows and Linux. macOS has not been tried.
+- **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
 ### What is built
@@ -105,6 +117,7 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `CommandLine/Cli/` | Help, version, and finding the command to run |
 | `CommandLine/Composition/` | The commands, and the list of them |
 | `Ontology/` | The ontology library |
+| `.github/` | The workflow that makes the video and the coverage report, and its tools |
 
 To add a command, write a class that implements `IScOWLCommand` and add it to [`CommandCatalogue.cs`](CommandLine/Composition/ScOWL.Composition.UnitLibrary/CommandCatalogue.cs). The command line and the .NET API then both have it.
 
