@@ -5,3 +5,6 @@
 /scowl-nest text eol=lf
 Dockerfile text eol=lf
 *.jsonl text eol=lf
+
+# cmd.exe misreads a script with Unix line ends.
+*.cmd text eol=crlf
