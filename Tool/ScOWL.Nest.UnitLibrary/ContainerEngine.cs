@@ -194,7 +194,8 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         return true;
     }
 
-    private string? PublishedName(Dataset dataset) => Description.Registry is { } registry ? $"{registry}/{ShortName(dataset)}" : null;
+    // One package with a tag for each database (decision 12).
+    private string? PublishedName(Dataset dataset) => Description.Registry is { } registry ? $"{registry}:{ShortName(dataset).Replace(':', '-')}" : null;
 
     private string ImageName(Dataset dataset) => $"scowl-nest/{ShortName(dataset)}";
 
