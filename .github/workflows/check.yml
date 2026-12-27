@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with: { global-json-file: global.json }
       - run: dotnet test Tool/ScOWL.Nest.UnitTests
       - run: ./scowl-nest prepare sqlite/gaps sqlite/names && ./scowl-nest up sqlite/gaps sqlite/names
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     env: { SCOWL_NEST_MEMORY_GB: 12 }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with: { global-json-file: global.json }
       - run: dotnet test Tool/ScOWL.Nest.IntegrationTests
