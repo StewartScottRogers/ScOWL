@@ -1,0 +1,87 @@
+using System.Globalization;
+using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Sql;
+
+namespace ScOWL.Databases.PostgreSql;
+
+/// <summary>What PostgreSQL writes in its own way.</summary>
+internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
+{
+    public override string QuoteIdentifier(string identifier) =>
+        $"\"{identifier.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+
+    // Without a type, PostgreSQL takes the type of the column beside it. That suits texts, which can also hold a date or
+    // part of an IRI. A number must keep its own type: 1.5 is a fair question about a column of whole numbers.
+    public override string WriteParameter(int number, object value)
+    {
+        string type = value switch
+        {
+            long => "::bigint",
+            decimal => "::numeric",
+            double => "::double precision",
+            bool => "::boolean",
+            _ => string.Empty,
+        };
+        return $"${number.ToString(CultureInfo.InvariantCulture)}{type}";
+    }
+
+    // PostgreSQL refuses to compare a number with a text. But an ontology can link a key that is a number in one table to
+    // one that is a text in another, and an IRI can end in anything. Only equality can be decided from the texts: as a
+    // text, 10 comes before 9.
+    public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
+    {
+        ColumnType leftType = FindType(left, right);
+        ColumnType rightType = FindType(right, left);
+        bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
+        bool canBeTexts = leftType != ColumnType.Other && rightType != ColumnType.Other;
+        return isEquality && canBeTexts && leftType != rightType
+            ? ($"{left.Sql}::text", $"{right.Sql}::text")
+            : (WriteSide(left, leftType), WriteSide(right, rightType));
+    }
+
+    public override string WriteRowCount() => "COUNT(*)";
+
+    public override string WriteAggregate(AggregateFunction function, string column, bool isDistinct)
+    {
+        string distinct = isDistinct ? "DISTINCT " : string.Empty;
+        return function switch
+        {
+            AggregateFunction.Count => $"COUNT({distinct}{column})",
+            AggregateFunction.Sum => $"SUM({distinct}{column})",
+            AggregateFunction.Average => $"AVG({distinct}{column})",
+            AggregateFunction.Minimum => $"MIN({column})",
+            AggregateFunction.Maximum => $"MAX({column})",
+            _ => throw new NotSupportedException($"Unknown calculation {function}."),
+        };
+    }
+
+    private ColumnType FindType(ComparedSide side, ComparedSide other) => side switch
+    {
+        { Column: (TableName table, string column) } => types.Find((table, column)),
+        { Value: long } => ColumnType.WholeNumber,
+        { Value: string text } when other.Column is (TableName table, string column) => FindTypeBeside(text, types.Find((table, column))),
+        _ => ColumnType.Other,
+    };
+
+    // A text that can be a value of the column beside it is one. "2025-01-02" beside a date is, and PostgreSQL knows that itself.
+    private static ColumnType FindTypeBeside(string text, ColumnType columnType) => columnType switch
+    {
+        ColumnType.WholeNumber when !IsWholeNumber(text) => ColumnType.Text,
+        ColumnType.Uuid when !Guid.TryParseExact(text, "D", out _) => ColumnType.Text,
+        _ => columnType,
+    };
+
+    // The number in an IRI can be too large for the column beside it, which is no error but simply no match.
+    private static string WriteSide(ComparedSide side, ColumnType type) =>
+        side.Value is string && type == ColumnType.WholeNumber ? $"{side.Sql}::bigint" : side.Sql;
+
+    // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
+    private static bool IsWholeNumber(string text) =>
+        long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
+        && number.ToString(CultureInfo.InvariantCulture) == text;
+
+    // To PostgreSQL, NULL is larger than every value unless it is told otherwise.
+    public override string WriteDirection(bool isDescending) => isDescending ? " DESC NULLS LAST" : " NULLS FIRST";
+
+    public override string WritePaging(long offset, long? limit) => limit is null ? $"OFFSET {offset}" : $"LIMIT {limit} OFFSET {offset}";
+}

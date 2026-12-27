@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.IntegrationTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\ScOWL.Databases.Abstractions.UnitLibrary\ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Sql\ScOWL.Databases.Sql.UnitLibrary\ScOWL.Databases.Sql.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

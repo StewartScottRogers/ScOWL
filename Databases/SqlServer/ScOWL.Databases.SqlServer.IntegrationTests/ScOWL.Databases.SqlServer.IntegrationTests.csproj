@@ -10,7 +10,11 @@
 
   <ItemGroup>
     <!-- Every provider passes the same tests. -->
+    <Compile Include="..\..\AdventureWorksContractTests.cs" Link="AdventureWorksContractTests.cs" />
     <Compile Include="..\..\ProviderContractTests.cs" Link="ProviderContractTests.cs" />
+    <Compile Include="..\..\RandomQuestionContractTests.cs" Link="RandomQuestionContractTests.cs" />
+    <Compile Include="..\..\StandardAnswers.cs" Link="StandardAnswers.cs" />
+    <Compile Include="..\..\..\Ontology\OntologyText.cs" Link="OntologyText.cs" />
     <Content Include="..\..\..\Samples\AdventureWorks\*.ttl" Link="AdventureWorks\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

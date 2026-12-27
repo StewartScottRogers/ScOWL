@@ -34,7 +34,7 @@ public static class SqlQueryWriter
         bool hasPaging = query.Offset > 0 || query.Limit is not null;
         if (query.Order.Count > 0)
         {
-            text += "\nORDER BY " + string.Join(", ", query.Order.Select(order => $"{WriteOutput(order.Output, dialect)}{(order.IsDescending ? " DESC" : string.Empty)}"));
+            text += "\nORDER BY " + string.Join(", ", query.Order.Select(order => $"{WriteOutput(order.Output, dialect)}{dialect.WriteDirection(order.IsDescending)}"));
         }
         else if (hasPaging)
         {
@@ -98,30 +98,33 @@ public static class SqlQueryWriter
 
     private static string WriteComparison(Comparison comparison, TableUse[] visible, SqlDialect dialect, List<object> parameters)
     {
-        string left = WriteOperand(comparison.Left, dialect, parameters);
-        string right = WriteOperand(comparison.Right, dialect, parameters);
-        foreach (ColumnReference column in new[] { comparison.Left, comparison.Right }.OfType<ColumnOperand>().Select(operand => operand.Column).Take(1))
-        {
-            TableName table = visible.First(use => use.Alias == column.Alias).Table;
-            left = dialect.WriteForComparison(table, column.Column, left);
-            right = dialect.WriteForComparison(table, column.Column, right);
-        }
-
-        return $"{left} {WriteOperator(comparison.Operator)} {right}";
+        ComparedSide left = WriteSide(comparison.Left, visible, dialect, parameters);
+        ComparedSide right = WriteSide(comparison.Right, visible, dialect, parameters);
+        return WriteSides(left, comparison.Operator, right, dialect);
     }
 
     private static string WriteGroupCondition(RelationalQuery query, GroupCondition condition, SqlDialect dialect, List<object> parameters)
     {
-        string left = WriteOutput(condition.Output, dialect);
-        string right = WriteOperand(condition.Value, dialect, parameters);
-        bool isValueOfColumn = condition.Output is AggregateOutput { Function: AggregateFunction.Minimum or AggregateFunction.Maximum };
-        if (isValueOfColumn && query.ColumnOf(((AggregateOutput)condition.Output).Slot) is (TableName table, string column))
-        {
-            left = dialect.WriteForComparison(table, column, left);
-            right = dialect.WriteForComparison(table, column, right);
-        }
+        (TableName Table, string Column)? column = condition.Output is AggregateOutput { Function: AggregateFunction.Minimum or AggregateFunction.Maximum } aggregate
+            ? query.ColumnOf(aggregate.Slot)
+            : null;
+        ComparedSide left = new(WriteOutput(condition.Output, dialect), column, null);
+        ComparedSide right = WriteSide(condition.Value, [], dialect, parameters);
+        return WriteSides(left, condition.Operator, right, dialect);
+    }
 
-        return $"{left} {WriteOperator(condition.Operator)} {right}";
+    private static string WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right, SqlDialect dialect)
+    {
+        (string leftSql, string rightSql) = dialect.WriteSides(left, comparison, right);
+        return $"{leftSql} {WriteOperator(comparison)} {rightSql}";
+    }
+
+    private static ComparedSide WriteSide(Operand operand, TableUse[] visible, SqlDialect dialect, List<object> parameters)
+    {
+        string sql = WriteOperand(operand, dialect, parameters);
+        return operand is ColumnOperand { Column: ColumnReference column }
+            ? new ComparedSide(sql, (visible.First(use => use.Alias == column.Alias).Table, column.Column), null)
+            : new ComparedSide(sql, null, (operand as ValueOperand)?.Value);
     }
 
     private static string WriteOperand(Operand operand, SqlDialect dialect, List<object> parameters)
@@ -132,7 +135,7 @@ public static class SqlQueryWriter
                 return WriteColumn(column.Column, dialect);
             case ValueOperand value:
                 parameters.Add(value.Value);
-                return "?";
+                return dialect.WriteParameter(parameters.Count, value.Value);
             default:
                 throw new NotSupportedException($"Unknown operand {operand.GetType().Name}.");
         }

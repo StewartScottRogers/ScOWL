@@ -3,7 +3,7 @@ using ScOWL.Query;
 using ScOWL.Rdf;
 using Match = System.Collections.Immutable.ImmutableSortedDictionary<string, ScOWL.Rdf.RdfTerm>;
 
-namespace ScOWL.Databases.Sqlite;
+namespace ScOWL.Databases;
 
 /// <summary>
 /// Answers questions from a list of statements, by following section 18 of the SPARQL 1.1 standard word for word:

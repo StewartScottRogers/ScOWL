@@ -11,14 +11,30 @@ public abstract class SqlDialect
     public abstract string QuoteIdentifier(string identifier);
 
     /// <summary>
-    /// Writes both sides of a comparison with a column so that equal values are written in one way. Most databases
-    /// do this by themselves, because their columns have strict types.
+    /// Writes both sides of a comparison so that equal values are written in one way. Many databases do this by
+    /// themselves.
     /// </summary>
-    /// <param name="table">The column's table.</param>
-    /// <param name="column">The column.</param>
-    /// <param name="sql">One side of the comparison, already written as SQL.</param>
-    /// <returns>The SQL to compare.</returns>
-    public virtual string WriteForComparison(TableName table, string column, string sql) => sql;
+    /// <param name="left">The left side.</param>
+    /// <param name="comparison">How they are compared.</param>
+    /// <param name="right">The right side.</param>
+    /// <returns>The SQL of each side.</returns>
+    public virtual (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        return (left.Sql, right.Sql);
+    }
+
+    /// <summary>Writes the place of a value that is sent beside the SQL.</summary>
+    /// <param name="number">Which value it is, from 1.</param>
+    /// <param name="value">The value. It must not become part of the SQL.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteParameter(int number, object value) => "?";
+
+    /// <summary>Writes the direction to sort in. Null is smaller than every value.</summary>
+    /// <param name="isDescending">Whether the largest comes first.</param>
+    /// <returns>The SQL to put after what is sorted by, starting with a space unless it is empty.</returns>
+    public virtual string WriteDirection(bool isDescending) => isDescending ? " DESC" : string.Empty;
 
     /// <summary>Writes the count of all rows in a group, wide enough for any table.</summary>
     /// <returns>The SQL.</returns>

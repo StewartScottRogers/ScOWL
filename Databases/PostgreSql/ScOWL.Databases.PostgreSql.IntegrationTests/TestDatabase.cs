@@ -1,0 +1,86 @@
+namespace ScOWL.Databases.PostgreSql;
+
+/// <summary>
+/// A database that these tests create for themselves and drop afterwards, on the server in the environment variable
+/// SCOWL_TEST_POSTGRESQL, such as <c>Host=localhost;Username=postgres;Password=secret</c>.
+/// </summary>
+[TestClass]
+public static class TestDatabase
+{
+    private const string ServerVariable = "SCOWL_TEST_POSTGRESQL";
+
+    private static readonly string? Server = Environment.GetEnvironmentVariable(ServerVariable);
+    private static readonly string Name = $"ScOWL_Tests_{Guid.NewGuid():N}";
+
+    /// <summary>Gets what is needed to connect. Without a server, the test is reported as skipped.</summary>
+    internal static string ConnectionInformation
+    {
+        get
+        {
+            if (Server is null)
+            {
+                Assert.Inconclusive($"No PostgreSQL to test with. Set {ServerVariable}.");
+            }
+
+            return $"{Server};Database={Name}";
+        }
+    }
+
+    [AssemblyInitialize]
+    public static void Create(TestContext context)
+    {
+        if (Server is null)
+        {
+            return;
+        }
+
+        // Up to version 18, PostgreSQL compiles a question over tables that it knows little about, which takes longer than answering it.
+        Execute($"{Server};Database=postgres", $"CREATE DATABASE \"{Name}\"", $"ALTER DATABASE \"{Name}\" SET jit = off");
+        Execute(ConnectionInformation, [.. Statements, .. RandomQuestionTests.TableStatements]);
+    }
+
+    [AssemblyCleanup]
+    public static void Drop()
+    {
+        if (Server is not null)
+        {
+            Execute($"{Server};Database=postgres", $"DROP DATABASE \"{Name}\"");
+        }
+    }
+
+    private static readonly string[] Statements =
+    [
+        """CREATE TABLE "ScOWL Thing" ("Id" int PRIMARY KEY, "Name" text, "Price" numeric(9,2), "Size" float8, "IsOpen" boolean, "Day" date, "At" timestamp)""",
+        """
+        INSERT INTO "ScOWL Thing" VALUES
+            (1, 'Käse ''n'' "Co"', 1.50, 0.5, true, '2025-01-02', '2025-01-02T03:04:05'),
+            (2, NULL, 20, 2, false, '2025-02-03', '2025-02-03'),
+            (3, repeat('x', 10000), 300.25, -1, true, '2025-03-04', '2025-03-04')
+        """,
+
+        "CREATE TABLE Keys (whole int, words varchar(40), id uuid)",
+        "INSERT INTO Keys VALUES (1, 'x', '6f9619ff-8b86-d011-b42d-00c04fc964ff'), (2, '2', '00000000-0000-0000-0000-000000000000')",
+
+        // The part of AdventureWorks that Samples/AdventureWorks describes. Without quotes, PostgreSQL makes every name small.
+        "CREATE SCHEMA Person",
+        "CREATE SCHEMA Sales",
+        "CREATE TABLE Person.Person (BusinessEntityID int PRIMARY KEY, LastName varchar(50) NOT NULL)",
+        "CREATE TABLE Sales.Store (BusinessEntityID int PRIMARY KEY, Name varchar(50) NOT NULL)",
+        "CREATE TABLE Sales.Customer (CustomerID int PRIMARY KEY, PersonID int NULL, StoreID int NULL)",
+        "CREATE TABLE Sales.SalesOrderHeader (SalesOrderID int PRIMARY KEY, OrderDate timestamp NOT NULL, CustomerID int NOT NULL, TotalDue numeric NOT NULL)",
+        "INSERT INTO Person.Person VALUES (1, 'Müller'), (2, 'O''Brien, Jr')",
+        "INSERT INTO Sales.Store VALUES (10, 'Bike World')",
+        "INSERT INTO Sales.Customer VALUES (100, 1, NULL), (101, NULL, 10), (102, 2, 10)",
+        "INSERT INTO Sales.SalesOrderHeader VALUES (1000, '2025-01-02T03:04:05', 100, 50.25), (1001, '2025-02-01', 101, 900), (1002, '2025-03-01', 102, 120.5)",
+        "CREATE MATERIALIZED VIEW Sales.BigOrder AS SELECT * FROM Sales.SalesOrderHeader WHERE TotalDue > 100",
+    ];
+
+    private static void Execute(string connectionInformation, params string[] statements)
+    {
+        using PostgreSqlConnection connection = PostgreSqlConnection.Open(ConnectionSettings.Parse(connectionInformation), isReadOnly: false);
+        foreach (string statement in statements)
+        {
+            _ = connection.Query(statement, [], CancellationToken.None).Count();
+        }
+    }
+}

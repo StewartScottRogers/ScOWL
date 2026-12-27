@@ -30,10 +30,16 @@
   </Folder>
   <!-- One line for each project and no folders inside, because two branches that each add a folder would merge into broken XML. -->
   <Folder Name="/Databases/">
+    <File Path="Databases/AdventureWorksContractTests.cs" />
     <File Path="Databases/ProviderContractTests.cs" />
+    <File Path="Databases/RandomQuestionContractTests.cs" />
+    <File Path="Databases/StandardAnswers.cs" />
     <Project Path="Databases/Abstractions/ScOWL.Databases.Abstractions.UnitLibrary/ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitLibrary/ScOWL.Databases.Odbc.UnitLibrary.csproj" />
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitTests/ScOWL.Databases.Odbc.UnitTests.csproj" />
+    <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.IntegrationTests/ScOWL.Databases.PostgreSql.IntegrationTests.csproj" />
+    <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.UnitLibrary/ScOWL.Databases.PostgreSql.UnitLibrary.csproj" />
+    <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.UnitTests/ScOWL.Databases.PostgreSql.UnitTests.csproj" />
     <Project Path="Databases/Sql/ScOWL.Databases.Sql.UnitLibrary/ScOWL.Databases.Sql.UnitLibrary.csproj" />
     <Project Path="Databases/Sql/ScOWL.Databases.Sql.UnitTests/ScOWL.Databases.Sql.UnitTests.csproj" />
     <Project Path="Databases/Sqlite/ScOWL.Databases.Sqlite.UnitLibrary/ScOWL.Databases.Sqlite.UnitLibrary.csproj" />

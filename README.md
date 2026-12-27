@@ -12,14 +12,14 @@
 
 [![Code coverage: lines and branches covered by the tests - click for the full report](https://github.com/StewartScottRogers/ScOWL/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL/coverage/)
 
-*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server do not run there, so the code that talks to one counts as not covered.*
+*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server or a PostgreSQL do not run there, so most of the code that talks to one counts as not covered.*
 
 ## Status: early, and read-only (figures below dated 2026-12-27)
 
-ScOWL answers questions from SQL Server and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
+ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
-- **Size.** `ScOWL.slnx` lists 21 production projects and 17 test projects.
-- **Tests.** 336 tests pass on Windows, 28 of them against a real SQL Server. The other 308 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
+- **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
+- **Tests.** 428 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All but the 29 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
@@ -28,7 +28,7 @@ ScOWL answers questions from SQL Server and SQLite through an ontology. It under
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
 | Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `FILTER` comparisons joined by `&&`, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `\|\|`, `MINUS`, `BIND`, functions and the rest of SPARQL |
-| Databases | SQL Server and SQLite | Every other database |
+| Databases | SQL Server, PostgreSQL and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
 Anything not supported is refused with a message that names it. ScOWL never skips it silently.
@@ -86,8 +86,8 @@ The question does not say that some buyers are people and others are stores, or 
 | Option | Meaning |
 |---|---|
 | `--ontology <file or folder>` | Give it once for each file or folder. All files become one ontology, and a contradiction between two files is an error that names both |
-| `--database <kind>` | `sqlserver` or `sqlite` |
-| `--connection <information>` | For SQL Server, an ODBC connection string. For SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
+| `--database <kind>` | `sqlserver`, `postgresql` or `sqlite` |
+| `--connection <information>` | For SQL Server, an ODBC connection string. For PostgreSQL, `Host=myserver;Database=mydatabase;Username=me;Password=secret` or a `postgresql://` address. For SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
 | `--query <SPARQL>` or `--query-file <file>` | The question |
 | `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
 | `--most-answers <number>` | Stops after that many answers, and says so |
@@ -100,11 +100,15 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | 1 | The work could not be done, or `check` found a missing column |
 | 2 | The command line was not understood |
 
-SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
+SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 18 and 19. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
 
 > **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
 
-Values are compared by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`.
+ScOWL encrypts a PostgreSQL connection when the server can, but then trusts any certificate. Over a network, add `SslMode=verify-full`, which also makes sure that it is the right server. ScOWL asks PostgreSQL itself to refuse every change on the connection.
+
+Values are compared by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`. PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
+
+Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
 ## Using ScOWL from C#
 
@@ -138,9 +142,9 @@ dotnet build ScOWL.slnx
 dotnet test ScOWL.slnx
 ```
 
-The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Without a server they are skipped.
+The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Those in `ScOWL.Databases.PostgreSql.IntegrationTests` do the same on the server in `SCOWL_TEST_POSTGRESQL`, such as `Host=localhost;Username=postgres;Password=secret`. Without a server they are skipped.
 
-To check that answers are right, `RandomQuestionTests` asks thousands of random questions of a SQLite file. It compares each answer with that of a small evaluator that follows the SPARQL standard word for word and shares no code with the planner.
+To check that answers are right, `RandomQuestionTests` asks thousands of random questions of each database. It compares each answer with that of a small evaluator that follows the SPARQL standard word for word and shares no code with the planner.
 
 ## Work on it with Claude Code
 

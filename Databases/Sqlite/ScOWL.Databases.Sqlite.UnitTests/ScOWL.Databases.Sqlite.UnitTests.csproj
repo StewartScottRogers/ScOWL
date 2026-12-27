@@ -11,6 +11,8 @@
   <ItemGroup>
     <!-- Every provider passes the same tests. -->
     <Compile Include="..\..\ProviderContractTests.cs" Link="ProviderContractTests.cs" />
+    <Compile Include="..\..\RandomQuestionContractTests.cs" Link="RandomQuestionContractTests.cs" />
+    <Compile Include="..\..\StandardAnswers.cs" Link="StandardAnswers.cs" />
     <Compile Include="..\..\..\Ontology\OntologyText.cs" Link="OntologyText.cs" />
   </ItemGroup>
 

@@ -45,7 +45,7 @@ public static class TestDatabase
             return;
         }
 
-        foreach (string statement in Statements)
+        foreach (string statement in Statements.Concat(RandomQuestionTests.TableStatements))
         {
             Execute(ConnectionInformation, statement);
         }
