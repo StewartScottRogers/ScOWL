@@ -41,6 +41,16 @@ ScOWLResult result = await ScOWLClients.CreateDefault().RunAsync(["status"]);
 Console.Write(result.StandardOutput);
 ```
 
+## Work on it with Claude Code
+
+On Windows, `hrdrClaudeNative.cmd` sets up everything and starts Claude Code on this repository. It:
+
+- installs or updates git, the GitHub CLI, Node.js, Claude Code, the ByteRover MCP server, [herdr](https://herdr.dev) and the .NET 10 SDK
+- uses the checkout it is in, or clones ScOWL into `%USERPROFILE%\ScOWL` when it is run from anywhere else
+- opens Claude in a herdr tab
+
+> **Warning:** the script starts Claude with `--dangerously-skip-permissions`. Claude then runs commands and changes files without asking you first. Read the script before you run it, and use it only on a computer where you accept that.
+
 ## The book
 
 The cookbook is **ScOWLy: The ScOWL Cookbook**, in [StewartScottRogers/ScOWLy](https://github.com/StewartScottRogers/ScOWLy).
