@@ -18,7 +18,7 @@ Each folder in `Ontologies/` is about one database and has the name of its datas
 To ask a question:
 
 1. In a ScOWL-Nest checkout, run `./scowl-nest prepare sqlite/chinook` once, then `./scowl-nest up sqlite/chinook`. It prints an ID and how to connect. SQLite needs no Docker.
-2. In a ScOWL checkout, with this repository beside it. `<connection>` is `parts.file` for SQLite, and `connection` for SQL Server, which also needs Microsoft's ODBC Driver 17 or 18:
+2. In a ScOWL checkout, with this repository beside it. `<connection>` is `parts.file` for SQLite, and `connection` for the others. PostgreSQL is `postgres` in ScOWL-Nest but `--database postgresql` in ScOWL. SQL Server also needs Microsoft's ODBC Driver 17 or 18:
 
    ```sh
    dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology ../ScOWL-Wisdom/Ontologies/chinook/ontology \

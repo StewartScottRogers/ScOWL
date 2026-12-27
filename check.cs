@@ -127,7 +127,7 @@ void CheckOnDatabases(string[] chosen)
 
 void CheckOntology(string name, string scowl, string database, string connection)
 {
-    string[] common = ["--ontology", Path.Combine(root, "Ontologies", name, "ontology"), "--database", database.Split('/')[0]];
+    string[] common = ["--ontology", Path.Combine(root, "Ontologies", name, "ontology"), "--database", ScowlName(database.Split('/')[0])];
     Outcome columns = Run("dotnet", [scowl, "check", .. common], connection);
     Require(columns.ExitCode == 0, $"{database}: scowl check: {columns.Output}{columns.Error}");
     foreach (string question in Questions(name))
@@ -153,6 +153,9 @@ void CheckOntology(string name, string scowl, string database, string connection
         }
     }
 }
+
+// ScOWL-Nest and ScOWL call one engine by different names.
+static string ScowlName(string engine) => engine == "postgres" ? "postgresql" : engine;
 
 // Clones of its own, so this never builds inside a checkout that someone is working in.
 string GetTool(string name)

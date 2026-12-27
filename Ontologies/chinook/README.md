@@ -24,4 +24,4 @@ A made-up music store. The ontology covers all of it but the files' formats and 
 - 71 artists have no album.
 - A track is also an episode of a television series.
 
-The same ontology works on SQLite and on SQL Server, and the check asks every question on both. ScOWL-Nest also has Chinook on PostgreSQL, which ScOWL cannot read yet.
+The same ontology works on SQLite, SQL Server and PostgreSQL, and the check asks every question on all three.

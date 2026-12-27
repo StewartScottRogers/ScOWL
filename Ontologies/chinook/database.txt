@@ -1,2 +1,3 @@
 sqlite/chinook
 sqlserver/chinook
+postgres/chinook
