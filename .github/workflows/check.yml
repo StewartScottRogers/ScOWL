@@ -60,11 +60,14 @@ jobs:
       - name: Test
         env:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
+        # This shell notices a failure on the left of a pipe. The usual one does not.
+        shell: bash
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
       # Without a server these tests are skipped, and that would look like success.
       - name: Make sure that PostgreSQL was asked
-        run: grep -E 'Skipped: +0, .*ScOWL\.Databases\.PostgreSql\.IntegrationTests\.dll' "$RUNNER_TEMP/tests.txt"
+        run: |
+          grep -E 'Skipped: +0, .*ScOWL\.Databases\.PostgreSql\.IntegrationTests\.dll' "$RUNNER_TEMP/tests.txt"
 
       - name: Check the formatting
         if: success() || failure()
