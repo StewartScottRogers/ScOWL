@@ -78,7 +78,7 @@ public abstract class ProviderContractTests
     [TestMethod]
     public void Run_OrderOffsetAndLimit_PickTheRightRows()
     {
-        RelationalQuery all = Select(["Id"]) with { Order = [new SlotOrder(0, IsDescending: true)] };
+        RelationalQuery all = Select(["Id"]) with { Order = [new OutputOrder(new SlotOutput(0), IsDescending: true)] };
 
         CollectionAssert.AreEqual(new object[] { 3L, 2L, 1L }, Ids(all));
         CollectionAssert.AreEqual(new object[] { 2L }, Ids(all with { Offset = 1, Limit = 1 }));
@@ -100,13 +100,70 @@ public abstract class ProviderContractTests
                 empty with { Slots = [slots[0], new ColumnSlot(new ColumnReference("t0", "Day")), slots[2]] },
                 empty with { Slots = [slots[0], slots[1], new ColumnSlot(price)] },
             ],
-            [0, 1, 2],
+            [new SlotOutput(0), new SlotOutput(1), new SlotOutput(2)],
+            null,
             false,
             [],
             0,
             null));
 
         CollectionAssert.AreEquivalent(new object[] { "Käse 'n' \"Co\"", new DateOnly(2025, 1, 2), 1.50m }, rows.Select(row => row.Single(value => value is not null)).ToArray());
+    }
+
+    [TestMethod]
+    public void Run_CalculationsOverWholeNumbers_KeepFractionsAndStayWhole()
+    {
+        AggregateFunction[] functions = [AggregateFunction.Count, AggregateFunction.Sum, AggregateFunction.Minimum, AggregateFunction.Maximum];
+        RelationalQuery query = Select(["Id"], new Comparison(new ColumnOperand(new ColumnReference("t0", "Id")), ComparisonOperator.Less, new ValueOperand(3L))) with
+        {
+            Projection = [new RowCountOutput(), .. functions.Select(function => new AggregateOutput(function, 0, IsDistinct: false))],
+            Grouping = [],
+        };
+
+        CollectionAssert.AreEqual(new object[] { 2L, 2L, 3L, 1L, 2L }, Run(query).Single().ToArray());
+        RelationalQuery average = query with { Projection = [new AggregateOutput(AggregateFunction.Average, 0, IsDistinct: false)] };
+        Assert.AreEqual(1.5m, Run(average).Single()[0]);
+    }
+
+    [TestMethod]
+    public void Run_CalculationsOverFractions_KeepTheirType()
+    {
+        RelationalQuery query = Select(["Price", "Size"]) with
+        {
+            Projection = [new AggregateOutput(AggregateFunction.Sum, 0, IsDistinct: false), new AggregateOutput(AggregateFunction.Average, 1, IsDistinct: false)],
+            Grouping = [],
+        };
+
+        CollectionAssert.AreEqual(new object[] { 321.75m, 0.5 }, Run(query).Single().ToArray());
+    }
+
+    [TestMethod]
+    public void Run_Groups_AreCountedAndSorted()
+    {
+        RelationalQuery query = Select(["IsOpen", "Id"]) with
+        {
+            Projection = [new SlotOutput(0), new RowCountOutput()],
+            Grouping = [0],
+            Order = [new OutputOrder(new RowCountOutput(), IsDescending: true)],
+        };
+
+        IReadOnlyList<object?>[] rows = Run(query);
+
+        CollectionAssert.AreEqual(new object[] { true, 2L }, rows[0].ToArray());
+        CollectionAssert.AreEqual(new object[] { false, 1L }, rows[1].ToArray());
+        Assert.AreEqual(2L, Run(Select(["IsOpen", "Id"]) with { Projection = [new AggregateOutput(AggregateFunction.Count, 0, IsDistinct: true)], Grouping = [] }).Single()[0]);
+    }
+
+    [TestMethod]
+    public void Run_CalculationOverNoRows_IsOneRow()
+    {
+        RelationalQuery query = Select(["Id"], IdIs(99)) with
+        {
+            Projection = [new RowCountOutput(), new AggregateOutput(AggregateFunction.Sum, 0, IsDistinct: false)],
+            Grouping = [],
+        };
+
+        CollectionAssert.AreEqual(new object?[] { 0L, null }, Run(query).Single().ToArray());
     }
 
     [TestMethod]
@@ -154,7 +211,7 @@ public abstract class ProviderContractTests
     {
         Slot[] slots = [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
         SelectBlock block = new([new TableUse(FindTable(), "t0")], conditions, slots);
-        return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length)], false, [], 0, null);
+        return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))], null, false, [], 0, null);
     }
 
     private TableName FindTable()

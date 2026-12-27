@@ -7,13 +7,13 @@ namespace ScOWL.Commands;
 /// <summary>Writes SPARQL 1.1 Query Results JSON: every term with its kind and datatype.</summary>
 internal sealed class JsonAnswerWriter(TextWriter output) : IAnswerWriter
 {
-    public void Write(IReadOnlyList<string> variables, IEnumerable<IReadOnlyList<RdfTerm>> answers)
+    public void Write(IReadOnlyList<string> variables, IEnumerable<IReadOnlyList<RdfTerm?>> answers)
     {
         output.WriteLine($"{{\"head\":{{\"vars\":[{string.Join(',', variables.Select(Quote))}]}},\"results\":{{\"bindings\":[");
         string separator = string.Empty;
-        foreach (IReadOnlyList<RdfTerm> answer in answers)
+        foreach (IReadOnlyList<RdfTerm?> answer in answers)
         {
-            output.WriteLine(separator + "{" + string.Join(',', variables.Zip(answer, (name, term) => $"{Quote(name)}:{WriteTerm(term)}")) + "}");
+            output.WriteLine(separator + "{" + string.Join(',', variables.Zip(answer).Where(pair => pair.Second is not null).Select(pair => $"{Quote(pair.First)}:{WriteTerm(pair.Second!)}")) + "}");
             separator = ",";
         }
 

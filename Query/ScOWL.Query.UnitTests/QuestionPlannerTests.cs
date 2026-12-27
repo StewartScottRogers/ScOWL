@@ -101,7 +101,7 @@ public sealed class QuestionPlannerTests
         QuestionPlan plan = Plan("SELECT ?note { ?s ex:note ?note }");
         FakeSession session = new([null, "free"], [new DateOnly(2025, 1, 2), null]);
 
-        RdfTerm[] notes = QuestionAnswerer.Answer(plan, session, CancellationToken.None).Select(answer => answer[0]).ToArray();
+        RdfTerm?[] notes = QuestionAnswerer.Answer(plan, session, CancellationToken.None).Select(answer => answer[0]).ToArray();
 
         CollectionAssert.AreEqual(new RdfTerm[] { new Literal("free"), new Literal("2025-01-02", Vocabulary.XsdDate) }, notes);
         Assert.HasCount(2, plan.Query!.Blocks);
@@ -132,19 +132,70 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    public void Plan_Calculation_CountsMatchesAndNotEqualValues()
+    {
+        RelationalQuery query = Plan("SELECT (COUNT(?x) AS ?n) (AVG(?x) AS ?a) { ?s ex:size ?x }").Query!;
+
+        // The rows must differ by thing as well as by size, or two stores of one size would count once.
+        Assert.HasCount(2, query.Blocks.Single().Slots);
+        Assert.IsEmpty(query.Grouping!);
+        Assert.AreEqual(new RowCountOutput(), query.Projection[0]);
+    }
+
+    [TestMethod]
+    public void Answer_CalculationResults_HaveTheRightDatatype()
+    {
+        QuestionPlan plan = Plan("SELECT (COUNT(*) AS ?n) (SUM(?x) AS ?t) (AVG(?x) AS ?a) (MAX(?x) AS ?m) { ?s ex:size ?x }");
+
+        IReadOnlyList<RdfTerm?> full = QuestionAnswerer.Answer(plan, new FakeSession([2L, 5L, 2.5m, 4L]), CancellationToken.None).Single();
+        IReadOnlyList<RdfTerm?> empty = QuestionAnswerer.Answer(plan, new FakeSession([0L, null, null, null]), CancellationToken.None).Single();
+
+        Literal zero = new("0", Vocabulary.XsdInteger);
+        CollectionAssert.AreEqual(
+            new RdfTerm[] { new Literal("2", Vocabulary.XsdInteger), new Literal("5", Vocabulary.XsdInteger), new Literal("2.5", Vocabulary.XsdDecimal), new Literal("4", Vocabulary.XsdInteger) },
+            full.ToArray());
+        CollectionAssert.AreEqual(new RdfTerm?[] { zero, zero, zero, null }, empty.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("", 1)]
+    [DataRow("GROUP BY ?x", 0)]
+    [DataRow("LIMIT 0", 0)]
+    [DataRow("OFFSET 1", 0)]
+    public void Answer_CountOfTheImpossible_IsZeroUnlessGrouped(string ending, int expected)
+    {
+        QuestionPlan plan = Plan($"SELECT (COUNT(*) AS ?n) {{ <x:/other/7> ex:size ?x }} {ending}");
+
+        Assert.IsNull(plan.Query);
+        Assert.HasCount(expected, QuestionAnswerer.Answer(plan, new FakeSession(), CancellationToken.None));
+    }
+
+    [TestMethod]
     public void Plan_OrderDistinctAndPaging_AreCarriedOver()
     {
         RelationalQuery query = Plan("SELECT DISTINCT ?n { ?s ex:size ?n } ORDER BY DESC(?n) LIMIT 3 OFFSET 2").Query!;
 
         Assert.IsTrue(query.IsDistinct);
         Assert.AreEqual((2L, 3L), (query.Offset, query.Limit));
-        Assert.AreEqual(new SlotOrder(query.Projection.Single(), true), query.Order.Single());
+        Assert.AreEqual(new OutputOrder(query.Projection.Single(), true), query.Order.Single());
+        Assert.IsNull(query.Grouping);
     }
 
     [TestMethod]
     [DataRow("SELECT ?x { ?s ex:size ?n }", "No statement in the question mentions ?x")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(?x > 1) }", "No statement in the question mentions ?x")]
     [DataRow("SELECT ?n { ?s ex:weight ?n }", "link no table to weight")]
+    [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x }", "?s can be answered or sorted by only if it is in GROUP BY")]
+    [DataRow("SELECT (COUNT(*) AS ?n) { ?s ex:size ?x } ORDER BY ?x", "?x can be answered or sorted by only if")]
+    [DataRow("SELECT * { ?s ex:size ?x } GROUP BY ?s", "?x can be answered or sorted by only if")]
+    [DataRow("SELECT (COUNT(*) AS ?s) { ?s ex:size ?x }", "?s is already used")]
+    [DataRow("SELECT (COUNT(*) AS ?n) (SUM(?x) AS ?n) { ?s ex:size ?x }", "?n is already used")]
+    [DataRow("SELECT (SUM(?y) AS ?n) { ?s ex:size ?x }", "mentions ?y")]
+    [DataRow("SELECT (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?y", "mentions ?y")]
+    [DataRow("SELECT (SUM(?s) AS ?n) { ?s ex:size ?x }", "Only COUNT works on things")]
+    [DataRow("SELECT (AVG(?m) AS ?n) { ?s ex:motto ?m }", "does not hold numbers")]
+    [DataRow("SELECT (MAX(?m) AS ?n) { ?s ex:note ?m }", "different kinds of columns")]
+    [DataRow("SELECT (COUNT(DISTINCT ?l) AS ?n) { ?l a ex:Line }", "different kinds of columns")]
     [DataRow("SELECT ?t { ?s a ?t }", "asking for the class")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(1 = 1) }", "at least one variable")]
     [DataRow("SELECT DISTINCT ?n { ?s ex:size ?n } ORDER BY ?s", "With DISTINCT, ?s")]

@@ -19,7 +19,7 @@
 ScOWL answers questions from SQL Server through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 20 production projects and 16 test projects.
-- **Tests.** 253 tests pass on Windows, 17 of them against a real SQL Server. The other 236 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
+- **Tests.** 284 tests pass on Windows, 23 of them against a real SQL Server. The other 261 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
@@ -27,7 +27,7 @@ ScOWL answers questions from SQL Server through an ontology. It understands two 
 |---|---|---|
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
 | Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `FILTER` comparisons joined by `&&`, `ORDER BY`, `LIMIT`, `OFFSET` | `OPTIONAL`, `UNION`, counting and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `FILTER` comparisons joined by `&&`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `ORDER BY`, `LIMIT`, `OFFSET` | `OPTIONAL`, `UNION`, `HAVING` and the rest of SPARQL |
 | Databases | SQL Server | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 

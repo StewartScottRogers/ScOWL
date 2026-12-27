@@ -105,6 +105,18 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow("csv", "n,m\r\n0,\r\n")]
+    [DataRow("json", "{\"n\":{\"type\":\"literal\",\"value\":\"0\",\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\"}}")]
+    public void Ask_MissingValue_IsLeftOut(string format, string expected)
+    {
+        _database.Rows = [[0L, null]];
+
+        Ask("--connection", "here", "--format", format, "--query", "SELECT (COUNT(*) AS ?n) (MIN(?v) AS ?m) { ?s <http://example.com/name> ?v }");
+
+        Assert.Contains(expected, _output.ToString());
+    }
+
+    [TestMethod]
     public void Ask_MostAnswers_SaysThatThereAreMore()
     {
         _database.Rows = [["1", "a"], ["2", "b"], ["3", "c"]];

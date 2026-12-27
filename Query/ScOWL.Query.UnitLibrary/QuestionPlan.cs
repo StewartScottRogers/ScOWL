@@ -1,16 +1,19 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Rdf;
 
 namespace ScOWL.Query;
 
 /// <summary>How to answer a question.</summary>
 /// <param name="Query">What to ask the database, or null when it is already certain that there is no answer.</param>
 /// <param name="Variables">How to read each variable of the answer from a row.</param>
-public sealed record QuestionPlan(RelationalQuery? Query, IReadOnlyList<AnswerVariable> Variables);
+/// <param name="AlwaysHasAnAnswer">Whether there is one answer even when nothing matches, as for "how many".</param>
+public sealed record QuestionPlan(RelationalQuery? Query, IReadOnlyList<AnswerVariable> Variables, bool AlwaysHasAnAnswer);
 
 /// <summary>A variable of the answer.</summary>
 /// <param name="Name">Its name.</param>
-/// <param name="Sources">The places in a row where its value can be. In any one row, exactly one of them is filled.</param>
-public sealed record AnswerVariable(string Name, IReadOnlyList<AnswerSource> Sources);
+/// <param name="Sources">The places in a row where its value can be. In any one row, at most one of them is filled.</param>
+/// <param name="WhenEmpty">The value when none is filled, or null for no value.</param>
+public sealed record AnswerVariable(string Name, IReadOnlyList<AnswerSource> Sources, RdfTerm? WhenEmpty = null);
 
 /// <summary>One place in a row where a variable's value can be.</summary>
 /// <param name="Shape">How to make the term.</param>

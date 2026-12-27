@@ -46,7 +46,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         }
 
         return blocks.Count == 0
-            ? new QuestionPlan(null, [.. question.Variables.Select(name => new AnswerVariable(name, []))])
+            ? CreateEmptyPlan(question)
             : CreatePlan(question, blocks);
     }
 
@@ -62,8 +62,13 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             throw new QuestionException("The question needs at least one statement with a variable in it.");
         }
 
+        ThrowIfGroupingIsWrong(question, known);
+        HashSet<string> results = [.. question.Calculations.Select(calculation => calculation.Name)];
         string? unknown = question.Variables
             .Concat(question.Order.Select(order => order.Variable))
+            .Where(name => !results.Contains(name))
+            .Concat(question.GroupBy)
+            .Concat(question.Calculations.Select(calculation => calculation.Variable).OfType<string>())
             .Concat(question.Filters.SelectMany(filter => new[] { filter.Left, filter.Right }).OfType<Variable>().Select(variable => variable.Name))
             .FirstOrDefault(name => !known.Contains(name));
         if (unknown is not null)
@@ -77,6 +82,25 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         if (unsortable is not null)
         {
             throw new QuestionException($"With DISTINCT, ?{unsortable} can sort the answers only if it is one of them.");
+        }
+    }
+
+    private static void ThrowIfGroupingIsWrong(Question question, HashSet<string> known)
+    {
+        string? reused = question.Calculations
+            .Select(calculation => calculation.Name)
+            .FirstOrDefault(name => known.Contains(name) || question.Calculations.Count(calculation => calculation.Name == name) > 1);
+        if (reused is not null)
+        {
+            throw new QuestionException($"The result name ?{reused} is already used. Choose another one after AS.");
+        }
+
+        string? ungrouped = question.Variables
+            .Concat(question.Order.Select(order => order.Variable))
+            .FirstOrDefault(name => question.IsGrouped && known.Contains(name) && !question.GroupBy.Contains(name));
+        if (ungrouped is not null)
+        {
+            throw new QuestionException($"With a calculation or GROUP BY, ?{ungrouped} can be answered or sorted by only if it is in GROUP BY.");
         }
     }
 
@@ -127,28 +151,106 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             .ToArray();
         SlotGroup[] groups = AssignSlots(variables, blocks);
 
-        List<int> projection = [];
+        List<Output> projection = [];
         List<AnswerVariable> answers = [];
         foreach (string name in question.Variables)
         {
+            if (question.Calculations.FirstOrDefault(item => item.Name == name) is Calculation calculation)
+            {
+                TermShape shape = ShapeOf(calculation, groups);
+                answers.Add(new AnswerVariable(name, [new AnswerSource(shape, projection.Count, 1)], WhenNothingMatches(calculation)));
+                projection.Add(CreateOutput(calculation, groups));
+                continue;
+            }
+
             List<AnswerSource> sources = [];
             foreach (SlotGroup group in groups.Where(group => group.Variable == name))
             {
                 sources.Add(new AnswerSource(group.Shape, projection.Count, group.Count));
-                projection.AddRange(group.Slots);
+                projection.AddRange(group.Slots.Select(slot => new SlotOutput(slot)));
             }
 
             answers.Add(new AnswerVariable(name, sources));
         }
 
-        SlotOrder[] order = question.Order
-            .SelectMany(item => groups.Where(group => group.Variable == item.Variable).SelectMany(group => group.Slots).Select(slot => new SlotOrder(slot, item.IsDescending)))
-            .DistinctBy(item => item.Slot)
+        OutputOrder[] order = question.Order
+            .SelectMany(item => OutputsOf(item.Variable, question, groups).Select(output => new OutputOrder(output, item.IsDescending)))
+            .DistinctBy(item => item.Output)
             .ToArray();
+        int[]? grouping = question.IsGrouped
+            ? groups.Where(group => question.GroupBy.Contains(group.Variable)).SelectMany(group => group.Slots).ToArray()
+            : null;
         SelectBlock[] selects = blocks
             .Select(block => new SelectBlock(block.Tables, block.Conditions, [.. groups.SelectMany(group => group.Fill(block))]))
             .ToArray();
-        return new QuestionPlan(new RelationalQuery(selects, projection, question.IsDistinct, order, question.Offset, question.Limit), answers);
+        return new QuestionPlan(new RelationalQuery(selects, projection, grouping, question.IsDistinct, order, question.Offset, question.Limit), answers, AlwaysHasAnAnswer(question));
+    }
+
+    // Asking how many there are has an answer when there are none: 0.
+    private static bool AlwaysHasAnAnswer(Question question) =>
+        question.IsGrouped && question.GroupBy.Count == 0 && question.Offset == 0 && question.Limit != 0;
+
+    private static QuestionPlan CreateEmptyPlan(Question question)
+    {
+        AnswerVariable[] variables = question.Variables
+            .Select(name => question.Calculations.FirstOrDefault(item => item.Name == name))
+            .Zip(question.Variables, (calculation, name) => new AnswerVariable(name, [], calculation is null ? null : WhenNothingMatches(calculation)))
+            .ToArray();
+        return new QuestionPlan(null, variables, AlwaysHasAnAnswer(question));
+    }
+
+    // SPARQL gives these three the value 0 for an empty group. The smallest and largest of nothing have no value.
+    private static Literal? WhenNothingMatches(Calculation calculation) =>
+        calculation.Function is AggregateFunction.Minimum or AggregateFunction.Maximum ? null : new Literal("0", Vocabulary.XsdInteger);
+
+    private static IEnumerable<Output> OutputsOf(string name, Question question, SlotGroup[] groups) =>
+        question.Calculations.FirstOrDefault(item => item.Name == name) is Calculation calculation
+            ? [CreateOutput(calculation, groups)]
+            : groups.Where(group => group.Variable == name).SelectMany(group => group.Slots).Select(slot => new SlotOutput(slot));
+
+    private static Output CreateOutput(Calculation calculation, SlotGroup[] groups) =>
+        IsRowCount(calculation)
+            ? new RowCountOutput()
+            : new AggregateOutput(calculation.Function, FindOnlySlot(calculation, groups).FirstSlot, calculation.IsDistinct);
+
+    // Every variable has a value in every match, so counting a variable is counting matches.
+    private static bool IsRowCount(Calculation calculation) =>
+        calculation is { Function: AggregateFunction.Count, IsDistinct: false };
+
+    private static TermShape ShapeOf(Calculation calculation, SlotGroup[] groups)
+    {
+        if (calculation.Function == AggregateFunction.Count)
+        {
+            return new LiteralShape(Vocabulary.XsdInteger, Language: null);
+        }
+
+        SlotGroup slot = FindOnlySlot(calculation, groups);
+        if (slot.Shape is not LiteralShape shape)
+        {
+            throw new QuestionException($"?{calculation.Variable} stands for things, not values. Only COUNT works on things.");
+        }
+
+        if (calculation.Function is AggregateFunction.Minimum or AggregateFunction.Maximum)
+        {
+            return shape;
+        }
+
+        bool canBeNumber = shape.Language is null && (shape.Datatype is null || PlanBlock.IsNumeric(shape.Datatype));
+        if (!canBeNumber)
+        {
+            throw new QuestionException($"?{calculation.Variable} does not hold numbers, so it has no total or average.");
+        }
+
+        bool isAverageOfWholeNumbers = calculation.Function == AggregateFunction.Average && shape.Datatype == Vocabulary.XsdInteger;
+        return isAverageOfWholeNumbers ? shape with { Datatype = Vocabulary.XsdDecimal } : shape;
+    }
+
+    private static SlotGroup FindOnlySlot(Calculation calculation, SlotGroup[] groups)
+    {
+        SlotGroup[] found = groups.Where(group => group.Variable == calculation.Variable).ToArray();
+        return found is [{ Count: 1 } only]
+            ? only
+            : throw new QuestionException($"The values of ?{calculation.Variable} come from different kinds of columns, and ScOWL cannot calculate over them together yet.");
     }
 
     // Each shape that a variable takes in any block gets slots of its own, so that texts and numbers never share a column.

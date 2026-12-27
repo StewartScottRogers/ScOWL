@@ -32,6 +32,18 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    public void Parse_Calculations_KeepTheirPlaceAmongTheAnswers()
+    {
+        Question question = SparqlParser.Parse("SELECT ?s (count(*) as ?n) (SUM(DISTINCT ?o) AS ?t) { ?s <p:p> ?o } GROUP BY ?s ORDER BY DESC(?n)");
+
+        CollectionAssert.AreEqual(new[] { "s", "n", "t" }, question.Variables.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { new Calculation("n", AggregateFunction.Count, null, false), new Calculation("t", AggregateFunction.Sum, "o", true) },
+            question.Calculations.ToArray());
+        CollectionAssert.AreEqual(new[] { "s" }, question.GroupBy.ToArray());
+    }
+
+    [TestMethod]
     public void Parse_Star_MeansEveryVariable()
     {
         CollectionAssert.AreEqual(new[] { "a", "b" }, SparqlParser.Parse("SELECT * { ?a <p:p> ?b . ?b <p:q> ?a }").Variables.ToArray());
@@ -45,8 +57,12 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 OPTIONAL { ?s <p:q> 1 } }", "does not support OPTIONAL")]
     [DataRow("SELECT ?s { { ?s <p:p> 1 } }", "a group inside a group")]
     [DataRow("SELECT ?s { ?s ?p 1 }", "a variable as the property")]
-    [DataRow("SELECT (COUNT(?s) AS ?n) { ?s <p:p> 1 }", "calculated answers")]
-    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s", "does not support GROUP")]
+    [DataRow("SELECT (STR(?s) AS ?n) { ?s <p:p> 1 }", "only the calculations COUNT")]
+    [DataRow("SELECT (COUNT(?s)) { ?s <p:p> 1 }", "expected AS")]
+    [DataRow("SELECT (SUM(*) AS ?n) { ?s <p:p> 1 }", "expected a variable")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP ?s", "expected BY")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY 1", "expected a variable to group by")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (?s > 1)", "does not support HAVING")]
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER regex(?s, 'a') }", "supports only comparisons")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(?o = 1 || ?o = 2) }", "does not support ||")]
     [DataRow("SELECT ?s { ?s <p:p> [] }", "does not support blank nodes")]

@@ -6,5 +6,5 @@ namespace ScOWL.Commands;
 internal interface IAnswerWriter
 {
     /// <summary>Writes every answer.</summary>
-    void Write(IReadOnlyList<string> variables, IEnumerable<IReadOnlyList<RdfTerm>> answers);
+    void Write(IReadOnlyList<string> variables, IEnumerable<IReadOnlyList<RdfTerm?>> answers);
 }

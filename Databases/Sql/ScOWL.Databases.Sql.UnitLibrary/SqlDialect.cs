@@ -1,3 +1,5 @@
+using ScOWL.Databases.Abstractions;
+
 namespace ScOWL.Databases.Sql;
 
 /// <summary>What one SQL database writes in its own way.</summary>
@@ -7,6 +9,17 @@ public abstract class SqlDialect
     /// <param name="identifier">The name.</param>
     /// <returns>The quoted name.</returns>
     public abstract string QuoteIdentifier(string identifier);
+
+    /// <summary>Writes the count of all rows in a group, wide enough for any table.</summary>
+    /// <returns>The SQL.</returns>
+    public abstract string WriteRowCount();
+
+    /// <summary>Writes a calculation over a group.</summary>
+    /// <param name="function">The calculation. See <see cref="AggregateFunction"/> for what each must give.</param>
+    /// <param name="column">The column, already written as SQL.</param>
+    /// <param name="isDistinct">Whether equal values count once.</param>
+    /// <returns>The SQL.</returns>
+    public abstract string WriteAggregate(AggregateFunction function, string column, bool isDistinct);
 
     /// <summary>Writes the clause that skips rows and limits them. It follows an ORDER BY.</summary>
     /// <param name="offset">How many rows to skip.</param>

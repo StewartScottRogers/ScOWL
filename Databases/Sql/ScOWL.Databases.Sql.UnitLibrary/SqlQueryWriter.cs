@@ -16,14 +16,19 @@ public static class SqlQueryWriter
 
         List<object> parameters = [];
         string distinct = query.IsDistinct ? "DISTINCT " : string.Empty;
-        string projection = string.Join(", ", query.Projection.Select(slot => $"q.s{slot}"));
+        string projection = string.Join(", ", query.Projection.Select(output => WriteOutput(output, dialect)));
         string blocks = string.Join("\nUNION\n", query.Blocks.Select(block => WriteBlock(block, dialect, parameters)));
         string text = $"SELECT {distinct}{projection}\nFROM (\n{blocks}\n) AS q";
+
+        if (query.Grouping is { Count: > 0 })
+        {
+            text += "\nGROUP BY " + string.Join(", ", query.Grouping.Select(WriteSlotName));
+        }
 
         bool hasPaging = query.Offset > 0 || query.Limit is not null;
         if (query.Order.Count > 0)
         {
-            text += "\nORDER BY " + string.Join(", ", query.Order.Select(order => $"q.s{order.Slot}{(order.IsDescending ? " DESC" : string.Empty)}"));
+            text += "\nORDER BY " + string.Join(", ", query.Order.Select(order => $"{WriteOutput(order.Output, dialect)}{(order.IsDescending ? " DESC" : string.Empty)}"));
         }
         else if (hasPaging)
         {
@@ -32,6 +37,16 @@ public static class SqlQueryWriter
 
         return new SqlStatement(hasPaging ? $"{text}\n{dialect.WritePaging(query.Offset, query.Limit)}" : text, parameters);
     }
+
+    private static string WriteSlotName(int slot) => $"q.s{slot}";
+
+    private static string WriteOutput(Output output, SqlDialect dialect) => output switch
+    {
+        SlotOutput slot => WriteSlotName(slot.Slot),
+        RowCountOutput => dialect.WriteRowCount(),
+        AggregateOutput aggregate => dialect.WriteAggregate(aggregate.Function, WriteSlotName(aggregate.Slot), aggregate.IsDistinct),
+        _ => throw new NotSupportedException($"Unknown output {output.GetType().Name}."),
+    };
 
     private static string WriteBlock(SelectBlock block, SqlDialect dialect, List<object> parameters)
     {

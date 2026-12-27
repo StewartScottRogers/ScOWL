@@ -4,7 +4,9 @@ using ScOWL.Rdf;
 namespace ScOWL.Query;
 
 /// <summary>A question in the ontology's terms.</summary>
-/// <param name="Variables">The names of the variables to answer with, in order.</param>
+/// <param name="Variables">The names to answer with, in order: variables and calculations.</param>
+/// <param name="Calculations">The calculations among those names.</param>
+/// <param name="GroupBy">The variables whose equal values make one group for the calculations.</param>
 /// <param name="IsDistinct">Whether equal answers are given once.</param>
 /// <param name="Patterns">The statements that must all be true.</param>
 /// <param name="Filters">The comparisons that must all hold.</param>
@@ -13,12 +15,25 @@ namespace ScOWL.Query;
 /// <param name="Limit">The most answers to give, or null for all of them.</param>
 public sealed record Question(
     IReadOnlyList<string> Variables,
+    IReadOnlyList<Calculation> Calculations,
+    IReadOnlyList<string> GroupBy,
     bool IsDistinct,
     IReadOnlyList<Pattern> Patterns,
     IReadOnlyList<Filter> Filters,
     IReadOnlyList<VariableOrder> Order,
     long Offset,
-    long? Limit);
+    long? Limit)
+{
+    /// <summary>Gets a value indicating whether each answer stands for a group instead of for one match.</summary>
+    public bool IsGrouped => Calculations.Count > 0 || GroupBy.Count > 0;
+}
+
+/// <summary>A calculation over a group, such as <c>(SUM(?total) AS ?revenue)</c>.</summary>
+/// <param name="Name">The name of its result.</param>
+/// <param name="Function">The calculation.</param>
+/// <param name="Variable">What it is over, or null for <c>COUNT(*)</c>.</param>
+/// <param name="IsDistinct">Whether equal values count once.</param>
+public sealed record Calculation(string Name, AggregateFunction Function, string? Variable, bool IsDistinct);
 
 /// <summary>A statement with variables in it.</summary>
 /// <param name="Subject">What it is about.</param>

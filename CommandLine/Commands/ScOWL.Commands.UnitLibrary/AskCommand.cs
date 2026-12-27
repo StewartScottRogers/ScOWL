@@ -52,7 +52,7 @@ public sealed class AskCommand(
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption));
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
-        IEnumerable<IReadOnlyList<RdfTerm>> answers = QuestionAnswerer.Answer(plan, session, invocation.Cancellation);
+        IEnumerable<IReadOnlyList<RdfTerm?>> answers = QuestionAnswerer.Answer(plan, session, invocation.Cancellation);
         writer.Write(question.Variables, mostAnswers is int most ? Shorten(answers, most, invocation.Error) : answers);
         return ScOWLExitCodes.Success;
     }
@@ -71,10 +71,10 @@ public sealed class AskCommand(
     }
 
     // Says so when it leaves answers out, so that nobody takes a part for the whole.
-    private static IEnumerable<IReadOnlyList<RdfTerm>> Shorten(IEnumerable<IReadOnlyList<RdfTerm>> answers, int most, TextWriter error)
+    private static IEnumerable<IReadOnlyList<RdfTerm?>> Shorten(IEnumerable<IReadOnlyList<RdfTerm?>> answers, int most, TextWriter error)
     {
         int count = 0;
-        foreach (IReadOnlyList<RdfTerm> answer in answers)
+        foreach (IReadOnlyList<RdfTerm?> answer in answers)
         {
             if (count++ == most)
             {

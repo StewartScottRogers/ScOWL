@@ -36,6 +36,20 @@ public sealed class AdventureWorksTests
     }
 
     [TestMethod]
+    public void Ask_RevenueForEachBuyer_AddsUpTheirOrders()
+    {
+        string[] answers = Ask("SELECT ?name (COUNT(?o) AS ?orders) (SUM(?total) AS ?revenue) WHERE { ?o aw:placedBy ?c ; aw:total ?total . ?c aw:buyer ?b . ?b aw:name ?name } GROUP BY ?name ORDER BY DESC(?revenue) LIMIT 2");
+
+        CollectionAssert.AreEqual(new[] { "name,orders,revenue", "Bike World,2,1020.5", "\"O'Brien, Jr\",1,120.5" }, answers);
+    }
+
+    [TestMethod]
+    public void Ask_HowManyParties_CountsAcrossTables()
+    {
+        CollectionAssert.AreEqual(new[] { "n", "3" }, Ask("SELECT (COUNT(*) AS ?n) WHERE { ?p a aw:Party }"));
+    }
+
+    [TestMethod]
     public void Ask_AboutOneThing_UsesItsIri()
     {
         string[] answers = Ask("SELECT ?name WHERE { <http://example.com/adventureworks/customer/100> aw:buyer ?b . ?b aw:lastName ?name }");

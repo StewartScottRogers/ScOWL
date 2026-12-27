@@ -33,6 +33,8 @@ internal sealed class PlanBlock
 
     internal IReadOnlyList<Condition> Conditions => _conditions;
 
+    internal static bool IsNumeric(string? datatype) => NumericDatatypes.Contains(datatype);
+
     internal BoundTerm Find(string variable) => _variables[variable];
 
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
@@ -207,7 +209,7 @@ internal sealed class PlanBlock
         }
 
         bool isEitherOpen = shape.Datatype is null || datatype is null;
-        bool areBothNumbers = NumericDatatypes.Contains(shape.Datatype) && NumericDatatypes.Contains(datatype);
+        bool areBothNumbers = IsNumeric(shape.Datatype) && IsNumeric(datatype);
         return language is not null || isEitherOpen || areBothNumbers || shape.Datatype == datatype;
     }
 

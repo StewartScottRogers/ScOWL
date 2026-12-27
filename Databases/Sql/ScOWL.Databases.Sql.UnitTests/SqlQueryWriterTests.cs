@@ -26,7 +26,7 @@ public sealed class SqlQueryWriterTests
         SelectBlock first = CreateBlock(new Comparison(new ValueOperand(1L), ComparisonOperator.Less, new ColumnOperand(Name)));
         SelectBlock second = CreateBlock(new HasValue(Name)) with { Slots = [new EmptySlot(Store, "Name")] };
 
-        SqlStatement statement = Write(new RelationalQuery([first, second], [0], true, [new SlotOrder(0, true)], 0, null));
+        SqlStatement statement = Write(new RelationalQuery([first, second], [new SlotOutput(0)], null, true, [new OutputOrder(new SlotOutput(0), true)], 0, null));
 
         Assert.AreEqual(
             """
@@ -55,6 +55,20 @@ public sealed class SqlQueryWriterTests
     }
 
     [TestMethod]
+    public void Write_Groups_CalculateOverTheDifferentRows()
+    {
+        SqlStatement statement = Write(CreateQuery() with
+        {
+            Projection = [new SlotOutput(0), new AggregateOutput(AggregateFunction.Sum, 0, IsDistinct: true)],
+            Grouping = [0],
+            Order = [new OutputOrder(new RowCountOutput(), IsDescending: true)],
+        });
+
+        Assert.StartsWith("SELECT q.s0, Sum q.s0 True\nFROM (\nSELECT DISTINCT", statement.Text);
+        Assert.EndsWith(") AS q\nGROUP BY q.s0\nORDER BY ROWS DESC", statement.Text);
+    }
+
+    [TestMethod]
     [DataRow(ComparisonOperator.NotEqual, "<>")]
     [DataRow(ComparisonOperator.LessOrEqual, "<=")]
     [DataRow(ComparisonOperator.Greater, ">")]
@@ -68,13 +82,17 @@ public sealed class SqlQueryWriterTests
 
     private static SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(query, new PlainDialect());
 
-    private static RelationalQuery CreateQuery(params Condition[] conditions) => new([CreateBlock(conditions)], [0], false, [], 0, null);
+    private static RelationalQuery CreateQuery(params Condition[] conditions) => new([CreateBlock(conditions)], [new SlotOutput(0)], null, false, [], 0, null);
 
     private static SelectBlock CreateBlock(params Condition[] conditions) => new([new TableUse(Store, "t0")], conditions, [new ColumnSlot(Name)]);
 
     private sealed class PlainDialect : SqlDialect
     {
         public override string QuoteIdentifier(string identifier) => $"<{identifier}>";
+
+        public override string WriteRowCount() => "ROWS";
+
+        public override string WriteAggregate(AggregateFunction function, string column, bool isDistinct) => $"{function} {column} {isDistinct}";
 
         public override string WritePaging(long offset, long? limit) => $"PAGE {offset} {limit}";
     }

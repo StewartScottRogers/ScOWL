@@ -6,7 +6,7 @@ namespace ScOWL.Query;
 
 /// <summary>
 /// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, FILTER comparisons joined by
-/// <c>&amp;&amp;</c>, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
+/// <c>&amp;&amp;</c>, COUNT, SUM, AVG, MIN and MAX, GROUP BY, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
 {
@@ -15,7 +15,16 @@ public sealed class SparqlParser
     private static readonly string[] OtherForms = ["ASK", "CONSTRUCT", "DESCRIBE"];
     private static readonly string[] Updates = ["INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD", "WITH"];
     private static readonly string[] OtherClauses = ["OPTIONAL", "UNION", "MINUS", "GRAPH", "SERVICE", "BIND", "VALUES"];
-    private static readonly string[] OtherModifiers = ["GROUP", "HAVING", "VALUES"];
+    private static readonly string[] OtherModifiers = ["HAVING", "VALUES"];
+
+    private static readonly (string Keyword, AggregateFunction Function)[] Functions =
+    [
+        ("COUNT", AggregateFunction.Count),
+        ("SUM", AggregateFunction.Sum),
+        ("AVG", AggregateFunction.Average),
+        ("MIN", AggregateFunction.Minimum),
+        ("MAX", AggregateFunction.Maximum),
+    ];
 
     private static readonly (string Symbol, ComparisonOperator Operator)[] Operators =
     [
@@ -30,6 +39,7 @@ public sealed class SparqlParser
     private readonly TermScanner _scanner;
     private readonly List<Pattern> _patterns = [];
     private readonly List<Filter> _filters = [];
+    private readonly List<Calculation> _calculations = [];
 
     private SparqlParser(string text) =>
         _scanner = new TermScanner(text, BaseIri, (line, column, problem) => new QuestionException($"The question, line {line}, column {column}: {problem}"));
@@ -63,6 +73,8 @@ public sealed class SparqlParser
         _scanner.TryTakeKeyword("WHERE");
         ReadGroup();
 
+        List<string> groupBy = ReadGroupBy();
+        Refuse(OtherModifiers);
         IReadOnlyList<VariableOrder> order = ReadOrder();
         (long offset, long? limit) = ReadPaging();
         Refuse(OtherModifiers);
@@ -77,7 +89,7 @@ public sealed class SparqlParser
             .Select(variable => variable.Name)
             .Distinct()
             .ToArray();
-        return new Question(named.Count > 0 ? named : mentioned, isDistinct, _patterns, _filters, order, offset, limit);
+        return new Question(named.Count > 0 ? named : mentioned, _calculations, groupBy, isDistinct, _patterns, _filters, order, offset, limit);
     }
 
     private void ReadPrologue()
@@ -108,17 +120,66 @@ public sealed class SparqlParser
             return variables;
         }
 
+        while (IsAtVariable() || _scanner.Next == '(')
+        {
+            variables.Add(IsAtVariable() ? _scanner.ReadVariable() : ReadCalculation());
+        }
+
+        return variables.Count > 0 ? variables : throw _scanner.Error("expected * or a variable such as '?name'.");
+    }
+
+    private string ReadCalculation()
+    {
+        _scanner.Take("(");
+        AggregateFunction function = ReadFunction();
+        _scanner.Take("(");
+        bool isDistinct = _scanner.TryTakeKeyword("DISTINCT");
+        bool isOverRows = function == AggregateFunction.Count && !isDistinct && _scanner.TryTake("*");
+        string? variable = isOverRows ? null : _scanner.ReadVariable();
+        _scanner.Take(")");
+        if (!_scanner.TryTakeKeyword("AS"))
+        {
+            throw _scanner.Error("expected AS and a name for the result, such as (COUNT(*) AS ?count).");
+        }
+
+        string name = _scanner.ReadVariable();
+        _scanner.Take(")");
+        _calculations.Add(new Calculation(name, function, variable, isDistinct));
+        return name;
+    }
+
+    private AggregateFunction ReadFunction()
+    {
+        foreach ((string keyword, AggregateFunction function) in Functions)
+        {
+            if (_scanner.TryTakeKeyword(keyword))
+            {
+                return function;
+            }
+        }
+
+        throw _scanner.Error("ScOWL supports only the calculations COUNT, SUM, AVG, MIN and MAX.");
+    }
+
+    private List<string> ReadGroupBy()
+    {
+        List<string> variables = [];
+        if (!_scanner.TryTakeKeyword("GROUP"))
+        {
+            return variables;
+        }
+
+        if (!_scanner.TryTakeKeyword("BY"))
+        {
+            throw _scanner.Error("expected BY after GROUP.");
+        }
+
         while (IsAtVariable())
         {
             variables.Add(_scanner.ReadVariable());
         }
 
-        if (_scanner.Next == '(')
-        {
-            throw _scanner.Error("ScOWL does not support calculated answers yet.");
-        }
-
-        return variables.Count > 0 ? variables : throw _scanner.Error("expected * or a variable such as '?name'.");
+        return variables.Count > 0 ? variables : throw _scanner.Error("expected a variable to group by.");
     }
 
     private void ReadGroup()

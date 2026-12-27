@@ -2,19 +2,24 @@ namespace ScOWL.Databases.Abstractions;
 
 /// <summary>
 /// A question in the terms of tables, which belongs to no one database. Its blocks are alternatives: the answer is every
-/// different row that any of them gives. Each row has the same slots, and the projection picks the ones to return.
+/// different row that any of them gives. Each row has the same slots, and the projection says what to return of them.
 /// </summary>
 /// <param name="Blocks">The alternatives. There is at least one.</param>
-/// <param name="Projection">The slots to return, in order. There is at least one.</param>
+/// <param name="Projection">What to return, in order. There is at least one.</param>
+/// <param name="Grouping">
+/// Null to return every row. Otherwise, the slots whose equal values make rows one group, and one row is returned for each
+/// group. An empty list makes all rows one group, which is there even without any row.
+/// </param>
 /// <param name="IsDistinct">Whether rows that are equal after the projection are returned once.</param>
-/// <param name="Order">The slots to sort by, the most important first.</param>
+/// <param name="Order">What to sort by, the most important first.</param>
 /// <param name="Offset">How many rows to skip.</param>
 /// <param name="Limit">The most rows to return, or null for all of them.</param>
 public sealed record RelationalQuery(
     IReadOnlyList<SelectBlock> Blocks,
-    IReadOnlyList<int> Projection,
+    IReadOnlyList<Output> Projection,
+    IReadOnlyList<int>? Grouping,
     bool IsDistinct,
-    IReadOnlyList<SlotOrder> Order,
+    IReadOnlyList<OutputOrder> Order,
     long Offset,
     long? Limit);
 
@@ -46,10 +51,45 @@ public sealed record ColumnSlot(ColumnReference Column) : Slot;
 /// <param name="Column">That column.</param>
 public sealed record EmptySlot(TableName Table, string Column) : Slot;
 
-/// <summary>A slot to sort by.</summary>
+/// <summary>Something to return, or to sort by.</summary>
+public abstract record Output;
+
+/// <summary>The value of a slot. In a query with groups, it is one of the slots that make them.</summary>
 /// <param name="Slot">The slot's number, from 0.</param>
+public sealed record SlotOutput(int Slot) : Output;
+
+/// <summary>The number of rows in a group, as a <see cref="long"/>.</summary>
+public sealed record RowCountOutput : Output;
+
+/// <summary>A calculation over one slot of all the rows in a group. Without any row, it is null.</summary>
+/// <param name="Function">The calculation.</param>
+/// <param name="Slot">The slot's number, from 0.</param>
+/// <param name="IsDistinct">Whether equal values count once.</param>
+public sealed record AggregateOutput(AggregateFunction Function, int Slot, bool IsDistinct) : Output;
+
+/// <summary>A calculation over many values.</summary>
+public enum AggregateFunction
+{
+    /// <summary>How many values there are, as a <see cref="long"/>.</summary>
+    Count,
+
+    /// <summary>Their total. For whole numbers it is a whole number, even when it is larger than the column could hold.</summary>
+    Sum,
+
+    /// <summary>Their average. For whole numbers it keeps its fraction.</summary>
+    Average,
+
+    /// <summary>The smallest.</summary>
+    Minimum,
+
+    /// <summary>The largest.</summary>
+    Maximum,
+}
+
+/// <summary>Something to sort by.</summary>
+/// <param name="Output">What to sort by.</param>
 /// <param name="IsDescending">Whether the largest comes first.</param>
-public sealed record SlotOrder(int Slot, bool IsDescending);
+public sealed record OutputOrder(Output Output, bool IsDescending);
 
 /// <summary>Something that must hold for a row.</summary>
 public abstract record Condition;
