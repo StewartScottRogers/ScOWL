@@ -1,0 +1,1167 @@
+[
+  {
+    "name": "dbo.AWBuildVersion",
+    "rows": 1,
+    "columns": [
+      {"name": "SystemInformationID", "type": "tinyint"},
+      {"name": "Database Version", "type": "nvarchar(25)"},
+      {"name": "VersionDate", "type": "datetime"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SystemInformationID"]
+  },
+  {
+    "name": "dbo.DatabaseLog",
+    "rows": 1596,
+    "columns": [
+      {"name": "DatabaseLogID", "type": "int"},
+      {"name": "PostTime", "type": "datetime"},
+      {"name": "DatabaseUser", "type": "nvarchar(128)"},
+      {"name": "Event", "type": "nvarchar(128)"},
+      {"name": "Schema", "type": "nvarchar(128)", "nullable": true},
+      {"name": "Object", "type": "nvarchar(128)", "nullable": true},
+      {"name": "TSQL", "type": "nvarchar(max)"},
+      {"name": "XmlEvent", "type": "xml"}
+    ],
+    "primaryKey": ["DatabaseLogID"]
+  },
+  {
+    "name": "dbo.ErrorLog",
+    "rows": 0,
+    "columns": [
+      {"name": "ErrorLogID", "type": "int"},
+      {"name": "ErrorTime", "type": "datetime"},
+      {"name": "UserName", "type": "nvarchar(128)"},
+      {"name": "ErrorNumber", "type": "int"},
+      {"name": "ErrorSeverity", "type": "int", "nullable": true},
+      {"name": "ErrorState", "type": "int", "nullable": true},
+      {"name": "ErrorProcedure", "type": "nvarchar(126)", "nullable": true},
+      {"name": "ErrorLine", "type": "int", "nullable": true},
+      {"name": "ErrorMessage", "type": "nvarchar(4000)"}
+    ],
+    "primaryKey": ["ErrorLogID"]
+  },
+  {
+    "name": "HumanResources.Department",
+    "rows": 16,
+    "columns": [
+      {"name": "DepartmentID", "type": "smallint"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "GroupName", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["DepartmentID"]
+  },
+  {
+    "name": "HumanResources.Employee",
+    "rows": 290,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "NationalIDNumber", "type": "nvarchar(15)"},
+      {"name": "LoginID", "type": "nvarchar(256)"},
+      {"name": "OrganizationNode", "type": "hierarchyid", "nullable": true},
+      {"name": "OrganizationLevel", "type": "smallint", "nullable": true},
+      {"name": "JobTitle", "type": "nvarchar(50)"},
+      {"name": "BirthDate", "type": "date"},
+      {"name": "MaritalStatus", "type": "nchar(1)"},
+      {"name": "Gender", "type": "nchar(1)"},
+      {"name": "HireDate", "type": "date"},
+      {"name": "SalariedFlag", "type": "bit"},
+      {"name": "VacationHours", "type": "smallint"},
+      {"name": "SickLeaveHours", "type": "smallint"},
+      {"name": "CurrentFlag", "type": "bit"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.Person", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "HumanResources.EmployeeDepartmentHistory",
+    "rows": 296,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "DepartmentID", "type": "smallint"},
+      {"name": "ShiftID", "type": "tinyint"},
+      {"name": "StartDate", "type": "date"},
+      {"name": "EndDate", "type": "date", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "StartDate", "DepartmentID", "ShiftID"],
+    "foreignKeys": [
+      {"columns": ["DepartmentID"], "table": "HumanResources.Department", "references": ["DepartmentID"]},
+      {"columns": ["BusinessEntityID"], "table": "HumanResources.Employee", "references": ["BusinessEntityID"]},
+      {"columns": ["ShiftID"], "table": "HumanResources.Shift", "references": ["ShiftID"]}
+    ]
+  },
+  {
+    "name": "HumanResources.EmployeePayHistory",
+    "rows": 316,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "RateChangeDate", "type": "datetime"},
+      {"name": "Rate", "type": "money"},
+      {"name": "PayFrequency", "type": "tinyint"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "RateChangeDate"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "HumanResources.Employee", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "HumanResources.JobCandidate",
+    "rows": 13,
+    "columns": [
+      {"name": "JobCandidateID", "type": "int"},
+      {"name": "BusinessEntityID", "type": "int", "nullable": true},
+      {"name": "Resume", "type": "xml", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["JobCandidateID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "HumanResources.Employee", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "HumanResources.Shift",
+    "rows": 3,
+    "columns": [
+      {"name": "ShiftID", "type": "tinyint"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "StartTime", "type": "time"},
+      {"name": "EndTime", "type": "time"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ShiftID"]
+  },
+  {
+    "name": "Person.Address",
+    "rows": 19614,
+    "columns": [
+      {"name": "AddressID", "type": "int"},
+      {"name": "AddressLine1", "type": "nvarchar(60)"},
+      {"name": "AddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "City", "type": "nvarchar(30)"},
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "PostalCode", "type": "nvarchar(15)"},
+      {"name": "SpatialLocation", "type": "geography", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["AddressID"],
+    "foreignKeys": [
+      {"columns": ["StateProvinceID"], "table": "Person.StateProvince", "references": ["StateProvinceID"]}
+    ]
+  },
+  {
+    "name": "Person.AddressType",
+    "rows": 6,
+    "columns": [
+      {"name": "AddressTypeID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["AddressTypeID"]
+  },
+  {
+    "name": "Person.BusinessEntity",
+    "rows": 20777,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"]
+  },
+  {
+    "name": "Person.BusinessEntityAddress",
+    "rows": 19614,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "AddressID", "type": "int"},
+      {"name": "AddressTypeID", "type": "int"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "AddressID", "AddressTypeID"],
+    "foreignKeys": [
+      {"columns": ["AddressID"], "table": "Person.Address", "references": ["AddressID"]},
+      {"columns": ["AddressTypeID"], "table": "Person.AddressType", "references": ["AddressTypeID"]},
+      {"columns": ["BusinessEntityID"], "table": "Person.BusinessEntity", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Person.BusinessEntityContact",
+    "rows": 909,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "PersonID", "type": "int"},
+      {"name": "ContactTypeID", "type": "int"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "PersonID", "ContactTypeID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.BusinessEntity", "references": ["BusinessEntityID"]},
+      {"columns": ["ContactTypeID"], "table": "Person.ContactType", "references": ["ContactTypeID"]},
+      {"columns": ["PersonID"], "table": "Person.Person", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Person.ContactType",
+    "rows": 20,
+    "columns": [
+      {"name": "ContactTypeID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ContactTypeID"]
+  },
+  {
+    "name": "Person.CountryRegion",
+    "rows": 238,
+    "columns": [
+      {"name": "CountryRegionCode", "type": "nvarchar(3)"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CountryRegionCode"]
+  },
+  {
+    "name": "Person.EmailAddress",
+    "rows": 19972,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "EmailAddressID", "type": "int"},
+      {"name": "EmailAddress", "type": "nvarchar(50)", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "EmailAddressID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.Person", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Person.Password",
+    "rows": 19972,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "PasswordHash", "type": "varchar(128)"},
+      {"name": "PasswordSalt", "type": "varchar(10)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.Person", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Person.Person",
+    "rows": 19972,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "PersonType", "type": "nchar(2)"},
+      {"name": "NameStyle", "type": "bit"},
+      {"name": "Title", "type": "nvarchar(8)", "nullable": true},
+      {"name": "FirstName", "type": "nvarchar(50)"},
+      {"name": "MiddleName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "LastName", "type": "nvarchar(50)"},
+      {"name": "Suffix", "type": "nvarchar(10)", "nullable": true},
+      {"name": "EmailPromotion", "type": "int"},
+      {"name": "AdditionalContactInfo", "type": "xml", "nullable": true},
+      {"name": "Demographics", "type": "xml", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.BusinessEntity", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Person.PersonPhone",
+    "rows": 19972,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "PhoneNumber", "type": "nvarchar(25)"},
+      {"name": "PhoneNumberTypeID", "type": "int"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "PhoneNumber", "PhoneNumberTypeID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.Person", "references": ["BusinessEntityID"]},
+      {"columns": ["PhoneNumberTypeID"], "table": "Person.PhoneNumberType", "references": ["PhoneNumberTypeID"]}
+    ]
+  },
+  {
+    "name": "Person.PhoneNumberType",
+    "rows": 3,
+    "columns": [
+      {"name": "PhoneNumberTypeID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["PhoneNumberTypeID"]
+  },
+  {
+    "name": "Person.StateProvince",
+    "rows": 181,
+    "columns": [
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "StateProvinceCode", "type": "nchar(3)"},
+      {"name": "CountryRegionCode", "type": "nvarchar(3)"},
+      {"name": "IsOnlyStateProvinceFlag", "type": "bit"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "TerritoryID", "type": "int"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["StateProvinceID"],
+    "foreignKeys": [
+      {"columns": ["CountryRegionCode"], "table": "Person.CountryRegion", "references": ["CountryRegionCode"]},
+      {"columns": ["TerritoryID"], "table": "Sales.SalesTerritory", "references": ["TerritoryID"]}
+    ]
+  },
+  {
+    "name": "Production.BillOfMaterials",
+    "rows": 2679,
+    "columns": [
+      {"name": "BillOfMaterialsID", "type": "int"},
+      {"name": "ProductAssemblyID", "type": "int", "nullable": true},
+      {"name": "ComponentID", "type": "int"},
+      {"name": "StartDate", "type": "datetime"},
+      {"name": "EndDate", "type": "datetime", "nullable": true},
+      {"name": "UnitMeasureCode", "type": "nchar(3)"},
+      {"name": "BOMLevel", "type": "smallint"},
+      {"name": "PerAssemblyQty", "type": "decimal(8,2)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BillOfMaterialsID"],
+    "foreignKeys": [
+      {"columns": ["ComponentID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["ProductAssemblyID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["UnitMeasureCode"], "table": "Production.UnitMeasure", "references": ["UnitMeasureCode"]}
+    ]
+  },
+  {
+    "name": "Production.Culture",
+    "rows": 8,
+    "columns": [
+      {"name": "CultureID", "type": "nchar(6)"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CultureID"]
+  },
+  {
+    "name": "Production.Document",
+    "rows": 13,
+    "columns": [
+      {"name": "DocumentNode", "type": "hierarchyid"},
+      {"name": "DocumentLevel", "type": "smallint", "nullable": true},
+      {"name": "Title", "type": "nvarchar(50)"},
+      {"name": "Owner", "type": "int"},
+      {"name": "FolderFlag", "type": "bit"},
+      {"name": "FileName", "type": "nvarchar(400)"},
+      {"name": "FileExtension", "type": "nvarchar(8)"},
+      {"name": "Revision", "type": "nchar(5)"},
+      {"name": "ChangeNumber", "type": "int"},
+      {"name": "Status", "type": "tinyint"},
+      {"name": "DocumentSummary", "type": "nvarchar(max)", "nullable": true},
+      {"name": "Document", "type": "varbinary(max)", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["DocumentNode"],
+    "foreignKeys": [
+      {"columns": ["Owner"], "table": "HumanResources.Employee", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Production.Illustration",
+    "rows": 5,
+    "columns": [
+      {"name": "IllustrationID", "type": "int"},
+      {"name": "Diagram", "type": "xml", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["IllustrationID"]
+  },
+  {
+    "name": "Production.Location",
+    "rows": 14,
+    "columns": [
+      {"name": "LocationID", "type": "smallint"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "CostRate", "type": "smallmoney"},
+      {"name": "Availability", "type": "decimal(8,2)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["LocationID"]
+  },
+  {
+    "name": "Production.Product",
+    "rows": 504,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ProductNumber", "type": "nvarchar(25)"},
+      {"name": "MakeFlag", "type": "bit"},
+      {"name": "FinishedGoodsFlag", "type": "bit"},
+      {"name": "Color", "type": "nvarchar(15)", "nullable": true},
+      {"name": "SafetyStockLevel", "type": "smallint"},
+      {"name": "ReorderPoint", "type": "smallint"},
+      {"name": "StandardCost", "type": "money"},
+      {"name": "ListPrice", "type": "money"},
+      {"name": "Size", "type": "nvarchar(5)", "nullable": true},
+      {"name": "SizeUnitMeasureCode", "type": "nchar(3)", "nullable": true},
+      {"name": "WeightUnitMeasureCode", "type": "nchar(3)", "nullable": true},
+      {"name": "Weight", "type": "decimal(8,2)", "nullable": true},
+      {"name": "DaysToManufacture", "type": "int"},
+      {"name": "ProductLine", "type": "nchar(2)", "nullable": true},
+      {"name": "Class", "type": "nchar(2)", "nullable": true},
+      {"name": "Style", "type": "nchar(2)", "nullable": true},
+      {"name": "ProductSubcategoryID", "type": "int", "nullable": true},
+      {"name": "ProductModelID", "type": "int", "nullable": true},
+      {"name": "SellStartDate", "type": "datetime"},
+      {"name": "SellEndDate", "type": "datetime", "nullable": true},
+      {"name": "DiscontinuedDate", "type": "datetime", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID"],
+    "foreignKeys": [
+      {"columns": ["ProductModelID"], "table": "Production.ProductModel", "references": ["ProductModelID"]},
+      {"columns": ["ProductSubcategoryID"], "table": "Production.ProductSubcategory", "references": ["ProductSubcategoryID"]},
+      {"columns": ["SizeUnitMeasureCode"], "table": "Production.UnitMeasure", "references": ["UnitMeasureCode"]},
+      {"columns": ["WeightUnitMeasureCode"], "table": "Production.UnitMeasure", "references": ["UnitMeasureCode"]}
+    ]
+  },
+  {
+    "name": "Production.ProductCategory",
+    "rows": 4,
+    "columns": [
+      {"name": "ProductCategoryID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductCategoryID"]
+  },
+  {
+    "name": "Production.ProductCostHistory",
+    "rows": 395,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "StartDate", "type": "datetime"},
+      {"name": "EndDate", "type": "datetime", "nullable": true},
+      {"name": "StandardCost", "type": "money"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID", "StartDate"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductDescription",
+    "rows": 762,
+    "columns": [
+      {"name": "ProductDescriptionID", "type": "int"},
+      {"name": "Description", "type": "nvarchar(400)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductDescriptionID"]
+  },
+  {
+    "name": "Production.ProductDocument",
+    "rows": 32,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "DocumentNode", "type": "hierarchyid"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID", "DocumentNode"],
+    "foreignKeys": [
+      {"columns": ["DocumentNode"], "table": "Production.Document", "references": ["DocumentNode"]},
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductInventory",
+    "rows": 1069,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "LocationID", "type": "smallint"},
+      {"name": "Shelf", "type": "nvarchar(10)"},
+      {"name": "Bin", "type": "tinyint"},
+      {"name": "Quantity", "type": "smallint"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID", "LocationID"],
+    "foreignKeys": [
+      {"columns": ["LocationID"], "table": "Production.Location", "references": ["LocationID"]},
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductListPriceHistory",
+    "rows": 395,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "StartDate", "type": "datetime"},
+      {"name": "EndDate", "type": "datetime", "nullable": true},
+      {"name": "ListPrice", "type": "money"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID", "StartDate"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductModel",
+    "rows": 128,
+    "columns": [
+      {"name": "ProductModelID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "CatalogDescription", "type": "xml", "nullable": true},
+      {"name": "Instructions", "type": "xml", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductModelID"]
+  },
+  {
+    "name": "Production.ProductModelIllustration",
+    "rows": 7,
+    "columns": [
+      {"name": "ProductModelID", "type": "int"},
+      {"name": "IllustrationID", "type": "int"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductModelID", "IllustrationID"],
+    "foreignKeys": [
+      {"columns": ["IllustrationID"], "table": "Production.Illustration", "references": ["IllustrationID"]},
+      {"columns": ["ProductModelID"], "table": "Production.ProductModel", "references": ["ProductModelID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductModelProductDescriptionCulture",
+    "rows": 762,
+    "columns": [
+      {"name": "ProductModelID", "type": "int"},
+      {"name": "ProductDescriptionID", "type": "int"},
+      {"name": "CultureID", "type": "nchar(6)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductModelID", "ProductDescriptionID", "CultureID"],
+    "foreignKeys": [
+      {"columns": ["CultureID"], "table": "Production.Culture", "references": ["CultureID"]},
+      {"columns": ["ProductDescriptionID"], "table": "Production.ProductDescription", "references": ["ProductDescriptionID"]},
+      {"columns": ["ProductModelID"], "table": "Production.ProductModel", "references": ["ProductModelID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductPhoto",
+    "rows": 101,
+    "columns": [
+      {"name": "ProductPhotoID", "type": "int"},
+      {"name": "ThumbNailPhoto", "type": "varbinary(max)", "nullable": true},
+      {"name": "ThumbnailPhotoFileName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "LargePhoto", "type": "varbinary(max)", "nullable": true},
+      {"name": "LargePhotoFileName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductPhotoID"]
+  },
+  {
+    "name": "Production.ProductProductPhoto",
+    "rows": 504,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "ProductPhotoID", "type": "int"},
+      {"name": "Primary", "type": "bit"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID", "ProductPhotoID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["ProductPhotoID"], "table": "Production.ProductPhoto", "references": ["ProductPhotoID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductReview",
+    "rows": 4,
+    "columns": [
+      {"name": "ProductReviewID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "ReviewerName", "type": "nvarchar(50)"},
+      {"name": "ReviewDate", "type": "datetime"},
+      {"name": "EmailAddress", "type": "nvarchar(50)"},
+      {"name": "Rating", "type": "int"},
+      {"name": "Comments", "type": "nvarchar(3850)", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductReviewID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Production.ProductSubcategory",
+    "rows": 37,
+    "columns": [
+      {"name": "ProductSubcategoryID", "type": "int"},
+      {"name": "ProductCategoryID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductSubcategoryID"],
+    "foreignKeys": [
+      {"columns": ["ProductCategoryID"], "table": "Production.ProductCategory", "references": ["ProductCategoryID"]}
+    ]
+  },
+  {
+    "name": "Production.ScrapReason",
+    "rows": 16,
+    "columns": [
+      {"name": "ScrapReasonID", "type": "smallint"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ScrapReasonID"]
+  },
+  {
+    "name": "Production.TransactionHistory",
+    "rows": 113443,
+    "columns": [
+      {"name": "TransactionID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "ReferenceOrderID", "type": "int"},
+      {"name": "ReferenceOrderLineID", "type": "int"},
+      {"name": "TransactionDate", "type": "datetime"},
+      {"name": "TransactionType", "type": "nchar(1)"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "ActualCost", "type": "money"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["TransactionID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Production.TransactionHistoryArchive",
+    "rows": 89253,
+    "columns": [
+      {"name": "TransactionID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "ReferenceOrderID", "type": "int"},
+      {"name": "ReferenceOrderLineID", "type": "int"},
+      {"name": "TransactionDate", "type": "datetime"},
+      {"name": "TransactionType", "type": "nchar(1)"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "ActualCost", "type": "money"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["TransactionID"]
+  },
+  {
+    "name": "Production.UnitMeasure",
+    "rows": 38,
+    "columns": [
+      {"name": "UnitMeasureCode", "type": "nchar(3)"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["UnitMeasureCode"]
+  },
+  {
+    "name": "Production.WorkOrder",
+    "rows": 72591,
+    "columns": [
+      {"name": "WorkOrderID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "OrderQty", "type": "int"},
+      {"name": "StockedQty", "type": "int"},
+      {"name": "ScrappedQty", "type": "smallint"},
+      {"name": "StartDate", "type": "datetime"},
+      {"name": "EndDate", "type": "datetime", "nullable": true},
+      {"name": "DueDate", "type": "datetime"},
+      {"name": "ScrapReasonID", "type": "smallint", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["WorkOrderID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["ScrapReasonID"], "table": "Production.ScrapReason", "references": ["ScrapReasonID"]}
+    ]
+  },
+  {
+    "name": "Production.WorkOrderRouting",
+    "rows": 67131,
+    "columns": [
+      {"name": "WorkOrderID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "OperationSequence", "type": "smallint"},
+      {"name": "LocationID", "type": "smallint"},
+      {"name": "ScheduledStartDate", "type": "datetime"},
+      {"name": "ScheduledEndDate", "type": "datetime"},
+      {"name": "ActualStartDate", "type": "datetime", "nullable": true},
+      {"name": "ActualEndDate", "type": "datetime", "nullable": true},
+      {"name": "ActualResourceHrs", "type": "decimal(9,4)", "nullable": true},
+      {"name": "PlannedCost", "type": "money"},
+      {"name": "ActualCost", "type": "money", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["WorkOrderID", "ProductID", "OperationSequence"],
+    "foreignKeys": [
+      {"columns": ["LocationID"], "table": "Production.Location", "references": ["LocationID"]},
+      {"columns": ["WorkOrderID"], "table": "Production.WorkOrder", "references": ["WorkOrderID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.ProductVendor",
+    "rows": 460,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "AverageLeadTime", "type": "int"},
+      {"name": "StandardPrice", "type": "money"},
+      {"name": "LastReceiptCost", "type": "money", "nullable": true},
+      {"name": "LastReceiptDate", "type": "datetime", "nullable": true},
+      {"name": "MinOrderQty", "type": "int"},
+      {"name": "MaxOrderQty", "type": "int"},
+      {"name": "OnOrderQty", "type": "int", "nullable": true},
+      {"name": "UnitMeasureCode", "type": "nchar(3)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ProductID", "BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["UnitMeasureCode"], "table": "Production.UnitMeasure", "references": ["UnitMeasureCode"]},
+      {"columns": ["BusinessEntityID"], "table": "Purchasing.Vendor", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.PurchaseOrderDetail",
+    "rows": 8845,
+    "columns": [
+      {"name": "PurchaseOrderID", "type": "int"},
+      {"name": "PurchaseOrderDetailID", "type": "int"},
+      {"name": "DueDate", "type": "datetime"},
+      {"name": "OrderQty", "type": "smallint"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "UnitPrice", "type": "money"},
+      {"name": "LineTotal", "type": "money"},
+      {"name": "ReceivedQty", "type": "decimal(8,2)"},
+      {"name": "RejectedQty", "type": "decimal(8,2)"},
+      {"name": "StockedQty", "type": "decimal(9,2)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["PurchaseOrderID", "PurchaseOrderDetailID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["PurchaseOrderID"], "table": "Purchasing.PurchaseOrderHeader", "references": ["PurchaseOrderID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.PurchaseOrderHeader",
+    "rows": 4012,
+    "columns": [
+      {"name": "PurchaseOrderID", "type": "int"},
+      {"name": "RevisionNumber", "type": "tinyint"},
+      {"name": "Status", "type": "tinyint"},
+      {"name": "EmployeeID", "type": "int"},
+      {"name": "VendorID", "type": "int"},
+      {"name": "ShipMethodID", "type": "int"},
+      {"name": "OrderDate", "type": "datetime"},
+      {"name": "ShipDate", "type": "datetime", "nullable": true},
+      {"name": "SubTotal", "type": "money"},
+      {"name": "TaxAmt", "type": "money"},
+      {"name": "Freight", "type": "money"},
+      {"name": "TotalDue", "type": "money"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["PurchaseOrderID"],
+    "foreignKeys": [
+      {"columns": ["EmployeeID"], "table": "HumanResources.Employee", "references": ["BusinessEntityID"]},
+      {"columns": ["ShipMethodID"], "table": "Purchasing.ShipMethod", "references": ["ShipMethodID"]},
+      {"columns": ["VendorID"], "table": "Purchasing.Vendor", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.ShipMethod",
+    "rows": 5,
+    "columns": [
+      {"name": "ShipMethodID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ShipBase", "type": "money"},
+      {"name": "ShipRate", "type": "money"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ShipMethodID"]
+  },
+  {
+    "name": "Purchasing.Vendor",
+    "rows": 104,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "AccountNumber", "type": "nvarchar(15)"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "CreditRating", "type": "tinyint"},
+      {"name": "PreferredVendorStatus", "type": "bit"},
+      {"name": "ActiveFlag", "type": "bit"},
+      {"name": "PurchasingWebServiceURL", "type": "nvarchar(1024)", "nullable": true},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.BusinessEntity", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Sales.CountryRegionCurrency",
+    "rows": 109,
+    "columns": [
+      {"name": "CountryRegionCode", "type": "nvarchar(3)"},
+      {"name": "CurrencyCode", "type": "nchar(3)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CountryRegionCode", "CurrencyCode"],
+    "foreignKeys": [
+      {"columns": ["CountryRegionCode"], "table": "Person.CountryRegion", "references": ["CountryRegionCode"]},
+      {"columns": ["CurrencyCode"], "table": "Sales.Currency", "references": ["CurrencyCode"]}
+    ]
+  },
+  {
+    "name": "Sales.CreditCard",
+    "rows": 19118,
+    "columns": [
+      {"name": "CreditCardID", "type": "int"},
+      {"name": "CardType", "type": "nvarchar(50)"},
+      {"name": "CardNumber", "type": "nvarchar(25)"},
+      {"name": "ExpMonth", "type": "tinyint"},
+      {"name": "ExpYear", "type": "smallint"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CreditCardID"]
+  },
+  {
+    "name": "Sales.Currency",
+    "rows": 105,
+    "columns": [
+      {"name": "CurrencyCode", "type": "nchar(3)"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CurrencyCode"]
+  },
+  {
+    "name": "Sales.CurrencyRate",
+    "rows": 13532,
+    "columns": [
+      {"name": "CurrencyRateID", "type": "int"},
+      {"name": "CurrencyRateDate", "type": "datetime"},
+      {"name": "FromCurrencyCode", "type": "nchar(3)"},
+      {"name": "ToCurrencyCode", "type": "nchar(3)"},
+      {"name": "AverageRate", "type": "money"},
+      {"name": "EndOfDayRate", "type": "money"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CurrencyRateID"],
+    "foreignKeys": [
+      {"columns": ["FromCurrencyCode"], "table": "Sales.Currency", "references": ["CurrencyCode"]},
+      {"columns": ["ToCurrencyCode"], "table": "Sales.Currency", "references": ["CurrencyCode"]}
+    ]
+  },
+  {
+    "name": "Sales.Customer",
+    "rows": 19820,
+    "columns": [
+      {"name": "CustomerID", "type": "int"},
+      {"name": "PersonID", "type": "int", "nullable": true},
+      {"name": "StoreID", "type": "int", "nullable": true},
+      {"name": "TerritoryID", "type": "int", "nullable": true},
+      {"name": "AccountNumber", "type": "varchar(10)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["CustomerID"],
+    "foreignKeys": [
+      {"columns": ["PersonID"], "table": "Person.Person", "references": ["BusinessEntityID"]},
+      {"columns": ["TerritoryID"], "table": "Sales.SalesTerritory", "references": ["TerritoryID"]},
+      {"columns": ["StoreID"], "table": "Sales.Store", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Sales.PersonCreditCard",
+    "rows": 19118,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "CreditCardID", "type": "int"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "CreditCardID"],
+    "foreignKeys": [
+      {"columns": ["CreditCardID"], "table": "Sales.CreditCard", "references": ["CreditCardID"]},
+      {"columns": ["BusinessEntityID"], "table": "Person.Person", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesOrderDetail",
+    "rows": 121317,
+    "columns": [
+      {"name": "SalesOrderID", "type": "int"},
+      {"name": "SalesOrderDetailID", "type": "int"},
+      {"name": "CarrierTrackingNumber", "type": "nvarchar(25)", "nullable": true},
+      {"name": "OrderQty", "type": "smallint"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "SpecialOfferID", "type": "int"},
+      {"name": "UnitPrice", "type": "money"},
+      {"name": "UnitPriceDiscount", "type": "money"},
+      {"name": "LineTotal", "type": "numeric(38,6)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SalesOrderID", "SalesOrderDetailID"],
+    "foreignKeys": [
+      {"columns": ["SalesOrderID"], "table": "Sales.SalesOrderHeader", "references": ["SalesOrderID"]},
+      {"columns": ["SpecialOfferID", "ProductID"], "table": "Sales.SpecialOfferProduct", "references": ["SpecialOfferID", "ProductID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesOrderHeader",
+    "rows": 31465,
+    "columns": [
+      {"name": "SalesOrderID", "type": "int"},
+      {"name": "RevisionNumber", "type": "tinyint"},
+      {"name": "OrderDate", "type": "datetime"},
+      {"name": "DueDate", "type": "datetime"},
+      {"name": "ShipDate", "type": "datetime", "nullable": true},
+      {"name": "Status", "type": "tinyint"},
+      {"name": "OnlineOrderFlag", "type": "bit"},
+      {"name": "SalesOrderNumber", "type": "nvarchar(25)"},
+      {"name": "PurchaseOrderNumber", "type": "nvarchar(25)", "nullable": true},
+      {"name": "AccountNumber", "type": "nvarchar(15)", "nullable": true},
+      {"name": "CustomerID", "type": "int"},
+      {"name": "SalesPersonID", "type": "int", "nullable": true},
+      {"name": "TerritoryID", "type": "int", "nullable": true},
+      {"name": "BillToAddressID", "type": "int"},
+      {"name": "ShipToAddressID", "type": "int"},
+      {"name": "ShipMethodID", "type": "int"},
+      {"name": "CreditCardID", "type": "int", "nullable": true},
+      {"name": "CreditCardApprovalCode", "type": "varchar(15)", "nullable": true},
+      {"name": "CurrencyRateID", "type": "int", "nullable": true},
+      {"name": "SubTotal", "type": "money"},
+      {"name": "TaxAmt", "type": "money"},
+      {"name": "Freight", "type": "money"},
+      {"name": "TotalDue", "type": "money"},
+      {"name": "Comment", "type": "nvarchar(128)", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SalesOrderID"],
+    "foreignKeys": [
+      {"columns": ["BillToAddressID"], "table": "Person.Address", "references": ["AddressID"]},
+      {"columns": ["ShipToAddressID"], "table": "Person.Address", "references": ["AddressID"]},
+      {"columns": ["CreditCardID"], "table": "Sales.CreditCard", "references": ["CreditCardID"]},
+      {"columns": ["CurrencyRateID"], "table": "Sales.CurrencyRate", "references": ["CurrencyRateID"]},
+      {"columns": ["CustomerID"], "table": "Sales.Customer", "references": ["CustomerID"]},
+      {"columns": ["SalesPersonID"], "table": "Sales.SalesPerson", "references": ["BusinessEntityID"]},
+      {"columns": ["TerritoryID"], "table": "Sales.SalesTerritory", "references": ["TerritoryID"]},
+      {"columns": ["ShipMethodID"], "table": "Purchasing.ShipMethod", "references": ["ShipMethodID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesOrderHeaderSalesReason",
+    "rows": 27647,
+    "columns": [
+      {"name": "SalesOrderID", "type": "int"},
+      {"name": "SalesReasonID", "type": "int"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SalesOrderID", "SalesReasonID"],
+    "foreignKeys": [
+      {"columns": ["SalesOrderID"], "table": "Sales.SalesOrderHeader", "references": ["SalesOrderID"]},
+      {"columns": ["SalesReasonID"], "table": "Sales.SalesReason", "references": ["SalesReasonID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesPerson",
+    "rows": 17,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "TerritoryID", "type": "int", "nullable": true},
+      {"name": "SalesQuota", "type": "money", "nullable": true},
+      {"name": "Bonus", "type": "money"},
+      {"name": "CommissionPct", "type": "smallmoney"},
+      {"name": "SalesYTD", "type": "money"},
+      {"name": "SalesLastYear", "type": "money"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "HumanResources.Employee", "references": ["BusinessEntityID"]},
+      {"columns": ["TerritoryID"], "table": "Sales.SalesTerritory", "references": ["TerritoryID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesPersonQuotaHistory",
+    "rows": 163,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "QuotaDate", "type": "datetime"},
+      {"name": "SalesQuota", "type": "money"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "QuotaDate"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Sales.SalesPerson", "references": ["BusinessEntityID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesReason",
+    "rows": 10,
+    "columns": [
+      {"name": "SalesReasonID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "ReasonType", "type": "nvarchar(50)"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SalesReasonID"]
+  },
+  {
+    "name": "Sales.SalesTaxRate",
+    "rows": 29,
+    "columns": [
+      {"name": "SalesTaxRateID", "type": "int"},
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "TaxType", "type": "tinyint"},
+      {"name": "TaxRate", "type": "smallmoney"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SalesTaxRateID"],
+    "foreignKeys": [
+      {"columns": ["StateProvinceID"], "table": "Person.StateProvince", "references": ["StateProvinceID"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesTerritory",
+    "rows": 10,
+    "columns": [
+      {"name": "TerritoryID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "CountryRegionCode", "type": "nvarchar(3)"},
+      {"name": "Group", "type": "nvarchar(50)"},
+      {"name": "SalesYTD", "type": "money"},
+      {"name": "SalesLastYear", "type": "money"},
+      {"name": "CostYTD", "type": "money"},
+      {"name": "CostLastYear", "type": "money"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["TerritoryID"],
+    "foreignKeys": [
+      {"columns": ["CountryRegionCode"], "table": "Person.CountryRegion", "references": ["CountryRegionCode"]}
+    ]
+  },
+  {
+    "name": "Sales.SalesTerritoryHistory",
+    "rows": 17,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "TerritoryID", "type": "int"},
+      {"name": "StartDate", "type": "datetime"},
+      {"name": "EndDate", "type": "datetime", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID", "StartDate", "TerritoryID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Sales.SalesPerson", "references": ["BusinessEntityID"]},
+      {"columns": ["TerritoryID"], "table": "Sales.SalesTerritory", "references": ["TerritoryID"]}
+    ]
+  },
+  {
+    "name": "Sales.ShoppingCartItem",
+    "rows": 3,
+    "columns": [
+      {"name": "ShoppingCartItemID", "type": "int"},
+      {"name": "ShoppingCartID", "type": "nvarchar(50)"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "DateCreated", "type": "datetime"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["ShoppingCartItemID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Sales.SpecialOffer",
+    "rows": 16,
+    "columns": [
+      {"name": "SpecialOfferID", "type": "int"},
+      {"name": "Description", "type": "nvarchar(255)"},
+      {"name": "DiscountPct", "type": "smallmoney"},
+      {"name": "Type", "type": "nvarchar(50)"},
+      {"name": "Category", "type": "nvarchar(50)"},
+      {"name": "StartDate", "type": "datetime"},
+      {"name": "EndDate", "type": "datetime"},
+      {"name": "MinQty", "type": "int"},
+      {"name": "MaxQty", "type": "int", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SpecialOfferID"]
+  },
+  {
+    "name": "Sales.SpecialOfferProduct",
+    "rows": 538,
+    "columns": [
+      {"name": "SpecialOfferID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["SpecialOfferID", "ProductID"],
+    "foreignKeys": [
+      {"columns": ["ProductID"], "table": "Production.Product", "references": ["ProductID"]},
+      {"columns": ["SpecialOfferID"], "table": "Sales.SpecialOffer", "references": ["SpecialOfferID"]}
+    ]
+  },
+  {
+    "name": "Sales.Store",
+    "rows": 701,
+    "columns": [
+      {"name": "BusinessEntityID", "type": "int"},
+      {"name": "Name", "type": "nvarchar(50)"},
+      {"name": "SalesPersonID", "type": "int", "nullable": true},
+      {"name": "Demographics", "type": "xml", "nullable": true},
+      {"name": "rowguid", "type": "uniqueidentifier"},
+      {"name": "ModifiedDate", "type": "datetime"}
+    ],
+    "primaryKey": ["BusinessEntityID"],
+    "foreignKeys": [
+      {"columns": ["BusinessEntityID"], "table": "Person.BusinessEntity", "references": ["BusinessEntityID"]},
+      {"columns": ["SalesPersonID"], "table": "Sales.SalesPerson", "references": ["BusinessEntityID"]}
+    ]
+  }
+]

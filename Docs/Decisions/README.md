@@ -1,0 +1,14 @@
+# Decisions
+
+Each one says what was decided and why. Do not undo one without a new decision that names it.
+
+1. **Agents come first** (Stewart, 2026-12-27). The commands, output and documents are made for AI programming agents. People come second.
+2. **Databases only** (Stewart, 2026-12-27). Ontology files for the well-known databases are in ScOWL-Wisdom, those for ScOWL's tests in ScOWL. So this repository can serve any program, and depends on none of them.
+3. **Two sorts of dataset** (Stewart, 2026-12-27). Small ones designed to test one hard thing each, for ScOWL. Large well-known ones, for ScOWLy.
+4. **`up` never builds.** Building an image can outlast the time limit an agent's tools have. `prepare` is separate, and `up` says when it is needed.
+5. **`down` needs an ID.** Agents share a computer. A command that stops everything would stop other agents' work.
+6. **Containers stop themselves.** `timeout` inside the container ends it. Nothing on the computer has to keep watch, so nothing is left behind when an agent disappears.
+7. **One limit on memory for all agents together.** A database that does not fit is refused with exit code 4, not started slowly.
+8. **The SQL Server image is built on each computer and not published.** We could not confirm that Microsoft lets us publish an image that holds SQL Server.
+9. **Fixed, documented passwords.** The data is public and made to be thrown away, and the ports are open to this computer only (127.0.0.1).
+10. **Small datasets are written once,** as `tables.json` and rows in text, and loaded into every engine from that. So each engine must give the same answers.

@@ -1,0 +1,359 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Security.Cryptography;
+
+namespace ScOWL.Nest;
+
+/// <summary>The commands of scowl-nest. AGENTS.md describes them; change both together.</summary>
+public sealed class NestCommands
+{
+    private const string Usage = "scowl-nest list | describe <database> [table] | prepare <database>... | up <database>... [--minutes 60] | status | down <id> | verify <database>";
+    private const int LongestMinutes = 24 * 60;
+    private static readonly TimeSpan LongestStart = TimeSpan.FromSeconds(90);
+
+    private readonly TextWriter _output;
+    private readonly TextWriter _error;
+    private readonly NestStorage _storage;
+    private readonly IReadOnlyList<Dataset> _datasets;
+    private readonly Dictionary<string, (IDatabaseEngine Engine, EngineDescription Description)> _engines;
+
+    /// <summary>Initializes a new instance of the <see cref="NestCommands"/> class.</summary>
+    /// <param name="repository">The checkout with the datasets and engines.</param>
+    /// <param name="output">Where results go.</param>
+    /// <param name="error">Where errors go.</param>
+    /// <param name="storage">Where files are kept. The usual folder when not given.</param>
+    public NestCommands(NestRepository repository, TextWriter output, TextWriter error, NestStorage? storage = null)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        _output = output;
+        _error = error;
+        _storage = storage ?? NestStorage.Find();
+        _datasets = repository.ReadDatasets();
+
+        EngineDescription Describe(string name)
+        {
+            string file = Path.Combine(repository.EngineFolder(name), "engine.json");
+            return NestJson.Read<EngineDescription>(File.ReadAllText(file), file);
+        }
+
+        // One line for each engine.
+        EngineDescription sqlServer = Describe("sqlserver");
+        IDatabaseEngine[] engines = [new SqliteEngine(_storage), new SqlServerEngine(repository, _storage, sqlServer)];
+        _engines = engines.ToDictionary(engine => engine.Name, engine => (engine, Describe(engine.Name)));
+    }
+
+    /// <summary>Runs one command.</summary>
+    /// <param name="arguments">The command line.</param>
+    /// <returns>The exit code.</returns>
+    public async Task<int> RunAsync(IReadOnlyList<string> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        try
+        {
+            object result = arguments switch
+            {
+                ["list"] => await ListAsync().ConfigureAwait(false),
+                ["describe", string database] => await DescribeAsync(database).ConfigureAwait(false),
+                ["describe", string database, string table] => DescribeTable(database, table),
+                ["prepare", _, ..] => await PrepareAsync([.. arguments.Skip(1)]).ConfigureAwait(false),
+                ["up", _, ..] => await UpAsync([.. arguments.Skip(1)]).ConfigureAwait(false),
+                ["status"] => await StatusAsync().ConfigureAwait(false),
+                ["down", string id] => await DownAsync(id).ConfigureAwait(false),
+                ["verify", string database] => await VerifyAsync(database).ConfigureAwait(false),
+                _ => throw new NestException(NestExitCode.NotUnderstood, "The command line was not understood.", Usage),
+            };
+            await _output.WriteLineAsync(NestJson.Write(result)).ConfigureAwait(false);
+            return (int)NestExitCode.Done;
+        }
+        catch (NestException exception)
+        {
+            await _error.WriteLineAsync(NestJson.Write(new { error = exception.Message, next = exception.Next })).ConfigureAwait(false);
+            return (int)exception.ExitCode;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // An agent reads JSON here as well, never a bare stack trace.
+            await _error.WriteLineAsync(NestJson.Write(new { error = $"{exception.GetType().Name}: {exception.Message}", next = "Try once more. If it fails again, this is a fault in scowl-nest.", details = exception.StackTrace })).ConfigureAwait(false);
+            return (int)NestExitCode.Failed;
+        }
+    }
+
+    private async Task<object> ListAsync()
+    {
+        List<object> databases = [];
+        string? note = null;
+        foreach (Dataset dataset in _datasets)
+        {
+            foreach ((IDatabaseEngine engine, EngineDescription description) in _engines.Values.Where(entry => dataset.FitsEngine(entry.Engine.Name)))
+            {
+                bool? isPrepared = null;
+                try
+                {
+                    isPrepared = await engine.IsPreparedAsync(dataset).ConfigureAwait(false);
+                }
+                catch (NestException exception) when (exception.ExitCode == NestExitCode.NoDocker)
+                {
+                    note = $"{exception.Message} {exception.Next}";
+                }
+
+                databases.Add(new
+                {
+                    database = $"{engine.Name}/{dataset.Name}",
+                    prepared = isPrepared,
+                    memoryMb = description.MemoryMb,
+                    tables = dataset.Tables.Count,
+                    rows = dataset.Tables.Sum(table => table.Rows),
+                    about = dataset.Description.About,
+                });
+            }
+        }
+
+        return new { databases, note };
+    }
+
+    private async Task<object> DescribeAsync(string name)
+    {
+        (IDatabaseEngine engine, Dataset dataset) = FindDatabase(name);
+        bool? isPrepared = null;
+        try
+        {
+            isPrepared = await engine.IsPreparedAsync(dataset).ConfigureAwait(false);
+        }
+        catch (NestException exception) when (exception.ExitCode == NestExitCode.NoDocker)
+        {
+            // The description does not need Docker.
+        }
+
+        return new
+        {
+            database = name,
+            prepared = isPrepared,
+            dataset.Description.About,
+            goodFor = dataset.Description.Tests,
+            dataset.Description.Licence,
+            tables = dataset.Tables.ToDictionary(table => table.Name, table => table.Rows),
+            knownAnswers = dataset.Description.Facts,
+            next = $"scowl-nest describe {name} <table>",
+        };
+    }
+
+    private object DescribeTable(string name, string table)
+    {
+        Dataset dataset = FindDatabase(name).Dataset;
+        return dataset.Tables.FirstOrDefault(candidate => candidate.Name.Equals(table, StringComparison.OrdinalIgnoreCase))
+            ?? throw new NestException(NestExitCode.Failed, $"{name} has no table {table}.", $"scowl-nest describe {name}");
+    }
+
+    private async Task<object> PrepareAsync(IReadOnlyList<string> names)
+    {
+        foreach ((IDatabaseEngine engine, Dataset dataset) in names.Distinct().Select(FindDatabase).ToList())
+        {
+            await engine.PrepareAsync(dataset).ConfigureAwait(false);
+        }
+
+        return new { prepared = names.Distinct(), next = $"scowl-nest up {string.Join(' ', names)}" };
+    }
+
+    private async Task<object> UpAsync(IReadOnlyList<string> arguments)
+    {
+        (List<string> names, int minutes) = ReadUpArguments(arguments);
+        DatabaseSet set = await StartSetAsync(names, TimeSpan.FromMinutes(minutes)).ConfigureAwait(false);
+        return new
+        {
+            id = set.Id,
+            stopsAt = set.StopsAt,
+            databases = set.Databases.Select(database => new { database.Database, database.Connection, database.AdminConnection }),
+            next = $"scowl-nest down {set.Id}",
+        };
+    }
+
+    private async Task<object> StatusAsync()
+    {
+        await StopOldSetsAsync().ConfigureAwait(false);
+        return new
+        {
+            memoryLimitMb = ReadMemoryLimit(),
+            sets = _storage.ReadSets().Select(set => new { set.Id, set.StopsAt, databases = set.Databases.Select(database => database.Database) }),
+        };
+    }
+
+    private async Task<object> DownAsync(string id)
+    {
+        await StopOldSetsAsync().ConfigureAwait(false);
+        if (_storage.ReadSets().FirstOrDefault(candidate => candidate.Id == id) is not { } set)
+        {
+            // Stopping twice is not an error, because the set may have stopped itself first.
+            return new { stopped = Array.Empty<string>(), note = $"Nothing with the ID {id} is running." };
+        }
+
+        await StopSetAsync(set).ConfigureAwait(false);
+        return new { stopped = set.Databases.Select(database => database.Database) };
+    }
+
+    private async Task<object> VerifyAsync(string name)
+    {
+        (IDatabaseEngine engine, Dataset dataset) = FindDatabase(name);
+        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(15)).ConfigureAwait(false);
+        try
+        {
+            RunningDatabase database = set.Databases[0];
+            ConcurrentBag<string> wrong = [];
+            IEnumerable<KnownAnswer> questions = dataset.Tables
+                .Select(table => new KnownAnswer($"Rows in {table.Name}", $"SELECT COUNT(*) FROM {engine.QuoteTable(table.Name)}", table.Rows.ToString(CultureInfo.InvariantCulture)))
+                .Concat(dataset.Description.Facts);
+            await Parallel.ForEachAsync(questions, new ParallelOptions { MaxDegreeOfParallelism = 6 }, async (known, _) =>
+            {
+                string? answer = await engine.AskAsync(dataset, database, known.Sql).ConfigureAwait(false);
+                if (answer != known.Answer)
+                {
+                    wrong.Add($"{known.About}: expected {known.Answer}, but it is {answer ?? "an error"}");
+                }
+            }).ConfigureAwait(false);
+
+            return wrong.IsEmpty
+                ? new { verified = name, tables = dataset.Tables.Count, knownAnswers = dataset.Description.Facts.Count }
+                : throw new NestException(NestExitCode.Failed, $"{name} is not what its files say. {string.Join(". ", wrong)}.", $"Correct the files in Datasets/{dataset.Name}.");
+        }
+        finally
+        {
+            await StopSetAsync(set).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<DatabaseSet> StartSetAsync(IReadOnlyList<string> names, TimeSpan lifetime)
+    {
+        List<(IDatabaseEngine Engine, Dataset Dataset)> wanted = [.. names.Select(FindDatabase)];
+        List<string> missing = [];
+        foreach ((IDatabaseEngine engine, Dataset dataset) in wanted.Distinct())
+        {
+            if (!await engine.IsPreparedAsync(dataset).ConfigureAwait(false))
+            {
+                missing.Add($"{engine.Name}/{dataset.Name}");
+            }
+        }
+
+        if (missing.Count > 0)
+        {
+            throw new NestException(NestExitCode.NotPrepared, $"Not prepared on this computer yet: {string.Join(", ", missing)}.", $"Run this in the background, it can take minutes: scowl-nest prepare {string.Join(' ', missing)}");
+        }
+
+        await StopOldSetsAsync().ConfigureAwait(false);
+        DatabaseSet set = new(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4)), DateTimeOffset.UtcNow + lifetime, []);
+
+        // Only one scowl-nest at a time looks at the memory and starts, or two could both take the last of it.
+        using (await _storage.LockAsync("start", LongestStart).ConfigureAwait(false))
+        {
+            await CheckMemoryAsync(wanted.Sum(entry => _engines[entry.Engine.Name].Description.MemoryMb)).ConfigureAwait(false);
+            try
+            {
+                foreach ((IDatabaseEngine engine, Dataset dataset) in wanted)
+                {
+                    set = set with { Databases = [.. set.Databases, await engine.StartAsync(dataset, set.Id, set.Databases.Count + 1, lifetime).ConfigureAwait(false)] };
+                    _storage.SaveSet(set);
+                }
+            }
+            catch
+            {
+                await StopSetAsync(set).ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        try
+        {
+            await Task.WhenAll(wanted.Zip(set.Databases, (entry, database) => WaitAsync(entry.Engine, entry.Dataset, database))).ConfigureAwait(false);
+            return set;
+        }
+        catch
+        {
+            await StopSetAsync(set).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static async Task WaitAsync(IDatabaseEngine engine, Dataset dataset, RunningDatabase database)
+    {
+        // A dataset that is being added has no tables in its files yet, and starting it is how they are found.
+        string question = dataset.Tables.Count == 0 ? "SELECT 1" : $"SELECT COUNT(*) FROM {engine.QuoteTable(dataset.Tables[0].Name)}";
+        for (DateTimeOffset end = DateTimeOffset.UtcNow + LongestStart; await engine.AskAsync(dataset, database, question).ConfigureAwait(false) is null;)
+        {
+            if (DateTimeOffset.UtcNow > end || !await engine.IsThereAsync(database).ConfigureAwait(false))
+            {
+                throw new NestException(NestExitCode.Failed, $"{database.Database} did not start answering.", "The computer may be too busy. Try again, or with fewer databases.");
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
+    }
+
+    private async Task CheckMemoryAsync(int wanted)
+    {
+        if (wanted == 0)
+        {
+            return;
+        }
+
+        int limit = ReadMemoryLimit();
+        int inUse = await Docker.ReadMemoryInUseAsync().ConfigureAwait(false);
+        if (inUse + wanted > limit)
+        {
+            throw new NestException(
+                NestExitCode.NoMemoryLeft,
+                $"This needs {wanted} MB. {inUse} MB of the {limit} MB for all agents together is in use.",
+                wanted > limit ? "Start fewer at once." : "Wait until another agent stops its set (scowl-nest status shows when), or use sqlite/, which needs none.");
+        }
+    }
+
+    // Containers stop themselves. This removes the notes about them, and the copies of files, which cannot.
+    private async Task StopOldSetsAsync()
+    {
+        foreach (DatabaseSet set in _storage.ReadSets().Where(set => set.StopsAt < DateTimeOffset.UtcNow))
+        {
+            try
+            {
+                await StopSetAsync(set).ConfigureAwait(false);
+            }
+            catch (NestException)
+            {
+                // Its file is still open, or Docker is not running. The next command tries again.
+            }
+        }
+    }
+
+    private async Task StopSetAsync(DatabaseSet set)
+    {
+        await Task.WhenAll(set.Databases.Select(database => _engines[database.Database.Split('/')[0]].Engine.StopAsync(database))).ConfigureAwait(false);
+        _storage.ForgetSet(set.Id);
+    }
+
+    private (IDatabaseEngine Engine, Dataset Dataset) FindDatabase(string name)
+    {
+        string[] parts = name.Split('/');
+        return parts.Length == 2
+            && _engines.TryGetValue(parts[0], out (IDatabaseEngine Engine, EngineDescription Description) entry)
+            && _datasets.FirstOrDefault(dataset => dataset.Name == parts[1] && dataset.FitsEngine(parts[0])) is { } found
+                ? (entry.Engine, found)
+                : throw new NestException(NestExitCode.NotUnderstood, $"There is no database {name}.", "scowl-nest list");
+    }
+
+    private static (List<string> Names, int Minutes) ReadUpArguments(IReadOnlyList<string> arguments)
+    {
+        List<string> names = [.. arguments];
+        int minutes = 60;
+        int option = names.IndexOf("--minutes");
+        if (option >= 0)
+        {
+            if (option + 1 == names.Count || !int.TryParse(names[option + 1], NumberStyles.None, CultureInfo.InvariantCulture, out minutes) || minutes is < 1 or > LongestMinutes)
+            {
+                throw new NestException(NestExitCode.NotUnderstood, $"--minutes needs a whole number from 1 to {LongestMinutes}.", Usage);
+            }
+
+            names.RemoveRange(option, 2);
+        }
+
+        return names.Count > 0 ? (names, minutes) : throw new NestException(NestExitCode.NotUnderstood, "No database was named.", "scowl-nest list");
+    }
+
+    private static int ReadMemoryLimit() =>
+        int.TryParse(Environment.GetEnvironmentVariable("SCOWL_NEST_MEMORY_GB"), NumberStyles.None, CultureInfo.InvariantCulture, out int gigabytes) ? gigabytes * 1024 : 16 * 1024;
+}

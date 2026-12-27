@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Tool/ScOWL.Nest.Console/ScOWL.Nest.Console.csproj" />
+  <Project Path="Tool/ScOWL.Nest.IntegrationTests/ScOWL.Nest.IntegrationTests.csproj" />
+  <Project Path="Tool/ScOWL.Nest.UnitLibrary/ScOWL.Nest.UnitLibrary.csproj" />
+  <Project Path="Tool/ScOWL.Nest.UnitTests/ScOWL.Nest.UnitTests.csproj" />
+</Solution>

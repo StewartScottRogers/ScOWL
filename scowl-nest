@@ -1,0 +1,6 @@
+#!/bin/sh
+# Starts the scowl-nest program of this checkout, and builds it the first time. AGENTS.md says how to use it.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && { pwd -W 2>/dev/null || pwd; }) || exit 1
+program="$here/Tool/ScOWL.Nest.Console/bin/Release/net10.0/scowl-nest.dll"
+[ -f "$program" ] || dotnet build "$here/Tool/ScOWL.Nest.Console" -c Release -v quiet --nologo >&2 || exit 1
+exec dotnet "$program" "$@"

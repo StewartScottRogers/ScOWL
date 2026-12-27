@@ -1,0 +1,37 @@
+# Adding a dataset or an engine
+
+## A small dataset of our own
+
+Each one tests one hard thing. `Datasets/gaps` is the example to copy.
+
+1. `Datasets/<name>/dataset.json`: `about`, `tests` (the one hard thing), `licence`, and `facts`, which are questions with known answers. Write their SQL so that every engine understands it: names in double quotes, no `TOP` or `LIMIT`.
+2. `Datasets/<name>/tables.json`: the tables, one that others link to before those that link to it. Types: `int`, `bool`, `date`, `datetime`, `text(n)`, `decimal(p,s)`.
+3. `Datasets/<name>/rows/<table>.jsonl`: one JSON array for each row, with the values in the order of the columns. Dates are `2025-01-31` and `2025-01-31T23:59:59`. Set `rowsFile` in `tables.json` when a table's name makes a bad file name.
+4. Run `scowl-nest prepare sqlite/<name>`, then `scowl-nest verify sqlite/<name>`, and the same for the other engines.
+
+Work out each answer from the rows, not from the query's result, or the check proves nothing.
+
+## A well-known dataset
+
+`Datasets/adventureworks` is the example. The data is downloaded, never kept in git.
+
+1. Check that its licence allows it, and name the licence in `dataset.json`.
+2. Fill in `backup`: where it is, its SHA-256, the database's name, and the file name each logical file in it gets. Put `[]` in `tables.json`.
+3. Run `scowl-nest prepare` and `scowl-nest up`. The container is named `scowl-nest-<id>-1`.
+4. Write its tables, in a Unix shell or Git Bash:
+
+   ```sh
+   docker exec -i scowl-nest-<id>-1 //opt/mssql-tools18/bin/sqlcmd -C -b -I -y 0 -S localhost -U reader -P Nest-Read-1 -d <database> \
+     < Engines/sqlserver/describe.sql | python Engines/sqlserver/describe.py > Datasets/<name>/tables.json
+   ```
+
+5. Add `facts`, then run `scowl-nest verify`.
+6. Tell ScOWL-Wisdom by message. Its folder for this database has the same name.
+
+## An engine
+
+1. `Engines/<name>/engine.json`: `about`, `kind` (`container` or `file`) and `memoryMb`. Its other files go beside it.
+2. A class that implements `IDatabaseEngine` in `Tool/ScOWL.Nest.UnitLibrary`, and its line in `NestCommands`. `SqlServerEngine` is the example of a container, `SqliteEngine` of a file.
+3. Its words for the column types in `SqlDialect`.
+4. A container must: hold its data in the image, publish its port on 127.0.0.1 only, carry both labels from `Docker`, and stop itself with `timeout`.
+5. The two small datasets must give the same known answers on it. Add it to the integration tests.

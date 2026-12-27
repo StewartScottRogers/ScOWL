@@ -1,0 +1,114 @@
+using System.Net.Sockets;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace ScOWL.Nest.IntegrationTests;
+
+/// <summary>SQL Server in Docker, used as several agents at once use it. The first run also builds the images.</summary>
+[TestClass]
+public sealed partial class SqlServerTests
+{
+    private static readonly string[] Names = ["sqlserver/gaps", "sqlserver/names", "sqlserver/adventureworks"];
+
+    [ClassInitialize]
+    public static async Task PrepareAsync(TestContext context) => await RunAsync(NestExitCode.Done, ["prepare", "sqlite/gaps", .. Names]);
+
+    [TestMethod]
+    public async Task EveryDatabaseGivesItsKnownAnswers() => await Task.WhenAll(Names.Select(name => RunAsync(NestExitCode.Done, "verify", name)));
+
+    [TestMethod]
+    public async Task TwoAgentsStartMixesAtTheSameTimeAndDownStopsOnlyOne()
+    {
+        JsonElement[] sets = await Task.WhenAll(
+            RunAsync(NestExitCode.Done, "up", "sqlserver/gaps", "sqlserver/adventureworks", "sqlite/gaps", "--minutes", "5"),
+            RunAsync(NestExitCode.Done, "up", "sqlserver/gaps", "sqlserver/names", "--minutes", "5"));
+        string[] ids = [.. sets.Select(set => set.GetProperty("id").GetString()!)];
+        try
+        {
+            int[] ports = [.. sets.SelectMany(ReadPorts)];
+            Assert.HasCount(4, ports.Distinct());
+            foreach (int port in ports)
+            {
+                await ConnectAsync(port);
+            }
+
+            await RunAsync(NestExitCode.Done, "down", ids[0]);
+
+            Assert.IsEmpty(await ReadContainersAsync(ids[0]));
+            Assert.HasCount(2, await ReadContainersAsync(ids[1]));
+            await ConnectAsync(ReadPorts(sets[1]).First());
+        }
+        finally
+        {
+            await Task.WhenAll(ids.Select(id => RunAsync(NestExitCode.Done, "down", id)));
+        }
+
+        Assert.IsEmpty(await ReadContainersAsync(ids[1]));
+    }
+
+    [TestMethod]
+    public async Task MoreThanTheMemoryAllowsIsRefusedAndStartsNothing()
+    {
+        JsonElement error = await RunAsync(NestExitCode.NoMemoryLeft, ["up", .. Enumerable.Repeat("sqlserver/gaps", 60)]);
+
+        Assert.Contains("Start fewer", error.GetProperty("next").GetString()!);
+    }
+
+    [TestMethod]
+    public async Task ADatabaseStopsItselfAndItsReaderCannotWrite()
+    {
+        NestRepository repository = NestRepository.Find();
+        SqlServerEngine engine = new(repository, NestStorage.Find(), new EngineDescription("test", "container", 2560));
+        Dataset gaps = repository.ReadDatasets().Single(dataset => dataset.Name == "gaps");
+        RunningDatabase database = await engine.StartAsync(gaps, $"test{Environment.ProcessId}", 1, TimeSpan.FromSeconds(25));
+        try
+        {
+            string? books = null;
+            for (int tries = 0; tries < 40 && books is null; tries++)
+            {
+                books = await engine.AskAsync(gaps, database, "SELECT COUNT(*) FROM book");
+                await Task.Delay(250);
+            }
+
+            Assert.AreEqual("5", books);
+            Assert.IsNull(await engine.AskAsync(gaps, database, "DELETE FROM book; SELECT 1"));
+
+            for (int tries = 0; tries < 100 && await engine.IsThereAsync(database); tries++)
+            {
+                await Task.Delay(500);
+            }
+
+            Assert.IsFalse(await engine.IsThereAsync(database), "It should have stopped after 25 seconds.");
+        }
+        finally
+        {
+            await engine.StopAsync(database);
+        }
+    }
+
+    private static IEnumerable<int> ReadPorts(JsonElement set) => set.GetProperty("databases").EnumerateArray()
+        .Select(database => Port().Match(database.GetProperty("connection").GetString()!))
+        .Where(match => match.Success)
+        .Select(match => int.Parse(match.Groups[1].Value));
+
+    private static async Task ConnectAsync(int port)
+    {
+        using TcpClient client = new();
+        await client.ConnectAsync("127.0.0.1", port);
+    }
+
+    private static async Task<string[]> ReadContainersAsync(string id) =>
+        (await Docker.RunAsync("ps", "--all", "--quiet", "--filter", $"label={Docker.Label}={id}")).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    private static async Task<JsonElement> RunAsync(NestExitCode expected, params string[] arguments)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exitCode = await new NestCommands(NestRepository.Find(), output, error).RunAsync(arguments);
+        Assert.AreEqual(expected, (NestExitCode)exitCode, error.ToString());
+        return JsonDocument.Parse(exitCode == 0 ? output.ToString() : error.ToString()).RootElement;
+    }
+
+    [GeneratedRegex(@"127\.0\.0\.1,(\d+)")]
+    private static partial Regex Port();
+}

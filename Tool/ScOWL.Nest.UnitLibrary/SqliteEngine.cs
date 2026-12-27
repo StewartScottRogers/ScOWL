@@ -1,0 +1,100 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Data.Sqlite;
+
+namespace ScOWL.Nest;
+
+/// <summary>SQLite: a file that runs inside the program that opens it. Every set gets its own copy.</summary>
+/// <param name="storage">Where the files are.</param>
+public sealed class SqliteEngine(NestStorage storage) : IDatabaseEngine
+{
+    /// <inheritdoc/>
+    public string Name => "sqlite";
+
+    /// <inheritdoc/>
+    public string QuoteTable(string table) => SqlDialect.Sqlite.QuoteTable(table);
+
+    /// <inheritdoc/>
+    public Task<bool> IsPreparedAsync(Dataset dataset) => Task.FromResult(File.Exists(PreparedFile(dataset)));
+
+    /// <inheritdoc/>
+    public async Task PrepareAsync(Dataset dataset)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        string file = PreparedFile(dataset);
+        using IDisposable only = await storage.LockAsync($"sqlite-{dataset.Name}", TimeSpan.FromMinutes(5)).ConfigureAwait(false);
+        if (File.Exists(file))
+        {
+            return;
+        }
+
+        string partial = $"{file}.partial";
+        File.Delete(partial);
+        await using (SqliteConnection connection = new($"Data Source={partial};Pooling=False"))
+        {
+            await connection.OpenAsync().ConfigureAwait(false);
+            await using SqliteTransaction all = connection.BeginTransaction();
+            foreach (string statement in SqlDialect.Sqlite.WriteStatements(dataset))
+            {
+                await using SqliteCommand command = new(statement, connection, all);
+                await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+            }
+
+            await all.CommitAsync().ConfigureAwait(false);
+        }
+
+        File.Move(partial, file);
+    }
+
+    /// <inheritdoc/>
+    public Task<RunningDatabase> StartAsync(Dataset dataset, string set, int number, TimeSpan lifetime)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        string file = storage.PathTo("copies", $"{set}-{number}-{dataset.Name}.sqlite");
+        File.Copy(PreparedFile(dataset), file);
+        return Task.FromResult(new RunningDatabase($"{Name}/{dataset.Name}", file, $"Data Source={file};Mode=ReadOnly", $"Data Source={file}"));
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> AskAsync(Dataset dataset, RunningDatabase database, string sql)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        await using SqliteConnection connection = new($"{database.Connection};Pooling=False");
+        await connection.OpenAsync().ConfigureAwait(false);
+        await using SqliteCommand command = new(sql, connection);
+        return Convert.ToString(await command.ExecuteScalarAsync().ConfigureAwait(false), CultureInfo.InvariantCulture);
+    }
+
+    /// <inheritdoc/>
+    public Task<bool> IsThereAsync(RunningDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        return Task.FromResult(File.Exists(database.Handle));
+    }
+
+    /// <inheritdoc/>
+    public Task StopAsync(RunningDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        foreach (string file in (string[])[$"{database.Handle}-wal", $"{database.Handle}-shm", $"{database.Handle}-journal", database.Handle])
+        {
+            try
+            {
+                File.Delete(file);
+            }
+            catch (IOException)
+            {
+                throw new NestException(NestExitCode.Failed, $"{file} is still open in a program.", "Close that program's connection. Then run the same command again.");
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private string PreparedFile(Dataset dataset)
+    {
+        string script = string.Join('\n', SqlDialect.Sqlite.WriteStatements(dataset));
+        return storage.PathTo("prepared", $"{dataset.Name}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(script)))[..12]}.sqlite");
+    }
+}

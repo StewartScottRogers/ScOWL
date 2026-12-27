@@ -1,0 +1,5 @@
+{
+  "about": "SQLite 3, a file read inside your own process. No Docker",
+  "kind": "file",
+  "memoryMb": 0
+}

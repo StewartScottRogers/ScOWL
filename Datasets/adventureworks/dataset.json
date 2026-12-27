@@ -1,0 +1,57 @@
+{
+  "about": "Microsoft's sample bicycle maker, AdventureWorks 2022: people, products, purchases and about 31,000 sales orders.",
+  "tests": "A real-sized schema that many readers already know.",
+  "licence": "MIT, Microsoft (github.com/microsoft/sql-server-samples)",
+  "backup": {
+    "engine": "sqlserver",
+    "database": "AdventureWorks2022",
+    "url": "https://github.com/microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks2022.bak",
+    "sha256": "d17567adb1521f972e1dc183a7216cea869c4580b5d75632425bcadbaf82ce5e",
+    "files": {
+      "AdventureWorks2022": "aw.mdf",
+      "AdventureWorks2022_log": "aw_log.ldf"
+    }
+  },
+  "facts": [
+    {
+      "about": "Customers who are a person and buy for a store",
+      "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE PersonID IS NOT NULL AND StoreID IS NOT NULL",
+      "answer": "635"
+    },
+    {
+      "about": "Customers that are a store with no person",
+      "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE PersonID IS NULL",
+      "answer": "701"
+    },
+    {
+      "about": "Customers who are only a person",
+      "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE StoreID IS NULL",
+      "answer": "18484"
+    },
+    {
+      "about": "Customers who ordered at least once",
+      "sql": "SELECT COUNT(DISTINCT CustomerID) FROM Sales.SalesOrderHeader",
+      "answer": "19119"
+    },
+    {
+      "about": "Orders for more than 100000 in total",
+      "sql": "SELECT COUNT(*) FROM Sales.SalesOrderHeader WHERE TotalDue > 100000",
+      "answer": "108"
+    },
+    {
+      "about": "The largest total of an order",
+      "sql": "SELECT MAX(TotalDue) FROM Sales.SalesOrderHeader",
+      "answer": "187487.8250"
+    },
+    {
+      "about": "The store behind the largest order",
+      "sql": "SELECT s.Name FROM Sales.Store s JOIN Sales.Customer c ON c.StoreID = s.BusinessEntityID JOIN Sales.SalesOrderHeader h ON h.CustomerID = c.CustomerID WHERE h.SalesOrderID = 51131",
+      "answer": "Westside Plaza"
+    },
+    {
+      "about": "Products without a colour",
+      "sql": "SELECT COUNT(*) FROM Production.Product WHERE Color IS NULL",
+      "answer": "248"
+    }
+  ]
+}

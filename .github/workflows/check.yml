@@ -1,0 +1,26 @@
+name: check
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet test Tool/ScOWL.Nest.UnitTests
+      - run: ./scowl-nest prepare sqlite/gaps sqlite/names && ./scowl-nest up sqlite/gaps sqlite/names
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { SCOWL_NEST_MEMORY_GB: 12 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet test Tool/ScOWL.Nest.IntegrationTests
