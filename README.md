@@ -19,7 +19,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
-- **Tests.** 428 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All but the 29 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
+- **Tests.** 433 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All but the 29 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
@@ -131,7 +131,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
 ```
 
-It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server.
+It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It was tested with Claude Code and with the official C# and TypeScript client libraries.
 
 ## Build and test
 

@@ -9,11 +9,15 @@ public sealed class McpServerTests
     private readonly StringWriter _error = new();
 
     [TestMethod]
-    public void Initialize_OlderClient_GetsItsOwnVersion()
+    [DataRow("2024-11-05")]
+    [DataRow("2025-03-26")]
+    [DataRow("2025-06-18")]
+    [DataRow("2025-11-25")]
+    public void Initialize_OlderClient_GetsItsOwnVersion(string version)
     {
-        JsonNode result = Send("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""")["result"]!;
+        JsonNode result = Send($$$"""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"{{{version}}}"}}""")["result"]!;
 
-        Assert.AreEqual("2025-06-18", (string?)result["protocolVersion"]);
+        Assert.AreEqual(version, (string?)result["protocolVersion"]);
         Assert.IsNotNull(result["capabilities"]!["tools"]);
     }
 
@@ -93,6 +97,24 @@ public sealed class McpServerTests
     public void Run_Notification_GetsNoAnswer()
     {
         Assert.IsEmpty(SendAll("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", ""));
+    }
+
+    [TestMethod]
+    public void Run_SeveralMessagesOnOneLine_AreAnsweredOnOneLine()
+    {
+        JsonNode[] lines = SendAll("""[{"id":1,"method":"ping"},{"method":"notifications/initialized"},7,{"id":2,"method":"nope"}]""");
+
+        JsonArray answers = lines.Single().AsArray();
+        Assert.HasCount(3, answers);
+        Assert.IsNotNull(answers[0]!["result"]);
+        Assert.AreEqual(-32600, (int)answers[1]!["error"]!["code"]!);
+        Assert.AreEqual(2, (int)answers[2]!["id"]!);
+    }
+
+    [TestMethod]
+    public void Run_OnlyNotificationsOnOneLine_GetNoAnswer()
+    {
+        Assert.IsEmpty(SendAll("""[{"method":"notifications/initialized"}]"""));
     }
 
     [TestMethod]

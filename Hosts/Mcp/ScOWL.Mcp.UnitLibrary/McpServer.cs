@@ -22,7 +22,7 @@ public sealed class McpServer
     private const int InternalError = -32603;
     private const int UnsupportedVersion = -32022;
 
-    private static readonly string[] HandshakeVersions = ["2025-11-25", "2025-06-18", "2024-11-05"];
+    private static readonly string[] HandshakeVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
     private static readonly string[] KnownOptions = ["--ontology", "--database", "--connection"];
 
     private readonly IReadOnlyList<IScOWLCommand> _commands;
@@ -82,7 +82,7 @@ public sealed class McpServer
         McpServer server = new(commands, arguments, error);
         while (input.ReadLine() is string line)
         {
-            JsonObject? answer = string.IsNullOrWhiteSpace(line) ? null : server.Answer(line);
+            JsonNode? answer = string.IsNullOrWhiteSpace(line) ? null : server.AnswerLine(line);
             if (answer is not null)
             {
                 output.WriteLine(answer.ToJsonString());
@@ -92,13 +92,35 @@ public sealed class McpServer
         return ScOWLExitCodes.Success;
     }
 
+    private JsonNode? AnswerLine(string line)
+    {
+        JsonNode? content;
+        try
+        {
+            content = JsonNode.Parse(line);
+        }
+        catch (JsonException)
+        {
+            return CreateError(null, new McpException(ParseError, "This is not JSON."));
+        }
+
+        // In the version of March 2025, one line can hold several messages, and their answers share a line too.
+        if (content is not JsonArray { Count: > 0 } messages)
+        {
+            return Answer(content);
+        }
+
+        JsonArray answers = [.. messages.Select(Answer).Where(answer => answer is not null)];
+        return answers.Count > 0 ? answers : null;
+    }
+
     // One bad message must not end the server, so everything that goes wrong becomes an answer.
-    private JsonObject? Answer(string line)
+    private JsonObject? Answer(JsonNode? content)
     {
         JsonNode? id = null;
         try
         {
-            if (JsonNode.Parse(line) is not JsonObject message || message["method"] is not JsonValue methodNode || !methodNode.TryGetValue(out string? method))
+            if (content is not JsonObject message || message["method"] is not JsonValue methodNode || !methodNode.TryGetValue(out string? method))
             {
                 throw new McpException(InvalidRequest, "This is not a request.");
             }
@@ -111,10 +133,6 @@ public sealed class McpServer
 
             JsonObject parameters = message["params"] as JsonObject ?? [];
             return CreateAnswer(id, "result", CreateResult(method, parameters));
-        }
-        catch (JsonException)
-        {
-            return CreateError(id, new McpException(ParseError, "This is not JSON."));
         }
         catch (McpException exception)
         {
