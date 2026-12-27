@@ -9,6 +9,7 @@ Each one says what was decided and why. Do not undo one without a new decision t
 5. **`down` needs an ID.** Agents share a computer. A command that stops everything would stop other agents' work.
 6. **Containers stop themselves.** `timeout` inside the container ends it. Nothing on the computer has to keep watch, so nothing is left behind when an agent disappears.
 7. **One limit on memory for all agents together.** A database that does not fit is refused with exit code 4, not started slowly.
-8. **The SQL Server image is built on each computer and not published.** We could not confirm that Microsoft lets us publish an image that holds SQL Server.
+8. **The SQL Server image is built on each computer and not published.** We could not confirm that Microsoft lets us publish an image that holds SQL Server. PostgreSQL's licence allows it, so the check on GitHub publishes those, and `prepare` downloads one when it can and builds it when it cannot.
 9. **Fixed, documented passwords.** The data is public and made to be thrown away, and the ports are open to this computer only (127.0.0.1).
 10. **Small datasets are written once,** as `tables.json` and rows in text, and loaded into every engine from that. So each engine must give the same answers.
+11. **Chinook is loaded from its author's JSON file into every engine,** not from the script for each. The scripts name the tables differently (`InvoiceLine`, `invoice_line`), so a question would need another form in each engine. On 2026-12-27 every table was compared with the one that the author's PostgreSQL script makes, and they were equal. `cleanText` is needed for that: the file writes missing values as empty text, and one city with a space at its end.

@@ -57,13 +57,13 @@ public sealed class NestStorage(string root)
     }
 
     /// <summary>Downloads a file once, and checks that it is the one that was meant.</summary>
-    /// <param name="backup">What to download.</param>
+    /// <param name="url">Where it is.</param>
+    /// <param name="sha256">What it must hash to.</param>
     /// <returns>The file's path.</returns>
-    public async Task<string> DownloadAsync(DatasetBackup backup)
+    public async Task<string> DownloadAsync(string url, string sha256)
     {
-        ArgumentNullException.ThrowIfNull(backup);
-        string file = PathTo("downloads", $"{backup.Sha256}.bak");
-        using IDisposable only = await LockAsync($"download-{backup.Sha256}", TimeSpan.FromMinutes(30)).ConfigureAwait(false);
+        string file = PathTo("downloads", $"{sha256}{Path.GetExtension(url)}");
+        using IDisposable only = await LockAsync($"download-{sha256}", TimeSpan.FromMinutes(30)).ConfigureAwait(false);
         if (File.Exists(file))
         {
             return file;
@@ -71,7 +71,7 @@ public sealed class NestStorage(string root)
 
         string partial = $"{file}.partial";
         using (HttpClient client = new() { Timeout = TimeSpan.FromMinutes(30) })
-        await using (Stream source = await client.GetStreamAsync(new Uri(backup.Url)).ConfigureAwait(false))
+        await using (Stream source = await client.GetStreamAsync(new Uri(url)).ConfigureAwait(false))
         await using (FileStream target = File.Create(partial))
         {
             await source.CopyToAsync(target).ConfigureAwait(false);
@@ -80,9 +80,9 @@ public sealed class NestStorage(string root)
         await using (FileStream written = File.OpenRead(partial))
         {
             string hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(written).ConfigureAwait(false));
-            if (hash != backup.Sha256)
+            if (hash != sha256)
             {
-                throw new NestException(NestExitCode.Failed, $"{backup.Url} has changed: its SHA-256 is {hash}.", "Look at what changed there. Then correct sha256 in dataset.json.");
+                throw new NestException(NestExitCode.Failed, $"{url} has changed: its SHA-256 is {hash}.", "Look at what changed there. Then correct sha256 in dataset.json.");
             }
         }
 

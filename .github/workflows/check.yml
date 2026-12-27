@@ -14,9 +14,12 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: global.json }
       - run: dotnet test Tool/ScOWL.Nest.UnitTests
-      - run: ./scowl-nest prepare sqlite/gaps sqlite/names && ./scowl-nest up sqlite/gaps sqlite/names
+      - run: ./scowl-nest prepare sqlite/gaps sqlite/names sqlite/chinook && ./scowl-nest up sqlite/gaps sqlite/names sqlite/chinook
   integration:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 20
     env: { SCOWL_NEST_MEMORY_GB: 12 }
     steps:
@@ -24,3 +27,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: global.json }
       - run: dotnet test Tool/ScOWL.Nest.IntegrationTests
+      - name: Publish the images whose licence allows it
+        if: github.event_name == 'push'
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ./scowl-nest publish

@@ -65,9 +65,9 @@ public sealed class RepositoryTests
                     Assert.IsTrue(columns.IsSupersetOf(link.Columns) && target.Columns.Select(column => column.Name).ToHashSet().IsSupersetOf(link.References), $"{dataset.Name}: {table.Name} to {link.Table}");
                 }
 
-                if (dataset.Description.Backup is null)
+                if (dataset.Description is { Backup: null, Download: null })
                 {
-                    Assert.HasCount((int)table.Rows, dataset.ReadRows(table), $"{dataset.Name}: rows of {table.Name}");
+                    Assert.HasCount((int)table.Rows, dataset.ReadRows(null)[table.Name], $"{dataset.Name}: rows of {table.Name}");
                 }
             }
         }

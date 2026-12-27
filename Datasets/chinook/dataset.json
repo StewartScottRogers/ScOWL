@@ -1,0 +1,52 @@
+{
+  "about": "The Chinook music store: artists, albums, tracks, playlists, customers and their invoices. All people are made up.",
+  "tests": "A middle-sized, well-known schema that is the same in every engine: many joins, a link table, and money.",
+  "licence": "MIT-style, Luis Rocha (github.com/lerocha/chinook-database)",
+  "download": {
+    "url": "https://github.com/lerocha/chinook-database/releases/download/v1.4.5/ChinookData.json",
+    "sha256": "2998161de437518e3447e779c7ce7418f081895e388081bff315f3c258752d8c",
+    "cleanText": true
+  },
+  "facts": [
+    {
+      "about": "Artists without an album",
+      "sql": "SELECT COUNT(*) FROM \"Artist\" a WHERE NOT EXISTS (SELECT 1 FROM \"Album\" b WHERE b.\"ArtistId\" = a.\"ArtistId\")",
+      "answer": "71"
+    },
+    {
+      "about": "Tracks without a composer: missing, not empty",
+      "sql": "SELECT COUNT(*) FROM \"Track\" WHERE \"Composer\" IS NULL",
+      "answer": "977"
+    },
+    {
+      "about": "Tracks that were never sold",
+      "sql": "SELECT COUNT(*) FROM \"Track\" t WHERE NOT EXISTS (SELECT 1 FROM \"InvoiceLine\" l WHERE l.\"TrackId\" = t.\"TrackId\")",
+      "answer": "1519"
+    },
+    {
+      "about": "All invoices together, in cents",
+      "sql": "SELECT CAST(ROUND(SUM(\"Total\") * 100, 0) AS INTEGER) FROM \"Invoice\"",
+      "answer": "232860"
+    },
+    {
+      "about": "Tracks sold by Iron Maiden",
+      "sql": "SELECT SUM(l.\"Quantity\") FROM \"InvoiceLine\" l JOIN \"Track\" t ON t.\"TrackId\" = l.\"TrackId\" JOIN \"Album\" b ON b.\"AlbumId\" = t.\"AlbumId\" JOIN \"Artist\" a ON a.\"ArtistId\" = b.\"ArtistId\" WHERE a.\"Name\" = 'Iron Maiden'",
+      "answer": "140"
+    },
+    {
+      "about": "Customers in Brazil",
+      "sql": "SELECT COUNT(*) FROM \"Customer\" WHERE \"Country\" = 'Brazil'",
+      "answer": "5"
+    },
+    {
+      "about": "The city of the customer František, whose name needs Unicode",
+      "sql": "SELECT \"City\" FROM \"Customer\" WHERE \"FirstName\" = 'František'",
+      "answer": "Prague"
+    },
+    {
+      "about": "The employee who reports to nobody",
+      "sql": "SELECT \"LastName\" FROM \"Employee\" WHERE \"ReportsTo\" IS NULL",
+      "answer": "Adams"
+    }
+  ]
+}

@@ -12,17 +12,18 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 |---|---|
 | `scowl-nest list` | Every database, and whether it is prepared on this computer |
 | `scowl-nest describe <database> [table]` | Its tables with row counts, and known answers; with a table, its columns |
-| `scowl-nest prepare <database>...` | Once per computer: builds the image or file. Takes minutes the first time, so run it in the background |
+| `scowl-nest prepare <database>...` | Once per computer: downloads or builds the image or file. Takes minutes the first time, so run it in the background |
 | `scowl-nest up <database>... [--minutes 60]` | Starts fresh copies, waits until each answers a query, prints an ID and connection strings |
 | `scowl-nest status` | The sets that are running now, on this computer |
 | `scowl-nest down <id>` | Stops one set. Only stop a set you started. An ID that is not running gives exit code 0 and a `note`, because the set may have stopped itself |
 | `scowl-nest verify <database>` | Starts a private copy, checks every row count and known answer, and stops it |
 
-- A database is `<engine>/<dataset>`, such as `sqlserver/gaps`. Name several, or the same one twice, in one `up`.
+- A database is `<engine>/<dataset>`, such as `postgres/chinook`. Name several, or the same one twice, in one `up`. The engines are `sqlserver`, `postgres` and `sqlite`.
+- A dataset has the same tables, names and rows in every engine. In PostgreSQL, put names with capitals in double quotes: `"Invoice"`.
 - Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do. The very first run also prints build text on stderr, so do not mix the two streams.
 - Exit codes: 0 done; 1 failed; 2 command line not understood; 3 not prepared yet; 4 no memory left for it; 5 Docker is not running.
-- SQL Server's strings work unchanged in ScOWL and Microsoft.Data.SqlClient. Another ODBC program also needs `Driver={ODBC Driver 18 for SQL Server};` in front.
-- SQLite's strings are for Microsoft.Data.Sqlite. Another program needs only the path after `Data Source=`.
+- `connection` is in the form that .NET uses: Microsoft.Data.SqlClient, Npgsql or Microsoft.Data.Sqlite. For any other program, build its form from `parts`: `host`, `port`, `database`, `user` and `password`, or `file` for SQLite.
+- ScOWL takes SQL Server's `connection` unchanged, and for SQLite the path in `file`. Another ODBC program also needs `Driver={ODBC Driver 18 for SQL Server};` in front.
 - `connection` can only read. Use `adminConnection` only to test writing. Every `up` is a fresh copy, so nothing you change is kept.
 - A set stops itself after its minutes. Call `down` anyway when you finish: other agents share the memory.
 - All sets together get 16 GB. `SCOWL_NEST_MEMORY_GB` changes that.
@@ -34,7 +35,8 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 | Ontology files and questions about the well-known databases | [ScOWL-Wisdom](https://github.com/StewartScottRogers/ScOWL-Wisdom), in the folder with the same dataset name |
 | Ontology files for ScOWL's own tests | ScOWL, beside the test |
 | Recipes | ScOWLy |
-| Built images, database files, downloads, any file over 1 MB | Nowhere in git. `prepare` makes them |
+| Built images | GitHub's container registry, where the check on GitHub puts them. Never SQL Server's: see decision 8 |
+| Database files, downloads, any file over 1 MB | Nowhere in git. `prepare` makes them |
 
 `RepositoryTests` fails when something is in the wrong place.
 

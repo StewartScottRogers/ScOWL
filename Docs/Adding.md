@@ -13,7 +13,11 @@ Work out each answer from the rows, not from the query's result, or the check pr
 
 ## A well-known dataset
 
-`Datasets/adventureworks` is the example. The data is downloaded, never kept in git.
+The data is downloaded, never kept in git. Prefer rows as JSON, because one file then fills every engine.
+
+**From JSON.** `Datasets/chinook` is the example. `download` names the file, its SHA-256, and `cleanText` when missing values are written as empty text. The file is an object with a list of rows for each table, and each row an object with a value for each column. Write `tables.json` as for a dataset of our own. Work out the known answers from the file with a small script, not from a database. When the code that reads rows changes, raise `RowReader` in `Fingerprint`.
+
+**From a SQL Server backup.** `Datasets/adventureworks` is the example. It works in that engine only.
 
 1. Check that its licence allows it, and name the licence in `dataset.json`.
 2. Fill in `backup`: where it is, its SHA-256, the database's name, and the file name each logical file in it gets. Put `[]` in `tables.json`.
@@ -31,7 +35,8 @@ Work out each answer from the rows, not from the query's result, or the check pr
 ## An engine
 
 1. `Engines/<name>/engine.json`: `about`, `kind` (`container` or `file`) and `memoryMb`. Its other files go beside it.
-2. A class that implements `IDatabaseEngine` in `Tool/ScOWL.Nest.UnitLibrary`, and its line in `NestCommands`. `SqlServerEngine` is the example of a container, `SqliteEngine` of a file.
+2. A class in `Tool/ScOWL.Nest.UnitLibrary`, and its line in `NestCommands`. For a server, derive from `ContainerEngine`, as `PostgresEngine` does. For a file, implement `IDatabaseEngine`, as `SqliteEngine` does.
 3. Its words for the column types in `SqlDialect`.
-4. A container must: hold its data in the image, publish its port on 127.0.0.1 only, carry both labels from `Docker`, and stop itself with `timeout`.
-5. The two small datasets must give the same known answers on it. Add it to the integration tests.
+4. The data must be in the image, so not in a folder that the base image declares as a volume. The image needs `timeout`. `ContainerEngine` does the rest: the port, the labels and stopping.
+5. When the engine's licence allows publishing, set `registry` in `engine.json` as PostgreSQL does, and say so in decision 8.
+6. The datasets that are not backups must give the same known answers on it. Add it to the integration tests.

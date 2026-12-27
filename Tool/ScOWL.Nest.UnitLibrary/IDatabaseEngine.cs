@@ -4,14 +4,16 @@ namespace ScOWL.Nest;
 /// <param name="About">What the engine is.</param>
 /// <param name="Kind">container, or file for an engine that runs inside the program that uses it.</param>
 /// <param name="MemoryMb">The memory one database gets.</param>
-public sealed record EngineDescription(string About, string Kind, int MemoryMb);
+/// <param name="Registry">Where built images are published, for an engine whose licence allows it.</param>
+public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null);
 
 /// <summary>A database that is being started or is running.</summary>
 /// <param name="Database">What was asked for, such as sqlserver/gaps.</param>
 /// <param name="Handle">What the engine finds it by: a container's name or a file's path.</param>
 /// <param name="Connection">A connection string that can only read.</param>
 /// <param name="AdminConnection">A connection string that can also write.</param>
-public sealed record RunningDatabase(string Database, string Handle, string Connection, string AdminConnection);
+/// <param name="Parts">What Connection is made of, for a program that wants another form.</param>
+public sealed record RunningDatabase(string Database, string Handle, string Connection, string AdminConnection, IReadOnlyDictionary<string, string>? Parts = null);
 
 /// <summary>A kind of database. Add one in Engines/ and in <see cref="NestCommands"/>.</summary>
 public interface IDatabaseEngine

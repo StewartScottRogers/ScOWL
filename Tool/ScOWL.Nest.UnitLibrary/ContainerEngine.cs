@@ -1,0 +1,207 @@
+using System.Globalization;
+
+namespace ScOWL.Nest;
+
+/// <summary>A database server in a container. The data is already in the image, so a copy is ready in seconds.</summary>
+/// <param name="repository">Where the Dockerfile is.</param>
+/// <param name="storage">Where downloads go.</param>
+/// <param name="description">What engine.json says.</param>
+public abstract class ContainerEngine(NestRepository repository, NestStorage storage, EngineDescription description) : IDatabaseEngine
+{
+    /// <summary>The password of the login that can only read. Not a secret: see decision 9.</summary>
+    protected const string ReaderPassword = "Nest-Read-1";
+
+    /// <summary>The password of the login that can do everything. Not a secret: see decision 9.</summary>
+    protected const string AdminPassword = "Nest-Admin-1";
+
+    /// <inheritdoc/>
+    public abstract string Name { get; }
+
+    /// <summary>Gets the engine's SQL.</summary>
+    protected abstract SqlDialect Dialect { get; }
+
+    /// <summary>Gets the port that the server listens on inside the container.</summary>
+    protected abstract int Port { get; }
+
+    /// <summary>Gets what engine.json says.</summary>
+    protected EngineDescription Description { get; } = description;
+
+    /// <inheritdoc/>
+    public string QuoteTable(string table) => Dialect.QuoteTable(table);
+
+    /// <inheritdoc/>
+    public async Task<bool> IsPreparedAsync(Dataset dataset) =>
+        (await Docker.TryAsync("image", "inspect", "--format", "{{.Id}}", ImageName(dataset)).ConfigureAwait(false)).ExitCode == 0;
+
+    /// <inheritdoc/>
+    public async Task PrepareAsync(Dataset dataset)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        string image = ImageName(dataset);
+        using IDisposable only = await storage.LockAsync($"build-{Name}-{dataset.Name}", TimeSpan.FromMinutes(30)).ConfigureAwait(false);
+        if (await IsPreparedAsync(dataset).ConfigureAwait(false) || await PullAsync(dataset).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        string context = Path.GetDirectoryName(storage.PathTo("builds", $"{Name}-{dataset.Name}", "Dockerfile"))!;
+        foreach (string name in (string[])["Dockerfile", "load.sh"])
+        {
+            // Docker's shell needs Unix line ends, whatever this checkout has.
+            string text = await File.ReadAllTextAsync(Path.Combine(repository.EngineFolder(Name), name)).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(context, name), text.ReplaceLineEndings("\n")).ConfigureAwait(false);
+        }
+
+        string backup = Path.Combine(context, "data.bak");
+        string? download = null;
+        if (dataset.Description.Backup is { } source)
+        {
+            File.Copy(await storage.DownloadAsync(source.Url, source.Sha256).ConfigureAwait(false), backup, overwrite: true);
+        }
+        else if (dataset.Description.Download is { } rows)
+        {
+            download = await storage.DownloadAsync(rows.Url, rows.Sha256).ConfigureAwait(false);
+        }
+
+        await File.WriteAllTextAsync(Path.Combine(context, "load.sql"), WriteLoadScript(dataset, download)).ConfigureAwait(false);
+        try
+        {
+            await Docker.RunAsync(["build", "--quiet", .. PlatformArguments, "--tag", image, context]).ConfigureAwait(false);
+        }
+        finally
+        {
+            File.Delete(backup);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<RunningDatabase> StartAsync(Dataset dataset, string set, int number, TimeSpan lifetime)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        string container = $"scowl-nest-{set}-{number}";
+        string seconds = ((int)lifetime.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        await Docker.RunAsync(
+        [
+            "run", "--detach", "--rm", "--name", container, .. PlatformArguments,
+            "--label", $"{Docker.Label}={set}",
+            "--label", $"{Docker.MemoryLabel}={Description.MemoryMb}",
+            "--memory", $"{Description.MemoryMb}m",
+            .. RunArguments,
+            "--publish", $"127.0.0.1::{Port}",
+            "--entrypoint", "timeout",
+            ImageName(dataset), "--kill-after=20", seconds, .. ServerCommand,
+        ]).ConfigureAwait(false);
+
+        string address = (await Docker.RunAsync("port", container, $"{Port}/tcp").ConfigureAwait(false)).Split('\n')[0].Trim();
+        return Connect(dataset, container, address[(address.LastIndexOf(':') + 1)..]);
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> AskAsync(Dataset dataset, RunningDatabase database, string sql)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        ArgumentNullException.ThrowIfNull(database);
+        CommandOutcome outcome = await Docker.TryAsync(["exec", .. AskArguments(dataset, database.Handle, sql)]).ConfigureAwait(false);
+        return outcome.ExitCode == 0 ? outcome.Output.Trim() : null;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> IsThereAsync(RunningDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        return (await Docker.TryAsync("container", "inspect", "--format", "{{.Id}}", database.Handle).ConfigureAwait(false)).ExitCode == 0;
+    }
+
+    /// <inheritdoc/>
+    public async Task StopAsync(RunningDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        // Killed, not asked to stop: nothing in it is kept. --rm then removes it.
+        await Docker.TryAsync("kill", database.Handle).ConfigureAwait(false);
+        for (int tries = 0; tries < 50 && await IsThereAsync(database).ConfigureAwait(false); tries++)
+        {
+            await Task.Delay(200).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Publishes a prepared image, for computers that would otherwise build it. GitHub's check does this.</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <returns>The published name, or null when the engine may not be published.</returns>
+    public async Task<string?> PublishAsync(Dataset dataset)
+    {
+        if (PublishedName(dataset) is not { } published)
+        {
+            return null;
+        }
+
+        await Docker.RunAsync("tag", ImageName(dataset), published).ConfigureAwait(false);
+        await Docker.RunAsync("push", "--quiet", published).ConfigureAwait(false);
+        return published;
+    }
+
+    /// <summary>Gets the arguments that fix the processor type, for a server that exists for one only.</summary>
+    protected virtual IReadOnlyList<string> PlatformArguments => [];
+
+    /// <summary>Gets what docker run needs besides what every engine has.</summary>
+    protected virtual IReadOnlyList<string> RunArguments => [];
+
+    /// <summary>Gets the command that runs the server in the foreground.</summary>
+    protected abstract IReadOnlyList<string> ServerCommand { get; }
+
+    /// <summary>Writes the SQL that loads a dataset while its image is built.</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="statements">What creates and fills the tables. Empty when the data is a backup.</param>
+    /// <returns>A script for the engine's own command line.</returns>
+    protected abstract string WriteLoadScript(Dataset dataset, IEnumerable<string> statements);
+
+    /// <summary>Describes how to connect to a copy.</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="container">The container.</param>
+    /// <param name="port">The port on this computer.</param>
+    /// <returns>The database.</returns>
+    protected abstract RunningDatabase Connect(Dataset dataset, string container, string port);
+
+    /// <summary>Gives the arguments of docker exec that run a query as the reader and print only its value.</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="container">The container.</param>
+    /// <param name="sql">The query.</param>
+    /// <returns>The arguments.</returns>
+    protected abstract IReadOnlyList<string> AskArguments(Dataset dataset, string container, string sql);
+
+    /// <summary>Lists what a connection string is made of.</summary>
+    /// <param name="dataset">The dataset.</param>
+    /// <param name="port">The port on this computer.</param>
+    /// <returns>The parts, by name.</returns>
+    protected static IReadOnlyDictionary<string, string> ListParts(Dataset dataset, string port)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        return new Dictionary<string, string> { ["host"] = "127.0.0.1", ["port"] = port, ["database"] = dataset.DatabaseName, ["user"] = "reader", ["password"] = ReaderPassword };
+    }
+
+    private string WriteLoadScript(Dataset dataset, string? download) =>
+        WriteLoadScript(dataset, dataset.Description.Backup is null ? Dialect.WriteStatements(dataset, dataset.ReadRows(download)) : []);
+
+    // Another processor, no network, or a change that is not published yet: then it is built here.
+    private async Task<bool> PullAsync(Dataset dataset)
+    {
+        if (PublishedName(dataset) is not { } published || (await Docker.TryAsync("pull", "--quiet", published).ConfigureAwait(false)).ExitCode != 0)
+        {
+            return false;
+        }
+
+        await Docker.RunAsync("tag", published, ImageName(dataset)).ConfigureAwait(false);
+        return true;
+    }
+
+    private string? PublishedName(Dataset dataset) => Description.Registry is { } registry ? $"{registry}/{ShortName(dataset)}" : null;
+
+    private string ImageName(Dataset dataset) => $"scowl-nest/{ShortName(dataset)}";
+
+    private string ShortName(Dataset dataset)
+    {
+        string folder = repository.EngineFolder(Name);
+        string print = Fingerprint.Of(dataset, Dialect, File.ReadAllText(Path.Combine(folder, "Dockerfile")), File.ReadAllText(Path.Combine(folder, "load.sh")), WriteLoadScript(dataset, []));
+        return $"{Name}-{dataset.Name}:{print}";
+    }
+}

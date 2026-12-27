@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Data.Sqlite;
 
 namespace ScOWL.Nest;
@@ -29,13 +27,14 @@ public sealed class SqliteEngine(NestStorage storage) : IDatabaseEngine
             return;
         }
 
+        string? download = dataset.Description.Download is { } source ? await storage.DownloadAsync(source.Url, source.Sha256).ConfigureAwait(false) : null;
         string partial = $"{file}.partial";
         File.Delete(partial);
         await using (SqliteConnection connection = new($"Data Source={partial};Pooling=False"))
         {
             await connection.OpenAsync().ConfigureAwait(false);
             await using SqliteTransaction all = connection.BeginTransaction();
-            foreach (string statement in SqlDialect.Sqlite.WriteStatements(dataset))
+            foreach (string statement in SqlDialect.Sqlite.WriteStatements(dataset, dataset.ReadRows(download)))
             {
                 await using SqliteCommand command = new(statement, connection, all);
                 await command.ExecuteNonQueryAsync().ConfigureAwait(false);
@@ -53,7 +52,7 @@ public sealed class SqliteEngine(NestStorage storage) : IDatabaseEngine
         ArgumentNullException.ThrowIfNull(dataset);
         string file = storage.PathTo("copies", $"{set}-{number}-{dataset.Name}.sqlite");
         File.Copy(PreparedFile(dataset), file);
-        return Task.FromResult(new RunningDatabase($"{Name}/{dataset.Name}", file, $"Data Source={file};Mode=ReadOnly", $"Data Source={file}"));
+        return Task.FromResult(new RunningDatabase($"{Name}/{dataset.Name}", file, $"Data Source={file};Mode=ReadOnly", $"Data Source={file}", new Dictionary<string, string> { ["file"] = file }));
     }
 
     /// <inheritdoc/>
@@ -94,7 +93,6 @@ public sealed class SqliteEngine(NestStorage storage) : IDatabaseEngine
 
     private string PreparedFile(Dataset dataset)
     {
-        string script = string.Join('\n', SqlDialect.Sqlite.WriteStatements(dataset));
-        return storage.PathTo("prepared", $"{dataset.Name}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(script)))[..12]}.sqlite");
+        return storage.PathTo("prepared", $"{dataset.Name}-{Fingerprint.Of(dataset, SqlDialect.Sqlite)}.sqlite");
     }
 }

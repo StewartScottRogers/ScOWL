@@ -36,9 +36,13 @@ public sealed class NestCommands
             return NestJson.Read<EngineDescription>(File.ReadAllText(file), file);
         }
 
-        // One line for each engine.
-        EngineDescription sqlServer = Describe("sqlserver");
-        IDatabaseEngine[] engines = [new SqliteEngine(_storage), new SqlServerEngine(repository, _storage, sqlServer)];
+        // One entry for each engine.
+        IDatabaseEngine[] engines =
+        [
+            new SqliteEngine(_storage),
+            new PostgresEngine(repository, _storage, Describe("postgres")),
+            new SqlServerEngine(repository, _storage, Describe("sqlserver")),
+        ];
         _engines = engines.ToDictionary(engine => engine.Name, engine => (engine, Describe(engine.Name)));
     }
 
@@ -59,6 +63,7 @@ public sealed class NestCommands
                 ["up", _, ..] => await UpAsync([.. arguments.Skip(1)]).ConfigureAwait(false),
                 ["status"] => await StatusAsync().ConfigureAwait(false),
                 ["down", string id] => await DownAsync(id).ConfigureAwait(false),
+                ["publish"] => await PublishAsync().ConfigureAwait(false),
                 ["verify", string database] => await VerifyAsync(database).ConfigureAwait(false),
                 _ => throw new NestException(NestExitCode.NotUnderstood, "The command line was not understood.", Usage),
             };
@@ -154,6 +159,24 @@ public sealed class NestCommands
         return new { prepared = names.Distinct(), next = $"scowl-nest up {string.Join(' ', names)}" };
     }
 
+    // Not in the usage text: only this repository's check on GitHub runs it, after the tests.
+    private async Task<object> PublishAsync()
+    {
+        List<string> published = [];
+        foreach (ContainerEngine engine in _engines.Values.Select(entry => entry.Engine).OfType<ContainerEngine>())
+        {
+            foreach (Dataset dataset in _datasets.Where(dataset => dataset.FitsEngine(engine.Name)))
+            {
+                if (await engine.PublishAsync(dataset).ConfigureAwait(false) is { } name)
+                {
+                    published.Add(name);
+                }
+            }
+        }
+
+        return new { published };
+    }
+
     private async Task<object> UpAsync(IReadOnlyList<string> arguments)
     {
         (List<string> names, int minutes) = ReadUpArguments(arguments);
@@ -162,7 +185,7 @@ public sealed class NestCommands
         {
             id = set.Id,
             stopsAt = set.StopsAt,
-            databases = set.Databases.Select(database => new { database.Database, database.Connection, database.AdminConnection }),
+            databases = set.Databases.Select(database => new { database.Database, database.Connection, database.AdminConnection, database.Parts }),
             next = $"scowl-nest down {set.Id}",
         };
     }

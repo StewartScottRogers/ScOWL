@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ScOWL.Nest;
 
 /// <summary>A question to a dataset, in SQL that every engine understands, whose one answer is known.</summary>
@@ -13,6 +15,12 @@ public sealed record KnownAnswer(string About, string Sql, string Answer);
 /// <param name="Sha256">What the download must hash to.</param>
 /// <param name="Files">The logical files in the backup, and the file name each one gets.</param>
 public sealed record DatasetBackup(string Engine, string Database, string Url, string Sha256, IReadOnlyDictionary<string, string> Files);
+
+/// <summary>Rows that are downloaded instead of being kept in git, in one JSON file that every engine is loaded from.</summary>
+/// <param name="Url">Where it is downloaded from: an object with a list of rows for each table, each row an object.</param>
+/// <param name="Sha256">What the download must hash to.</param>
+/// <param name="CleanText">Whether to drop spaces at the end of a text, and take an empty text for a missing value.</param>
+public sealed record DatasetDownload(string Url, string Sha256, bool CleanText = false);
 
 /// <summary>A column of a table.</summary>
 /// <param name="Name">The name.</param>
@@ -46,8 +54,15 @@ public sealed record DatasetTable(
 /// <param name="Tests">What it is good for testing.</param>
 /// <param name="Licence">What lets us publish it.</param>
 /// <param name="Facts">Questions with known answers.</param>
-/// <param name="Backup">Where the data comes from, when it is not in rows/.</param>
-public sealed record DatasetDescription(string About, string Tests, string Licence, IReadOnlyList<KnownAnswer> Facts, DatasetBackup? Backup = null);
+/// <param name="Backup">The backup that holds the data, when it is not in rows/.</param>
+/// <param name="Download">The file that holds the rows, when they are not in rows/.</param>
+public sealed record DatasetDescription(
+    string About,
+    string Tests,
+    string Licence,
+    IReadOnlyList<KnownAnswer> Facts,
+    DatasetBackup? Backup = null,
+    DatasetDownload? Download = null);
 
 /// <summary>A dataset: one folder in Datasets/.</summary>
 /// <param name="Name">The folder's name.</param>
@@ -64,13 +79,33 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <returns>True for every engine, or only for its own when the data is a backup.</returns>
     public bool FitsEngine(string engine) => Description.Backup is null || Description.Backup.Engine == engine;
 
-    /// <summary>Reads the rows of a table from its text file.</summary>
-    /// <param name="table">A table of this dataset.</param>
-    /// <returns>One JSON array for each row.</returns>
-    public IReadOnlyList<System.Text.Json.JsonElement> ReadRows(DatasetTable table)
+    /// <summary>Reads the rows of every table.</summary>
+    /// <param name="download">The downloaded file, for a dataset that has one.</param>
+    /// <returns>The rows of each table by its name. Each row has its values in the order of the columns.</returns>
+    public IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<JsonElement>>> ReadRows(string? download)
     {
-        ArgumentNullException.ThrowIfNull(table);
-        string file = Path.Combine(Folder, "rows", table.RowsFile ?? $"{table.Name}.jsonl");
-        return [.. File.ReadLines(file).Where(line => line.Length > 0).Select(line => NestJson.Read<System.Text.Json.JsonElement>(line, file))];
+        JsonElement? all = download is null ? null : NestJson.Read<JsonElement>(File.ReadAllText(download), download);
+        return Tables.ToDictionary(table => table.Name, table => all is { } file ? PickRows(table, file.GetProperty(table.Name)) : ReadRowsFile(table));
+    }
+
+    private static IReadOnlyList<IReadOnlyList<JsonElement>> ReadRowsFile(string file) =>
+        [.. File.ReadLines(file).Where(line => line.Length > 0).Select(line => NestJson.Read<IReadOnlyList<JsonElement>>(line, file))];
+
+    private IReadOnlyList<IReadOnlyList<JsonElement>> ReadRowsFile(DatasetTable table) =>
+        ReadRowsFile(Path.Combine(Folder, "rows", table.RowsFile ?? $"{table.Name}.jsonl"));
+
+    private IReadOnlyList<IReadOnlyList<JsonElement>> PickRows(DatasetTable table, JsonElement rows) =>
+        [.. rows.EnumerateArray().Select(row => (IReadOnlyList<JsonElement>)[.. table.Columns.Select(column => PickValue(row.GetProperty(column.Name)))])];
+
+    // The default value is no JSON at all, which SqlDialect writes as NULL, just as it does null.
+    private JsonElement PickValue(JsonElement value)
+    {
+        if (!Description.Download!.CleanText || value.ValueKind != JsonValueKind.String)
+        {
+            return value;
+        }
+
+        string text = value.GetString()!.TrimEnd(' ');
+        return text.Length == 0 ? default : JsonSerializer.SerializeToElement(text);
     }
 }

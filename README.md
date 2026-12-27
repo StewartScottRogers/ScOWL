@@ -6,10 +6,17 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 
 ```sh
 ./scowl-nest list
-./scowl-nest prepare sqlserver/gaps sqlite/names    # once per computer
-./scowl-nest up sqlserver/gaps sqlite/names         # prints an ID and connection strings
+./scowl-nest prepare postgres/chinook sqlserver/gaps sqlite/names    # once per computer
+./scowl-nest up postgres/chinook sqlserver/gaps sqlite/names         # prints an ID and connection strings
 ./scowl-nest down <id>
 ```
+
+| Dataset | What it is | Engines |
+|---|---|---|
+| `gaps` | Our own: missing values | SQL Server, PostgreSQL, SQLite |
+| `names` | Our own: names that are hard to quote | SQL Server, PostgreSQL, SQLite |
+| `chinook` | A music store, 11 tables | SQL Server, PostgreSQL, SQLite |
+| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server |
 
 You need the .NET 10 SDK, and Docker for the server databases.
 

@@ -1,14 +1,13 @@
 using System.Net.Sockets;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace ScOWL.Nest.IntegrationTests;
 
-/// <summary>SQL Server in Docker, used as several agents at once use it. The first run also builds the images.</summary>
+/// <summary>The servers in Docker, used as several agents at once use it. The first run also builds the images.</summary>
 [TestClass]
-public sealed partial class SqlServerTests
+public sealed class ContainerTests
 {
-    private static readonly string[] Names = ["sqlserver/gaps", "sqlserver/names", "sqlserver/adventureworks"];
+    private static readonly string[] Names = ["postgres/gaps", "postgres/names", "postgres/chinook", "sqlserver/gaps", "sqlserver/names", "sqlserver/chinook", "sqlserver/adventureworks"];
 
     [ClassInitialize]
     public static async Task PrepareAsync(TestContext context) => await RunAsync(NestExitCode.Done, ["prepare", "sqlite/gaps", .. Names]);
@@ -21,7 +20,7 @@ public sealed partial class SqlServerTests
     {
         JsonElement[] sets = await Task.WhenAll(
             RunAsync(NestExitCode.Done, "up", "sqlserver/gaps", "sqlserver/adventureworks", "sqlite/gaps", "--minutes", "5"),
-            RunAsync(NestExitCode.Done, "up", "sqlserver/gaps", "sqlserver/names", "--minutes", "5"));
+            RunAsync(NestExitCode.Done, "up", "postgres/chinook", "sqlserver/names", "--minutes", "5"));
         string[] ids = [.. sets.Select(set => set.GetProperty("id").GetString()!)];
         try
         {
@@ -55,12 +54,16 @@ public sealed partial class SqlServerTests
     }
 
     [TestMethod]
-    public async Task ADatabaseStopsItselfAndItsReaderCannotWrite()
+    [DataRow("postgres")]
+    [DataRow("sqlserver")]
+    public async Task ADatabaseStopsItselfAndItsReaderCannotWrite(string name)
     {
         NestRepository repository = NestRepository.Find();
-        SqlServerEngine engine = new(repository, NestStorage.Find(), new EngineDescription("test", "container", 2560));
+        ContainerEngine engine = name == "postgres"
+            ? new PostgresEngine(repository, NestStorage.Find(), new EngineDescription("test", "container", 512))
+            : new SqlServerEngine(repository, NestStorage.Find(), new EngineDescription("test", "container", 2560));
         Dataset gaps = repository.ReadDatasets().Single(dataset => dataset.Name == "gaps");
-        RunningDatabase database = await engine.StartAsync(gaps, $"test{Environment.ProcessId}", 1, TimeSpan.FromSeconds(25));
+        RunningDatabase database = await engine.StartAsync(gaps, $"test{Environment.ProcessId}-{name}", 1, TimeSpan.FromSeconds(25));
         try
         {
             string? books = null;
@@ -87,9 +90,8 @@ public sealed partial class SqlServerTests
     }
 
     private static IEnumerable<int> ReadPorts(JsonElement set) => set.GetProperty("databases").EnumerateArray()
-        .Select(database => Port().Match(database.GetProperty("connection").GetString()!))
-        .Where(match => match.Success)
-        .Select(match => int.Parse(match.Groups[1].Value));
+        .Where(database => database.GetProperty("parts").TryGetProperty("port", out _))
+        .Select(database => int.Parse(database.GetProperty("parts").GetProperty("port").GetString()!));
 
     private static async Task ConnectAsync(int port)
     {
@@ -108,7 +110,4 @@ public sealed partial class SqlServerTests
         Assert.AreEqual(expected, (NestExitCode)exitCode, error.ToString());
         return JsonDocument.Parse(exitCode == 0 ? output.ToString() : error.ToString()).RootElement;
     }
-
-    [GeneratedRegex(@"127\.0\.0\.1,(\d+)")]
-    private static partial Regex Port();
 }
