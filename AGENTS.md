@@ -13,16 +13,16 @@ Each folder in `Ontologies/` is about one database and has the name of its datas
 | `README.md` | Read this first: what the ontology covers, its words, and what surprises people |
 | `ontology/*.ttl` | The ontology. Give this folder to ScOWL as `--ontology` |
 | `questions/*.rq` and `*.csv` | Questions in SPARQL, each with its checked answer. Copy one to start your own |
-| `database.txt` | The database in ScOWL-Nest that it is about |
+| `database.txt` | The databases in ScOWL-Nest that it is about, one on each line |
 
 To ask a question:
 
-1. In a ScOWL-Nest checkout, run `./scowl-nest prepare sqlserver/adventureworks` once, then `./scowl-nest up sqlserver/adventureworks`. It prints an ID and a `connection`.
-2. In a ScOWL checkout, with this repository beside it. ScOWL needs Microsoft's ODBC Driver 17 or 18 for SQL Server:
+1. In a ScOWL-Nest checkout, run `./scowl-nest prepare sqlite/chinook` once, then `./scowl-nest up sqlite/chinook`. It prints an ID and how to connect. SQLite needs no Docker.
+2. In a ScOWL checkout, with this repository beside it. `<connection>` is `parts.file` for SQLite, and `connection` for SQL Server, which also needs Microsoft's ODBC Driver 17 or 18:
 
    ```sh
-   dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology ../ScOWL-Wisdom/Ontologies/adventureworks/ontology \
-     --database sqlserver --connection "<connection>" --query-file ../ScOWL-Wisdom/Ontologies/adventureworks/questions/orders-of-one-store.rq
+   dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology ../ScOWL-Wisdom/Ontologies/chinook/ontology \
+     --database sqlite --connection "<connection>" --query-file ../ScOWL-Wisdom/Ontologies/chinook/questions/artists-who-sold-most.rq
    ```
 
 3. Run `./scowl-nest down <id>`.
@@ -49,7 +49,7 @@ Exit codes: 0 all right; 1 something is wrong, and it says what; 2 command line 
 ## Change it
 
 - Adding or extending an ontology: `Docs/Adding.md`.
-- An expected answer comes from plain SQL on the database, never from ScOWL's own output, or the check proves nothing.
+- An expected answer comes from plain SQL on the database, or from the raw data, never from ScOWL's own output, or the check proves nothing.
 - Before changing how something works, read `Docs/Decisions/`. Add to it when you decide something a later agent might undo.
 - Keep this file true: change it in the same commit as what it describes.
 - Never delete with a wildcard or a variable. Name each file.

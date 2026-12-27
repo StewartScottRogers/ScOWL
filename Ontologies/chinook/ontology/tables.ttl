@@ -1,0 +1,80 @@
+# Where the things in music.ttl and sales.ttl are in the Chinook database, with the table names that ScOWL-Nest gives them.
+# The words that start with rr: are R2RML, the W3C's language for this.
+@prefix ch:  <http://example.com/chinook/> .
+@prefix map: <http://example.com/chinook/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Artist
+    rr:logicalTable [ rr:tableName "Artist" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/artist/{ArtistId}" ; rr:class ch:Artist ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:name ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Album
+    rr:logicalTable [ rr:tableName "Album" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/album/{AlbumId}" ; rr:class ch:Album ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:name ; rr:objectMap [ rr:column "Title" ] ] ,
+        [ rr:predicate ch:madeBy ; rr:objectMap [ rr:template "http://example.com/chinook/artist/{ArtistId}" ] ] .
+
+map:Track
+    rr:logicalTable [ rr:tableName "Track" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/track/{TrackId}" ; rr:class ch:Track ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:name ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate ch:onAlbum ; rr:objectMap [ rr:template "http://example.com/chinook/album/{AlbumId}" ] ] ,
+        [ rr:predicate ch:genre ; rr:objectMap [ rr:template "http://example.com/chinook/genre/{GenreId}" ] ] ,
+        [ rr:predicate ch:composer ; rr:objectMap [ rr:column "Composer" ] ] ,
+        [ rr:predicate ch:milliseconds ; rr:objectMap [ rr:column "Milliseconds" ] ] .
+
+map:Genre
+    rr:logicalTable [ rr:tableName "Genre" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/genre/{GenreId}" ; rr:class ch:Genre ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:name ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Playlist
+    rr:logicalTable [ rr:tableName "Playlist" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/playlist/{PlaylistId}" ; rr:class ch:Playlist ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:name ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:PlaylistTrack
+    rr:logicalTable [ rr:tableName "PlaylistTrack" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/playlist/{PlaylistId}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:contains ; rr:objectMap [ rr:template "http://example.com/chinook/track/{TrackId}" ] ] .
+
+map:Employee
+    rr:logicalTable [ rr:tableName "Employee" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/employee/{EmployeeId}" ; rr:class ch:Employee ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
+        [ rr:predicate ch:lastName ; rr:objectMap [ rr:column "LastName" ] ] ,
+        [ rr:predicate ch:country ; rr:objectMap [ rr:column "Country" ] ] ,
+        [ rr:predicate ch:reportsTo ; rr:objectMap [ rr:template "http://example.com/chinook/employee/{ReportsTo}" ] ] .
+
+map:Customer
+    rr:logicalTable [ rr:tableName "Customer" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/customer/{CustomerId}" ; rr:class ch:Customer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
+        [ rr:predicate ch:lastName ; rr:objectMap [ rr:column "LastName" ] ] ,
+        [ rr:predicate ch:country ; rr:objectMap [ rr:column "Country" ] ] ,
+        [ rr:predicate ch:helpedBy ; rr:objectMap [ rr:template "http://example.com/chinook/employee/{SupportRepId}" ] ] .
+
+map:Invoice
+    rr:logicalTable [ rr:tableName "Invoice" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/invoice/{InvoiceId}" ; rr:class ch:Invoice ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:billedTo ; rr:objectMap [ rr:template "http://example.com/chinook/customer/{CustomerId}" ] ] ,
+        [ rr:predicate ch:invoiceDate ; rr:objectMap [ rr:column "InvoiceDate" ] ] ,
+        [ rr:predicate ch:total ; rr:objectMap [ rr:column "Total" ] ] .
+
+map:Sale
+    rr:logicalTable [ rr:tableName "InvoiceLine" ] ;
+    rr:subjectMap [ rr:template "http://example.com/chinook/sale/{InvoiceLineId}" ; rr:class ch:Sale ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ch:onInvoice ; rr:objectMap [ rr:template "http://example.com/chinook/invoice/{InvoiceId}" ] ] ,
+        [ rr:predicate ch:sold ; rr:objectMap [ rr:template "http://example.com/chinook/track/{TrackId}" ] ] ,
+        [ rr:predicate ch:quantity ; rr:objectMap [ rr:column "Quantity" ] ] .

@@ -1,0 +1,63 @@
+# What the music in Chinook is. This file knows nothing about tables.
+@prefix ch:   <http://example.com/chinook/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ch:Artist a owl:Class ;
+    rdfs:label "Artist"@en ;
+    rdfs:comment "A band, an orchestra or a person who makes music. Some have no album in the store."@en .
+
+ch:Album a owl:Class ;
+    rdfs:label "Album"@en ;
+    rdfs:comment "Tracks that were published together, under one artist."@en .
+
+ch:Track a owl:Class ;
+    rdfs:label "Track"@en ;
+    rdfs:comment "One recording that the store sells: a song, or an episode of a television series."@en .
+
+ch:Genre a owl:Class ;
+    rdfs:label "Genre"@en ;
+    rdfs:comment "A kind of music, or of television."@en .
+
+ch:Playlist a owl:Class ;
+    rdfs:label "Playlist"@en ;
+    rdfs:comment "Tracks chosen to go together. A track can be in many. Two playlists can have the same name."@en .
+
+ch:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What an artist, album, track, genre or playlist is called."@en ;
+    rdfs:range xsd:string .
+
+ch:madeBy a owl:ObjectProperty ;
+    rdfs:label "made by"@en ;
+    rdfs:domain ch:Album ;
+    rdfs:range ch:Artist .
+
+ch:onAlbum a owl:ObjectProperty ;
+    rdfs:label "on album"@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range ch:Album .
+
+ch:genre a owl:ObjectProperty ;
+    rdfs:label "genre"@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range ch:Genre .
+
+ch:contains a owl:ObjectProperty ;
+    rdfs:label "contains"@en ;
+    rdfs:comment "A track in the playlist."@en ;
+    rdfs:domain ch:Playlist ;
+    rdfs:range ch:Track .
+
+ch:composer a owl:DatatypeProperty ;
+    rdfs:label "composer"@en ;
+    rdfs:comment "Who wrote it, as one text that can name several people. Often not known."@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range xsd:string .
+
+ch:milliseconds a owl:DatatypeProperty ;
+    rdfs:label "milliseconds"@en ;
+    rdfs:comment "How long the track lasts."@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range xsd:integer .

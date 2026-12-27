@@ -75,7 +75,7 @@ void CheckRules()
     {
         string folder = Path.Combine(root, "Ontologies", name);
         Require(File.Exists(Path.Combine(folder, "README.md")), $"{name}: README.md is missing.");
-        Require(File.Exists(Path.Combine(folder, "database.txt")), $"{name}: database.txt is missing. It names the database in ScOWL-Nest, such as sqlserver/{name}.");
+        Require(File.Exists(Path.Combine(folder, "database.txt")), $"{name}: database.txt is missing. It names the databases in ScOWL-Nest, one on each line, such as sqlserver/{name}.");
         Require(Directory.Exists(Path.Combine(folder, "ontology")) && Directory.GetFiles(Path.Combine(folder, "ontology"), "*.ttl").Length > 0, $"{name}: ontology/ has no .ttl file.");
         string[] questions = Questions(name);
         Require(questions.Length > 0, $"{name}: questions/ has no .rq file.");
@@ -102,16 +102,21 @@ void CheckOnDatabases(string[] chosen)
     Must("build ScOWL-Nest", Run("dotnet", ["build", nest, "-c", "Release", "-v", "quiet", "--nologo"]));
     string nestProgram = Path.Combine(nest, "bin", "Release", "net10.0", "scowl-nest.dll");
 
-    string[] databases = [.. chosen.Select(name => File.ReadAllText(Path.Combine(root, "Ontologies", name, "database.txt")).Trim())];
+    // Every question is asked on every database that the ontology names.
+    (string Name, string Database)[] pairs = [.. chosen.SelectMany(name => File.ReadAllLines(Path.Combine(root, "Ontologies", name, "database.txt")).Where(line => line.Trim().Length > 0).Select(line => (name, line.Trim())))];
+    string[] databases = [.. pairs.Select(pair => pair.Database)];
     Console.WriteLine($"databases  preparing {string.Join(", ", databases)} (minutes the first time, then nothing)");
     Must("prepare the databases", Run("dotnet", [nestProgram, "prepare", .. databases]));
     using JsonDocument set = JsonDocument.Parse(Must("start the databases", Run("dotnet", [nestProgram, "up", .. databases, "--minutes", "15"])).Output);
     try
     {
-        string[] connections = [.. set.RootElement.GetProperty("databases").EnumerateArray().Select(database => database.GetProperty("connection").GetString()!)];
-        for (int index = 0; index < chosen.Length; index++)
+        JsonElement started = set.RootElement.GetProperty("databases");
+        for (int index = 0; index < pairs.Length; index++)
         {
-            CheckOntology(chosen[index], scowlProgram, databases[index].Split('/')[0], connections[index]);
+            // ScOWL wants only the path of a SQLite file.
+            JsonElement database = started[index];
+            string connection = database.GetProperty("parts").TryGetProperty("file", out JsonElement file) ? file.GetString()! : database.GetProperty("connection").GetString()!;
+            CheckOntology(pairs[index].Name, scowlProgram, pairs[index].Database, connection);
         }
     }
     finally
@@ -120,11 +125,11 @@ void CheckOnDatabases(string[] chosen)
     }
 }
 
-void CheckOntology(string name, string scowl, string engine, string connection)
+void CheckOntology(string name, string scowl, string database, string connection)
 {
-    string[] common = ["--ontology", Path.Combine(root, "Ontologies", name, "ontology"), "--database", engine];
+    string[] common = ["--ontology", Path.Combine(root, "Ontologies", name, "ontology"), "--database", database.Split('/')[0]];
     Outcome columns = Run("dotnet", [scowl, "check", .. common], connection);
-    Require(columns.ExitCode == 0, $"{name}: scowl check: {columns.Output}{columns.Error}");
+    Require(columns.ExitCode == 0, $"{database}: scowl check: {columns.Output}{columns.Error}");
     foreach (string question in Questions(name))
     {
         string title = Path.GetFileNameWithoutExtension(question);
@@ -132,19 +137,19 @@ void CheckOntology(string name, string scowl, string engine, string connection)
         string expected = Path.ChangeExtension(question, ".csv");
         if (asked.ExitCode != 0)
         {
-            problems.Add($"{name}: {title}: {asked.Error}");
+            problems.Add($"{database}: {title}: {asked.Error}");
         }
         else if (!File.Exists(expected))
         {
-            Console.WriteLine($"{name}  {title}: ScOWL answers this. Check it with plain SQL before you save it as {title}.csv:\n{asked.Output}");
+            Console.WriteLine($"{database}  {title}: ScOWL answers this. Check it with plain SQL before you save it as {title}.csv:\n{asked.Output}");
         }
         else if (Normalise(File.ReadAllText(expected)) != Normalise(asked.Output))
         {
-            problems.Add($"{name}: {title}: expected\n{File.ReadAllText(expected)}\nbut ScOWL answers\n{asked.Output}");
+            problems.Add($"{database}: {title}: expected\n{File.ReadAllText(expected)}\nbut ScOWL answers\n{asked.Output}");
         }
         else
         {
-            Console.WriteLine($"{name}  {title}: right");
+            Console.WriteLine($"{database}  {title}: right");
         }
     }
 }
