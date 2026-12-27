@@ -2,43 +2,84 @@
 
 > **ScOWL: teach your database what its data means.**
 
-**Status: just started.** The command line and the .NET API run, but their only command is `status`. No ontology feature is written yet.
+## Status: just started (figures below dated 2026-12-26)
 
-## What ScOWL will be
+The command line and the .NET API run, but their only command is `status`. **No ontology feature is written yet**, and ScOWL does not connect to a database yet.
+
+- **Size.** `ScOWL.slnx` lists 8 production projects and 5 test projects.
+- **Tests.** 17 tests pass on Windows. Linux and macOS have not been tried.
+- **Gates.** Every compiler warning is an error. There is no CI yet.
+- **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
+
+### What is built
+
+| Part | State |
+|---|---|
+| Command line, `scowl` | Works: `--help`, `--version` and `status` |
+| .NET API, `ScOWL.Api` | Works: runs the same commands from C# code |
+| MCP server, `scowl-mcp` | Placeholder: it says that nothing is implemented, and ends with exit code 1 |
+| Ontology library | Placeholder: it holds only the status message |
+| Reading a database | Not started |
+
+## What this is
 
 A database stores rows. It does not say what they mean. An *ontology* is a map of that meaning: a customer is a person or a store, and customers place orders.
 
-ScOWL will put an ontology on top of a database you already have, so that people and AI agents can ask questions in terms of meaning instead of tables. It is written in C# on .NET 10 and uses the open standards RDF and OWL. AdventureWorks, Microsoft's sample database, is the planned example.
+ScOWL will put an ontology on top of a database you already have, so that people and AI agents can ask questions in terms of meaning instead of tables. It is written in C# on .NET 10 and will use the open standards RDF and OWL. AdventureWorks, Microsoft's sample database, is the planned example.
 
-## What is here
+## Using the command line
 
-| Folder | What it is for |
-|---|---|
-| `Ontology/` | The library, and its tests |
-| `CommandLine/` | The commands, shared by the program and the API |
-| `Hosts/ScOWL/` | The command-line program, `scowl` |
-| `Hosts/Api/` | The .NET API, which runs the same commands from C# code |
-| `Hosts/Mcp/` | The MCP server, `scowl-mcp`, which will let AI agents use ScOWL |
-
-## Build it
-
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+After [building](#build-and-test), run `scowl` from the root of the repository:
 
 ```
-dotnet build ScOWL.slnx
-dotnet test ScOWL.slnx
 dotnet run --project Hosts/ScOWL/ScOWL.Console -- status
 ```
 
-## Use it from C#
+It prints:
 
-Reference the `Hosts/Api/ScOWL.Api` project. There is no NuGet package yet.
+```
+ScOWL is a starter project. Nothing is implemented yet.
+```
+
+What follows `--` goes to `scowl`:
+
+| Command line | What it does |
+|---|---|
+| `scowl`, `scowl -h` or `scowl --help` | Lists the commands and options |
+| `scowl --version` | Prints the version |
+| `scowl status` | Says how far along ScOWL is |
+
+Results go to standard output, and error messages go to standard error. The exit codes are:
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The command succeeded |
+| 2 | The command line was not understood, such as an unknown command |
+
+## Using ScOWL from C#
+
+`ScOWL.Api` runs the same commands inside your own program, without starting a `scowl` process. Reference the `Hosts/Api/ScOWL.Api` project:
 
 ```csharp
 using ScOWL.Api;
 
 ScOWLResult result = await ScOWLClients.CreateDefault().RunAsync(["status"]);
 Console.Write(result.StandardOutput);
+```
+
+A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardError`. An unknown command does not throw: it returns exit code 2, with the message in `StandardError`.
+
+## Using ScOWL from an AI agent
+
+Not yet. `scowl-mcp` will be an MCP server that lets AI agents use ScOWL. Today it is a placeholder that no MCP client can connect to.
+
+## Build and test
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```
+dotnet build ScOWL.slnx
+dotnet test ScOWL.slnx
 ```
 
 ## Work on it with Claude Code
@@ -51,9 +92,27 @@ On Windows, `hrdrClaudeNative.cmd` sets up everything and starts Claude Code on 
 
 > **Warning:** the script starts Claude with `--dangerously-skip-permissions`. Claude then runs commands and changes files without asking you first. Read the script before you run it, and use it only on a computer where you accept that.
 
-## The book
+## Repository layout
 
-The cookbook is **ScOWLy: The ScOWL Cookbook**, in [StewartScottRogers/ScOWLy](https://github.com/StewartScottRogers/ScOWLy).
+Projects are grouped by what they do. Each `.UnitTests` project sits beside the project it tests.
+
+| Folder | Holds |
+|---|---|
+| `Hosts/ScOWL/` | The command-line program, `scowl` (`ScOWL.Console`) |
+| `Hosts/Api/` | The .NET API: `ScOWL.Api`, and the client it is built on, `ScOWL.Api.UnitLibrary` |
+| `Hosts/Mcp/` | The MCP server, `scowl-mcp` (`ScOWL.Mcp`) |
+| `CommandLine/Abstractions/` | What a command is: its interface, its input and output, and the exit codes |
+| `CommandLine/Cli/` | Help, version, and finding the command to run |
+| `CommandLine/Composition/` | The commands, and the list of them |
+| `Ontology/` | The ontology library |
+
+To add a command, write a class that implements `IScOWLCommand` and add it to [`CommandCatalogue.cs`](CommandLine/Composition/ScOWL.Composition.UnitLibrary/CommandCatalogue.cs). The command line and the .NET API then both have it.
+
+## Read more
+
+- [ScOWLy: The ScOWL Cookbook](https://github.com/StewartScottRogers/ScOWLy) - the book for ScOWL. One recipe is planned, and none are written yet
+- [Surl](https://github.com/StewartScottRogers/Surl) - a sister project: the server for every request curl can make
+- [Snip](https://github.com/StewartScottRogers/Snip) - a sister project: one command line for files and data
 
 ## The name
 
