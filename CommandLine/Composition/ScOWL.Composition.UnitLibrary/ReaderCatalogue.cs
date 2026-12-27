@@ -1,3 +1,4 @@
+using ScOWL.Formats.RdfXml;
 using ScOWL.Formats.Turtle;
 using ScOWL.Rdf;
 
@@ -10,5 +11,6 @@ public static class ReaderCatalogue
     public static IReadOnlyList<IRdfReader> All { get; } =
     [
         new TurtleReader(),
+        new RdfXmlReader(),
     ];
 }

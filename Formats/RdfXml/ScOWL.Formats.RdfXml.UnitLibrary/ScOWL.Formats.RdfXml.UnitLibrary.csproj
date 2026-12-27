@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Formats.RdfXml.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Rdf\ScOWL.Rdf.UnitLibrary\ScOWL.Rdf.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

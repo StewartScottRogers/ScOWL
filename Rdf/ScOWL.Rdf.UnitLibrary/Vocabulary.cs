@@ -23,6 +23,21 @@ public static class Vocabulary
     /// <summary>rdf:langString, the datatype of a text with a language.</summary>
     public const string RdfLangString = Rdf + "langString";
 
+    /// <summary>rdf:XMLLiteral, the datatype of a piece of XML.</summary>
+    public const string RdfXmlLiteral = Rdf + "XMLLiteral";
+
+    /// <summary>rdf:Statement, a statement that others can say something about.</summary>
+    public const string RdfStatement = Rdf + "Statement";
+
+    /// <summary>rdf:subject, what such a statement is about.</summary>
+    public const string RdfSubject = Rdf + "subject";
+
+    /// <summary>rdf:predicate, what such a statement says.</summary>
+    public const string RdfPredicate = Rdf + "predicate";
+
+    /// <summary>rdf:object, the value of such a statement.</summary>
+    public const string RdfObject = Rdf + "object";
+
     /// <summary>rdf:Property.</summary>
     public const string RdfProperty = Rdf + "Property";
 

@@ -193,9 +193,6 @@ public sealed partial class TermScanner(string text, string baseIri, Func<int, i
     [GeneratedRegex(@"\G<(?<iri>(?:[^\x00-\x20<>""{}|^`\\]|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})*)>")]
     private static partial Regex IriPattern();
 
-    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9+.\-]*:")]
-    private static partial Regex SchemePattern();
-
     [GeneratedRegex(@"\G_:(?<label>[\p{L}\p{N}_](?:[\p{L}\p{M}\p{N}_\-.\u00B7]*[\p{L}\p{M}\p{N}_\-\u00B7])?)")]
     private static partial Regex BlankNodePattern();
 
@@ -325,20 +322,8 @@ public sealed partial class TermScanner(string text, string baseIri, Func<int, i
             TryDecode(escape.Groups[1].Value + escape.Groups[2].Value, out string decoded)
                 ? decoded
                 : throw Error($"{escape.Value} names no character."));
-        if (SchemePattern().IsMatch(iri))
-        {
-            return iri;
-        }
-
-        // Joined by hand, because Uri would encode the letters of other languages.
-        if (_baseIri.Length > 0 && (iri.Length == 0 || iri[0] == '#'))
-        {
-            return _baseIri.Split('#')[0] + iri;
-        }
-
-        return Uri.TryCreate(_baseIri, UriKind.Absolute, out Uri? start) && Uri.TryCreate(start, iri, out Uri? whole)
-            ? whole.AbsoluteUri
-            : throw Error($"<{iri}> cannot be made absolute from the base <{_baseIri}>.");
+        return IriReference.Resolve(iri, _baseIri)
+            ?? throw Error($"<{iri}> cannot be made absolute from the base <{_baseIri}>.");
     }
 
     private bool TryTakeKeyword(string keyword, StringComparison comparison)
