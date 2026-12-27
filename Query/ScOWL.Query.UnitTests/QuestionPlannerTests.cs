@@ -171,6 +171,23 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    public void Plan_CountOfAnOptionalVariable_CountsOnlyValues()
+    {
+        RelationalQuery query = Plan("SELECT (COUNT(?x) AS ?n) (COUNT(*) AS ?all) { ?s a ex:Store OPTIONAL { ?s ex:size ?x } }").Query!;
+
+        Assert.IsInstanceOfType<AggregateOutput>(query.Projection[0]);
+        Assert.AreEqual(new RowCountOutput(), query.Projection[1]);
+    }
+
+    [TestMethod]
+    public void Answer_OptionalThatNeverFits_LeavesTheVariableWithoutAValue()
+    {
+        QuestionPlan plan = Plan("SELECT ?x { ?s a ex:Store OPTIONAL { ?s ex:size ?x , \"text\" } }");
+
+        Assert.IsNull(QuestionAnswerer.Answer(plan, new FakeSession(new object?[] { null }), CancellationToken.None).Single()[0]);
+    }
+
+    [TestMethod]
     public void Plan_OrderDistinctAndPaging_AreCarriedOver()
     {
         RelationalQuery query = Plan("SELECT DISTINCT ?n { ?s ex:size ?n } ORDER BY DESC(?n) LIMIT 3 OFFSET 2").Query!;
@@ -196,6 +213,15 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT (AVG(?m) AS ?n) { ?s ex:motto ?m }", "does not hold numbers")]
     [DataRow("SELECT (MAX(?m) AS ?n) { ?s ex:note ?m }", "different kinds of columns")]
     [DataRow("SELECT (COUNT(DISTINCT ?l) AS ?n) { ?l a ex:Line }", "different kinds of columns")]
+    [DataRow("SELECT * { OPTIONAL { ?s ex:size ?x } }", "not in OPTIONAL")]
+    [DataRow("SELECT * { ?s ex:size ?x OPTIONAL { } }", "not in OPTIONAL")]
+    [DataRow("SELECT * { <x:/party/1> ex:size 5 OPTIONAL { ?s ex:size ?x } }", "outside OPTIONAL")]
+    [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n FILTER(?x > 1) } }", "Move the FILTER")]
+    [DataRow("SELECT * { ?s ex:size ?x OPTIONAL { ?s ex:note ?n OPTIONAL { ?t ex:size ?x } } }", "?x is used in an inner group and outside it")]
+    [DataRow("SELECT * { ?s ex:size ?x FILTER NOT EXISTS { ?s ex:note ?n FILTER(?y > 1) } }", "mentions ?y")]
+    [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?s HAVING(COUNT(*) > \"many\")", "of another kind")]
+    [DataRow("SELECT (COUNT(*) AS ?n) { ?s ex:size ?x } HAVING(?n > 1)", "HAVING needs GROUP BY")]
+    [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?s HAVING(SUM(?y) > 1)", "mentions ?y")]
     [DataRow("SELECT ?t { ?s a ?t }", "asking for the class")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(1 = 1) }", "at least one variable")]
     [DataRow("SELECT DISTINCT ?n { ?s ex:size ?n } ORDER BY ?s", "With DISTINCT, ?s")]

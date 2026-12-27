@@ -8,8 +8,8 @@ namespace ScOWL.Query;
 /// <param name="Calculations">The calculations among those names.</param>
 /// <param name="GroupBy">The variables whose equal values make one group for the calculations.</param>
 /// <param name="IsDistinct">Whether equal answers are given once.</param>
-/// <param name="Patterns">The statements that must all be true.</param>
-/// <param name="Filters">The comparisons that must all hold.</param>
+/// <param name="Where">What must be true.</param>
+/// <param name="GroupFilters">The comparisons that must hold for a group of matches.</param>
 /// <param name="Order">What to sort by, the most important first.</param>
 /// <param name="Offset">How many answers to skip.</param>
 /// <param name="Limit">The most answers to give, or null for all of them.</param>
@@ -18,8 +18,8 @@ public sealed record Question(
     IReadOnlyList<Calculation> Calculations,
     IReadOnlyList<string> GroupBy,
     bool IsDistinct,
-    IReadOnlyList<Pattern> Patterns,
-    IReadOnlyList<Filter> Filters,
+    Group Where,
+    IReadOnlyList<GroupFilter> GroupFilters,
     IReadOnlyList<VariableOrder> Order,
     long Offset,
     long? Limit)
@@ -35,17 +35,73 @@ public sealed record Question(
 /// <param name="IsDistinct">Whether equal values count once.</param>
 public sealed record Calculation(string Name, AggregateFunction Function, string? Variable, bool IsDistinct);
 
+/// <summary>A comparison for groups, after HAVING.</summary>
+/// <param name="Calculation">The calculation. Its name is empty when it stands only here.</param>
+/// <param name="Operator">How the two compare.</param>
+/// <param name="Value">The value to compare with.</param>
+public sealed record GroupFilter(Calculation Calculation, ComparisonOperator Operator, Literal Value);
+
+/// <summary>What stands between two braces.</summary>
+/// <param name="Elements">The parts, in the order they stand.</param>
+/// <param name="Filters">What must hold for every match of the parts.</param>
+public sealed record Group(IReadOnlyList<GroupElement> Elements, IReadOnlyList<MatchCondition> Filters)
+{
+    /// <summary>Lists the variables that a match can give a value, in the order they stand.</summary>
+    /// <returns>Their names, once each.</returns>
+    public IReadOnlyList<string> Variables() => [.. Elements.SelectMany(element => element.Variables()).Distinct()];
+}
+
+/// <summary>A part of a group.</summary>
+public abstract record GroupElement
+{
+    /// <summary>Lists the variables that a match can give a value.</summary>
+    /// <returns>Their names.</returns>
+    public abstract IEnumerable<string> Variables();
+}
+
+/// <summary>A group that adds to a match where it fits, and otherwise leaves the match as it is.</summary>
+/// <param name="Group">The group.</param>
+public sealed record Optional(Group Group) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Group.Variables();
+}
+
+/// <summary>Groups of which any can match.</summary>
+/// <param name="Branches">The groups.</param>
+public sealed record Alternatives(IReadOnlyList<Group> Branches) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Branches.SelectMany(branch => branch.Variables());
+}
+
+/// <summary>Something that must hold for every match of a group.</summary>
+public abstract record MatchCondition;
+
+/// <summary>A group that must not match.</summary>
+/// <param name="Group">The group.</param>
+public sealed record NotExists(Group Group) : MatchCondition;
+
 /// <summary>A statement with variables in it.</summary>
 /// <param name="Subject">What it is about.</param>
 /// <param name="Predicate">The property's IRI.</param>
 /// <param name="Object">The value.</param>
-public sealed record Pattern(QuestionTerm Subject, string Predicate, QuestionTerm Object);
+public sealed record Pattern(QuestionTerm Subject, string Predicate, QuestionTerm Object) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => new[] { Subject, Object }.OfType<Variable>().Select(variable => variable.Name);
+}
 
 /// <summary>A comparison.</summary>
 /// <param name="Left">The left side.</param>
 /// <param name="Operator">How the sides compare.</param>
 /// <param name="Right">The right side.</param>
-public sealed record Filter(QuestionTerm Left, ComparisonOperator Operator, QuestionTerm Right);
+public sealed record Filter(QuestionTerm Left, ComparisonOperator Operator, QuestionTerm Right) : MatchCondition
+{
+    /// <summary>Lists the variables on both sides.</summary>
+    /// <returns>Their names.</returns>
+    public IEnumerable<string> Variables() => new[] { Left, Right }.OfType<Variable>().Select(variable => variable.Name);
+}
 
 /// <summary>A variable to sort by.</summary>
 /// <param name="Variable">Its name.</param>

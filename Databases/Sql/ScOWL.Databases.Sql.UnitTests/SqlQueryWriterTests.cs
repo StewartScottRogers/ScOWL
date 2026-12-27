@@ -26,7 +26,7 @@ public sealed class SqlQueryWriterTests
         SelectBlock first = CreateBlock(new Comparison(new ValueOperand(1L), ComparisonOperator.Less, new ColumnOperand(Name)));
         SelectBlock second = CreateBlock(new HasValue(Name)) with { Slots = [new EmptySlot(Store, "Name")] };
 
-        SqlStatement statement = Write(new RelationalQuery([first, second], [new SlotOutput(0)], null, true, [new OutputOrder(new SlotOutput(0), true)], 0, null));
+        SqlStatement statement = Write(new RelationalQuery([first, second], [new SlotOutput(0)], null, [], true, [new OutputOrder(new SlotOutput(0), true)], 0, null));
 
         Assert.AreEqual(
             """
@@ -52,6 +52,24 @@ public sealed class SqlQueryWriterTests
 
         Assert.EndsWith("ORDER BY 1\nPAGE 0 5", statement.Text);
         Assert.DoesNotContain("WHERE", statement.Text);
+    }
+
+    [TestMethod]
+    public void Write_ParametersInEveryPlace_KeepTheOrderOfTheText()
+    {
+        Comparison inner = new(new ColumnOperand(new ColumnReference("t1", "Name")), ComparisonOperator.Equal, new ValueOperand("inner"));
+        Comparison outer = new(new ColumnOperand(Name), ComparisonOperator.Equal, new ValueOperand("outer"));
+        RelationalQuery query = CreateQuery(new NoneExist([new TableUse(Store, "t1")], [inner]), outer) with
+        {
+            Grouping = [0],
+            GroupConditions = [new GroupCondition(new RowCountOutput(), ComparisonOperator.Greater, new ValueOperand(5L))],
+        };
+
+        SqlStatement statement = Write(query);
+
+        CollectionAssert.AreEqual(new object[] { "inner", "outer", 5L }, statement.Parameters.ToArray());
+        Assert.Contains("NOT EXISTS (SELECT 1 FROM <Sales>.<Store> AS t1\nWHERE t1.<Name> = ?)", statement.Text);
+        Assert.Contains("GROUP BY q.s0\nHAVING ROWS > ?", statement.Text);
     }
 
     [TestMethod]
@@ -82,7 +100,7 @@ public sealed class SqlQueryWriterTests
 
     private static SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(query, new PlainDialect());
 
-    private static RelationalQuery CreateQuery(params Condition[] conditions) => new([CreateBlock(conditions)], [new SlotOutput(0)], null, false, [], 0, null);
+    private static RelationalQuery CreateQuery(params Condition[] conditions) => new([CreateBlock(conditions)], [new SlotOutput(0)], null, [], false, [], 0, null);
 
     private static SelectBlock CreateBlock(params Condition[] conditions) => new([new TableUse(Store, "t0")], conditions, [new ColumnSlot(Name)]);
 

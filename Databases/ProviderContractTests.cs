@@ -102,6 +102,7 @@ public abstract class ProviderContractTests
             ],
             [new SlotOutput(0), new SlotOutput(1), new SlotOutput(2)],
             null,
+            [],
             false,
             [],
             0,
@@ -167,6 +168,57 @@ public abstract class ProviderContractTests
     }
 
     [TestMethod]
+    public void Run_GroupConditions_LeaveGroupsOut()
+    {
+        RelationalQuery query = Select(["IsOpen", "Id", "At"]) with { Projection = [new SlotOutput(0)], Grouping = [0] };
+
+        IReadOnlyList<object?>[] large = Run(query with { GroupConditions = [new GroupCondition(new RowCountOutput(), ComparisonOperator.Greater, new ValueOperand(1L))] });
+        IReadOnlyList<object?>[] early = Run(query with
+        {
+            GroupConditions = [new GroupCondition(new AggregateOutput(AggregateFunction.Maximum, 2, IsDistinct: false), ComparisonOperator.LessOrEqual, new ValueOperand("2025-02-03T00:00:00"))],
+        });
+
+        Assert.IsTrue((bool)large.Single()[0]!);
+        Assert.IsFalse((bool)early.Single()[0]!);
+    }
+
+    [TestMethod]
+    public void Run_NoneExist_FindsTheRowsWithoutAPartner()
+    {
+        TableUse other = new(FindTable(), "t1");
+        Comparison isLater = new(new ColumnOperand(new ColumnReference("t1", "Id")), ComparisonOperator.Greater, new ColumnOperand(new ColumnReference("t0", "Id")));
+
+        CollectionAssert.AreEqual(new object[] { 3L }, Ids(Select(["Id"], new NoneExist([other], [isLater]))));
+    }
+
+    [TestMethod]
+    public void Run_SameRowInTwoBlocks_IsKeptApartOnlyByAConstant()
+    {
+        RelationalQuery one = Select(["Id"], IdIs(1));
+        SelectBlock block = one.Blocks[0];
+        SelectBlock[] numbered = [.. Enumerable.Range(0, 2).Select(number => block with { Slots = [.. block.Slots, new ConstantSlot(number)] })];
+
+        Assert.HasCount(1, Run(one with { Blocks = [block, block] }));
+        Assert.HasCount(2, Run(one with { Blocks = numbered }));
+    }
+
+    [TestMethod]
+    public void Run_Order_PutsNullFirst()
+    {
+        RelationalQuery query = Select(["Name", "Id"]) with { Projection = [new SlotOutput(1)], Order = [new OutputOrder(new SlotOutput(0), IsDescending: false)] };
+
+        Assert.AreEqual(2L, Ids(query)[0]);
+    }
+
+    [TestMethod]
+    public void Run_DateAndTimeFromAQuestion_FindsTheRow()
+    {
+        AssertFinds(1, "At", "2025-01-02T03:04:05");
+        AssertFinds(2, "At", "2025-02-03T00:00:00");
+        AssertFinds(3, "Day", "2025-03-04");
+    }
+
+    [TestMethod]
     public void Run_StoppedHalfway_LeavesTheSessionUsable()
     {
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
@@ -211,7 +263,7 @@ public abstract class ProviderContractTests
     {
         Slot[] slots = [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
         SelectBlock block = new([new TableUse(FindTable(), "t0")], conditions, slots);
-        return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))], null, false, [], 0, null);
+        return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))], null, [], false, [], 0, null);
     }
 
     private TableName FindTable()

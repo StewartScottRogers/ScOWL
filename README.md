@@ -16,10 +16,10 @@
 
 ## Status: early, and read-only (figures below dated 2026-12-27)
 
-ScOWL answers questions from SQL Server through an ontology. It understands two ontology formats and a small part of SPARQL so far.
+ScOWL answers questions from SQL Server and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
-- **Size.** `ScOWL.slnx` lists 20 production projects and 16 test projects.
-- **Tests.** 284 tests pass on Windows, 23 of them against a real SQL Server. The other 261 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
+- **Size.** `ScOWL.slnx` lists 21 production projects and 17 test projects.
+- **Tests.** 329 tests pass on Windows, 28 of them against a real SQL Server. The other 301 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds and tests `master` on Linux after each push, as part of making the video. Nothing checks a change before it is merged yet.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
@@ -27,8 +27,8 @@ ScOWL answers questions from SQL Server through an ontology. It understands two 
 |---|---|---|
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
 | Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `FILTER` comparisons joined by `&&`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `ORDER BY`, `LIMIT`, `OFFSET` | `OPTIONAL`, `UNION`, `HAVING` and the rest of SPARQL |
-| Databases | SQL Server | Every other database |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `FILTER` comparisons joined by `&&`, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `\|\|`, `MINUS`, `BIND`, functions and the rest of SPARQL |
+| Databases | SQL Server and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
 Anything not supported is refused with a message that names it. ScOWL never skips it silently.
@@ -86,8 +86,8 @@ The question does not say that some buyers are people and others are stores, or 
 | Option | Meaning |
 |---|---|
 | `--ontology <file or folder>` | Give it once for each file or folder. All files become one ontology, and a contradiction between two files is an error that names both |
-| `--database <kind>` | `sqlserver` |
-| `--connection <information>` | An ODBC connection string. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
+| `--database <kind>` | `sqlserver` or `sqlite` |
+| `--connection <information>` | For SQL Server, an ODBC connection string. For SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
 | `--query <SPARQL>` or `--query-file <file>` | The question |
 | `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
 | `--most-answers <number>` | Stops after that many answers, and says so |
@@ -100,7 +100,7 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | 1 | The work could not be done, or `check` found a missing column |
 | 2 | The command line was not understood |
 
-SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC.
+SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
 
 > **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
 
@@ -139,6 +139,8 @@ dotnet test ScOWL.slnx
 ```
 
 The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Without a server they are skipped.
+
+To check that answers are right, `RandomQuestionTests` asks thousands of random questions of a SQLite file. It compares each answer with that of a small evaluator that follows the SPARQL standard word for word and shares no code with the planner.
 
 ## Work on it with Claude Code
 

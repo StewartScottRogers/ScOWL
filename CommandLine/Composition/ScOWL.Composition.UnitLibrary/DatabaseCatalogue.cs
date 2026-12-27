@@ -1,4 +1,5 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Sqlite;
 using ScOWL.Databases.SqlServer;
 
 namespace ScOWL.Composition;
@@ -10,5 +11,6 @@ public static class DatabaseCatalogue
     public static IReadOnlyList<IDatabaseProvider> All { get; } =
     [
         new SqlServerProvider(),
+        new SqliteProvider(),
     ];
 }

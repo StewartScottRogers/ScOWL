@@ -36,6 +36,8 @@
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitTests/ScOWL.Databases.Odbc.UnitTests.csproj" />
     <Project Path="Databases/Sql/ScOWL.Databases.Sql.UnitLibrary/ScOWL.Databases.Sql.UnitLibrary.csproj" />
     <Project Path="Databases/Sql/ScOWL.Databases.Sql.UnitTests/ScOWL.Databases.Sql.UnitTests.csproj" />
+    <Project Path="Databases/Sqlite/ScOWL.Databases.Sqlite.UnitLibrary/ScOWL.Databases.Sqlite.UnitLibrary.csproj" />
+    <Project Path="Databases/Sqlite/ScOWL.Databases.Sqlite.UnitTests/ScOWL.Databases.Sqlite.UnitTests.csproj" />
     <Project Path="Databases/SqlServer/ScOWL.Databases.SqlServer.IntegrationTests/ScOWL.Databases.SqlServer.IntegrationTests.csproj" />
     <Project Path="Databases/SqlServer/ScOWL.Databases.SqlServer.UnitLibrary/ScOWL.Databases.SqlServer.UnitLibrary.csproj" />
     <Project Path="Databases/SqlServer/ScOWL.Databases.SqlServer.UnitTests/ScOWL.Databases.SqlServer.UnitTests.csproj" />

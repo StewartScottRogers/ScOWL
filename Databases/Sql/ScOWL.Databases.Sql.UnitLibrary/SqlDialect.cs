@@ -10,6 +10,16 @@ public abstract class SqlDialect
     /// <returns>The quoted name.</returns>
     public abstract string QuoteIdentifier(string identifier);
 
+    /// <summary>
+    /// Writes both sides of a comparison with a column so that equal values are written in one way. Most databases
+    /// do this by themselves, because their columns have strict types.
+    /// </summary>
+    /// <param name="table">The column's table.</param>
+    /// <param name="column">The column.</param>
+    /// <param name="sql">One side of the comparison, already written as SQL.</param>
+    /// <returns>The SQL to compare.</returns>
+    public virtual string WriteForComparison(TableName table, string column, string sql) => sql;
+
     /// <summary>Writes the count of all rows in a group, wide enough for any table.</summary>
     /// <returns>The SQL.</returns>
     public abstract string WriteRowCount();

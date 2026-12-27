@@ -1,0 +1,48 @@
+using System.Globalization;
+using ScOWL.Databases.Abstractions;
+
+namespace ScOWL.Databases.Sqlite;
+
+/// <summary>Knows what each column of a database is meant to hold, from the type it was created with.</summary>
+internal sealed class ColumnKinds
+{
+    private readonly Dictionary<(string Table, string Column), ColumnKind> _kinds = [];
+
+    internal ColumnKinds(IEnumerable<DatabaseColumn> columns)
+    {
+        foreach (DatabaseColumn column in columns)
+        {
+            _kinds[KeyOf(column.Table, column.Name)] = KindOf(column.DataType);
+        }
+    }
+
+    internal ColumnKind Find(TableName table, string column) => _kinds.GetValueOrDefault(KeyOf(table, column));
+
+    internal static ColumnKind KindOf(string dataType)
+    {
+        string name = dataType.Split('(')[0].Trim().ToUpperInvariant();
+        return name switch
+        {
+            "BOOLEAN" or "BOOL" or "BIT" => ColumnKind.Truth,
+            "DATE" => ColumnKind.Date,
+            "DATETIME" or "DATETIME2" or "TIMESTAMP" => ColumnKind.Moment,
+            "DECIMAL" or "NUMERIC" or "MONEY" => ColumnKind.Exact,
+            _ when name.Contains("INT", StringComparison.Ordinal) => ColumnKind.Whole,
+            _ => ColumnKind.AsStored,
+        };
+    }
+
+    /// <summary>Gives a stored value its meaning. A value that does not fit the column's kind stays as it is.</summary>
+    internal static object? Convert(object? stored, ColumnKind kind) => (kind, stored) switch
+    {
+        (ColumnKind.Truth, long number) => number != 0,
+        (ColumnKind.Exact, long number) => (decimal)number,
+        (ColumnKind.Exact, double number) when Math.Abs(number) < (double)decimal.MaxValue => (decimal)number,
+        (ColumnKind.Date, string text) when DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date) => date,
+        (ColumnKind.Moment, string text) when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime moment) => moment,
+        _ => stored,
+    };
+
+    private static (string, string) KeyOf(TableName table, string column) =>
+        (table.Name.ToUpperInvariant(), column.ToUpperInvariant());
+}

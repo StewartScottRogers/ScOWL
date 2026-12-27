@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 
 namespace ScOWL.Databases.Sql;
@@ -23,6 +24,11 @@ public static class SqlQueryWriter
         if (query.Grouping is { Count: > 0 })
         {
             text += "\nGROUP BY " + string.Join(", ", query.Grouping.Select(WriteSlotName));
+        }
+
+        if (query.GroupConditions.Count > 0)
+        {
+            text += "\nHAVING " + string.Join(" AND ", query.GroupConditions.Select(condition => WriteGroupCondition(query, condition, dialect, parameters)));
         }
 
         bool hasPaging = query.Offset > 0 || query.Limit is not null;
@@ -51,11 +57,17 @@ public static class SqlQueryWriter
     private static string WriteBlock(SelectBlock block, SqlDialect dialect, List<object> parameters)
     {
         string slots = string.Join(", ", block.Slots.Select((slot, number) => $"{WriteSlot(slot, dialect)} AS s{number}"));
-        string tables = string.Join(", ", block.Tables.Select(use => $"{WriteTable(use.Table, dialect)} AS {use.Alias}"));
-        string where = block.Conditions.Count == 0
-            ? string.Empty
-            : "\nWHERE " + string.Join("\n  AND ", block.Conditions.Select(condition => WriteCondition(condition, dialect, parameters)));
-        return $"SELECT DISTINCT {slots}\nFROM {tables}{where}";
+        return $"SELECT DISTINCT {slots}\n{WriteTablesAndConditions(block.Tables, block.Conditions, [], dialect, parameters)}";
+    }
+
+    private static string WriteTablesAndConditions(IReadOnlyList<TableUse> tables, IReadOnlyList<Condition> conditions, IReadOnlyList<TableUse> outerTables, SqlDialect dialect, List<object> parameters)
+    {
+        // The inner tables come first, because their aliases hide the outer ones.
+        TableUse[] visible = [.. tables, .. outerTables];
+        string from = "FROM " + string.Join(", ", tables.Select(use => $"{WriteTable(use.Table, dialect)} AS {use.Alias}"));
+        return conditions.Count == 0
+            ? from
+            : $"{from}\nWHERE {string.Join("\n  AND ", conditions.Select(condition => WriteCondition(condition, visible, dialect, parameters)))}";
     }
 
     // An empty slot reads no row of a column of the right type. A plain NULL has no type, and in a
@@ -63,6 +75,7 @@ public static class SqlQueryWriter
     private static string WriteSlot(Slot slot, SqlDialect dialect) => slot switch
     {
         ColumnSlot filled => WriteColumn(filled.Column, dialect),
+        ConstantSlot constant => constant.Number.ToString(CultureInfo.InvariantCulture),
         EmptySlot empty => $"(SELECT e.{dialect.QuoteIdentifier(empty.Column)} FROM {WriteTable(empty.Table, dialect)} AS e WHERE 1 = 0)",
         _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
@@ -75,12 +88,41 @@ public static class SqlQueryWriter
     private static string WriteColumn(ColumnReference column, SqlDialect dialect) =>
         $"{column.Alias}.{dialect.QuoteIdentifier(column.Column)}";
 
-    private static string WriteCondition(Condition condition, SqlDialect dialect, List<object> parameters) => condition switch
+    private static string WriteCondition(Condition condition, TableUse[] visible, SqlDialect dialect, List<object> parameters) => condition switch
     {
         HasValue present => $"{WriteColumn(present.Column, dialect)} IS NOT NULL",
-        Comparison comparison => $"{WriteOperand(comparison.Left, dialect, parameters)} {WriteOperator(comparison.Operator)} {WriteOperand(comparison.Right, dialect, parameters)}",
+        NoneExist none => $"NOT EXISTS (SELECT 1 {WriteTablesAndConditions(none.Tables, none.Conditions, visible, dialect, parameters)})",
+        Comparison comparison => WriteComparison(comparison, visible, dialect, parameters),
         _ => throw new NotSupportedException($"Unknown condition {condition.GetType().Name}."),
     };
+
+    private static string WriteComparison(Comparison comparison, TableUse[] visible, SqlDialect dialect, List<object> parameters)
+    {
+        string left = WriteOperand(comparison.Left, dialect, parameters);
+        string right = WriteOperand(comparison.Right, dialect, parameters);
+        foreach (ColumnReference column in new[] { comparison.Left, comparison.Right }.OfType<ColumnOperand>().Select(operand => operand.Column).Take(1))
+        {
+            TableName table = visible.First(use => use.Alias == column.Alias).Table;
+            left = dialect.WriteForComparison(table, column.Column, left);
+            right = dialect.WriteForComparison(table, column.Column, right);
+        }
+
+        return $"{left} {WriteOperator(comparison.Operator)} {right}";
+    }
+
+    private static string WriteGroupCondition(RelationalQuery query, GroupCondition condition, SqlDialect dialect, List<object> parameters)
+    {
+        string left = WriteOutput(condition.Output, dialect);
+        string right = WriteOperand(condition.Value, dialect, parameters);
+        bool isValueOfColumn = condition.Output is AggregateOutput { Function: AggregateFunction.Minimum or AggregateFunction.Maximum };
+        if (isValueOfColumn && query.ColumnOf(((AggregateOutput)condition.Output).Slot) is (TableName table, string column))
+        {
+            left = dialect.WriteForComparison(table, column, left);
+            right = dialect.WriteForComparison(table, column, right);
+        }
+
+        return $"{left} {WriteOperator(condition.Operator)} {right}";
+    }
 
     private static string WriteOperand(Operand operand, SqlDialect dialect, List<object> parameters)
     {

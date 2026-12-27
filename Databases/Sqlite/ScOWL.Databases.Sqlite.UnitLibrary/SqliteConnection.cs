@@ -1,0 +1,137 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using ScOWL.Databases.Abstractions;
+
+namespace ScOWL.Databases.Sqlite;
+
+/// <summary>An open SQLite file. Use it from one thread at a time.</summary>
+internal sealed class SqliteConnection : IDisposable
+{
+    private const int MillisecondsToWaitForOthers = 5_000;
+
+    private nint _database;
+
+    private SqliteConnection(nint database) => _database = database;
+
+    internal static SqliteConnection Open(string path, bool isReadOnly)
+    {
+        int flags = isReadOnly ? NativeSqlite.OpenReadOnly : NativeSqlite.OpenReadWrite | NativeSqlite.OpenCreate;
+        try
+        {
+            int result = NativeSqlite.sqlite3_open_v2(path, out nint database, flags, nint.Zero);
+            SqliteConnection connection = new(database);
+            if (result != NativeSqlite.Ok)
+            {
+                using (connection)
+                {
+                    throw connection.CreateError();
+                }
+            }
+
+            _ = NativeSqlite.sqlite3_busy_timeout(database, MillisecondsToWaitForOthers);
+            return connection;
+        }
+        catch (DllNotFoundException exception)
+        {
+            throw new DatabaseException("This computer has no SQLite library. On Linux, install libsqlite3.", exception);
+        }
+    }
+
+    /// <summary>Runs a statement and hands over its rows one at a time, as SQLite stores them.</summary>
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_database == nint.Zero, this);
+        cancellationToken.ThrowIfCancellationRequested();
+        nint statement = Prepare(sql);
+        try
+        {
+            for (int index = 0; index < parameters.Count; index++)
+            {
+                Bind(statement, index + 1, parameters[index]);
+            }
+
+            int columnCount = NativeSqlite.sqlite3_column_count(statement);
+            while (Step(statement))
+            {
+                object?[] row = new object?[columnCount];
+                for (int column = 0; column < columnCount; column++)
+                {
+                    row[column] = ReadValue(statement, column);
+                }
+
+                yield return row;
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+        finally
+        {
+            _ = NativeSqlite.sqlite3_finalize(statement);
+        }
+    }
+
+    public void Dispose()
+    {
+        _ = NativeSqlite.sqlite3_close_v2(_database);
+        _database = nint.Zero;
+    }
+
+    private static object? ReadValue(nint statement, int column) => NativeSqlite.sqlite3_column_type(statement, column) switch
+    {
+        NativeSqlite.IntegerValue => NativeSqlite.sqlite3_column_int64(statement, column),
+        NativeSqlite.RealValue => NativeSqlite.sqlite3_column_double(statement, column),
+        NativeSqlite.TextValue => Encoding.UTF8.GetString(ReadBytes(statement, column, NativeSqlite.sqlite3_column_text(statement, column))),
+        NativeSqlite.BlobValue => ReadBytes(statement, column, NativeSqlite.sqlite3_column_blob(statement, column)),
+        _ => null,
+    };
+
+    private static byte[] ReadBytes(nint statement, int column, nint start)
+    {
+        byte[] bytes = new byte[NativeSqlite.sqlite3_column_bytes(statement, column)];
+        if (bytes.Length > 0)
+        {
+            Marshal.Copy(start, bytes, 0, bytes.Length);
+        }
+
+        return bytes;
+    }
+
+    private nint Prepare(string sql)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(sql);
+        int result = NativeSqlite.sqlite3_prepare_v2(_database, bytes, bytes.Length, out nint statement, nint.Zero);
+        return result == NativeSqlite.Ok ? statement : throw CreateError();
+    }
+
+    private void Bind(nint statement, int number, object value)
+    {
+        int result = value switch
+        {
+            long whole => NativeSqlite.sqlite3_bind_int64(statement, number, whole),
+            double real => NativeSqlite.sqlite3_bind_double(statement, number, real),
+            bool truth => NativeSqlite.sqlite3_bind_int64(statement, number, truth ? 1 : 0),
+
+            // SQLite has no exact decimals: it stores them as the nearest real number, so that is what finds them.
+            decimal exact => NativeSqlite.sqlite3_bind_double(statement, number, (double)exact),
+            string text => BindText(statement, number, Encoding.UTF8.GetBytes(text)),
+            _ => throw new NotSupportedException($"A value of type {value.GetType().Name} cannot be sent to a database."),
+        };
+        if (result != NativeSqlite.Ok)
+        {
+            throw CreateError();
+        }
+    }
+
+    // SQLite takes a null pointer for NULL, which is what an empty array becomes, so an empty text sends one unused byte.
+    private static int BindText(nint statement, int number, byte[] bytes) =>
+        NativeSqlite.sqlite3_bind_text(statement, number, bytes.Length == 0 ? [0] : bytes, bytes.Length, NativeSqlite.CopyIt);
+
+    private bool Step(nint statement) => NativeSqlite.sqlite3_step(statement) switch
+    {
+        NativeSqlite.Row => true,
+        NativeSqlite.Done => false,
+        _ => throw CreateError(),
+    };
+
+    private DatabaseException CreateError() =>
+        new(Marshal.PtrToStringUTF8(NativeSqlite.sqlite3_errmsg(_database)) ?? "SQLite failed and gave no reason.");
+}

@@ -5,17 +5,20 @@ using ScOWL.Rdf.Syntax;
 namespace ScOWL.Query;
 
 /// <summary>
-/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, FILTER comparisons joined by
-/// <c>&amp;&amp;</c>, COUNT, SUM, AVG, MIN and MAX, GROUP BY, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
+/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, FILTER comparisons
+/// joined by <c>&amp;&amp;</c>, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX, GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
 {
     private const string BaseIri = "";
 
+    // Deeper nesting than anybody writes; without a limit, a hostile question could end the process.
+    private const int DeepestNesting = 50;
+
     private static readonly string[] OtherForms = ["ASK", "CONSTRUCT", "DESCRIBE"];
     private static readonly string[] Updates = ["INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD", "WITH"];
-    private static readonly string[] OtherClauses = ["OPTIONAL", "UNION", "MINUS", "GRAPH", "SERVICE", "BIND", "VALUES"];
-    private static readonly string[] OtherModifiers = ["HAVING", "VALUES"];
+    private static readonly string[] OtherClauses = ["UNION", "MINUS", "GRAPH", "SERVICE", "BIND", "VALUES"];
+    private static readonly string[] OtherModifiers = ["VALUES"];
 
     private static readonly (string Keyword, AggregateFunction Function)[] Functions =
     [
@@ -37,9 +40,8 @@ public sealed class SparqlParser
     ];
 
     private readonly TermScanner _scanner;
-    private readonly List<Pattern> _patterns = [];
-    private readonly List<Filter> _filters = [];
     private readonly List<Calculation> _calculations = [];
+    private int _nesting;
 
     private SparqlParser(string text) =>
         _scanner = new TermScanner(text, BaseIri, (line, column, problem) => new QuestionException($"The question, line {line}, column {column}: {problem}"));
@@ -71,10 +73,10 @@ public sealed class SparqlParser
         bool isDistinct = _scanner.TryTakeKeyword("DISTINCT");
         List<string> named = ReadVariables();
         _scanner.TryTakeKeyword("WHERE");
-        ReadGroup();
+        Group where = ReadGroup();
 
         List<string> groupBy = ReadGroupBy();
-        Refuse(OtherModifiers);
+        List<GroupFilter> groupFilters = ReadHaving();
         IReadOnlyList<VariableOrder> order = ReadOrder();
         (long offset, long? limit) = ReadPaging();
         Refuse(OtherModifiers);
@@ -83,13 +85,8 @@ public sealed class SparqlParser
             throw _scanner.Error("expected the question to end here.");
         }
 
-        string[] mentioned = _patterns
-            .SelectMany(pattern => new[] { pattern.Subject, pattern.Object })
-            .OfType<Variable>()
-            .Select(variable => variable.Name)
-            .Distinct()
-            .ToArray();
-        return new Question(named.Count > 0 ? named : mentioned, _calculations, groupBy, isDistinct, _patterns, _filters, order, offset, limit);
+        IReadOnlyList<string> answers = named.Count > 0 ? named : where.Variables();
+        return new Question(answers, _calculations, groupBy, isDistinct, where, groupFilters, order, offset, limit);
     }
 
     private void ReadPrologue()
@@ -131,12 +128,7 @@ public sealed class SparqlParser
     private string ReadCalculation()
     {
         _scanner.Take("(");
-        AggregateFunction function = ReadFunction();
-        _scanner.Take("(");
-        bool isDistinct = _scanner.TryTakeKeyword("DISTINCT");
-        bool isOverRows = function == AggregateFunction.Count && !isDistinct && _scanner.TryTake("*");
-        string? variable = isOverRows ? null : _scanner.ReadVariable();
-        _scanner.Take(")");
+        Calculation unnamed = ReadUnnamedCalculation();
         if (!_scanner.TryTakeKeyword("AS"))
         {
             throw _scanner.Error("expected AS and a name for the result, such as (COUNT(*) AS ?count).");
@@ -144,8 +136,58 @@ public sealed class SparqlParser
 
         string name = _scanner.ReadVariable();
         _scanner.Take(")");
-        _calculations.Add(new Calculation(name, function, variable, isDistinct));
+        _calculations.Add(unnamed with { Name = name });
         return name;
+    }
+
+    private Calculation ReadUnnamedCalculation()
+    {
+        AggregateFunction function = ReadFunction();
+        _scanner.Take("(");
+        bool isDistinct = _scanner.TryTakeKeyword("DISTINCT");
+        bool isOverRows = function == AggregateFunction.Count && !isDistinct && _scanner.TryTake("*");
+        string? variable = isOverRows ? null : _scanner.ReadVariable();
+        _scanner.Take(")");
+        return new Calculation(string.Empty, function, variable, isDistinct);
+    }
+
+    private List<GroupFilter> ReadHaving()
+    {
+        List<GroupFilter> filters = [];
+        if (!_scanner.TryTakeKeyword("HAVING"))
+        {
+            return filters;
+        }
+
+        _scanner.Take("(");
+        do
+        {
+            Calculation calculation = IsAtVariable() ? FindCalculation(_scanner.ReadVariable()) : ReadUnnamedCalculation();
+            ComparisonOperator comparison = ReadOperator();
+            if (!_scanner.IsAtLiteral)
+            {
+                throw _scanner.Error("ScOWL supports only a value here, such as HAVING(COUNT(*) > 5).");
+            }
+
+            filters.Add(new GroupFilter(calculation, comparison, _scanner.ReadLiteral()));
+        }
+        while (_scanner.TryTake("&&"));
+
+        RefuseOr();
+        _scanner.Take(")");
+        return filters;
+    }
+
+    private Calculation FindCalculation(string name) =>
+        _calculations.FirstOrDefault(calculation => calculation.Name == name)
+        ?? throw _scanner.Error($"?{name} is not a calculation. Use FILTER for it, inside the braces.");
+
+    private void RefuseOr()
+    {
+        if (_scanner.TryTake("||"))
+        {
+            throw _scanner.Error("ScOWL does not support || yet.");
+        }
     }
 
     private AggregateFunction ReadFunction()
@@ -182,34 +224,71 @@ public sealed class SparqlParser
         return variables.Count > 0 ? variables : throw _scanner.Error("expected a variable to group by.");
     }
 
-    private void ReadGroup()
+    private Group ReadGroup()
     {
+        if (++_nesting > DeepestNesting)
+        {
+            throw _scanner.Error($"braces are nested more than {DeepestNesting} deep.");
+        }
+
+        List<GroupElement> elements = [];
+        List<MatchCondition> filters = [];
         _scanner.Take("{");
         while (!_scanner.TryTake("}"))
         {
             Refuse(OtherClauses);
-            if (_scanner.Next == '{')
-            {
-                throw _scanner.Error("ScOWL does not support a group inside a group yet.");
-            }
-
             if (_scanner.TryTakeKeyword("FILTER"))
             {
-                ReadFilter();
+                ReadFilter(filters);
                 _scanner.TryTake(".");
-                continue;
             }
-
-            ReadPatterns();
-            bool isMoreAllowed = _scanner.TryTake(".") || _scanner.Next == '}' || _scanner.IsAtKeyword("FILTER") || OtherClauses.Any(_scanner.IsAtKeyword);
-            if (!isMoreAllowed)
+            else if (_scanner.TryTakeKeyword("OPTIONAL"))
             {
-                throw _scanner.Error("expected '.' or '}'.");
+                elements.Add(new Optional(ReadGroup()));
+                _scanner.TryTake(".");
             }
+            else if (_scanner.Next == '{')
+            {
+                elements.Add(ReadAlternatives());
+                _scanner.TryTake(".");
+            }
+            else
+            {
+                ReadPatterns(elements);
+                TakeEndOfPatterns();
+            }
+        }
+
+        _nesting--;
+        return new Group(elements, filters);
+    }
+
+    private Alternatives ReadAlternatives()
+    {
+        List<Group> branches = [];
+        do
+        {
+            branches.Add(ReadGroup());
+        }
+        while (_scanner.TryTakeKeyword("UNION"));
+
+        return new Alternatives(branches);
+    }
+
+    private void TakeEndOfPatterns()
+    {
+        bool isAtEnd = _scanner.TryTake(".")
+            || _scanner.Next is '}' or '{'
+            || _scanner.IsAtKeyword("FILTER")
+            || _scanner.IsAtKeyword("OPTIONAL")
+            || OtherClauses.Any(_scanner.IsAtKeyword);
+        if (!isAtEnd)
+        {
+            throw _scanner.Error("expected '.' or '}'.");
         }
     }
 
-    private void ReadPatterns()
+    private void ReadPatterns(List<GroupElement> elements)
     {
         QuestionTerm subject = ReadTerm();
         if (subject is Known { Term: Literal })
@@ -232,18 +311,29 @@ public sealed class SparqlParser
             string predicate = _scanner.TryTakeTypeKeyword() ? Vocabulary.RdfType : _scanner.ReadIri().Value;
             do
             {
-                _patterns.Add(new Pattern(subject, predicate, ReadTerm()));
+                elements.Add(new Pattern(subject, predicate, ReadTerm()));
             }
             while (_scanner.TryTake(","));
         }
         while (_scanner.TryTake(";"));
     }
 
-    private void ReadFilter()
+    private void ReadFilter(List<MatchCondition> filters)
     {
+        if (_scanner.TryTakeKeyword("NOT"))
+        {
+            if (!_scanner.TryTakeKeyword("EXISTS"))
+            {
+                throw _scanner.Error("expected EXISTS after NOT.");
+            }
+
+            filters.Add(new NotExists(ReadGroup()));
+            return;
+        }
+
         if (_scanner.Next != '(')
         {
-            throw _scanner.Error("ScOWL supports only comparisons in brackets after FILTER, such as FILTER(?total > 100).");
+            throw _scanner.Error("ScOWL supports only NOT EXISTS, and comparisons in brackets, after FILTER, such as FILTER(?total > 100).");
         }
 
         _scanner.Take("(");
@@ -251,15 +341,11 @@ public sealed class SparqlParser
         {
             QuestionTerm left = ReadTerm();
             ComparisonOperator comparison = ReadOperator();
-            _filters.Add(new Filter(left, comparison, ReadTerm()));
+            filters.Add(new Filter(left, comparison, ReadTerm()));
         }
         while (_scanner.TryTake("&&"));
 
-        if (_scanner.TryTake("||"))
-        {
-            throw _scanner.Error("ScOWL does not support || yet.");
-        }
-
+        RefuseOr();
         _scanner.Take(")");
     }
 

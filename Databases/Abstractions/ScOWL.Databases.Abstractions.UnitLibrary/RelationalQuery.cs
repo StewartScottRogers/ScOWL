@@ -11,17 +11,30 @@ namespace ScOWL.Databases.Abstractions;
 /// group. An empty list makes all rows one group, which is there even without any row.
 /// </param>
 /// <param name="IsDistinct">Whether rows that are equal after the projection are returned once.</param>
-/// <param name="Order">What to sort by, the most important first.</param>
+/// <param name="GroupConditions">What must hold for a group to be returned. There are none without <paramref name="Grouping"/>.</param>
+/// <param name="Order">What to sort by, the most important first. Null is smaller than every value.</param>
 /// <param name="Offset">How many rows to skip.</param>
 /// <param name="Limit">The most rows to return, or null for all of them.</param>
 public sealed record RelationalQuery(
     IReadOnlyList<SelectBlock> Blocks,
     IReadOnlyList<Output> Projection,
     IReadOnlyList<int>? Grouping,
+    IReadOnlyList<GroupCondition> GroupConditions,
     bool IsDistinct,
     IReadOnlyList<OutputOrder> Order,
     long Offset,
-    long? Limit);
+    long? Limit)
+{
+    /// <summary>Finds a column that fills a slot, or that has the type of the slot.</summary>
+    /// <param name="slot">The slot's number, from 0.</param>
+    /// <returns>The table and column, or null when the slot holds a number that no column gives.</returns>
+    public (TableName Table, string Column)? ColumnOf(int slot) => Blocks[0].Slots[slot] switch
+    {
+        ColumnSlot filled => (Blocks[0].Tables.First(use => use.Alias == filled.Column.Alias).Table, filled.Column.Column),
+        EmptySlot empty => (empty.Table, empty.Column),
+        _ => null,
+    };
+}
 
 /// <summary>One alternative: tables joined by conditions that must all hold.</summary>
 /// <param name="Tables">The tables.</param>
@@ -50,6 +63,10 @@ public sealed record ColumnSlot(ColumnReference Column) : Slot;
 /// <param name="Table">The table of a column that fills the slot elsewhere.</param>
 /// <param name="Column">That column.</param>
 public sealed record EmptySlot(TableName Table, string Column) : Slot;
+
+/// <summary>The same number in every row of the block. It keeps equal rows of two blocks apart.</summary>
+/// <param name="Number">The number.</param>
+public sealed record ConstantSlot(int Number) : Slot;
 
 /// <summary>Something to return, or to sort by.</summary>
 public abstract record Output;
@@ -86,6 +103,12 @@ public enum AggregateFunction
     Maximum,
 }
 
+/// <summary>A comparison that must hold for a group.</summary>
+/// <param name="Output">What the group gives.</param>
+/// <param name="Operator">How they compare.</param>
+/// <param name="Value">The value from the question. A provider must send it as a parameter.</param>
+public sealed record GroupCondition(Output Output, ComparisonOperator Operator, ValueOperand Value);
+
 /// <summary>Something to sort by.</summary>
 /// <param name="Output">What to sort by.</param>
 /// <param name="IsDescending">Whether the largest comes first.</param>
@@ -97,6 +120,11 @@ public abstract record Condition;
 /// <summary>A column has a value.</summary>
 /// <param name="Column">The column.</param>
 public sealed record HasValue(ColumnReference Column) : Condition;
+
+/// <summary>No rows of other tables fit. The conditions can use the tables around this one too.</summary>
+/// <param name="Tables">The other tables. Where an alias is also used around this condition, it means the table here.</param>
+/// <param name="Conditions">What makes them fit.</param>
+public sealed record NoneExist(IReadOnlyList<TableUse> Tables, IReadOnlyList<Condition> Conditions) : Condition;
 
 /// <summary>Two things compare as asked.</summary>
 /// <param name="Left">The left side.</param>

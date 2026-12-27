@@ -14,7 +14,7 @@ internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<ColumnReference>
 /// </summary>
 internal sealed class PlanBlock
 {
-    internal static readonly PlanBlock Empty = new([], [], new Dictionary<string, BoundTerm>());
+    internal static readonly PlanBlock Empty = new([], [], new Dictionary<string, BoundTerm>(), string.Empty);
 
     private static readonly string[] NumericDatatypes = [Vocabulary.XsdInteger, Vocabulary.XsdDecimal, Vocabulary.XsdDouble];
 
@@ -22,8 +22,9 @@ internal sealed class PlanBlock
     private readonly List<Condition> _conditions;
     private readonly Dictionary<string, BoundTerm> _variables;
 
-    private PlanBlock(IEnumerable<TableUse> tables, IEnumerable<Condition> conditions, IReadOnlyDictionary<string, BoundTerm> variables)
+    private PlanBlock(IEnumerable<TableUse> tables, IEnumerable<Condition> conditions, IReadOnlyDictionary<string, BoundTerm> variables, string branch)
     {
+        Branch = branch;
         _tables = [.. tables];
         _conditions = [.. conditions];
         _variables = new Dictionary<string, BoundTerm>(variables);
@@ -35,14 +36,28 @@ internal sealed class PlanBlock
 
     internal static bool IsNumeric(string? datatype) => NumericDatatypes.Contains(datatype);
 
-    internal BoundTerm Find(string variable) => _variables[variable];
+    /// <summary>Gets which side of each UNION this block took. SPARQL gives an answer again for each side it is found on.</summary>
+    internal string Branch { get; }
+
+    /// <summary>Finds what a variable is, or null when it has no value here.</summary>
+    internal BoundTerm? Find(string variable) => _variables.GetValueOrDefault(variable);
+
+    internal PlanBlock InBranch(int number) => new(_tables, _conditions, _variables, $"{Branch}/{number}");
+
+    /// <summary>Makes sure that no row is there for any of the blocks that were made from this one.</summary>
+    internal PlanBlock WithoutAny(IEnumerable<PlanBlock> extensions)
+    {
+        IEnumerable<NoneExist> absences = extensions.Select(extension =>
+            new NoneExist([.. extension._tables.Skip(_tables.Count)], [.. extension._conditions.Skip(_conditions.Count)]));
+        return new PlanBlock(_tables, _conditions.Concat(absences), _variables, Branch);
+    }
 
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
 
     /// <summary>Makes a row of a table describe a subject and, when there is one, the value of a property.</summary>
     internal PlanBlock? With(DatabaseMapping mapping, TableMap map, ValueMap? value, Pattern pattern)
     {
-        PlanBlock next = new(_tables, _conditions, _variables);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
         string row = next.AddTable(map.Table);
         bool isPossible = next.Bind(pattern.Subject, IriOf(map.Subject, row))
             && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row)));
@@ -52,12 +67,13 @@ internal sealed class PlanBlock
     /// <summary>Makes a comparison hold.</summary>
     internal PlanBlock? With(Filter filter)
     {
-        PlanBlock next = new(_tables, _conditions, _variables);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
         bool isPossible = (filter.Left, filter.Right) switch
         {
-            (Variable left, Variable right) => next.Compare(Find(left.Name), filter.Operator, Find(right.Name)),
-            (Variable left, Known right) => next.Compare(Find(left.Name), filter.Operator, right.Term),
-            (Known left, Variable right) => next.Compare(Find(right.Name), Mirror(filter.Operator), left.Term),
+            // A comparison with a variable that has no value never holds.
+            (Variable left, Variable right) => Find(left.Name) is BoundTerm first && Find(right.Name) is BoundTerm second && next.Compare(first, filter.Operator, second),
+            (Variable left, Known right) => Find(left.Name) is BoundTerm term && next.Compare(term, filter.Operator, right.Term),
+            (Known left, Variable right) => Find(right.Name) is BoundTerm term && next.Compare(term, Mirror(filter.Operator), left.Term),
             _ => throw new QuestionException("A FILTER must compare at least one variable."),
         };
         return isPossible ? next : null;
@@ -201,7 +217,7 @@ internal sealed class PlanBlock
     }
 
     // A column without a datatype or language in the mapping can hold anything, so let the database compare.
-    private static bool AreComparable(LiteralShape shape, string? datatype, string? language)
+    internal static bool AreComparable(LiteralShape shape, string? datatype, string? language)
     {
         if (shape.Language != language)
         {
@@ -213,7 +229,7 @@ internal sealed class PlanBlock
         return language is not null || isEitherOpen || areBothNumbers || shape.Datatype == datatype;
     }
 
-    private static object ToDatabaseValue(Literal literal)
+    internal static object ToDatabaseValue(Literal literal)
     {
         const NumberStyles Style = NumberStyles.Float;
         CultureInfo culture = CultureInfo.InvariantCulture;

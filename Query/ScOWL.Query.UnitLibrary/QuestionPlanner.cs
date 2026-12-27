@@ -25,51 +25,97 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         ArgumentNullException.ThrowIfNull(question);
         ThrowIfAVariableIsUnknown(question);
 
-        List<PlanBlock> blocks = [PlanBlock.Empty];
-        foreach (Pattern pattern in question.Patterns)
-        {
-            (TableMap Map, ValueMap? Value)[] candidates = FindCandidates(pattern);
-            blocks = blocks
-                .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, pattern)))
-                .OfType<PlanBlock>()
-                .Take(MostBlocks + 1)
-                .ToList();
-            if (blocks.Count > MostBlocks)
-            {
-                throw new QuestionException($"This question can be answered in more than {MostBlocks} ways. Name more exact classes or properties.");
-            }
-        }
-
-        foreach (Filter filter in question.Filters)
-        {
-            blocks = blocks.Select(block => block.With(filter)).OfType<PlanBlock>().ToList();
-        }
-
+        List<PlanBlock> blocks = Extend([PlanBlock.Empty], question.Where);
         return blocks.Count == 0
             ? CreateEmptyPlan(question)
             : CreatePlan(question, blocks);
     }
 
-    private static void ThrowIfAVariableIsUnknown(Question question)
+    private List<PlanBlock> Extend(List<PlanBlock> starts, Group group)
     {
-        HashSet<string> known = question.Patterns
-            .SelectMany(pattern => new[] { pattern.Subject, pattern.Object })
-            .OfType<Variable>()
-            .Select(variable => variable.Name)
-            .ToHashSet();
-        if (known.Count == 0)
+        List<PlanBlock> blocks = starts;
+        foreach (GroupElement element in group.Elements)
         {
-            throw new QuestionException("The question needs at least one statement with a variable in it.");
+            IEnumerable<PlanBlock> extended = element switch
+            {
+                Pattern pattern => ExtendWithPattern(blocks, pattern),
+                Optional optional => blocks.SelectMany(block => ExtendWhereItFits(block, optional.Group)),
+                Alternatives { Branches: [Group only] } => Extend(blocks, only),
+                Alternatives alternatives => alternatives.Branches.SelectMany((branch, number) => Extend(blocks, branch).Select(block => block.InBranch(number))),
+                _ => throw new NotSupportedException($"Unknown part {element.GetType().Name}."),
+            };
+            blocks = extended.Take(MostBlocks + 1).ToList();
+            if (blocks.Count > MostBlocks)
+            {
+                throw new QuestionException($"This question can be answered in more than {MostBlocks} ways. Name more exact classes or properties, or use fewer OPTIONAL parts.");
+            }
         }
 
+        foreach (MatchCondition filter in group.Filters)
+        {
+            blocks = filter switch
+            {
+                Filter comparison => blocks.Select(block => block.With(comparison)).OfType<PlanBlock>().ToList(),
+                NotExists absent => blocks.Select(block => block.WithoutAny(Extend([block], absent.Group))).ToList(),
+                _ => throw new NotSupportedException($"Unknown filter {filter.GetType().Name}."),
+            };
+        }
+
+        return blocks;
+    }
+
+    private IEnumerable<PlanBlock> ExtendWithPattern(List<PlanBlock> blocks, Pattern pattern)
+    {
+        (TableMap Map, ValueMap? Value)[] candidates = FindCandidates(pattern);
+        return blocks
+            .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, pattern)))
+            .OfType<PlanBlock>();
+    }
+
+    private IEnumerable<PlanBlock> ExtendWhereItFits(PlanBlock block, Group group)
+    {
+        List<PlanBlock> fitting = Extend([block], group);
+        return fitting.Append(block.WithoutAny(fitting));
+    }
+
+    private static void ThrowIfAGroupIsEmpty(Group group)
+    {
+        IEnumerable<Group> inner = group.Elements
+            .SelectMany(element => element switch
+            {
+                Optional optional => [optional.Group],
+                Alternatives alternatives => alternatives.Branches,
+                _ => Enumerable.Empty<Group>(),
+            })
+            .Concat(group.Filters.OfType<NotExists>().Select(filter => filter.Group));
+        foreach (Group item in inner)
+        {
+            ThrowIfAGroupIsEmpty(item);
+        }
+
+        if (group.Elements.All(element => element is Optional))
+        {
+            throw new QuestionException("Every pair of braces needs at least one statement that is not in OPTIONAL.");
+        }
+    }
+
+    private static void ThrowIfAVariableIsUnknown(Question question)
+    {
+        ThrowIfAGroupIsEmpty(question.Where);
+        HashSet<string> known = [.. question.Where.Variables()];
+        if (!question.Where.Elements.Any(element => element is not Optional && element.Variables().Any()))
+        {
+            throw new QuestionException("The question needs at least one statement with a variable in it, outside OPTIONAL.");
+        }
+
+        GroupScope.Check(question.Where);
         ThrowIfGroupingIsWrong(question, known);
         HashSet<string> results = [.. question.Calculations.Select(calculation => calculation.Name)];
         string? unknown = question.Variables
             .Concat(question.Order.Select(order => order.Variable))
             .Where(name => !results.Contains(name))
             .Concat(question.GroupBy)
-            .Concat(question.Calculations.Select(calculation => calculation.Variable).OfType<string>())
-            .Concat(question.Filters.SelectMany(filter => new[] { filter.Left, filter.Right }).OfType<Variable>().Select(variable => variable.Name))
+            .Concat(question.Calculations.Concat(question.GroupFilters.Select(filter => filter.Calculation)).Select(calculation => calculation.Variable).OfType<string>())
             .FirstOrDefault(name => !known.Contains(name));
         if (unknown is not null)
         {
@@ -87,6 +133,11 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
     private static void ThrowIfGroupingIsWrong(Question question, HashSet<string> known)
     {
+        if (question.GroupFilters.Count > 0 && question.GroupBy.Count == 0)
+        {
+            throw new QuestionException("HAVING needs GROUP BY.");
+        }
+
         string? reused = question.Calculations
             .Select(calculation => calculation.Name)
             .FirstOrDefault(name => known.Contains(name) || question.Calculations.Count(calculation => calculation.Name == name) > 1);
@@ -143,13 +194,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     private static QuestionPlan CreatePlan(Question question, List<PlanBlock> blocks)
     {
         // The answers to the patterns are a set, so the blocks must carry every variable, not only those asked for.
-        string[] variables = question.Patterns
-            .SelectMany(pattern => new[] { pattern.Subject, pattern.Object })
-            .OfType<Variable>()
-            .Select(variable => variable.Name)
-            .Distinct()
-            .ToArray();
-        SlotGroup[] groups = AssignSlots(variables, blocks);
+        SlotGroup[] groups = AssignSlots(question.Where.Variables(), blocks);
 
         List<Output> projection = [];
         List<AnswerVariable> answers = [];
@@ -159,7 +204,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             {
                 TermShape shape = ShapeOf(calculation, groups);
                 answers.Add(new AnswerVariable(name, [new AnswerSource(shape, projection.Count, 1)], WhenNothingMatches(calculation)));
-                projection.Add(CreateOutput(calculation, groups));
+                projection.Add(CreateOutput(calculation, groups, blocks));
                 continue;
             }
 
@@ -174,16 +219,23 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         }
 
         OutputOrder[] order = question.Order
-            .SelectMany(item => OutputsOf(item.Variable, question, groups).Select(output => new OutputOrder(output, item.IsDescending)))
+            .SelectMany(item => OutputsOf(item.Variable, question, groups, blocks).Select(output => new OutputOrder(output, item.IsDescending)))
             .DistinctBy(item => item.Output)
             .ToArray();
         int[]? grouping = question.IsGrouped
             ? groups.Where(group => question.GroupBy.Contains(group.Variable)).SelectMany(group => group.Slots).ToArray()
             : null;
+        string[] branches = blocks.Select(block => block.Branch).Distinct().ToArray();
         SelectBlock[] selects = blocks
-            .Select(block => new SelectBlock(block.Tables, block.Conditions, [.. groups.SelectMany(group => group.Fill(block))]))
+            .Select(block => new SelectBlock(
+                block.Tables,
+                block.Conditions,
+                [.. groups.SelectMany(group => group.Fill(block)), .. branches.Length > 1 ? [new ConstantSlot(Array.IndexOf(branches, block.Branch))] : Array.Empty<Slot>()]))
             .ToArray();
-        return new QuestionPlan(new RelationalQuery(selects, projection, grouping, question.IsDistinct, order, question.Offset, question.Limit), answers, AlwaysHasAnAnswer(question));
+        GroupCondition[] groupConditions = question.GroupFilters
+            .Select(filter => CreateGroupCondition(filter, groups, blocks))
+            .ToArray();
+        return new QuestionPlan(new RelationalQuery(selects, projection, grouping, groupConditions, question.IsDistinct, order, question.Offset, question.Limit), answers, AlwaysHasAnAnswer(question));
     }
 
     // Asking how many there are has an answer when there are none: 0.
@@ -203,19 +255,29 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     private static Literal? WhenNothingMatches(Calculation calculation) =>
         calculation.Function is AggregateFunction.Minimum or AggregateFunction.Maximum ? null : new Literal("0", Vocabulary.XsdInteger);
 
-    private static IEnumerable<Output> OutputsOf(string name, Question question, SlotGroup[] groups) =>
+    private static IEnumerable<Output> OutputsOf(string name, Question question, SlotGroup[] groups, List<PlanBlock> blocks) =>
         question.Calculations.FirstOrDefault(item => item.Name == name) is Calculation calculation
-            ? [CreateOutput(calculation, groups)]
+            ? [CreateOutput(calculation, groups, blocks)]
             : groups.Where(group => group.Variable == name).SelectMany(group => group.Slots).Select(slot => new SlotOutput(slot));
 
-    private static Output CreateOutput(Calculation calculation, SlotGroup[] groups) =>
-        IsRowCount(calculation)
+    private static Output CreateOutput(Calculation calculation, SlotGroup[] groups, List<PlanBlock> blocks) =>
+        IsRowCount(calculation, blocks)
             ? new RowCountOutput()
-            : new AggregateOutput(calculation.Function, FindOnlySlot(calculation, groups).FirstSlot, calculation.IsDistinct);
+            : new AggregateOutput(calculation.Function, FindSlots(calculation, groups).FirstSlot, calculation.IsDistinct);
 
-    // Every variable has a value in every match, so counting a variable is counting matches.
-    private static bool IsRowCount(Calculation calculation) =>
-        calculation is { Function: AggregateFunction.Count, IsDistinct: false };
+    private static bool IsRowCount(Calculation calculation, List<PlanBlock> blocks)
+    {
+        bool isPlainCount = calculation is { Function: AggregateFunction.Count, IsDistinct: false };
+        return isPlainCount && (calculation.Variable is null || blocks.All(block => block.Find(calculation.Variable) is not null));
+    }
+
+    private static GroupCondition CreateGroupCondition(GroupFilter filter, SlotGroup[] groups, List<PlanBlock> blocks)
+    {
+        TermShape shape = ShapeOf(filter.Calculation, groups);
+        return shape is LiteralShape literal && PlanBlock.AreComparable(literal, filter.Value.Datatype, filter.Value.Language)
+            ? new GroupCondition(CreateOutput(filter.Calculation, groups, blocks), filter.Operator, new ValueOperand(PlanBlock.ToDatabaseValue(filter.Value)))
+            : throw new QuestionException($"HAVING compares a calculation with {filter.Value}, which is of another kind.");
+    }
 
     private static TermShape ShapeOf(Calculation calculation, SlotGroup[] groups)
     {
@@ -224,7 +286,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             return new LiteralShape(Vocabulary.XsdInteger, Language: null);
         }
 
-        SlotGroup slot = FindOnlySlot(calculation, groups);
+        SlotGroup slot = FindSlots(calculation, groups);
         if (slot.Shape is not LiteralShape shape)
         {
             throw new QuestionException($"?{calculation.Variable} stands for things, not values. Only COUNT works on things.");
@@ -245,16 +307,19 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         return isAverageOfWholeNumbers ? shape with { Datatype = Vocabulary.XsdDecimal } : shape;
     }
 
-    private static SlotGroup FindOnlySlot(Calculation calculation, SlotGroup[] groups)
+    private static SlotGroup FindSlots(Calculation calculation, SlotGroup[] groups)
     {
         SlotGroup[] found = groups.Where(group => group.Variable == calculation.Variable).ToArray();
-        return found is [{ Count: 1 } only]
+
+        // To count things, one of their columns is enough, unless equal things must count once.
+        bool canUseFirstColumn = calculation is { Function: AggregateFunction.Count, IsDistinct: false };
+        return found is [SlotGroup only] && (only.Count == 1 || canUseFirstColumn)
             ? only
             : throw new QuestionException($"The values of ?{calculation.Variable} come from different kinds of columns, and ScOWL cannot calculate over them together yet.");
     }
 
     // Each shape that a variable takes in any block gets slots of its own, so that texts and numbers never share a column.
-    private static SlotGroup[] AssignSlots(string[] variables, List<PlanBlock> blocks)
+    private static SlotGroup[] AssignSlots(IReadOnlyList<string> variables, List<PlanBlock> blocks)
     {
         List<SlotGroup> groups = [];
         int nextSlot = 0;
@@ -262,7 +327,11 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         {
             foreach (PlanBlock block in blocks)
             {
-                BoundTerm term = block.Find(variable);
+                if (block.Find(variable) is not BoundTerm term)
+                {
+                    continue;
+                }
+
                 bool isKnown = groups.Any(group => group.Variable == variable && AreSame(group.Shape, term.Shape));
                 if (!isKnown)
                 {
@@ -271,6 +340,17 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
                     nextSlot += term.Columns.Count;
                 }
             }
+        }
+
+        if (groups.Count == 0)
+        {
+            throw new QuestionException("Nothing that matches this question gives a variable a value.");
+        }
+
+        // A variable that no block can give a value still needs a slot, which stays empty. Its type does not matter.
+        foreach (string variable in variables.Where(variable => groups.All(group => group.Variable != variable)).ToArray())
+        {
+            groups.Add(new SlotGroup(variable, new LiteralShape(null, null), nextSlot++, [groups[0].Columns[0]], [groups[0].ColumnTables[0]]));
         }
 
         return [.. groups];
@@ -290,8 +370,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
         internal IEnumerable<Slot> Fill(PlanBlock block)
         {
-            BoundTerm term = block.Find(Variable);
-            return AreSame(term.Shape, Shape)
+            return block.Find(Variable) is BoundTerm term && AreSame(term.Shape, Shape)
                 ? term.Columns.Select(column => new ColumnSlot(column))
                 : Columns.Zip(ColumnTables, (column, table) => new EmptySlot(table, column.Column));
         }

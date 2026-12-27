@@ -1,0 +1,75 @@
+using ScOWL.Databases.Abstractions;
+
+namespace ScOWL.Databases.Sqlite;
+
+[TestClass]
+public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
+{
+    private readonly TestFile _file = new(
+        "CREATE TABLE \"ScOWL Thing\" (Id INTEGER PRIMARY KEY, Name TEXT, Price DECIMAL(9,2), Size REAL, IsOpen BOOLEAN, Day DATE, At DATETIME)",
+        """
+        INSERT INTO "ScOWL Thing" VALUES
+            (1, 'Käse ''n'' "Co"', 1.50, 0.5, 1, '2025-01-02', '2025-01-02 03:04:05'),
+            (2, NULL, 20, 2, 0, '2025-02-03', '2025-02-03T00:00:00'),
+            (3, printf('%.*c', 10000, 'x'), 300.25, -1, 1, '2025-03-04', '2025-03-04 00:00:00')
+        """,
+        "CREATE TABLE Loose (Id, Data BLOB, Paid MONEY)",
+        "INSERT INTO Loose VALUES ('text', x'01FF', 'free'), (7, x'', 5)");
+
+    protected override IDatabaseProvider Provider { get; } = new SqliteProvider();
+
+    protected override string ConnectionInformation => _file.Path;
+
+    public void Dispose() => _file.Dispose();
+
+    [TestMethod]
+    public void Open_MissingFile_FailsAndCreatesNothing()
+    {
+        string path = _file.Path + ".missing";
+
+        Assert.ThrowsExactly<DatabaseException>(() => Provider.Open(path));
+
+        Assert.IsFalse(File.Exists(path));
+    }
+
+    [TestMethod]
+    public void Open_FileOfAnotherKind_Fails()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, new string('x', 5_000));
+
+            Assert.Contains("not a database", Assert.ThrowsExactly<DatabaseException>(() => Provider.Open(path)).Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public void Open_ReadOnly_SqliteItselfRefusesToWrite()
+    {
+        using SqliteConnection connection = SqliteConnection.Open(_file.Path, isReadOnly: true);
+
+        Assert.Contains("readonly", Assert.ThrowsExactly<DatabaseException>(() => connection.Query("DELETE FROM Loose", [], CancellationToken.None).ToArray()).Message);
+    }
+
+    [TestMethod]
+    public void Run_ValuesThatDoNotFitTheirColumn_StayAsTheyAre()
+    {
+        TableUse loose = new(new TableName(null, "Loose"), "t0");
+        Slot[] slots = [.. new[] { "Id", "Data", "Paid" }.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
+        using IDatabaseSession session = Provider.Open(_file.Path);
+
+        IReadOnlyList<object?>[] rows = session.Run(
+            new RelationalQuery([new SelectBlock([loose], [], slots)], [new SlotOutput(0), new SlotOutput(1), new SlotOutput(2)], null, [], false, [new OutputOrder(new SlotOutput(0), false)], 0, null),
+            CancellationToken.None).ToArray();
+
+        Assert.AreEqual((7L, 5m), (rows[0][0], rows[0][2]));
+        Assert.AreEqual(("text", "free"), (rows[1][0], rows[1][2]));
+        CollectionAssert.AreEqual(new byte[] { 1, 255 }, (byte[])rows[1][1]!);
+        Assert.IsEmpty((byte[])rows[0][1]!);
+    }
+}

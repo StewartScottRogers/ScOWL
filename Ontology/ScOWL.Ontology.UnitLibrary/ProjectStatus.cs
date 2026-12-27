@@ -4,5 +4,5 @@ namespace ScOWL.Ontology;
 public static class ProjectStatus
 {
     /// <summary>Gets the message that <c>scowl status</c> prints.</summary>
-    public static string Message { get; } = "ScOWL is an early version. It reads Turtle and RDF/XML files and answers a small part of SPARQL from SQL Server, read-only.";
+    public static string Message { get; } = "ScOWL is an early version. It reads Turtle and RDF/XML files and answers a small part of SPARQL from SQL Server and SQLite, read-only.";
 }
