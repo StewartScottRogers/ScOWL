@@ -1,12 +1,14 @@
-using System.Globalization;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Mapping;
 using ScOWL.Rdf;
 
 namespace ScOWL.Query;
 
-/// <summary>What a variable is in one block: a shape, and the columns that fill it.</summary>
-internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<ColumnReference> Columns);
+/// <summary>What a variable is in one block: a shape, and the values that fill it. A fixed term needs no values.</summary>
+internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<Operand> Values)
+{
+    internal static BoundTerm Of(RdfTerm term) => new(new FixedShape(term), []);
+}
 
 /// <summary>
 /// One way to make every pattern true, while the planner builds it. Adding to a block makes a new one,
@@ -15,8 +17,6 @@ internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<ColumnReference>
 internal sealed class PlanBlock
 {
     internal static readonly PlanBlock Empty = new([], [], new Dictionary<string, BoundTerm>(), string.Empty);
-
-    private static readonly string[] NumericDatatypes = [Vocabulary.XsdInteger, Vocabulary.XsdDecimal, Vocabulary.XsdDouble];
 
     private readonly List<TableUse> _tables;
     private readonly List<Condition> _conditions;
@@ -33,8 +33,6 @@ internal sealed class PlanBlock
     internal IReadOnlyList<TableUse> Tables => _tables;
 
     internal IReadOnlyList<Condition> Conditions => _conditions;
-
-    internal static bool IsNumeric(string? datatype) => NumericDatatypes.Contains(datatype);
 
     /// <summary>Gets which side of each UNION this block took. SPARQL gives an answer again for each side it is found on.</summary>
     internal string Branch { get; }
@@ -64,32 +62,27 @@ internal sealed class PlanBlock
         return isPossible ? next : null;
     }
 
-    /// <summary>Makes a comparison hold.</summary>
+    /// <summary>Makes an expression hold.</summary>
     internal PlanBlock? With(Filter filter)
     {
         PlanBlock next = new(_tables, _conditions, _variables, Branch);
-        bool isPossible = (filter.Left, filter.Right) switch
+        return next.Require(new ExpressionReader(this).Judge(filter.Expression)) ? next : null;
+    }
+
+    /// <summary>Gives a variable the value of an expression. Where that is an error, the variable has no value.</summary>
+    internal PlanBlock With(Assignment assignment)
+    {
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
+        if (new ExpressionReader(this).Evaluate(assignment.Value) is BoundTerm value)
         {
-            // A comparison with a variable that has no value never holds.
-            (Variable left, Variable right) => Find(left.Name) is BoundTerm first && Find(right.Name) is BoundTerm second && next.Compare(first, filter.Operator, second),
-            (Variable left, Known right) => Find(left.Name) is BoundTerm term && next.Compare(term, filter.Operator, right.Term),
-            (Known left, Variable right) => Find(right.Name) is BoundTerm term && next.Compare(term, Mirror(filter.Operator), left.Term),
-            _ => throw new QuestionException("A FILTER must compare at least one variable."),
-        };
-        return isPossible ? next : null;
+            next._variables.Add(assignment.Variable, value);
+        }
+
+        return next;
     }
 
     private static BoundTerm IriOf(IriTemplate template, string row) =>
-        new(new IriShape(template), [.. template.Columns.Select(column => new ColumnReference(row, column))]);
-
-    private static ComparisonOperator Mirror(ComparisonOperator comparison) => comparison switch
-    {
-        ComparisonOperator.Less => ComparisonOperator.Greater,
-        ComparisonOperator.LessOrEqual => ComparisonOperator.GreaterOrEqual,
-        ComparisonOperator.Greater => ComparisonOperator.Less,
-        ComparisonOperator.GreaterOrEqual => ComparisonOperator.LessOrEqual,
-        _ => comparison,
-    };
+        new(new IriShape(template), [.. template.Columns.Select(column => new ColumnOperand(new ColumnReference(row, column)))]);
 
     private string AddTable(TableName table)
     {
@@ -103,7 +96,7 @@ internal sealed class PlanBlock
         switch (value)
         {
             case ColumnValue column:
-                return new BoundTerm(new LiteralShape(column.Datatype, column.Language), [new ColumnReference(row, column.Column)]);
+                return new BoundTerm(new LiteralShape(column.Datatype, column.Language), [new ColumnOperand(new ColumnReference(row, column.Column))]);
             case TemplateValue template:
                 return IriOf(template.Template, row);
             case LinkValue link:
@@ -128,120 +121,34 @@ internal sealed class PlanBlock
     private bool Bind(QuestionTerm wanted, BoundTerm found)
     {
         // Where a column is NULL, the row says nothing.
-        foreach (ColumnReference column in found.Columns)
+        foreach (ColumnOperand value in found.Values.Cast<ColumnOperand>())
         {
-            Add(new HasValue(column));
+            Add(new HasValue(value.Column));
         }
 
         if (wanted is Known known)
         {
-            return Compare(found, ComparisonOperator.Equal, known.Term);
+            return Require(TermComparison.Compare(found, ComparisonOperator.Equal, BoundTerm.Of(known.Term)));
         }
 
         string name = ((Variable)wanted).Name;
-        return _variables.TryAdd(name, found) || Compare(_variables[name], ComparisonOperator.Equal, found);
+        return _variables.TryAdd(name, found) || Require(TermComparison.Compare(_variables[name], ComparisonOperator.Equal, found));
     }
 
-    private bool Compare(BoundTerm left, ComparisonOperator comparison, BoundTerm right)
+    /// <summary>Adds what makes something hold, or returns false when it never can.</summary>
+    private bool Require(Truth truth)
     {
-        if (left.Shape is LiteralShape leftLiteral && right.Shape is LiteralShape rightLiteral)
-        {
-            if (!AreComparable(leftLiteral, rightLiteral.Datatype, rightLiteral.Language))
-            {
-                return false;
-            }
-
-            Add(new Comparison(new ColumnOperand(left.Columns[0]), comparison, new ColumnOperand(right.Columns[0])));
-            return true;
-        }
-
-        if (comparison is not (ComparisonOperator.Equal or ComparisonOperator.NotEqual))
+        if (Truth.IsNever(truth.Holds))
         {
             return false;
         }
 
-        bool isEqualWanted = comparison == ComparisonOperator.Equal;
-        if (left.Shape is not IriShape leftIri || right.Shape is not IriShape rightIri || leftIri.Template.NeverMeets(rightIri.Template))
+        foreach (Condition condition in truth.Holds is AllOf all ? all.Conditions : [truth.Holds])
         {
-            return !isEqualWanted;
-        }
-
-        if (!isEqualWanted || !leftIri.Template.HasSameShapeAs(rightIri.Template))
-        {
-            throw new QuestionException($"ScOWL cannot compare things made by the templates '{leftIri.Template}' and '{rightIri.Template}' in this way yet.");
-        }
-
-        foreach ((ColumnReference first, ColumnReference second) in left.Columns.Zip(right.Columns))
-        {
-            AddEqual(first, second);
+            Add(condition);
         }
 
         return true;
-    }
-
-    private bool Compare(BoundTerm left, ComparisonOperator comparison, RdfTerm right)
-    {
-        bool isEqualWanted = comparison == ComparisonOperator.Equal;
-        bool isDifferenceWanted = comparison == ComparisonOperator.NotEqual;
-        switch (left.Shape, right)
-        {
-            case (LiteralShape shape, Literal literal):
-                if (!AreComparable(shape, literal.Datatype, literal.Language))
-                {
-                    return false;
-                }
-
-                Add(new Comparison(new ColumnOperand(left.Columns[0]), comparison, new ValueOperand(ToDatabaseValue(literal))));
-                return true;
-            case (IriShape shape, Iri iri) when isEqualWanted || isDifferenceWanted:
-                IReadOnlyList<string>? values = shape.Template.Match(iri.Value);
-                if (values is null)
-                {
-                    return isDifferenceWanted;
-                }
-
-                if (isDifferenceWanted && values.Count > 1)
-                {
-                    throw new QuestionException($"ScOWL does not support != with things made by the template '{shape.Template}' yet.");
-                }
-
-                foreach ((ColumnReference column, string value) in left.Columns.Zip(values))
-                {
-                    Add(new Comparison(new ColumnOperand(column), comparison, new ValueOperand(value)));
-                }
-
-                return true;
-            default:
-                return isDifferenceWanted;
-        }
-    }
-
-    // A column without a datatype or language in the mapping can hold anything, so let the database compare.
-    internal static bool AreComparable(LiteralShape shape, string? datatype, string? language)
-    {
-        if (shape.Language != language)
-        {
-            return false;
-        }
-
-        bool isEitherOpen = shape.Datatype is null || datatype is null;
-        bool areBothNumbers = IsNumeric(shape.Datatype) && IsNumeric(datatype);
-        return language is not null || isEitherOpen || areBothNumbers || shape.Datatype == datatype;
-    }
-
-    internal static object ToDatabaseValue(Literal literal)
-    {
-        const NumberStyles Style = NumberStyles.Float;
-        CultureInfo culture = CultureInfo.InvariantCulture;
-        return literal.Datatype switch
-        {
-            Vocabulary.XsdInteger when long.TryParse(literal.Text, Style, culture, out long whole) => whole,
-            Vocabulary.XsdInteger or Vocabulary.XsdDecimal when decimal.TryParse(literal.Text, Style, culture, out decimal exact) => exact,
-            Vocabulary.XsdDouble when double.TryParse(literal.Text, Style, culture, out double real) => real,
-            Vocabulary.XsdInteger or Vocabulary.XsdDecimal or Vocabulary.XsdDouble => throw new QuestionException($"{literal} is not a number that ScOWL can use."),
-            Vocabulary.XsdBoolean => literal.Text is "true" or "1",
-            _ => literal.Text,
-        };
     }
 
     private void AddEqual(ColumnReference first, ColumnReference second) =>

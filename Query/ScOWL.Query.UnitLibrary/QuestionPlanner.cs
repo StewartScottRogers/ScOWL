@@ -39,6 +39,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             IEnumerable<PlanBlock> extended = element switch
             {
                 Pattern pattern => ExtendWithPattern(blocks, pattern),
+                Assignment assignment => blocks.Select(block => block.With(assignment)),
                 Optional optional => blocks.SelectMany(block => ExtendWhereItFits(block, optional.Group)),
                 Alternatives { Branches: [Group only] } => Extend(blocks, only),
                 Alternatives alternatives => alternatives.Branches.SelectMany((branch, number) => Extend(blocks, branch).Select(block => block.InBranch(number))),
@@ -55,7 +56,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         {
             blocks = filter switch
             {
-                Filter comparison => blocks.Select(block => block.With(comparison)).OfType<PlanBlock>().ToList(),
+                Filter expression => blocks.Select(block => block.With(expression)).OfType<PlanBlock>().ToList(),
                 NotExists absent => blocks.Select(block => block.WithoutAny(Extend([block], absent.Group))).ToList(),
                 _ => throw new NotSupportedException($"Unknown filter {filter.GetType().Name}."),
             };
@@ -93,9 +94,9 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             ThrowIfAGroupIsEmpty(item);
         }
 
-        if (group.Elements.All(element => element is Optional))
+        if (group.Elements.All(element => element is Optional or Assignment))
         {
-            throw new QuestionException("Every pair of braces needs at least one statement that is not in OPTIONAL.");
+            throw new QuestionException("Every pair of braces needs at least one statement that is not in OPTIONAL or BIND.");
         }
     }
 
@@ -274,8 +275,8 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     private static GroupCondition CreateGroupCondition(GroupFilter filter, SlotGroup[] groups, List<PlanBlock> blocks)
     {
         TermShape shape = ShapeOf(filter.Calculation, groups);
-        return shape is LiteralShape literal && PlanBlock.AreComparable(literal, filter.Value.Datatype, filter.Value.Language)
-            ? new GroupCondition(CreateOutput(filter.Calculation, groups, blocks), filter.Operator, new ValueOperand(PlanBlock.ToDatabaseValue(filter.Value)))
+        return shape is LiteralShape literal && TermComparison.AreComparable(literal, filter.Value.Datatype, filter.Value.Language)
+            ? new GroupCondition(CreateOutput(filter.Calculation, groups, blocks), filter.Operator, new ValueOperand(TermComparison.ToDatabaseValue(filter.Value)))
             : throw new QuestionException($"HAVING compares a calculation with {filter.Value}, which is of another kind.");
     }
 
@@ -287,6 +288,11 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         }
 
         SlotGroup slot = FindSlots(calculation, groups);
+        if (slot.Shape is ChoiceShape)
+        {
+            throw new QuestionException($"?{calculation.Variable} is a fixed value from the question. Only COUNT works on it.");
+        }
+
         if (slot.Shape is not LiteralShape shape)
         {
             throw new QuestionException($"?{calculation.Variable} stands for things, not values. Only COUNT works on things.");
@@ -297,7 +303,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             return shape;
         }
 
-        bool canBeNumber = shape.Language is null && (shape.Datatype is null || PlanBlock.IsNumeric(shape.Datatype));
+        bool canBeNumber = shape.Language is null && (shape.Datatype is null || TermComparison.IsNumeric(shape.Datatype));
         if (!canBeNumber)
         {
             throw new QuestionException($"?{calculation.Variable} does not hold numbers, so it has no total or average.");
@@ -319,6 +325,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     }
 
     // Each shape that a variable takes in any block gets slots of its own, so that texts and numbers never share a column.
+    // Its fixed terms share one slot, which holds a number for each of them.
     private static SlotGroup[] AssignSlots(IReadOnlyList<string> variables, List<PlanBlock> blocks)
     {
         List<SlotGroup> groups = [];
@@ -327,52 +334,71 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         {
             foreach (PlanBlock block in blocks)
             {
-                if (block.Find(variable) is not BoundTerm term)
+                bool isNew = block.Find(variable) is BoundTerm found && !groups.Any(group => group.Variable == variable && group.Takes(found));
+                if (isNew)
                 {
-                    continue;
-                }
-
-                bool isKnown = groups.Any(group => group.Variable == variable && AreSame(group.Shape, term.Shape));
-                if (!isKnown)
-                {
-                    TableName[] tables = term.Columns.Select(block.TableOf).ToArray();
-                    groups.Add(new SlotGroup(variable, term.Shape, nextSlot, term.Columns, tables));
-                    nextSlot += term.Columns.Count;
+                    SlotGroup group = CreateSlotGroup(variable, block, nextSlot, blocks);
+                    groups.Add(group);
+                    nextSlot += group.Count;
                 }
             }
-        }
-
-        if (groups.Count == 0)
-        {
-            throw new QuestionException("Nothing that matches this question gives a variable a value.");
         }
 
         // A variable that no block can give a value still needs a slot, which stays empty. Its type does not matter.
         foreach (string variable in variables.Where(variable => groups.All(group => group.Variable != variable)).ToArray())
         {
-            groups.Add(new SlotGroup(variable, new LiteralShape(null, null), nextSlot++, [groups[0].Columns[0]], [groups[0].ColumnTables[0]]));
+            groups.Add(new SlotGroup(variable, new LiteralShape(null, null), nextSlot++, [new EmptyTextSlot()]));
         }
 
         return [.. groups];
     }
 
-    private static bool AreSame(TermShape first, TermShape second) =>
-        first is IriShape firstIri && second is IriShape secondIri
-            ? firstIri.Template.HasSameShapeAs(secondIri.Template)
-            : first == second;
-
-    /// <summary>The slots of one shape of one variable, and where one block gets them from.</summary>
-    private sealed record SlotGroup(string Variable, TermShape Shape, int FirstSlot, IReadOnlyList<ColumnReference> Columns, IReadOnlyList<TableName> ColumnTables)
+    private static SlotGroup CreateSlotGroup(string variable, PlanBlock block, int firstSlot, List<PlanBlock> blocks)
     {
-        internal int Count => Columns.Count;
+        BoundTerm term = block.Find(variable)!;
+        if (term.Shape is not FixedShape)
+        {
+            return new SlotGroup(variable, term.Shape, firstSlot, [.. term.Values.Select(value => EmptySlotLike(value, block))]);
+        }
+
+        RdfTerm[] terms = blocks
+            .Select(other => (other.Find(variable)?.Shape as FixedShape)?.Term)
+            .OfType<RdfTerm>()
+            .Distinct()
+            .Order(Comparer<RdfTerm>.Create(TermComparison.CompareForOrder))
+            .ToArray();
+        return new SlotGroup(variable, new ChoiceShape(terms), firstSlot, [new ConstantSlot(null)]);
+    }
+
+    private static Slot EmptySlotLike(Operand value, PlanBlock block) =>
+        value is ColumnOperand { Column: ColumnReference column }
+            ? new EmptySlot(block.TableOf(column), column.Column)
+            : new EmptyTextSlot();
+
+    /// <summary>The slots of one shape of one variable, and what to put into them in a block without a value of that shape.</summary>
+    private sealed record SlotGroup(string Variable, TermShape Shape, int FirstSlot, IReadOnlyList<Slot> Empty)
+    {
+        internal int Count => Empty.Count;
 
         internal IEnumerable<int> Slots => Enumerable.Range(FirstSlot, Count);
 
+        internal bool Takes(BoundTerm term) => (Shape, term.Shape) switch
+        {
+            (ChoiceShape, FixedShape) => true,
+            (IriShape first, IriShape second) => first.Template.HasSameShapeAs(second.Template),
+            _ => Shape == term.Shape,
+        };
+
         internal IEnumerable<Slot> Fill(PlanBlock block)
         {
-            return block.Find(Variable) is BoundTerm term && AreSame(term.Shape, Shape)
-                ? term.Columns.Select(column => new ColumnSlot(column))
-                : Columns.Zip(ColumnTables, (column, table) => new EmptySlot(table, column.Column));
+            if (block.Find(Variable) is not BoundTerm term || !Takes(term))
+            {
+                return Empty;
+            }
+
+            return Shape is ChoiceShape choice
+                ? [new ConstantSlot(choice.Terms.TakeWhile(candidate => candidate != ((FixedShape)term.Shape).Term).Count())]
+                : term.Values.Select(value => value is ColumnOperand column ? (Slot)new ColumnSlot(column.Column) : new TextSlot(value));
         }
     }
 }

@@ -96,6 +96,50 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    public void Plan_ThingThatIsNotAnother_DiffersInAtLeastOnePart()
+    {
+        Condition[] conditions = [.. Plan("SELECT ?l { ?l a ex:Line FILTER(?l != <x:/line/1/2>) }").Query!.Blocks.Single().Conditions];
+
+        AnyOf different = conditions.OfType<AnyOf>().Single();
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "A")), ComparisonOperator.NotEqual, new ValueOperand("1")), different.Conditions);
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "B")), ComparisonOperator.NotEqual, new ValueOperand("2")), different.Conditions);
+    }
+
+    // Comparing a number with a text is an error in SPARQL. "Not an error" is an error too, but "true or an error" is true.
+    [TestMethod]
+    [DataRow("?n = \"x\"", false)]
+    [DataRow("!(?n = \"x\")", false)]
+    [DataRow("?n = \"x\" || ?n > 1", true)]
+    [DataRow("!(?n = \"x\" || ?n > 1)", false)]
+    [DataRow("!(?n = \"x\" && ?n > 1)", true)]
+    [DataRow("1 = 1.0", true)]
+    [DataRow("LCASE(\"AB\") = \"ab\"", true)]
+    [DataRow("CONTAINS(\"abc\", \"B\")", false)]
+    [DataRow("CONTAINS(?m, \"a\"@en)", true)]
+    [DataRow("CONTAINS(?m, \"a\"@de)", false)]
+    [DataRow("LANG(?m) = \"en\"", true)]
+    [DataRow("LANG(?n) = \"\"", true)]
+    [DataRow("LCASE(?n) = \"5\"", false)]
+    [DataRow("?n IN ()", false)]
+    public void Plan_Condition_IsDecidedBeforeTheDatabaseWherePossible(string condition, bool canHold)
+    {
+        QuestionPlan plan = Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m FILTER({condition}) }}");
+
+        Assert.AreEqual(canHold, plan.Query is not null);
+    }
+
+    [TestMethod]
+    public void Answer_FixedValuesFromBind_AreSortedAndNamed()
+    {
+        QuestionPlan plan = Plan("SELECT ?kind { { ?p a ex:Store BIND(\"store\" AS ?kind) } UNION { ?p a ex:Person BIND(\"person\" AS ?kind) } } ORDER BY ?kind");
+
+        IReadOnlyList<RdfTerm?>[] answers = [.. QuestionAnswerer.Answer(plan, new FakeSession([0L], [1L]), CancellationToken.None)];
+
+        CollectionAssert.AreEqual(new RdfTerm[] { new Literal("person"), new Literal("store") }, answers.Select(answer => answer[0]).ToArray());
+        CollectionAssert.AreEqual(new int?[] { 1, 0 }, plan.Query!.Blocks.Select(block => block.Slots.OfType<ConstantSlot>().First().Number).ToArray());
+    }
+
+    [TestMethod]
     public void Answer_ValuesOfTwoShapes_KeepTheirOwnDatatypes()
     {
         QuestionPlan plan = Plan("SELECT ?note { ?s ex:note ?note }");
@@ -223,11 +267,18 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT (COUNT(*) AS ?n) { ?s ex:size ?x } HAVING(?n > 1)", "HAVING needs GROUP BY")]
     [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?s HAVING(SUM(?y) > 1)", "mentions ?y")]
     [DataRow("SELECT ?t { ?s a ?t }", "asking for the class")]
-    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(1 = 1) }", "at least one variable")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(?n) }", "is no condition")]
+    [DataRow("SELECT ?n { ?s ex:size ?n BIND(?n > 1 AS ?b) }", "only as a condition")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(STR(?s) = \"x:/party/1\") }", "supports STR only for texts")]
+    [DataRow("SELECT ?n { ?s ex:size ?n BIND(1 AS ?n) }", "Choose another name")]
+    [DataRow("SELECT ?n { BIND(LCASE(?m) AS ?n) ?s ex:motto ?m }", "Move the BIND below")]
+    [DataRow("SELECT ?n { ?s ex:size ?n { BIND(1 AS ?b) } }", "not in OPTIONAL or BIND")]
+    [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n BIND(?x AS ?y) } }", "Move the BIND below")]
+    [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER(?x > 1) } }", "may have none inside")]
+    [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } BIND(?x AS ?y) } }", "may have none inside")]
+    [DataRow("SELECT (MAX(?k) AS ?m) { ?s ex:size ?x BIND(1 AS ?k) }", "Only COUNT works on it")]
     [DataRow("SELECT DISTINCT ?n { ?s ex:size ?n } ORDER BY ?s", "With DISTINCT, ?s")]
     [DataRow("SELECT * { <x:/party/1> ex:size 5 }", "with a variable in it")]
-    [DataRow("SELECT ?l { ?l a ex:Line FILTER(?l != <x:/line/1/2>) }", "does not support != ")]
-    [DataRow("SELECT ?a { ?a a ex:Store . ?b a ex:Store FILTER(?a != ?b) }", "cannot compare")]
     [DataRow("SELECT ?s { ?s ex:size \"five\"^^xsd:integer }", "not a number")]
     [DataRow("SELECT ?a { ?a a ex:Party . ?b a ex:Party . ?c a ex:Party . ?d a ex:Party . ?e a ex:Party . ?f a ex:Party . ?g a ex:Party . ?h a ex:Party . ?i a ex:Party }", "more than 500 ways")]
     public void Plan_UnusableQuestion_SaysWhy(string query, string expected)

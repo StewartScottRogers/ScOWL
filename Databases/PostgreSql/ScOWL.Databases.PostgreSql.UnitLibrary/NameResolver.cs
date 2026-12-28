@@ -47,7 +47,9 @@ internal sealed class NameResolver(IReadOnlyList<VisibleColumn> columns)
     {
         ColumnSlot filled => new ColumnSlot(Resolve(filled.Column, visible)),
         EmptySlot empty => new EmptySlot(Resolve(empty.Table), Resolve(Resolve(empty.Table), empty.Column)),
-        _ => slot,
+        TextSlot made => new TextSlot(Resolve(made.Text, visible)),
+        ConstantSlot or EmptyTextSlot => slot,
+        _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
 
     private Condition Resolve(Condition condition, TableUse[] visible)
@@ -58,6 +60,14 @@ internal sealed class NameResolver(IReadOnlyList<VisibleColumn> columns)
                 return new HasValue(Resolve(present.Column, visible));
             case Comparison comparison:
                 return comparison with { Left = Resolve(comparison.Left, visible), Right = Resolve(comparison.Right, visible) };
+            case TextMatch match:
+                return match with { Whole = Resolve(match.Whole, visible), Part = Resolve(match.Part, visible) };
+            case AllOf all:
+                return new AllOf([.. all.Conditions.Select(part => Resolve(part, visible))]);
+            case AnyOf any:
+                return new AnyOf([.. any.Conditions.Select(part => Resolve(part, visible))]);
+            case Not not:
+                return new Not(Resolve(not.Condition, visible));
             case NoneExist none:
                 TableUse[] inner = [.. none.Tables.Select(use => use with { Table = Resolve(use.Table) })];
 
@@ -69,8 +79,14 @@ internal sealed class NameResolver(IReadOnlyList<VisibleColumn> columns)
         }
     }
 
-    private Operand Resolve(Operand operand, TableUse[] visible) =>
-        operand is ColumnOperand column ? new ColumnOperand(Resolve(column.Column, visible)) : operand;
+    private Operand Resolve(Operand operand, TableUse[] visible) => operand switch
+    {
+        ColumnOperand column => new ColumnOperand(Resolve(column.Column, visible)),
+        LetterCaseOperand letters => letters with { Text = Resolve(letters.Text, visible) },
+        JoinedTextOperand joined => new JoinedTextOperand([.. joined.Parts.Select(part => Resolve(part, visible))]),
+        ValueOperand => operand,
+        _ => throw new NotSupportedException($"Unknown operand {operand.GetType().Name}."),
+    };
 
     private ColumnReference Resolve(ColumnReference column, TableUse[] visible) =>
         column with { Column = Resolve(visible.First(use => use.Alias == column.Alias).Table, column.Column) };

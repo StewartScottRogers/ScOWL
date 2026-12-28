@@ -52,6 +52,42 @@ public sealed class NameResolverTests
         Assert.AreEqual(new HasValue(new ColumnReference("t0", "NAME")), resolved.Conditions[1]);
     }
 
+    [TestMethod]
+    public void Resolve_NestedParts_ReachesEveryNameInThem()
+    {
+        RelationalQuery wanted = CreateNested("CustomerID", "Customer");
+
+        SelectBlock resolved = _resolver.Resolve(wanted).Blocks[0];
+
+        SelectBlock expected = CreateNested("customerid", "customer").Blocks[0];
+        Assert.AreEqual(Describe(expected), Describe(resolved));
+        Assert.DoesNotContain("CustomerID", Describe(resolved));
+    }
+
+    private static RelationalQuery CreateNested(string column, string table)
+    {
+        Operand operand = new ColumnOperand(new ColumnReference("t0", column));
+        TextMatch match = new(TextPlace.Start, new LetterCaseOperand(operand, IsUpper: true), new JoinedTextOperand([new ValueOperand("x"), operand]));
+        Condition nested = new AnyOf([new Not(match), new AllOf([match, new Comparison(operand, ComparisonOperator.Equal, new ValueOperand(1L))])]);
+        SelectBlock block = new([new TableUse(new TableName("sales", table), "t0")], [nested], [new TextSlot(new JoinedTextOperand([operand])), new EmptyTextSlot()]);
+        return new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null);
+    }
+
+    // Records compare their lists by reference, so compare what is written instead.
+    private static string Describe(object? part) => part switch
+    {
+        SelectBlock block => $"{Describe(block.Tables)} {Describe(block.Conditions)} {Describe(block.Slots)}",
+        AnyOf any => $"any{Describe(any.Conditions)}",
+        AllOf all => $"all{Describe(all.Conditions)}",
+        Not not => $"not({Describe(not.Condition)})",
+        TextMatch match => $"{match.Place}({Describe(match.Whole)}, {Describe(match.Part)})",
+        LetterCaseOperand letters => $"{letters.IsUpper}({Describe(letters.Text)})",
+        JoinedTextOperand joined => $"joined{Describe(joined.Parts)}",
+        TextSlot slot => Describe(slot.Text),
+        System.Collections.IEnumerable parts and not string => $"[{string.Join(", ", parts.Cast<object>().Select(Describe))}]",
+        _ => $"{part}",
+    };
+
     private static VisibleColumn Column(string schema, string table, string column, bool needsNoSchema) =>
         new(new DatabaseColumn(new TableName(schema, table), column, "integer"), needsNoSchema);
 }

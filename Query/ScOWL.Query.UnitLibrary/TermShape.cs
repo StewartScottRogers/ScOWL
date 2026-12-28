@@ -48,6 +48,22 @@ public sealed record IriShape(IriTemplate Template) : TermShape
     }
 }
 
+/// <summary>The same term in every row of a block, which needs no slot by itself.</summary>
+/// <param name="Term">The term.</param>
+internal sealed record FixedShape(RdfTerm Term) : TermShape
+{
+    /// <inheritdoc/>
+    public override RdfTerm CreateTerm(IReadOnlyList<object> values) => Term;
+}
+
+/// <summary>One of a few fixed terms, from one slot that holds its number.</summary>
+/// <param name="Terms">The terms, from the smallest to the largest.</param>
+internal sealed record ChoiceShape(IReadOnlyList<RdfTerm> Terms) : TermShape
+{
+    /// <inheritdoc/>
+    public override RdfTerm CreateTerm(IReadOnlyList<object> values) => Terms[(int)(long)values[0]];
+}
+
 /// <summary>A literal, from one slot.</summary>
 /// <param name="Datatype">The IRI of its datatype, or null to follow the column's own type.</param>
 /// <param name="Language">Its language, or null.</param>

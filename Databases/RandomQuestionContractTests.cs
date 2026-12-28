@@ -18,6 +18,7 @@ public abstract class RandomQuestionContractTests
         ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/{Id}" ; rr:class ex:Store ] ;
             rr:predicateObjectMap [ rr:predicate ex:size ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ; rr:datatype xsd:string ] ] ,
+                [ rr:predicate ex:motto ; rr:objectMap [ rr:column "Note" ; rr:language "en" ] ] ,
                 [ rr:predicate ex:owner ; rr:objectMap [ rr:template "x:/{Owner}" ] ] .
         ex:P rr:logicalTable [ rr:tableName "Person" ] ; rr:subjectMap [ rr:template "x:/{Id}" ; rr:class ex:Person ] ;
             rr:predicateObjectMap [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ; rr:datatype xsd:string ] ] ,
@@ -26,7 +27,7 @@ public abstract class RandomQuestionContractTests
 
     // Number 3 is both a store and a person, and some values are missing.
     private static readonly (int Id, int? Size, string? Note, int? Owner)[] Stores = [(1, 1, "a", 4), (2, 2, null, 3), (3, null, "b", 3), (5, 2, "a", null)];
-    private static readonly (int Id, string? Note, int? Age)[] People = [(3, "b", 1), (4, null, 2), (6, "c", null)];
+    private static readonly (int Id, string? Note, int? Age)[] People = [(3, "b", 1), (4, null, 2), (6, "Ab", null)];
 
     private readonly Random _random = new(20251227);
 
@@ -71,11 +72,11 @@ public abstract class RandomQuestionContractTests
             }
 
             string[] actual = QuestionAnswerer.Answer(plan, session, CancellationToken.None)
-                .Select(answer => string.Join(' ', answer.Select(term => term?.ToString() ?? "-")))
+                .Select(answer => string.Join(' ', answer.Select(Show)))
                 .Order(StringComparer.Ordinal)
                 .ToArray();
             string[] expected = standard.Answer(where)
-                .Select(match => string.Join(' ', question.Variables.Select(name => match.GetValueOrDefault(name)?.ToString() ?? "-")))
+                .Select(match => string.Join(' ', question.Variables.Select(name => Show(match.GetValueOrDefault(name)))))
                 .Order(StringComparer.Ordinal)
                 .ToArray();
 
@@ -91,6 +92,13 @@ public abstract class RandomQuestionContractTests
         Assert.IsGreaterThan(Questions / 4, withMatches);
     }
 
+    private static string Show(RdfTerm? term) => term switch
+    {
+        null => "-",
+        Literal { Language: string language } => $"{term}@{language}",
+        _ => $"{term}",
+    };
+
     private static string Sql(object? value) => value is null ? "NULL" : $"'{value}'";
 
     private static Triple[] CreateTriples()
@@ -100,7 +108,7 @@ public abstract class RandomQuestionContractTests
             .. Stores.SelectMany(row => new (int, string, RdfTerm?)[]
             {
                 (row.Id, Vocabulary.RdfType, new Iri(Example + "Store")), (row.Id, Example + "size", Number(row.Size)),
-                (row.Id, Example + "note", Text(row.Note)), (row.Id, Example + "owner", row.Owner is null ? null : new Iri($"x:/{row.Owner}")),
+                (row.Id, Example + "note", Text(row.Note)), (row.Id, Example + "motto", row.Note is null ? null : new Literal(row.Note, Vocabulary.RdfLangString, "en")), (row.Id, Example + "owner", row.Owner is null ? null : new Iri($"x:/{row.Owner}")),
             }),
             .. People.SelectMany(row => new (int, string, RdfTerm?)[]
             {
@@ -127,9 +135,16 @@ public abstract class RandomQuestionContractTests
         Optional optional => $"OPTIONAL {Write(optional.Group)}",
         Alternatives alternatives => string.Join(" UNION ", alternatives.Branches.Select(Write)),
         NotExists absent => $"FILTER NOT EXISTS {Write(absent.Group)}",
-        Filter filter => $"FILTER({Write(filter.Left)} {filter.Operator} {Write(filter.Right)})",
+        Assignment assignment => $"BIND({Write(assignment.Value)} AS ?{assignment.Variable})",
+        Filter filter => $"FILTER({Write(filter.Expression)})",
+        TermExpression term => Write(term.Term),
+        ComparisonExpression comparison => $"{Write(comparison.Left)} {comparison.Operator} {Write(comparison.Right)}",
+        AndExpression and => $"({string.Join(" && ", and.Parts.Select(Write))})",
+        OrExpression or => $"({string.Join(" || ", or.Parts.Select(Write))})",
+        NotExpression not => $"!({Write(not.Part)})",
+        FunctionExpression function => $"{function.Function}({string.Join(", ", function.Arguments.Select(Write))})",
         Variable variable => $"?{variable.Name}",
-        Known known => $"{known.Term}",
+        Known known => known.Term is Literal { Language: string language } ? $"{known.Term}@{language}" : $"{known.Term}",
         _ => $"{part}",
     };
 
@@ -157,7 +172,15 @@ public abstract class RandomQuestionContractTests
 
         if (_random.Next(4) == 0)
         {
-            filters.Add(new Filter(CreateVariable(), (ComparisonOperator)_random.Next(6), _random.Next(2) == 0 ? CreateVariable() : CreateKnown()));
+            int place = _random.Next(1, elements.Count + 1);
+            string[] before = [.. elements.Take(place).SelectMany(element => element.Variables())];
+            string target = _random.Next(8) == 0 ? CreateVariable().Name : $"new{_random.Next(20)}";
+            elements.Insert(place, new Assignment(target, CreateValue(depth: 0, before)));
+        }
+
+        if (_random.Next(3) == 0)
+        {
+            filters.Add(new Filter(CreateCondition(depth: 0, [.. elements.SelectMany(element => element.Variables())])));
         }
 
         if (depth < 2 && _random.Next(5) == 0)
@@ -171,12 +194,39 @@ public abstract class RandomQuestionContractTests
     private Pattern CreatePattern()
     {
         QuestionTerm subject = _random.Next(8) == 0 ? new Known(new Iri($"x:/{_random.Next(1, 7)}")) : CreateVariable();
-        return _random.Next(5) switch
+        return _random.Next(6) switch
         {
             0 => new Pattern(subject, Vocabulary.RdfType, new Known(new Iri(Example + (_random.Next(2) == 0 ? "Store" : "Person")))),
             1 => new Pattern(subject, Example + "size", CreateObject()),
             2 => new Pattern(subject, Example + "note", CreateObject()),
+            3 => new Pattern(subject, Example + "motto", CreateObject()),
             _ => new Pattern(subject, Example + "owner", CreateObject()),
+        };
+    }
+
+    private Expression CreateCondition(int depth, string[] near)
+    {
+        int kind = _random.Next(depth < 2 ? 12 : 7);
+        return kind switch
+        {
+            < 4 => new ComparisonExpression(CreateValue(depth, near), (ComparisonOperator)_random.Next(6), CreateValue(depth, near)),
+            < 6 => new FunctionExpression(QuestionFunction.Contains + _random.Next(3), [CreateValue(depth, near), CreateValue(depth, near)]),
+            6 => new FunctionExpression(QuestionFunction.HasValue, [new TermExpression(CreateVariable(near))]),
+            < 9 => new OrExpression([CreateCondition(depth + 1, near), CreateCondition(depth + 1, near)]),
+            9 => new AndExpression([CreateCondition(depth + 1, near), CreateCondition(depth + 1, near)]),
+            _ => new NotExpression(CreateCondition(depth + 1, near)),
+        };
+    }
+
+    private Expression CreateValue(int depth, string[] near)
+    {
+        int kind = _random.Next(depth < 2 ? 12 : 7);
+        return kind switch
+        {
+            < 4 => new TermExpression(CreateVariable(near)),
+            < 7 => new TermExpression(CreateKnown()),
+            < 11 => new FunctionExpression(QuestionFunction.LowerCase + _random.Next(4), [CreateValue(depth + 1, near)]),
+            _ => new FunctionExpression(QuestionFunction.Concatenate, [CreateValue(depth + 1, near), CreateValue(depth + 1, near)]),
         };
     }
 
@@ -184,10 +234,15 @@ public abstract class RandomQuestionContractTests
 
     private Variable CreateVariable() => new("abcde"[_random.Next(5)].ToString());
 
-    private Known CreateKnown() => new(_random.Next(3) switch
+    // Mostly a variable that the expression can see. Now and then another one, which must be refused or have no value.
+    private Variable CreateVariable(string[] near) =>
+        near.Length == 0 || _random.Next(12) == 0 ? CreateVariable() : new Variable(near[_random.Next(near.Length)]);
+
+    private Known CreateKnown() => new(_random.Next(4) switch
     {
         0 => new Literal($"{_random.Next(1, 3)}", Vocabulary.XsdInteger),
-        1 => new Literal("ab"[_random.Next(2)].ToString()),
+        1 => new Literal(new[] { "a", "b", "B", "Ab", string.Empty }[_random.Next(5)]),
+        2 => new Literal("ab"[_random.Next(2)].ToString(), Vocabulary.RdfLangString, "en"),
         _ => new Iri($"x:/{_random.Next(1, 7)}"),
     });
 }

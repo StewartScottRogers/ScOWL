@@ -64,9 +64,16 @@ public sealed record ColumnSlot(ColumnReference Column) : Slot;
 /// <param name="Column">That column.</param>
 public sealed record EmptySlot(TableName Table, string Column) : Slot;
 
-/// <summary>The same number in every row of the block. It keeps equal rows of two blocks apart.</summary>
-/// <param name="Number">The number.</param>
-public sealed record ConstantSlot(int Number) : Slot;
+/// <summary>The same number in every row of the block. It keeps equal rows of two blocks apart, or stands for a fixed value.</summary>
+/// <param name="Number">The number, or null when only other blocks have one.</param>
+public sealed record ConstantSlot(int? Number) : Slot;
+
+/// <summary>A text that the database makes from other values.</summary>
+/// <param name="Text">How to make it: a <see cref="LetterCaseOperand"/> or a <see cref="JoinedTextOperand"/>.</param>
+public sealed record TextSlot(Operand Text) : Slot;
+
+/// <summary>Nothing, because another block fills this slot with a <see cref="TextSlot"/>, or no block fills it.</summary>
+public sealed record EmptyTextSlot : Slot;
 
 /// <summary>Something to return, or to sort by.</summary>
 public abstract record Output;
@@ -132,6 +139,37 @@ public sealed record NoneExist(IReadOnlyList<TableUse> Tables, IReadOnlyList<Con
 /// <param name="Right">The right side.</param>
 public sealed record Comparison(Operand Left, ComparisonOperator Operator, Operand Right) : Condition;
 
+/// <summary>A text contains another one. Capitals and small letters differ, whatever the database does elsewhere.</summary>
+/// <param name="Place">Where the other text must be.</param>
+/// <param name="Whole">The text to look in.</param>
+/// <param name="Part">The text to look for. An empty one is in every text.</param>
+public sealed record TextMatch(TextPlace Place, Operand Whole, Operand Part) : Condition;
+
+/// <summary>All of these hold.</summary>
+/// <param name="Conditions">The conditions. There is at least one.</param>
+public sealed record AllOf(IReadOnlyList<Condition> Conditions) : Condition;
+
+/// <summary>At least one of these holds.</summary>
+/// <param name="Conditions">The conditions. There is at least one.</param>
+public sealed record AnyOf(IReadOnlyList<Condition> Conditions) : Condition;
+
+/// <summary>This does not hold. The columns in it have values, so it either holds or does not.</summary>
+/// <param name="Condition">The condition.</param>
+public sealed record Not(Condition Condition) : Condition;
+
+/// <summary>A place in a text.</summary>
+public enum TextPlace
+{
+    /// <summary>Anywhere.</summary>
+    Anywhere,
+
+    /// <summary>At the start.</summary>
+    Start,
+
+    /// <summary>At the end.</summary>
+    End,
+}
+
 /// <summary>One side of a comparison.</summary>
 public abstract record Operand;
 
@@ -142,6 +180,15 @@ public sealed record ColumnOperand(ColumnReference Column) : Operand;
 /// <summary>A value from the question. A provider must send it as a parameter, never as part of the SQL text.</summary>
 /// <param name="Value">A <see cref="string"/>, <see cref="long"/>, <see cref="decimal"/>, <see cref="double"/> or <see cref="bool"/>.</param>
 public sealed record ValueOperand(object Value) : Operand;
+
+/// <summary>A text in capitals, or in small letters.</summary>
+/// <param name="Text">The text.</param>
+/// <param name="IsUpper">Whether to use capitals.</param>
+public sealed record LetterCaseOperand(Operand Text, bool IsUpper) : Operand;
+
+/// <summary>Texts written one after another.</summary>
+/// <param name="Parts">The texts. There is at least one.</param>
+public sealed record JoinedTextOperand(IReadOnlyList<Operand> Parts) : Operand;
 
 /// <summary>How two values compare.</summary>
 public enum ComparisonOperator

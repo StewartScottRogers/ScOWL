@@ -1,0 +1,93 @@
+using ScOWL.Databases.Abstractions;
+
+namespace ScOWL.Query;
+
+/// <summary>Something to work out for each match: a value, or whether something holds.</summary>
+public abstract record Expression
+{
+    /// <summary>Lists the variables it uses.</summary>
+    /// <returns>Their names.</returns>
+    public abstract IEnumerable<string> Variables();
+}
+
+/// <summary>A variable or a fixed term.</summary>
+/// <param name="Term">The term.</param>
+public sealed record TermExpression(QuestionTerm Term) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Term is Variable variable ? [variable.Name] : [];
+}
+
+/// <summary>Two values compare as asked.</summary>
+/// <param name="Left">The left side.</param>
+/// <param name="Operator">How the sides compare.</param>
+/// <param name="Right">The right side.</param>
+public sealed record ComparisonExpression(Expression Left, ComparisonOperator Operator, Expression Right) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Left.Variables().Concat(Right.Variables());
+}
+
+/// <summary>All of these hold.</summary>
+/// <param name="Parts">The parts.</param>
+public sealed record AndExpression(IReadOnlyList<Expression> Parts) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Parts.SelectMany(part => part.Variables());
+}
+
+/// <summary>At least one of these holds.</summary>
+/// <param name="Parts">The parts.</param>
+public sealed record OrExpression(IReadOnlyList<Expression> Parts) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Parts.SelectMany(part => part.Variables());
+}
+
+/// <summary>This does not hold.</summary>
+/// <param name="Part">The part.</param>
+public sealed record NotExpression(Expression Part) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Part.Variables();
+}
+
+/// <summary>A function of other values.</summary>
+/// <param name="Function">The function.</param>
+/// <param name="Arguments">What it works on. The parser sees to it that there are as many as the function takes.</param>
+public sealed record FunctionExpression(QuestionFunction Function, IReadOnlyList<Expression> Arguments) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Arguments.SelectMany(argument => argument.Variables());
+}
+
+/// <summary>The functions that a question can use.</summary>
+public enum QuestionFunction
+{
+    /// <summary>BOUND: whether a variable has a value.</summary>
+    HasValue,
+
+    /// <summary>CONTAINS: whether a text has another one in it.</summary>
+    Contains,
+
+    /// <summary>STRSTARTS: whether a text starts with another one.</summary>
+    StartsWith,
+
+    /// <summary>STRENDS: whether a text ends with another one.</summary>
+    EndsWith,
+
+    /// <summary>LCASE: a text in small letters.</summary>
+    LowerCase,
+
+    /// <summary>UCASE: a text in capitals.</summary>
+    UpperCase,
+
+    /// <summary>STR: a text without its language.</summary>
+    PlainText,
+
+    /// <summary>LANG: the language of a text, or an empty text.</summary>
+    Language,
+
+    /// <summary>CONCAT: texts one after another.</summary>
+    Concatenate,
+}

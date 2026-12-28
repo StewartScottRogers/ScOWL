@@ -56,7 +56,7 @@ public static class SqlQueryWriter
 
     private static string WriteBlock(SelectBlock block, SqlDialect dialect, List<object> parameters)
     {
-        string slots = string.Join(", ", block.Slots.Select((slot, number) => $"{WriteSlot(slot, dialect)} AS s{number}"));
+        string slots = string.Join(", ", block.Slots.Select((slot, number) => $"{WriteSlot(slot, dialect, parameters)} AS s{number}"));
         return $"SELECT DISTINCT {slots}\n{WriteTablesAndConditions(block.Tables, block.Conditions, [], dialect, parameters)}";
     }
 
@@ -72,10 +72,13 @@ public static class SqlQueryWriter
 
     // An empty slot reads no row of a column of the right type. A plain NULL has no type, and in a
     // UNION of three or more blocks some databases then guess wrong.
-    private static string WriteSlot(Slot slot, SqlDialect dialect) => slot switch
+    private static string WriteSlot(Slot slot, SqlDialect dialect, List<object> parameters) => slot switch
     {
         ColumnSlot filled => WriteColumn(filled.Column, dialect),
-        ConstantSlot constant => constant.Number.ToString(CultureInfo.InvariantCulture),
+        ConstantSlot { Number: int number } => number.ToString(CultureInfo.InvariantCulture),
+        ConstantSlot => "CASE WHEN 1 = 0 THEN 0 END",
+        TextSlot made => WriteText(made.Text, dialect, parameters),
+        EmptyTextSlot => dialect.WriteText("NULL"),
         EmptySlot empty => $"(SELECT e.{dialect.QuoteIdentifier(empty.Column)} FROM {WriteTable(empty.Table, dialect)} AS e WHERE 1 = 0)",
         _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
@@ -93,6 +96,10 @@ public static class SqlQueryWriter
         HasValue present => $"{WriteColumn(present.Column, dialect)} IS NOT NULL",
         NoneExist none => $"NOT EXISTS (SELECT 1 {WriteTablesAndConditions(none.Tables, none.Conditions, visible, dialect, parameters)})",
         Comparison comparison => WriteComparison(comparison, visible, dialect, parameters),
+        TextMatch match => dialect.WriteTextMatch(match.Place, () => WriteText(match.Whole, dialect, parameters), () => WriteText(match.Part, dialect, parameters)),
+        AllOf all => $"({string.Join(" AND ", all.Conditions.Select(part => WriteCondition(part, visible, dialect, parameters)))})",
+        AnyOf any => $"({string.Join(" OR ", any.Conditions.Select(part => WriteCondition(part, visible, dialect, parameters)))})",
+        Not not => $"NOT ({WriteCondition(not.Condition, visible, dialect, parameters)})",
         _ => throw new NotSupportedException($"Unknown condition {condition.GetType().Name}."),
     };
 
@@ -136,9 +143,20 @@ public static class SqlQueryWriter
             case ValueOperand value:
                 parameters.Add(value.Value);
                 return dialect.WriteParameter(parameters.Count, value.Value);
+            case LetterCaseOperand letters:
+                return dialect.WriteLetterCase(WriteText(letters.Text, dialect, parameters), letters.IsUpper);
+            case JoinedTextOperand joined:
+                return dialect.WriteJoinedText([.. joined.Parts.Select(part => WriteText(part, dialect, parameters))]);
             default:
                 throw new NotSupportedException($"Unknown operand {operand.GetType().Name}.");
         }
+    }
+
+    private static string WriteText(Operand operand, SqlDialect dialect, List<object> parameters)
+    {
+        string sql = WriteOperand(operand, dialect, parameters);
+        bool isAlreadyText = operand is LetterCaseOperand or JoinedTextOperand;
+        return isAlreadyText ? sql : dialect.WriteText(sql);
     }
 
     private static string WriteOperator(ComparisonOperator comparison) => comparison switch

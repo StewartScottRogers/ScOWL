@@ -219,6 +219,71 @@ public abstract class ProviderContractTests
     }
 
     [TestMethod]
+    [DataRow(TextPlace.Anywhere, "se 'n'", true)]
+    [DataRow(TextPlace.Anywhere, "SE", false)]
+    [DataRow(TextPlace.Anywhere, "k%e", false)]
+    [DataRow(TextPlace.Anywhere, "", true)]
+    [DataRow(TextPlace.Start, "Käse", true)]
+    [DataRow(TextPlace.Start, "käse", false)]
+    [DataRow(TextPlace.Start, "äse", false)]
+    [DataRow(TextPlace.Start, "", true)]
+    [DataRow(TextPlace.End, "\"Co\"", true)]
+    [DataRow(TextPlace.End, "\"co\"", false)]
+    [DataRow(TextPlace.End, "\"Co\" ", false)]
+    [DataRow(TextPlace.End, "", true)]
+    public void Run_TextMatch_LooksAtEveryLetterAsItIs(TextPlace place, string part, bool isThere)
+    {
+        TextMatch match = new(place, new ColumnOperand(new ColumnReference("t0", "Name")), new ValueOperand(part));
+
+        Assert.HasCount(isThere ? 1 : 0, Run(Select(["Id"], IdIs(1), match)));
+        Assert.HasCount(isThere ? 0 : 1, Run(Select(["Id"], IdIs(1), new Not(match))));
+    }
+
+    [TestMethod]
+    public void Run_ShortTextThatOnlyLacksASpace_DoesNotEndWithTheLongerOne()
+    {
+        Operand whole = new JoinedTextOperand([new ValueOperand("b")]);
+
+        Assert.IsEmpty(Run(Select(["Id"], IdIs(1), new TextMatch(TextPlace.End, whole, new ValueOperand("b ")))));
+        Assert.IsEmpty(Run(Select(["Id"], IdIs(1), new TextMatch(TextPlace.End, whole, new ValueOperand("ab")))));
+    }
+
+    [TestMethod]
+    public void Run_MadeTexts_ChangeEveryLetterAndKeepTheirLength()
+    {
+        Operand name = new ColumnOperand(new ColumnReference("t0", "Name"));
+        Operand twice = new JoinedTextOperand([name, new ValueOperand(" & "), name]);
+        RelationalQuery query = Select(["Id", "Id", "Id"], new HasValue(new ColumnReference("t0", "Name")));
+        Slot[] slots = [new TextSlot(new LetterCaseOperand(name, IsUpper: true)), new TextSlot(new LetterCaseOperand(name, IsUpper: false)), new TextSlot(twice)];
+        SelectBlock made = query.Blocks[0] with { Slots = slots };
+        SelectBlock empty = made with { Slots = [new EmptyTextSlot(), new EmptyTextSlot(), new EmptyTextSlot()] };
+
+        IReadOnlyList<object?>[] rows = Run(query with { Blocks = [empty, made, empty], Order = [new OutputOrder(new SlotOutput(0), IsDescending: false)] });
+
+        Assert.HasCount(3, rows);
+        Assert.IsNull(rows[0][0]);
+        CollectionAssert.AreEqual(new object[] { "KÄSE 'N' \"CO\"", "käse 'n' \"co\"", "Käse 'n' \"Co\" & Käse 'n' \"Co\"" }, rows[1].ToArray());
+        Assert.AreEqual(20_003, ((string)rows[2][2]!).Length);
+    }
+
+    [TestMethod]
+    public void Run_EitherOr_FindsBoth()
+    {
+        RelationalQuery query = Select(["Id"], new AnyOf([IdIs(1), new AllOf([IdIs(3), Compare("IsOpen", true)]), new AllOf([IdIs(2), Compare("IsOpen", true)])]));
+
+        CollectionAssert.AreEquivalent(new object[] { 1L, 3L }, Ids(query));
+    }
+
+    [TestMethod]
+    public void Run_NumberSlotThatOnlyOneBlockFills_IsAWholeNumber()
+    {
+        SelectBlock block = Select(["Id"], IdIs(1)).Blocks[0];
+        SelectBlock[] blocks = [.. new int?[] { null, null, 7 }.Select(number => block with { Slots = [new ConstantSlot(number)] })];
+
+        CollectionAssert.AreEquivalent(new object?[] { null, 7L }, Ids(Select(["Id"]) with { Blocks = blocks }));
+    }
+
+    [TestMethod]
     public void Run_StoppedHalfway_LeavesTheSessionUsable()
     {
         using IDatabaseSession session = Provider.Open(ConnectionInformation);

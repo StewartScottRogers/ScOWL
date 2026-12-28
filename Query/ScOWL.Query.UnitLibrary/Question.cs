@@ -75,6 +75,15 @@ public sealed record Alternatives(IReadOnlyList<Group> Branches) : GroupElement
     public override IEnumerable<string> Variables() => Branches.SelectMany(branch => branch.Variables());
 }
 
+/// <summary>A new variable with a value worked out from what stands before it in the group.</summary>
+/// <param name="Variable">Its name.</param>
+/// <param name="Value">The value. Where it is an error, the variable has no value.</param>
+public sealed record Assignment(string Variable, Expression Value) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => [Variable];
+}
+
 /// <summary>Something that must hold for every match of a group.</summary>
 public abstract record MatchCondition;
 
@@ -92,16 +101,9 @@ public sealed record Pattern(QuestionTerm Subject, string Predicate, QuestionTer
     public override IEnumerable<string> Variables() => new[] { Subject, Object }.OfType<Variable>().Select(variable => variable.Name);
 }
 
-/// <summary>A comparison.</summary>
-/// <param name="Left">The left side.</param>
-/// <param name="Operator">How the sides compare.</param>
-/// <param name="Right">The right side.</param>
-public sealed record Filter(QuestionTerm Left, ComparisonOperator Operator, QuestionTerm Right) : MatchCondition
-{
-    /// <summary>Lists the variables on both sides.</summary>
-    /// <returns>Their names.</returns>
-    public IEnumerable<string> Variables() => new[] { Left, Right }.OfType<Variable>().Select(variable => variable.Name);
-}
+/// <summary>An expression that must hold. Where it is an error, it does not.</summary>
+/// <param name="Expression">The expression.</param>
+public sealed record Filter(Expression Expression) : MatchCondition;
 
 /// <summary>A variable to sort by.</summary>
 /// <param name="Variable">Its name.</param>

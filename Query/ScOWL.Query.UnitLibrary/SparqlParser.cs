@@ -1,3 +1,4 @@
+using System.Buffers;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Rdf;
 using ScOWL.Rdf.Syntax;
@@ -5,8 +6,9 @@ using ScOWL.Rdf.Syntax;
 namespace ScOWL.Query;
 
 /// <summary>
-/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, FILTER comparisons
-/// joined by <c>&amp;&amp;</c>, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX, GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
+/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, BIND, FILTER with
+/// comparisons, IN, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
+/// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
 {
@@ -17,7 +19,7 @@ public sealed class SparqlParser
 
     private static readonly string[] OtherForms = ["ASK", "CONSTRUCT", "DESCRIBE"];
     private static readonly string[] Updates = ["INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD", "WITH"];
-    private static readonly string[] OtherClauses = ["UNION", "MINUS", "GRAPH", "SERVICE", "BIND", "VALUES"];
+    private static readonly string[] OtherClauses = ["UNION", "MINUS", "GRAPH", "SERVICE", "VALUES"];
     private static readonly string[] OtherModifiers = ["VALUES"];
 
     private static readonly (string Keyword, AggregateFunction Function)[] Functions =
@@ -38,6 +40,30 @@ public sealed class SparqlParser
         ("<", ComparisonOperator.Less),
         (">", ComparisonOperator.Greater),
     ];
+
+    // The number is how many values the function takes, or null for any number of them.
+    private static readonly (string Keyword, QuestionFunction Function, int? Count)[] TextFunctions =
+    [
+        ("BOUND", QuestionFunction.HasValue, 1),
+        ("CONTAINS", QuestionFunction.Contains, 2),
+        ("STRSTARTS", QuestionFunction.StartsWith, 2),
+        ("STRENDS", QuestionFunction.EndsWith, 2),
+        ("LCASE", QuestionFunction.LowerCase, 1),
+        ("UCASE", QuestionFunction.UpperCase, 1),
+        ("STR", QuestionFunction.PlainText, 1),
+        ("LANG", QuestionFunction.Language, 1),
+        ("CONCAT", QuestionFunction.Concatenate, null),
+    ];
+
+    private static readonly string[] OtherFunctions =
+    [
+        "EXISTS", "NOT", "IF", "COALESCE", "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
+        "STRLEN", "SUBSTR", "REPLACE", "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
+        "ABS", "ROUND", "CEIL", "FLOOR", "RAND", "NOW", "YEAR", "MONTH", "DAY", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
+        "MD5", "SHA1", "SHA256", "SHA384", "SHA512", "COUNT", "SUM", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT",
+    ];
+
+    private static readonly SearchValues<char> RegularExpressionSigns = SearchValues.Create(@"\.+*?()[]{}|^$");
 
     private readonly TermScanner _scanner;
     private readonly List<Calculation> _calculations = [];
@@ -186,7 +212,7 @@ public sealed class SparqlParser
     {
         if (_scanner.TryTake("||"))
         {
-            throw _scanner.Error("ScOWL does not support || yet.");
+            throw _scanner.Error("ScOWL does not support || in HAVING yet.");
         }
     }
 
@@ -200,7 +226,7 @@ public sealed class SparqlParser
             }
         }
 
-        throw _scanner.Error("ScOWL supports only the calculations COUNT, SUM, AVG, MIN and MAX.");
+        throw _scanner.Error("ScOWL supports only the calculations COUNT, SUM, AVG, MIN and MAX here. Use BIND inside the braces for others.");
     }
 
     private List<string> ReadGroupBy()
@@ -247,6 +273,11 @@ public sealed class SparqlParser
                 elements.Add(new Optional(ReadGroup()));
                 _scanner.TryTake(".");
             }
+            else if (_scanner.TryTakeKeyword("BIND"))
+            {
+                elements.Add(ReadAssignment());
+                _scanner.TryTake(".");
+            }
             else if (_scanner.Next == '{')
             {
                 elements.Add(ReadAlternatives());
@@ -281,6 +312,7 @@ public sealed class SparqlParser
             || _scanner.Next is '}' or '{'
             || _scanner.IsAtKeyword("FILTER")
             || _scanner.IsAtKeyword("OPTIONAL")
+            || _scanner.IsAtKeyword("BIND")
             || OtherClauses.Any(_scanner.IsAtKeyword);
         if (!isAtEnd)
         {
@@ -331,25 +363,196 @@ public sealed class SparqlParser
             return;
         }
 
-        if (_scanner.Next != '(')
+        if (TryReadFunction() is Expression function)
         {
-            throw _scanner.Error("ScOWL supports only NOT EXISTS, and comparisons in brackets, after FILTER, such as FILTER(?total > 100).");
+            filters.Add(new Filter(function));
+            return;
         }
 
         _scanner.Take("(");
-        do
-        {
-            QuestionTerm left = ReadTerm();
-            ComparisonOperator comparison = ReadOperator();
-            filters.Add(new Filter(left, comparison, ReadTerm()));
-        }
-        while (_scanner.TryTake("&&"));
-
-        RefuseOr();
+        Expression expression = ReadExpression();
         _scanner.Take(")");
+
+        // Parts joined by && are filters of their own, which the planner can use one by one.
+        IReadOnlyList<Expression> parts = expression is AndExpression and ? and.Parts : [expression];
+        filters.AddRange(parts.Select(part => new Filter(part)));
     }
 
-    private ComparisonOperator ReadOperator()
+    private Assignment ReadAssignment()
+    {
+        _scanner.Take("(");
+        Expression value = ReadExpression();
+        if (!_scanner.TryTakeKeyword("AS"))
+        {
+            throw _scanner.Error("expected AS and a name for the result, such as BIND(LCASE(?name) AS ?small).");
+        }
+
+        string name = _scanner.ReadVariable();
+        _scanner.Take(")");
+        return new Assignment(name, value);
+    }
+
+    // Reads an expression from its loosest parts, joined by ||, to its tightest.
+    private Expression ReadExpression()
+    {
+        if (++_nesting > DeepestNesting)
+        {
+            throw _scanner.Error($"brackets are nested more than {DeepestNesting} deep.");
+        }
+
+        List<Expression> parts = [ReadAnd()];
+        while (_scanner.TryTake("||"))
+        {
+            parts.Add(ReadAnd());
+        }
+
+        _nesting--;
+        return parts is [Expression only] ? only : new OrExpression(parts);
+    }
+
+    private Expression ReadAnd()
+    {
+        List<Expression> parts = [ReadComparison()];
+        while (_scanner.TryTake("&&"))
+        {
+            parts.Add(ReadComparison());
+        }
+
+        return parts is [Expression only] ? only : new AndExpression(parts);
+    }
+
+    private Expression ReadComparison()
+    {
+        Expression left = ReadPart();
+        if (_scanner.TryTakeKeyword("IN"))
+        {
+            return ReadList(left);
+        }
+
+        if (_scanner.TryTakeKeyword("NOT"))
+        {
+            return _scanner.TryTakeKeyword("IN") ? new NotExpression(ReadList(left)) : throw _scanner.Error("expected IN after NOT.");
+        }
+
+        if (_scanner.Next is '+' or '-' or '*' or '/')
+        {
+            throw _scanner.Error("ScOWL does not support + - * / yet.");
+        }
+
+        return FindOperator() is ComparisonOperator comparison
+            ? new ComparisonExpression(left, comparison, ReadPart())
+            : left;
+    }
+
+    // Being in a list means being equal to one of its values.
+    private OrExpression ReadList(Expression left) =>
+        new([.. ReadArguments().Select(value => new ComparisonExpression(left, ComparisonOperator.Equal, value))]);
+
+    private Expression ReadPart()
+    {
+        bool isOpposite = false;
+        while (_scanner.TryTake("!"))
+        {
+            isOpposite = !isOpposite;
+        }
+
+        Expression part = ReadPlainPart();
+        return isOpposite ? new NotExpression(part) : part;
+    }
+
+    private Expression ReadPlainPart()
+    {
+        if (_scanner.TryTake("("))
+        {
+            Expression inner = ReadExpression();
+            _scanner.Take(")");
+            return inner;
+        }
+
+        return TryReadFunction() ?? new TermExpression(ReadTerm());
+    }
+
+    private Expression? TryReadFunction()
+    {
+        Refuse(OtherFunctions);
+        if (_scanner.TryTakeKeyword("REGEX"))
+        {
+            return ReadRegularExpression();
+        }
+
+        foreach ((string keyword, QuestionFunction function, int? count) in TextFunctions)
+        {
+            if (!_scanner.TryTakeKeyword(keyword))
+            {
+                continue;
+            }
+
+            List<Expression> arguments = ReadArguments();
+            if (count is not null && arguments.Count != count)
+            {
+                throw _scanner.Error($"{keyword} needs {count} in its brackets, not {arguments.Count}.");
+            }
+
+            return function == QuestionFunction.HasValue && arguments[0] is not TermExpression { Term: Variable }
+                ? throw _scanner.Error("BOUND needs a variable, such as BOUND(?name).")
+                : new FunctionExpression(function, arguments);
+        }
+
+        return null;
+    }
+
+    private List<Expression> ReadArguments()
+    {
+        List<Expression> arguments = [];
+        _scanner.Take("(");
+        if (_scanner.TryTake(")"))
+        {
+            return arguments;
+        }
+
+        do
+        {
+            arguments.Add(ReadExpression());
+        }
+        while (_scanner.TryTake(","));
+
+        _scanner.Take(")");
+        return arguments;
+    }
+
+    // Few databases know regular expressions, and each knows its own kind. Most questions only look for a plain text.
+    private FunctionExpression ReadRegularExpression()
+    {
+        List<Expression> arguments = ReadArguments();
+        string? options = arguments.Count == 3 ? TextOf(arguments[2]) : string.Empty;
+        if (arguments.Count is not (2 or 3) || TextOf(arguments[1]) is not string pattern || options is not ("" or "i"))
+        {
+            throw _scanner.Error("ScOWL supports REGEX only as REGEX(?name, \"text\") or REGEX(?name, \"text\", \"i\").");
+        }
+
+        bool isAtStart = pattern.StartsWith('^');
+        bool isAtEnd = pattern.EndsWith('$');
+        string text = pattern[(isAtStart ? 1 : 0)..(isAtEnd ? ^1 : ^0)];
+        if ((isAtStart && isAtEnd) || text.AsSpan().ContainsAny(RegularExpressionSigns))
+        {
+            throw _scanner.Error("ScOWL supports REGEX only for a plain text, with ^ before it or $ after it. Use CONTAINS, STRSTARTS, STRENDS or = instead.");
+        }
+
+        QuestionFunction function = isAtStart ? QuestionFunction.StartsWith
+            : isAtEnd ? QuestionFunction.EndsWith
+            : QuestionFunction.Contains;
+        Expression[] both = [arguments[0], new TermExpression(new Known(new Literal(text)))];
+        return new FunctionExpression(function, options == "i" ? [.. both.Select(InSmallLetters)] : both);
+    }
+
+    private static FunctionExpression InSmallLetters(Expression text) => new(QuestionFunction.LowerCase, [text]);
+
+    private static string? TextOf(Expression expression) =>
+        expression is TermExpression { Term: Known { Term: Literal { Datatype: Vocabulary.XsdString } literal } } ? literal.Text : null;
+
+    private ComparisonOperator ReadOperator() => FindOperator() ?? throw _scanner.Error("expected one of = != < <= > >=.");
+
+    private ComparisonOperator? FindOperator()
     {
         foreach ((string symbol, ComparisonOperator comparison) in Operators)
         {
@@ -359,7 +562,7 @@ public sealed class SparqlParser
             }
         }
 
-        throw _scanner.Error("expected one of = != < <= > >=.");
+        return null;
     }
 
     private List<VariableOrder> ReadOrder()

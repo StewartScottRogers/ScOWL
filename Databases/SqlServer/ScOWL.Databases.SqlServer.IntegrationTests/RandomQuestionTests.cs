@@ -10,5 +10,5 @@ public sealed class RandomQuestionTests : RandomQuestionContractTests
 
     internal static IReadOnlyList<string> TableStatements => Statements;
 
-    protected override IDatabaseSession Open() => new SqlServerProvider().Open(TestDatabase.ConnectionInformation);
+    protected override IDatabaseSession Open() => new SqlServerProvider().Open(TestDatabase.ConnectionInformationForRandomQuestions);
 }

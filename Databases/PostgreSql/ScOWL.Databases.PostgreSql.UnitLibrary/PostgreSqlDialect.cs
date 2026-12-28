@@ -55,6 +55,17 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
         };
     }
 
+    // Two columns can have different collations, which PostgreSQL refuses to mix, so every text gets the database's own.
+    public override string WriteText(string sql) => $"({sql}::text COLLATE \"default\")";
+
+    public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => place switch
+    {
+        TextPlace.Anywhere => $"strpos({writeWhole()}, {writePart()}) > 0",
+        TextPlace.Start => $"starts_with({writeWhole()}, {writePart()})",
+        TextPlace.End => $"right({writeWhole()}, length({writePart()})) = {writePart()}",
+        _ => throw new NotSupportedException($"Unknown place {place}."),
+    };
+
     private ColumnType FindType(ComparedSide side, ComparedSide other) => side switch
     {
         { Column: (TableName table, string column) } => types.Find((table, column)),
