@@ -8,6 +8,7 @@ What well-known databases mean, written down as ontologies (OWL, R2RML) that [Sc
 | [chinook](Ontologies/chinook) | A music store |
 | [northwind](Ontologies/northwind) | Microsoft's small trading company |
 | [sakila](Ontologies/sakila) | A DVD rental shop |
+| [airline](Ontologies/airline) | Flights and bookings of an airline |
 
 The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest).
 

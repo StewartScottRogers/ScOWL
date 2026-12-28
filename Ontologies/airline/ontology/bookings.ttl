@@ -1,0 +1,71 @@
+# What passengers buy. It builds on flights.ttl.
+@prefix air:  <http://example.com/airline/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+air:Booking a owl:Class ;
+    rdfs:label "Booking"@en ;
+    rdfs:comment "One purchase, of one or more tickets."@en .
+
+air:Ticket a owl:Class ;
+    rdfs:label "Ticket"@en ;
+    rdfs:comment "What one passenger needs for one direction of a journey. It can cover several flights."@en .
+
+air:Trip a owl:Class ;
+    rdfs:label "Trip"@en ;
+    rdfs:comment "One ticket on one flight. The database calls it a segment."@en .
+
+air:BoardingPass a owl:Class ;
+    rdfs:label "Boarding Pass"@en ;
+    rdfs:comment "What a passenger gets at check-in for one flight. A trip that nobody has checked in for has none."@en .
+
+air:reference a owl:DatatypeProperty ;
+    rdfs:label "reference"@en ;
+    rdfs:comment "The six letters and digits that a passenger is given, such as 2EW1SQ."@en ;
+    rdfs:domain air:Booking ;
+    rdfs:range xsd:string .
+
+air:bookedAt a owl:DatatypeProperty ;
+    rdfs:label "booked at"@en ;
+    rdfs:domain air:Booking ;
+    rdfs:range xsd:dateTime .
+
+air:totalPrice a owl:DatatypeProperty ;
+    rdfs:label "total price"@en ;
+    rdfs:comment "What all its tickets cost together. The data does not say in which currency."@en ;
+    rdfs:domain air:Booking ;
+    rdfs:range xsd:decimal .
+
+air:inBooking a owl:ObjectProperty ;
+    rdfs:label "in booking"@en ;
+    rdfs:domain air:Ticket ;
+    rdfs:range air:Booking .
+
+air:passengerName a owl:DatatypeProperty ;
+    rdfs:label "passenger name"@en ;
+    rdfs:comment "The names are generated. Different passengers can have the same one."@en ;
+    rdfs:domain air:Ticket ;
+    rdfs:range xsd:string .
+
+air:forTicket a owl:ObjectProperty ;
+    rdfs:label "for ticket"@en ;
+    rdfs:comment "The ticket that a trip or a boarding pass belongs to."@en ;
+    rdfs:range air:Ticket .
+
+air:onFlight a owl:ObjectProperty ;
+    rdfs:label "on flight"@en ;
+    rdfs:comment "The flight that a trip or a boarding pass is for."@en ;
+    rdfs:range air:Flight .
+
+air:price a owl:DatatypeProperty ;
+    rdfs:label "price"@en ;
+    rdfs:comment "What this flight costs on this ticket. The data does not say in which currency."@en ;
+    rdfs:domain air:Trip ;
+    rdfs:range xsd:decimal .
+
+air:boardingNumber a owl:DatatypeProperty ;
+    rdfs:label "boarding number"@en ;
+    rdfs:comment "The place in the order in which the passengers of a flight boarded. A pass that was not used yet has none."@en ;
+    rdfs:domain air:BoardingPass ;
+    rdfs:range xsd:integer .

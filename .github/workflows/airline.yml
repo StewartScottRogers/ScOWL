@@ -1,0 +1,20 @@
+# ScOWL-Nest does not publish this image, because it is 4 GB. So it is built here, and only when the airline or the check changes.
+name: airline
+on:
+  push:
+    branches: [master]
+    paths: [Ontologies/airline/**, check.cs, .github/workflows/airline.yml]
+  pull_request:
+    paths: [Ontologies/airline/**, check.cs, .github/workflows/airline.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  airline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: global.json }
+      - run: dotnet run check.cs airline

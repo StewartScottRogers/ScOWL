@@ -1,0 +1,6 @@
+# How many flights were cancelled, for each airplane model?
+PREFIX air: <http://example.com/airline/>
+SELECT ?name (COUNT(?flight) AS ?flights) WHERE {
+  ?flight air:status "Cancelled" ; air:flownWith ?model .
+  ?model air:name ?name
+} GROUP BY ?name ORDER BY DESC(?flights) ?name

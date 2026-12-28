@@ -1,0 +1,80 @@
+# Where the things in flights.ttl and bookings.ttl are in the airline database.
+# Airports, airplane models and flights come from views: the tables below them hold names as JSON, in two languages.
+# The words that start with rr: are R2RML, the W3C's language for this.
+@prefix air: <http://example.com/airline/> .
+@prefix map: <http://example.com/airline/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Airport
+    rr:logicalTable [ rr:tableName "bookings.airports" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/airport/{airport_code}" ; rr:class air:Airport ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:code ; rr:objectMap [ rr:column "airport_code" ] ] ,
+        [ rr:predicate air:name ; rr:objectMap [ rr:column "airport_name" ] ] ,
+        [ rr:predicate air:city ; rr:objectMap [ rr:column "city" ] ] ,
+        [ rr:predicate air:country ; rr:objectMap [ rr:column "country" ] ] ,
+        [ rr:predicate air:timeZone ; rr:objectMap [ rr:column "timezone" ] ] .
+
+map:AirplaneModel
+    rr:logicalTable [ rr:tableName "bookings.airplanes" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/airplane/{airplane_code}" ; rr:class air:AirplaneModel ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:code ; rr:objectMap [ rr:column "airplane_code" ] ] ,
+        [ rr:predicate air:name ; rr:objectMap [ rr:column "model" ] ] ,
+        [ rr:predicate air:range ; rr:objectMap [ rr:column "range" ] ] ,
+        [ rr:predicate air:speed ; rr:objectMap [ rr:column "speed" ] ] .
+
+map:Seat
+    rr:logicalTable [ rr:tableName "bookings.seats" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/airplane/{airplane_code}/seat/{seat_no}" ; rr:class air:Seat ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:inModel ; rr:objectMap [ rr:template "http://example.com/airline/airplane/{airplane_code}" ] ] ,
+        [ rr:predicate air:seatNumber ; rr:objectMap [ rr:column "seat_no" ] ] ,
+        [ rr:predicate air:fareClass ; rr:objectMap [ rr:column "fare_conditions" ] ] .
+
+map:Flight
+    rr:logicalTable [ rr:tableName "bookings.timetable" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/flight/{flight_id}" ; rr:class air:Flight ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:routeNumber ; rr:objectMap [ rr:column "route_no" ] ] ,
+        [ rr:predicate air:departsFrom ; rr:objectMap [ rr:template "http://example.com/airline/airport/{departure_airport}" ] ] ,
+        [ rr:predicate air:arrivesAt ; rr:objectMap [ rr:template "http://example.com/airline/airport/{arrival_airport}" ] ] ,
+        [ rr:predicate air:flownWith ; rr:objectMap [ rr:template "http://example.com/airline/airplane/{airplane_code}" ] ] ,
+        [ rr:predicate air:status ; rr:objectMap [ rr:column "status" ] ] ,
+        [ rr:predicate air:scheduledDeparture ; rr:objectMap [ rr:column "scheduled_departure" ] ] ,
+        [ rr:predicate air:scheduledArrival ; rr:objectMap [ rr:column "scheduled_arrival" ] ] ,
+        [ rr:predicate air:departedAt ; rr:objectMap [ rr:column "actual_departure" ] ] ,
+        [ rr:predicate air:arrivedAt ; rr:objectMap [ rr:column "actual_arrival" ] ] .
+
+map:Booking
+    rr:logicalTable [ rr:tableName "bookings.bookings" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/booking/{book_ref}" ; rr:class air:Booking ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:reference ; rr:objectMap [ rr:column "book_ref" ] ] ,
+        [ rr:predicate air:bookedAt ; rr:objectMap [ rr:column "book_date" ] ] ,
+        [ rr:predicate air:totalPrice ; rr:objectMap [ rr:column "total_amount" ] ] .
+
+map:Ticket
+    rr:logicalTable [ rr:tableName "bookings.tickets" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/ticket/{ticket_no}" ; rr:class air:Ticket ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:inBooking ; rr:objectMap [ rr:template "http://example.com/airline/booking/{book_ref}" ] ] ,
+        [ rr:predicate air:passengerName ; rr:objectMap [ rr:column "passenger_name" ] ] .
+
+map:Trip
+    rr:logicalTable [ rr:tableName "bookings.segments" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/trip/{ticket_no}/{flight_id}" ; rr:class air:Trip ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:forTicket ; rr:objectMap [ rr:template "http://example.com/airline/ticket/{ticket_no}" ] ] ,
+        [ rr:predicate air:onFlight ; rr:objectMap [ rr:template "http://example.com/airline/flight/{flight_id}" ] ] ,
+        [ rr:predicate air:fareClass ; rr:objectMap [ rr:column "fare_conditions" ] ] ,
+        [ rr:predicate air:price ; rr:objectMap [ rr:column "price" ] ] .
+
+map:BoardingPass
+    rr:logicalTable [ rr:tableName "bookings.boarding_passes" ] ;
+    rr:subjectMap [ rr:template "http://example.com/airline/boarding-pass/{ticket_no}/{flight_id}" ; rr:class air:BoardingPass ] ;
+    rr:predicateObjectMap
+        [ rr:predicate air:forTicket ; rr:objectMap [ rr:template "http://example.com/airline/ticket/{ticket_no}" ] ] ,
+        [ rr:predicate air:onFlight ; rr:objectMap [ rr:template "http://example.com/airline/flight/{flight_id}" ] ] ,
+        [ rr:predicate air:seatNumber ; rr:objectMap [ rr:column "seat_no" ] ] ,
+        [ rr:predicate air:boardingNumber ; rr:objectMap [ rr:column "boarding_no" ] ] .
