@@ -125,7 +125,7 @@ SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also u
 
 ScOWL encrypts a PostgreSQL connection when the server can, but then trusts any certificate. Over a network, add `SslMode=verify-full`, which also makes sure that it is the right server. ScOWL asks PostgreSQL itself to refuse every change on the connection.
 
-Values are compared by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers. PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
+Values are compared and sorted by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`, and many databases sort `Ab` after `ab`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers. PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
 
 Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 

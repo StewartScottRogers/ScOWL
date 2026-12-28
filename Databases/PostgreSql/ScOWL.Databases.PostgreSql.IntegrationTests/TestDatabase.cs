@@ -12,19 +12,16 @@ public static class TestDatabase
     private static readonly string? Server = Environment.GetEnvironmentVariable(ServerVariable);
     private static readonly string Name = $"ScOWL_Tests_{Guid.NewGuid():N}";
 
-    /// <summary>Gets what is needed to connect. Without a server, the test is reported as skipped.</summary>
-    internal static string ConnectionInformation
-    {
-        get
-        {
-            if (Server is null)
-            {
-                Assert.Inconclusive($"No PostgreSQL to test with. Set {ServerVariable}.");
-            }
+    // SPARQL sorts texts by the code of their letters. PostgreSQL does so only in a database that asks for it, so the random questions get one that does.
+    private const string Exact = "TEMPLATE template0 LOCALE_PROVIDER libc LOCALE 'C'";
 
-            return $"{Server};Database={Name}";
-        }
-    }
+    private static readonly string NameForRandomQuestions = $"{Name}_Random";
+
+    /// <summary>Gets what is needed to connect. Without a server, the test is reported as skipped.</summary>
+    internal static string ConnectionInformation => ConnectTo(Name);
+
+    /// <summary>Gets what is needed to connect to the database for random questions.</summary>
+    internal static string ConnectionInformationForRandomQuestions => ConnectTo(NameForRandomQuestions);
 
     [AssemblyInitialize]
     public static void Create(TestContext context)
@@ -35,8 +32,14 @@ public static class TestDatabase
         }
 
         // Up to version 18, PostgreSQL compiles a question over tables that it knows little about, which takes longer than answering it.
-        Execute($"{Server};Database=postgres", $"CREATE DATABASE \"{Name}\"", $"ALTER DATABASE \"{Name}\" SET jit = off");
-        Execute(ConnectionInformation, [.. Statements, .. RandomQuestionTests.TableStatements]);
+        Execute(
+            $"{Server};Database=postgres",
+            $"CREATE DATABASE \"{Name}\"",
+            $"ALTER DATABASE \"{Name}\" SET jit = off",
+            $"CREATE DATABASE \"{NameForRandomQuestions}\" {Exact}",
+            $"ALTER DATABASE \"{NameForRandomQuestions}\" SET jit = off");
+        Execute(ConnectionInformation, Statements);
+        Execute(ConnectionInformationForRandomQuestions, [.. RandomQuestionTests.TableStatements]);
     }
 
     [AssemblyCleanup]
@@ -44,8 +47,18 @@ public static class TestDatabase
     {
         if (Server is not null)
         {
-            Execute($"{Server};Database=postgres", $"DROP DATABASE \"{Name}\"");
+            Execute($"{Server};Database=postgres", $"DROP DATABASE \"{Name}\"", $"DROP DATABASE \"{NameForRandomQuestions}\"");
         }
+    }
+
+    private static string ConnectTo(string database)
+    {
+        if (Server is null)
+        {
+            Assert.Inconclusive($"No PostgreSQL to test with. Set {ServerVariable}.");
+        }
+
+        return $"{Server};Database={database}";
     }
 
     private static readonly string[] Statements =
