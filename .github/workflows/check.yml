@@ -1,6 +1,6 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL and a real SQL Server. GitHub's Windows machines have only a
-# PostgreSQL, and its Macs have neither, so the tests that need what is missing are skipped there.
+# also ask a real PostgreSQL and a real SQL Server. GitHub's Windows machines
+# include both. Its Macs have neither, so the tests that need one are skipped there.
 name: Check
 
 on:
@@ -164,7 +164,10 @@ jobs:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Username=postgres;Password=root
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
-      - name: Make sure that PostgreSQL was asked
+      # The SQL Server is the LocalDB that these machines include, which the tests find by themselves.
+      - name: Make sure that both servers were asked
         shell: bash
         run: |
-          grep -E 'Skipped: +0, .*ScOWL\.Databases\.PostgreSql\.IntegrationTests\.dll' "$RUNNER_TEMP/tests.txt"
+          for database in PostgreSql SqlServer; do
+            grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
+          done
