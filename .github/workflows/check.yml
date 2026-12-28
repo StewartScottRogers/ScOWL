@@ -1,5 +1,5 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL. Those that need a SQL Server are skipped.
+# also ask a real PostgreSQL and a real SQL Server.
 name: Check
 
 on:
@@ -35,6 +35,20 @@ jobs:
           --health-retries 30
         ports:
           - 5432
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          # The owner of this repository accepted Microsoft's licence terms for this server and for the driver below.
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: ScOWL-test-1
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P ScOWL-test-1 -Q 'SELECT 1'"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 40
+        ports:
+          - 1433
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_NOLOGO: 1
@@ -54,20 +68,30 @@ jobs:
             echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           fi
 
+      - name: Install Microsoft's ODBC driver
+        run: |
+          curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb" -o "$RUNNER_TEMP/microsoft.deb"
+          sudo dpkg -i "$RUNNER_TEMP/microsoft.deb"
+          sudo apt-get update -q
+          sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18
+
       - name: Build
         run: dotnet build ScOWL.slnx
 
       - name: Test
         env:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
+          SCOWL_TEST_SQLSERVER: Server=localhost,${{ job.services.sqlserver.ports[1433] }};UID=sa;PWD=ScOWL-test-1;TrustServerCertificate=yes
         # This shell notices a failure on the left of a pipe. The usual one does not.
         shell: bash
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
       # Without a server these tests are skipped, and that would look like success.
-      - name: Make sure that PostgreSQL was asked
+      - name: Make sure that both servers were asked
         run: |
-          grep -E 'Skipped: +0, .*ScOWL\.Databases\.PostgreSql\.IntegrationTests\.dll' "$RUNNER_TEMP/tests.txt"
+          for database in PostgreSql SqlServer; do
+            grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
+          done
 
       - name: Check the formatting
         if: success() || failure()
