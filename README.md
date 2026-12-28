@@ -21,7 +21,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 - **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
 - **Tests.** 433 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All of them also pass on Linux. On macOS the 354 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It does this on Windows too, and on macOS without the two servers. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
-- **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
+- **Releases.** [Downloads](#download) for Windows, Linux and macOS. No NuGet packages yet.
 
 | Part | Works | Not yet |
 |---|---|---|
@@ -39,7 +39,26 @@ A database stores rows. It does not say what they mean. An *ontology* is a map o
 
 ScOWL puts an ontology on top of a database you already have, so that people and AI agents can ask questions in terms of meaning instead of tables. It is written in C# on .NET 10 with no packages, and uses the W3C's open standards RDF, OWL, R2RML and SPARQL.
 
+## Download
+
+Get the file for your computer from the [latest release](https://github.com/StewartScottRogers/ScOWL/releases/latest). There is nothing to install: .NET is inside.
+
+| Your computer | File that ends in |
+|---|---|
+| Windows | `win-x64.zip` |
+| Mac with an Apple chip | `osx-arm64.tar.gz` |
+| Linux | `linux-x64.tar.gz`, or `linux-arm64.tar.gz` for ARM |
+
+1. Unpack it.
+2. Open a terminal in the new folder.
+3. Run `./scowl describe Customer --ontology Samples/AdventureWorks`. In Windows' older Command Prompt, write `scowl` instead of `./scowl`.
+
+The programs are not signed, so Windows and macOS may warn you the first time. `START-HERE.txt` in the folder says what to do then. For any other computer, [build it from source](#build-and-test).
+
 ## Try it
+
+These commands build ScOWL from source. With a download, write `./scowl` instead of `dotnet run --project Hosts/ScOWL/ScOWL.Console --`.
+
 
 [`Samples/AdventureWorks`](Samples/AdventureWorks) describes a small part of Microsoft's sample database in three files: what people and stores are, what selling means, and which tables hold them. This needs no database:
 
@@ -125,7 +144,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with two tools, `describe` and `ask`. Both only read, and `ask` gives at most 200 answers at a time. Build it, set `SCOWL_CONNECTION`, and give your agent this command:
+`scowl-mcp` is an MCP server with two tools, `describe` and `ask`. Both only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
