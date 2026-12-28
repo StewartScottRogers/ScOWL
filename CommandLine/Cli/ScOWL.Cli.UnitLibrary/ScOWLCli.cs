@@ -6,7 +6,7 @@ namespace ScOWL.Cli;
 public static class ScOWLCli
 {
     /// <summary>The version <c>scowl --version</c> reports.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     /// <summary>Runs one <c>scowl</c> command line. With no arguments it prints the help.</summary>
     /// <param name="commands">Every available command.</param>

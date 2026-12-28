@@ -32,6 +32,18 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
         };
     }
 
+    // SQLite's own LOWER and UPPER know only the letters A to Z.
+    public override string WriteLetterCase(string text, bool isUpper) => $"{(isUpper ? LetterCaseFunctions.Upper : LetterCaseFunctions.Lower)}({text})";
+
+    // LIKE takes A and a for the same letter, and % for any text, so it cannot be used.
+    public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => place switch
+    {
+        TextPlace.Anywhere => $"instr({writeWhole()}, {writePart()}) > 0",
+        TextPlace.Start => $"instr({writeWhole()}, {writePart()}) = 1",
+        TextPlace.End => $"({writePart()} = '' OR substr({writeWhole()}, -length({writePart()})) = {writePart()} COLLATE BINARY)",
+        _ => throw new NotSupportedException($"Unknown place {place}."),
+    };
+
     private static string WriteMoment(string sql) => $"strftime('%Y-%m-%d %H:%M:%f', {sql})";
 
     // SQLite wants a limit before it takes an offset, and -1 means none.

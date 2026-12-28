@@ -104,8 +104,37 @@ public sealed class SqlQueryWriterTests
 
     private static SelectBlock CreateBlock(params Condition[] conditions) => new([new TableUse(Store, "t0")], conditions, [new ColumnSlot(Name)]);
 
+    [TestMethod]
+    public void Write_NestedConditions_KeepTheirBracketsAndTheOrderOfTheirValues()
+    {
+        Operand name = new ColumnOperand(Name);
+        TextMatch match = new(TextPlace.Start, new LetterCaseOperand(name, IsUpper: true), new ValueOperand("A"));
+        Comparison comparison = new(new JoinedTextOperand([name, new ValueOperand("!")]), ComparisonOperator.Equal, new ValueOperand("B!"));
+
+        SqlStatement statement = Write(CreateQuery(new AnyOf([new Not(match), new AllOf([comparison, new HasValue(Name)])])));
+
+        Assert.EndsWith(
+            "WHERE (NOT (Start(UPPER(CAST(t0.<Name> AS TEXT)), CAST(? AS TEXT))) OR ((CAST(t0.<Name> AS TEXT) || CAST(? AS TEXT)) = ? AND t0.<Name> IS NOT NULL))\n) AS q",
+            statement.Text);
+        CollectionAssert.AreEqual(new object[] { "A", "!", "B!" }, statement.Parameters.ToArray());
+    }
+
+    [TestMethod]
+    public void Write_SlotsWithoutAColumn_HaveATypeInEveryBlock()
+    {
+        SelectBlock first = CreateBlock() with { Slots = [new TextSlot(new JoinedTextOperand([new ValueOperand("x")])), new ConstantSlot(3)] };
+        SelectBlock second = CreateBlock() with { Slots = [new EmptyTextSlot(), new ConstantSlot(null)] };
+
+        SqlStatement statement = Write(CreateQuery() with { Blocks = [first, second] });
+
+        Assert.Contains("SELECT DISTINCT (CAST(? AS TEXT)) AS s0, 3 AS s1", statement.Text);
+        Assert.Contains("SELECT DISTINCT CAST(NULL AS TEXT) AS s0, CASE WHEN 1 = 0 THEN 0 END AS s1", statement.Text);
+    }
+
     private sealed class PlainDialect : SqlDialect
     {
+        public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => $"{place}({writeWhole()}, {writePart()})";
+
         public override string QuoteIdentifier(string identifier) => $"<{identifier}>";
 
         public override string WriteRowCount() => "ROWS";

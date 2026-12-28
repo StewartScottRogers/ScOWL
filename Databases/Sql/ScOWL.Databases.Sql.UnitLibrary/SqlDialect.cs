@@ -31,6 +31,32 @@ public abstract class SqlDialect
     /// <returns>The SQL.</returns>
     public virtual string WriteParameter(int number, object value) => "?";
 
+    /// <summary>Writes a value as a text of any length, which the other text methods can use.</summary>
+    /// <param name="sql">The value, already written as SQL. It can be NULL.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteText(string sql) => $"CAST({sql} AS TEXT)";
+
+    /// <summary>Writes a text in capitals or in small letters.</summary>
+    /// <param name="text">The text, already written as SQL.</param>
+    /// <param name="isUpper">Whether to use capitals.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteLetterCase(string text, bool isUpper) => $"{(isUpper ? "UPPER" : "LOWER")}({text})";
+
+    /// <summary>Writes texts one after another.</summary>
+    /// <param name="texts">The texts, already written as SQL.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteJoinedText(IReadOnlyList<string> texts) => $"({string.Join(" || ", texts)})";
+
+    /// <summary>Writes the condition that a text contains another one, in which capitals and small letters differ.</summary>
+    /// <param name="place">Where the other text must be.</param>
+    /// <param name="writeWhole">Writes the text to look in.</param>
+    /// <param name="writePart">
+    /// Writes the text to look for. Each call can add a parameter, so call both of these in the order of the SQL, once for
+    /// each time it is there.
+    /// </param>
+    /// <returns>The SQL.</returns>
+    public abstract string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart);
+
     /// <summary>Writes the direction to sort in. Null is smaller than every value.</summary>
     /// <param name="isDescending">Whether the largest comes first.</param>
     /// <returns>The SQL to put after what is sorted by, starting with a space unless it is empty.</returns>

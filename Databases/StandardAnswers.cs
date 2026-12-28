@@ -25,6 +25,7 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             {
                 Pattern pattern => Join(matches, Find(pattern, @fixed)),
                 Alternatives alternatives => Join(matches, [.. alternatives.Branches.SelectMany(branch => AnswerWithFilters(branch, @fixed))]),
+                Assignment assignment => [.. matches.Select(match => ValueOf(assignment.Value, match.SetItems(@fixed)) is RdfTerm value ? match.SetItem(assignment.Variable, value) : match)],
                 Optional optional => AddWhereItFits(matches, optional.Group, @fixed),
                 _ => throw new NotSupportedException(),
             };
@@ -96,32 +97,103 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             return !AnswerWithFilters(absent.Group, match).Any();
         }
 
-        Filter filter = (Filter)condition;
-        return ValueOf(filter.Left, match) is RdfTerm left && ValueOf(filter.Right, match) is RdfTerm right && Compare(left, filter.Operator, right);
+        return IsTrue(((Filter)condition).Expression, match) == true;
     }
 
-    private static RdfTerm? ValueOf(QuestionTerm term, Match match) =>
-        term is Known known ? known.Term : match.GetValueOrDefault(((Variable)term).Name);
+    // Section 17.2: null stands for an error. "True or error" is true, "false and error" is false, and "not error" is an error.
+    private static bool? IsTrue(Expression expression, Match match)
+    {
+        switch (expression)
+        {
+            case OrExpression or:
+                bool?[] choices = [.. or.Parts.Select(part => IsTrue(part, match))];
+                return choices.Contains(true) ? true : choices.Contains(null) ? null : false;
+            case AndExpression and:
+                bool?[] needs = [.. and.Parts.Select(part => IsTrue(part, match))];
+                return needs.Contains(false) ? false : needs.Contains(null) ? null : true;
+            case NotExpression not:
+                return !IsTrue(not.Part, match);
+            case ComparisonExpression comparison:
+                return ValueOf(comparison.Left, match) is RdfTerm left && ValueOf(comparison.Right, match) is RdfTerm right
+                    ? Compare(left, comparison.Operator, right)
+                    : null;
+            case FunctionExpression { Function: QuestionFunction.HasValue } bound:
+                return ValueOf(bound.Arguments[0], match) is not null;
+            case FunctionExpression text:
+                return TextOf(text.Arguments[0], match) is (string whole, string wholeLanguage)
+                    && TextOf(text.Arguments[1], match) is (string part2, string partLanguage)
+                    && (partLanguage.Length == 0 || partLanguage == wholeLanguage)
+                    ? text.Function switch
+                    {
+                        QuestionFunction.Contains => whole.Contains(part2, StringComparison.Ordinal),
+                        QuestionFunction.StartsWith => whole.StartsWith(part2, StringComparison.Ordinal),
+                        QuestionFunction.EndsWith => whole.EndsWith(part2, StringComparison.Ordinal),
+                        _ => throw new NotSupportedException(),
+                    }
+                    : null;
+            default:
+                throw new NotSupportedException();
+        }
+    }
 
-    private static bool Compare(RdfTerm left, ComparisonOperator comparison, RdfTerm right)
+    // Null stands for an error or for no value, which SPARQL treats alike here.
+    private static RdfTerm? ValueOf(Expression expression, Match match)
+    {
+        switch (expression)
+        {
+            case TermExpression { Term: Known known }:
+                return known.Term;
+            case TermExpression { Term: Variable variable }:
+                return match.GetValueOrDefault(variable.Name);
+            case FunctionExpression { Function: QuestionFunction.PlainText } text:
+                return ValueOf(text.Arguments[0], match) switch
+                {
+                    Iri iri => new Literal(iri.Value),
+                    Literal literal => new Literal(literal.Text),
+                    _ => null,
+                };
+            case FunctionExpression { Function: QuestionFunction.Language } text:
+                return ValueOf(text.Arguments[0], match) is Literal value ? new Literal(value.Language ?? string.Empty) : null;
+            case FunctionExpression { Function: QuestionFunction.LowerCase } text:
+                return TextOf(text.Arguments[0], match) is (string small, string smallLanguage) ? CreateText(small.ToLowerInvariant(), smallLanguage) : null;
+            case FunctionExpression { Function: QuestionFunction.UpperCase } text:
+                return TextOf(text.Arguments[0], match) is (string large, string largeLanguage) ? CreateText(large.ToUpperInvariant(), largeLanguage) : null;
+            case FunctionExpression { Function: QuestionFunction.Concatenate } texts:
+                (string Text, string Language)?[] parts = [.. texts.Arguments.Select(argument => TextOf(argument, match))];
+                return parts.Contains(null) ? null : CreateText(
+                    string.Concat(parts.Select(part => part!.Value.Text)),
+                    parts.Select(part => part!.Value.Language).Distinct().Count() == 1 ? parts[0]!.Value.Language : string.Empty);
+            default:
+                throw new NotSupportedException();
+        }
+    }
+
+    private static (string Text, string Language)? TextOf(Expression expression, Match match) =>
+        ValueOf(expression, match) is Literal { Datatype: Vocabulary.XsdString or Vocabulary.RdfLangString } text ? (text.Text, text.Language ?? string.Empty) : null;
+
+    private static Literal CreateText(string text, string language) =>
+        language.Length == 0 ? new Literal(text) : new Literal(text, Vocabulary.RdfLangString, language);
+
+    // Null when the two cannot be compared, which is an error.
+    private static bool? Compare(RdfTerm left, ComparisonOperator comparison, RdfTerm right)
     {
         if (left is Literal { Datatype: Vocabulary.XsdInteger } first && right is Literal { Datatype: Vocabulary.XsdInteger } second)
         {
             return Fits(long.Parse(first.Text).CompareTo(long.Parse(second.Text)), comparison);
         }
 
-        if (left is Literal { Datatype: Vocabulary.XsdString } text && right is Literal { Datatype: Vocabulary.XsdString } otherText)
+        if (left is Literal text && right is Literal otherText && text.Datatype == otherText.Datatype && text.Language == otherText.Language)
         {
             return Fits(string.CompareOrdinal(text.Text, otherText.Text), comparison);
         }
 
         // Two values of different kinds cannot be compared, not even to find that they differ.
         bool areBothValues = left is Literal && right is Literal;
-        return !areBothValues && comparison switch
+        return areBothValues ? null : comparison switch
         {
             ComparisonOperator.Equal => left == right,
             ComparisonOperator.NotEqual => left != right,
-            _ => false,
+            _ => null,
         };
     }
 

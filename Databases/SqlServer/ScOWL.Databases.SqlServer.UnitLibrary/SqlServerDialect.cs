@@ -6,6 +6,9 @@ namespace ScOWL.Databases.SqlServer;
 /// <summary>What SQL Server writes in its own way.</summary>
 public sealed class SqlServerDialect : SqlDialect
 {
+    // Compares texts by their code, so that capitals and small letters differ.
+    private const string ByCode = "COLLATE Latin1_General_100_BIN2";
+
     /// <inheritdoc/>
     public override string QuoteIdentifier(string identifier)
     {
@@ -32,6 +35,29 @@ public sealed class SqlServerDialect : SqlDialect
             AggregateFunction.Minimum => $"MIN({column})",
             AggregateFunction.Maximum => $"MAX({column})",
             _ => throw new NotSupportedException($"Unknown calculation {function}."),
+        };
+    }
+
+    // Two columns can have different collations, which SQL Server refuses to mix, so every text gets the database's own.
+    /// <inheritdoc/>
+    public override string WriteText(string sql) => $"CAST({sql} AS nvarchar(max)) COLLATE DATABASE_DEFAULT";
+
+    /// <inheritdoc/>
+    public override string WriteJoinedText(IReadOnlyList<string> texts) => $"({string.Join(" + ", texts)})";
+
+    // LEFT, RIGHT and = ignore spaces at the end, and CHARINDEX never finds an empty text. A bar in front of both texts
+    // makes the second one never empty, and lets it be found at the start.
+    /// <inheritdoc/>
+    public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart)
+    {
+        ArgumentNullException.ThrowIfNull(writeWhole);
+        ArgumentNullException.ThrowIfNull(writePart);
+        return place switch
+        {
+            TextPlace.Anywhere => $"(DATALENGTH({writePart()}) = 0 OR CHARINDEX(({writePart()}) {ByCode}, ({writeWhole()}) {ByCode}) > 0)",
+            TextPlace.Start => $"CHARINDEX((N'|' + {writePart()}) {ByCode}, (N'|' + {writeWhole()}) {ByCode}) = 1",
+            TextPlace.End => $"CHARINDEX((N'|' + REVERSE({writePart()})) {ByCode}, (N'|' + REVERSE({writeWhole()})) {ByCode}) = 1",
+            _ => throw new NotSupportedException($"Unknown place {place}."),
         };
     }
 

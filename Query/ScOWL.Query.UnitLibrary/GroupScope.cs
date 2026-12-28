@@ -31,6 +31,9 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
                     HashSet<string>[] branches = alternatives.Branches.Select(inner.Visit).ToArray();
                     certain.UnionWith(branches.Aggregate((first, second) => [.. first.Intersect(second)]));
                     break;
+                case Assignment assignment:
+                    ThrowIfAssignmentIsWrong(assignment, possible, certain);
+                    break;
                 default:
                     certain.UnionWith(element.Variables());
                     break;
@@ -40,9 +43,13 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         }
 
         HashSet<string> visible = Union(Union(possible, ForFilters), Fixed);
-        foreach (string name in group.Filters.OfType<Filter>().SelectMany(filter => filter.Variables()))
+        foreach (string name in group.Filters.OfType<Filter>().SelectMany(filter => filter.Expression.Variables()))
         {
             ThrowIfNotVisible(name, visible);
+            if (!ForFilters.Contains(name))
+            {
+                ThrowIfUncertainHere(name, certain);
+            }
         }
 
         foreach (NotExists filter in group.Filters.OfType<NotExists>())
@@ -62,6 +69,34 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         if (hidden is not null)
         {
             throw new QuestionException($"?{hidden} is used in an inner group and outside it, but not in the group between them. Mention it there too, or move the inner group out.");
+        }
+    }
+
+    private void ThrowIfAssignmentIsWrong(Assignment assignment, HashSet<string> before, HashSet<string> certain)
+    {
+        string target = assignment.Variable;
+        if (before.Contains(target) || Outer.Contains(target) || Fixed.Contains(target))
+        {
+            throw new QuestionException($"BIND cannot give ?{target} a value, because the question already uses it before. Choose another name after AS.");
+        }
+
+        foreach (string name in assignment.Value.Variables())
+        {
+            if (!before.Contains(name) && !Fixed.Contains(name))
+            {
+                throw new QuestionException($"BIND uses ?{name}, but no statement before it in the same braces mentions ?{name}. Move the BIND below one that does.");
+            }
+
+            ThrowIfUncertainHere(name, certain);
+        }
+    }
+
+    // Here the variable may have no value while it has one outside. The planner, coming from outside, would use that one.
+    private void ThrowIfUncertainHere(string name, HashSet<string> certain)
+    {
+        if (Outer.Contains(name) && !certain.Contains(name) && !Fixed.Contains(name))
+        {
+            throw new QuestionException($"?{name} has a value outside these braces, but may have none inside them, where FILTER or BIND uses it. Move the FILTER or BIND out, or add a statement with ?{name} inside.");
         }
     }
 

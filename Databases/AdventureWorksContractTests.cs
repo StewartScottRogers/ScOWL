@@ -66,6 +66,38 @@ public abstract class AdventureWorksContractTests
         CollectionAssert.AreEqual(new[] { "name", "Müller" }, answers);
     }
 
+    [TestMethod]
+    public void Ask_EitherOr_FindsBothKindsOfOrders()
+    {
+        string[] answers = Ask("SELECT ?total WHERE { ?order aw:placedBy ?c ; aw:total ?total FILTER(?total < 100 || ?total > 500) } ORDER BY ?total");
+
+        CollectionAssert.AreEqual(new[] { "total", "50.25", "900" }, answers);
+    }
+
+    [TestMethod]
+    [DataRow("CONTAINS(LCASE(?name), \"bike\")", "Bike World")]
+    [DataRow("STRSTARTS(?name, \"M\")", "Müller")]
+    [DataRow("STRENDS(UCASE(?name), \"ÜLLER\")", "Müller")]
+    [DataRow("REGEX(?name, \"^BIKE\", \"i\")", "Bike World")]
+    [DataRow("CONTAINS(?name, \"bike\")", null)]
+    [DataRow("!CONTAINS(?name, \"i\") && ?name NOT IN (\"Nobody\")", "Müller")]
+    public void Ask_AboutPartOfAName_FindsTheRightParties(string condition, string? expected)
+    {
+        string[] answers = Ask($"SELECT ?name WHERE {{ ?party aw:name ?name FILTER({condition}) }}");
+
+        CollectionAssert.AreEqual(expected is null ? ["name"] : new[] { "name", expected }, answers);
+    }
+
+    [TestMethod]
+    public void Ask_NewValuesFromBind_AreAnsweredGroupedAndSorted()
+    {
+        string[] labels = Ask("SELECT ?label WHERE { { ?p a aw:Person BIND(\"person\" AS ?kind) } UNION { ?p a aw:Store BIND(\"store\" AS ?kind) } ?p aw:name ?name BIND(CONCAT(UCASE(?name), \" is a \", ?kind) AS ?label) } ORDER BY ?label");
+        string[] counts = Ask("SELECT ?kind (COUNT(?p) AS ?n) WHERE { { ?p a aw:Person BIND(\"person\" AS ?kind) } UNION { ?p a aw:Store BIND(\"store\" AS ?kind) } } GROUP BY ?kind ORDER BY DESC(?kind)");
+
+        CollectionAssert.AreEquivalent(new[] { "label", "BIKE WORLD is a store", "MÜLLER is a person", "\"O'BRIEN, JR is a person\"" }, labels);
+        CollectionAssert.AreEqual(new[] { "kind,n", "store,1", "person,2" }, counts);
+    }
+
     private string[] Ask(string query)
     {
         _output.GetStringBuilder().Clear();

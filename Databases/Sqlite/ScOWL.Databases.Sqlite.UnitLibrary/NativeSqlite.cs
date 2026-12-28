@@ -14,6 +14,9 @@ internal static partial class NativeSqlite
     internal const int OpenReadWrite = 0x2;
     internal const int OpenCreate = 0x4;
 
+    internal const int Utf8 = 0x1;
+    internal const int AlwaysGivesTheSame = 0x800;
+
     internal const int IntegerValue = 1;
     internal const int RealValue = 2;
     internal const int TextValue = 3;
@@ -76,6 +79,27 @@ internal static partial class NativeSqlite
 
     [LibraryImport(Library)]
     internal static partial int sqlite3_column_bytes(nint statement, int column);
+
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    internal static unsafe partial int sqlite3_create_function_v2(
+        nint database,
+        string name,
+        int argumentCount,
+        int flags,
+        nint data,
+        delegate* unmanaged[Cdecl]<nint, int, nint*, void> function,
+        nint step,
+        nint final,
+        nint destroy);
+
+    [LibraryImport(Library)]
+    internal static partial nint sqlite3_value_text(nint value);
+
+    [LibraryImport(Library)]
+    internal static partial int sqlite3_value_bytes(nint value);
+
+    [LibraryImport(Library)]
+    internal static partial void sqlite3_result_text(nint context, byte[] text, int length, nint destructor);
 
     // Windows has a copy of its own, called winsqlite3.
     private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? searchPath)

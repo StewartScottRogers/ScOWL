@@ -14,12 +14,12 @@
 
 *How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server or a PostgreSQL do not run there, so most of the code that talks to one counts as not covered.*
 
-## Status: early, and read-only (figures below dated 2026-12-27)
+## Status: early, and read-only (figures below dated 2026-12-28)
 
 ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
-- **Tests.** 433 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All of them also pass on Linux. On macOS the 354 that need no database server pass, and the others have not been tried.
+- **Tests.** 547 tests pass on Windows, 53 of them against a real SQL Server and 74 against a real PostgreSQL. All of them also pass on Linux. On macOS the 420 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It does this on Windows too, and on macOS without the two servers. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. No NuGet packages yet.
 
@@ -27,7 +27,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 |---|---|---|
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
 | Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `FILTER` comparisons joined by `&&`, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `\|\|`, `MINUS`, `BIND`, functions and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `BIND`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `MINUS`, `VALUES`, arithmetic, other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
@@ -125,7 +125,7 @@ SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also u
 
 ScOWL encrypts a PostgreSQL connection when the server can, but then trusts any certificate. Over a network, add `SslMode=verify-full`, which also makes sure that it is the right server. ScOWL asks PostgreSQL itself to refuse every change on the connection.
 
-Values are compared by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`. PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
+Values are compared by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers. PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
 
 Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 

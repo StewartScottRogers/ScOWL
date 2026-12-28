@@ -28,6 +28,7 @@ internal sealed class SqliteConnection : IDisposable
                 }
             }
 
+            LetterCaseFunctions.AddTo(database);
             _ = NativeSqlite.sqlite3_busy_timeout(database, MillisecondsToWaitForOthers);
             return connection;
         }

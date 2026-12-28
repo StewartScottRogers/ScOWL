@@ -14,23 +14,20 @@ public static class TestDatabase
     private const string LocalDatabase = @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=yes";
 
     private static readonly string Name = $"ScOWL_Tests_{Guid.NewGuid():N}";
+
+    // SPARQL tells A from a. SQL Server does not, unless a database asks for it, so the random questions get one that does.
+    private const string Exact = "COLLATE Latin1_General_100_BIN2";
+
+    private static readonly string NameForRandomQuestions = $"{Name}_Random";
     private static string? _whyMissing;
 
     internal static string Server { get; } = Environment.GetEnvironmentVariable(ServerVariable) ?? LocalDatabase;
 
     /// <summary>Gets what is needed to connect. Without a server, the test is reported as skipped.</summary>
-    internal static string ConnectionInformation
-    {
-        get
-        {
-            if (_whyMissing is not null)
-            {
-                Assert.Inconclusive($"No SQL Server to test with. Set {ServerVariable}. {_whyMissing}");
-            }
+    internal static string ConnectionInformation => ConnectTo(Name);
 
-            return $"{Server};Database={Name}";
-        }
-    }
+    /// <summary>Gets what is needed to connect to the database for random questions.</summary>
+    internal static string ConnectionInformationForRandomQuestions => ConnectTo(NameForRandomQuestions);
 
     [AssemblyInitialize]
     public static void Create(TestContext context)
@@ -38,6 +35,7 @@ public static class TestDatabase
         try
         {
             Execute(Server, $"CREATE DATABASE [{Name}]");
+            Execute(Server, $"CREATE DATABASE [{NameForRandomQuestions}] {Exact}");
         }
         catch (DatabaseException exception) when (Environment.GetEnvironmentVariable(ServerVariable) is null)
         {
@@ -45,19 +43,39 @@ public static class TestDatabase
             return;
         }
 
-        foreach (string statement in Statements.Concat(RandomQuestionTests.TableStatements))
+        foreach (string statement in Statements)
         {
             Execute(ConnectionInformation, statement);
+        }
+
+        foreach (string statement in RandomQuestionTests.TableStatements)
+        {
+            Execute(ConnectionInformationForRandomQuestions, statement);
         }
     }
 
     [AssemblyCleanup]
     public static void Drop()
     {
-        if (_whyMissing is null)
+        if (_whyMissing is not null)
         {
-            Execute(Server, $"ALTER DATABASE [{Name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{Name}]");
+            return;
         }
+
+        foreach (string name in new[] { Name, NameForRandomQuestions })
+        {
+            Execute(Server, $"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]");
+        }
+    }
+
+    private static string ConnectTo(string database)
+    {
+        if (_whyMissing is not null)
+        {
+            Assert.Inconclusive($"No SQL Server to test with. Set {ServerVariable}. {_whyMissing}");
+        }
+
+        return $"{Server};Database={database}";
     }
 
     private static readonly string[] Statements =
