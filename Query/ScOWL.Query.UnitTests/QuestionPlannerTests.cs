@@ -8,13 +8,14 @@ namespace ScOWL.Query;
 [TestClass]
 public sealed class QuestionPlannerTests
 {
-    private const string Meaning = "ex:Store rdfs:subClassOf ex:Party . ex:Person rdfs:subClassOf ex:Party . ex:size a owl:DatatypeProperty . ";
+    private const string Meaning = "ex:Store rdfs:subClassOf ex:Party . ex:Person rdfs:subClassOf ex:Party . ex:size a owl:DatatypeProperty . ex:rate a owl:DatatypeProperty ; rdfs:range xsd:float . ";
 
     private const string Tables = """
         ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/party/{SID}" ; rr:class ex:Store ] ;
             rr:predicateObjectMap [ rr:predicate ex:size ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:motto ; rr:objectMap [ rr:column "Motto" ; rr:language "en" ] ] ,
                 [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ] ] ,
+                [ rr:predicate ex:rate ; rr:objectMap [ rr:column "Rate" ] ] ,
                 [ rr:predicate ex:owner ; rr:objectMap [ rr:parentTriplesMap ex:P ; rr:joinCondition [ rr:child "Owner" ; rr:parent "Code" ] ] ] ,
                 [ rr:predicate ex:self ; rr:objectMap [ rr:parentTriplesMap ex:S ] ] .
         ex:P rr:logicalTable [ rr:tableName "Person" ] ; rr:subjectMap [ rr:template "x:/party/{PID}" ; rr:class ex:Person ] ;
@@ -121,11 +122,69 @@ public sealed class QuestionPlannerTests
     [DataRow("LANG(?n) = \"\"", true)]
     [DataRow("LCASE(?n) = \"5\"", false)]
     [DataRow("?n IN ()", false)]
+    [DataRow("1 / 0 = 1", false)]
+    [DataRow("!(?n / 0 = 1)", false)]
+    [DataRow("?m + 1 = 1", false)]
+    [DataRow("7 / 2 = 3.5", true)]
+    [DataRow("2 - 3 * -1 = 5", true)]
+    [DataRow("1.5e0 * 2 = 3", true)]
     public void Plan_Condition_IsDecidedBeforeTheDatabaseWherePossible(string condition, bool canHold)
     {
         QuestionPlan plan = Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m FILTER({condition}) }}");
 
         Assert.AreEqual(canHold, plan.Query is not null);
+    }
+
+    [TestMethod]
+    public void Plan_ColumnWithoutADatatype_IsCalculatedWithByThePropertysRange()
+    {
+        QuestionPlan plan = Plan("SELECT ?r ?d { ?s ex:rate ?r BIND(?r + 1 AS ?d) }");
+
+        Slot[] slots = [.. plan.Query!.Blocks.Single().Slots];
+        Assert.AreEqual(NumberKind.Real, slots.OfType<NumberSlot>().Single().Number.Kind);
+        Assert.AreEqual(new LiteralShape(null, null), plan.Variables[0].Sources.Single().Shape);
+    }
+
+    // The numbers 1 and 1.0 are equal, so FILTER finds them. But they are two terms, so one variable cannot be both.
+    [TestMethod]
+    [DataRow("BIND(1.0 AS ?n) ?s ex:size ?n", false)]
+    [DataRow("BIND(1 AS ?n) ?s ex:size ?n", true)]
+    [DataRow("BIND(1.0 AS ?m) ?s ex:size ?n FILTER(?n = ?m)", true)]
+    public void Plan_VariableUsedAgain_MustBeTheSameTermAndNotOnlyEqual(string rest, bool canMatch)
+    {
+        Assert.AreEqual(canMatch, Plan($"SELECT ?s {{ ?p a ex:Person . {rest} }}").Query is not null);
+    }
+
+    [TestMethod]
+    public void Plan_ThingComparedWithADivision_NeedsTheDivisionToHaveAValue()
+    {
+        Condition[] conditions = [.. Plan("SELECT ?s { ?s ex:size ?n FILTER(?s != 1 / ?n) }").Query!.Blocks.Single().Conditions];
+
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "Size")), ComparisonOperator.NotEqual, new ValueOperand(0L)), conditions);
+    }
+
+    [TestMethod]
+    public void Plan_Division_SplitsTheRowsByTheDivisorOnce()
+    {
+        SelectBlock[] blocks = [.. Plan("SELECT * { ?s ex:size ?n BIND(1 / ?n AS ?a) BIND(?a * ?a AS ?b) }").Query!.Blocks];
+
+        Comparison isThere = new(new ColumnOperand(new("t0", "Size")), ComparisonOperator.NotEqual, new ValueOperand(0L));
+        Assert.HasCount(2, blocks);
+        Assert.Contains(isThere, blocks[0].Conditions);
+        Assert.Contains(isThere with { Operator = ComparisonOperator.Equal }, blocks[1].Conditions);
+    }
+
+    [TestMethod]
+    [DataRow("?n + ?n", "?{0} + ?{0}")]
+    [DataRow("CONCAT(?m, ?m)", "CONCAT(?{0}, ?{0})")]
+    [DataRow("CONCAT(\"a\", \"a\")", "CONCAT(?{0}, ?{0})")]
+    public void Plan_ValueThatDoublesAgainAndAgain_IsRefusedInsteadOfFillingTheMemory(string first, string next)
+    {
+        string binds = string.Concat(Enumerable.Range(1, 60).Select(number => $"BIND({string.Format(next, $"v{number - 1}")} AS ?v{number}) "));
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m BIND({first} AS ?v0) {binds} }}"));
+
+        Assert.Contains("too large", exception.Message);
     }
 
     [TestMethod]
@@ -270,6 +329,10 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(?n) }", "is no condition")]
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(?n > 1 AS ?b) }", "only as a condition")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(STR(?s) = \"x:/party/1\") }", "supports STR only for texts")]
+    [DataRow("SELECT ?n { ?s ex:note ?n FILTER(?n + 1 > 2) }", "that the ontology files call numbers")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(LANG(1 / ?n) = \"\") }", "LANG of a division")]
+    [DataRow("SELECT ?n { ?s ex:size ?n BIND(79228162514264337593543950335 * 2 AS ?m) }", "too large")]
+    [DataRow("SELECT ?s (?n * 2 AS ?m) (COUNT(*) AS ?c) { ?s ex:size ?n } GROUP BY ?s", "?m can be answered or sorted by only")]
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(1 AS ?n) }", "Choose another name")]
     [DataRow("SELECT ?n { BIND(LCASE(?m) AS ?n) ?s ex:motto ?m }", "Move the BIND below")]
     [DataRow("SELECT ?n { ?s ex:size ?n { BIND(1 AS ?b) } }", "not in OPTIONAL or BIND")]

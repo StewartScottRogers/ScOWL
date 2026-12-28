@@ -75,6 +75,14 @@ public sealed record TextSlot(Operand Text) : Slot;
 /// <summary>Nothing, because another block fills this slot with a <see cref="TextSlot"/>, or no block fills it.</summary>
 public sealed record EmptyTextSlot : Slot;
 
+/// <summary>A number that the database works out.</summary>
+/// <param name="Number">How to work it out.</param>
+public sealed record NumberSlot(ArithmeticOperand Number) : Slot;
+
+/// <summary>Nothing, because another block fills this slot with a <see cref="NumberSlot"/>.</summary>
+/// <param name="Kind">The kind of that number.</param>
+public sealed record EmptyNumberSlot(NumberKind Kind) : Slot;
+
 /// <summary>Something to return, or to sort by.</summary>
 public abstract record Output;
 
@@ -189,6 +197,42 @@ public sealed record LetterCaseOperand(Operand Text, bool IsUpper) : Operand;
 /// <summary>Texts written one after another.</summary>
 /// <param name="Parts">The texts. There is at least one.</param>
 public sealed record JoinedTextOperand(IReadOnlyList<Operand> Parts) : Operand;
+
+/// <summary>Two numbers added, subtracted, multiplied or divided. Dividing by zero gives NULL and no error.</summary>
+/// <param name="Left">The left side.</param>
+/// <param name="Operator">What to do with them.</param>
+/// <param name="Right">The right side.</param>
+/// <param name="Kind">The kind of the result. Both sides are first turned into it.</param>
+public sealed record ArithmeticOperand(Operand Left, ArithmeticOperator Operator, Operand Right, NumberKind Kind) : Operand;
+
+/// <summary>What to do with two numbers.</summary>
+public enum ArithmeticOperator
+{
+    /// <summary>Add them.</summary>
+    Add,
+
+    /// <summary>Take the right one from the left one.</summary>
+    Subtract,
+
+    /// <summary>Multiply them.</summary>
+    Multiply,
+
+    /// <summary>Divide the left one by the right one.</summary>
+    Divide,
+}
+
+/// <summary>The kinds of numbers.</summary>
+public enum NumberKind
+{
+    /// <summary>A whole number of 64 bits.</summary>
+    Whole,
+
+    /// <summary>An exact number with a fraction.</summary>
+    Exact,
+
+    /// <summary>A floating-point number of 64 bits.</summary>
+    Real,
+}
 
 /// <summary>How two values compare.</summary>
 public enum ComparisonOperator

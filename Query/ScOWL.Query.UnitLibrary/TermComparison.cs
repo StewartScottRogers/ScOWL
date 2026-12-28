@@ -23,6 +23,20 @@ internal static class TermComparison
         _ => CompareDifferentKinds(comparison),
     };
 
+    /// <summary>
+    /// Tells whether two terms can be the same one, as they must be to stand for one variable. The numbers 1 and 1.0 are
+    /// equal, but they are not the same term.
+    /// </summary>
+    internal static bool CanBeSame(BoundTerm first, BoundTerm second) =>
+        DatatypeOf(first) is not string firstDatatype || DatatypeOf(second) is not string secondDatatype || firstDatatype == secondDatatype;
+
+    private static string? DatatypeOf(BoundTerm term) => term.Shape switch
+    {
+        LiteralShape { Language: null } literal => literal.Datatype,
+        FixedShape { Term: Literal { Language: null } literal } => literal.Datatype,
+        _ => null,
+    };
+
     // A column without a datatype or language in the mapping can hold anything, so let the database compare.
     internal static bool AreComparable(LiteralShape shape, string? datatype, string? language)
     {

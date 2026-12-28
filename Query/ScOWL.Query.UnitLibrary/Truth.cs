@@ -25,6 +25,9 @@ internal sealed record Truth(Condition Holds, Condition Fails)
 
     internal static bool IsNever(Condition condition) => condition is AnyOf { Conditions.Count: 0 };
 
+    /// <summary>Makes it an error unless a condition holds.</summary>
+    internal Truth OnlyWhere(Condition condition) => new(All([Holds, condition]), All([Fails, condition]));
+
     internal Truth Opposite() => new(Fails, Holds);
 
     // An empty AllOf always holds and an empty AnyOf never does. Neither of them is left inside another condition.

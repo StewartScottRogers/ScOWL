@@ -99,7 +99,7 @@ internal sealed class OdbcStatement : IDisposable
                 break;
             case decimal exact:
                 byte[] digits = Encoding.Unicode.GetBytes(exact.ToString(CultureInfo.InvariantCulture));
-                Bind(number, CharactersAsUtf16, OdbcTypes.Decimal, 38, exact.Scale, digits, memory);
+                Bind(number, CharactersAsUtf16, OdbcTypes.Decimal, CountDigits(exact), exact.Scale, digits, memory);
                 break;
             case string text:
                 short textType = text.Length > OdbcTypes.LongestShortText ? OdbcTypes.LongUnicodeText : OdbcTypes.UnicodeText;
@@ -108,6 +108,13 @@ internal sealed class OdbcStatement : IDisposable
             default:
                 throw new NotSupportedException($"A value of type {value.GetType().Name} cannot be sent to a database.");
         }
+    }
+
+    // SQL Server makes room for as many digits as a value claims to have. When all 38 are taken, it cuts fractions off products.
+    private static nuint CountDigits(decimal exact)
+    {
+        int digits = exact.ToString(CultureInfo.InvariantCulture).Count(char.IsAsciiDigit);
+        return (nuint)digits;
     }
 
     private void Bind(ushort number, short valueType, short parameterType, nuint size, short decimalDigits, byte[] bytes, List<nint> memory)

@@ -98,6 +98,17 @@ public abstract class AdventureWorksContractTests
         CollectionAssert.AreEqual(new[] { "kind,n", "store,1", "person,2" }, counts);
     }
 
+    // SQL Server keeps these totals as money, which rounds every result to four digits when nobody stops it.
+    [TestMethod]
+    public void Ask_Arithmetic_IsExact()
+    {
+        string[] taxes = Ask("SELECT ?total (?total * 0.0001 AS ?tax) WHERE { ?o aw:total ?total FILTER(?total - 0.5 < 121) } ORDER BY ?tax");
+        string[] sums = Ask("SELECT (SUM(?total * 2 + 1) AS ?sum) (COUNT(?total / (?total - 900)) AS ?n) WHERE { ?o aw:total ?total }");
+
+        CollectionAssert.AreEqual(new[] { "total,tax", "50.25,0.005025", "120.5,0.01205" }, taxes);
+        CollectionAssert.AreEqual(new[] { "sum,n", "2144.5,2" }, sums);
+    }
+
     private string[] Ask(string query)
     {
         _output.GetStringBuilder().Clear();

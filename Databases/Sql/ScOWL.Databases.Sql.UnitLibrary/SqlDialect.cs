@@ -36,6 +36,27 @@ public abstract class SqlDialect
     /// <returns>The SQL.</returns>
     public virtual string WriteText(string sql) => $"CAST({sql} AS TEXT)";
 
+    /// <summary>Writes a number as one of the given kind, without losing any of it.</summary>
+    /// <param name="sql">The number, already written as SQL. It can be NULL.</param>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The SQL.</returns>
+    public abstract string WriteNumber(string sql, NumberKind kind);
+
+    /// <summary>Writes a calculation with two numbers of the same kind.</summary>
+    /// <param name="left">The left side, already written as SQL.</param>
+    /// <param name="operation">What to do with them. Dividing by zero must give NULL.</param>
+    /// <param name="right">The right side, already written as SQL.</param>
+    /// <param name="kind">The kind of both sides and of the result.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteArithmetic(string left, ArithmeticOperator operation, string right, NumberKind kind) => operation switch
+    {
+        ArithmeticOperator.Add => $"({left} + {right})",
+        ArithmeticOperator.Subtract => $"({left} - {right})",
+        ArithmeticOperator.Multiply => $"({left} * {right})",
+        ArithmeticOperator.Divide => $"({left} / NULLIF({right}, 0))",
+        _ => throw new NotSupportedException($"Unknown calculation {operation}."),
+    };
+
     /// <summary>Writes a text in capitals or in small letters.</summary>
     /// <param name="text">The text, already written as SQL.</param>
     /// <param name="isUpper">Whether to use capitals.</param>

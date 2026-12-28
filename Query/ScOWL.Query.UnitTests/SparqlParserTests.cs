@@ -68,6 +68,8 @@ public sealed class SparqlParserTests
         string text = "SELECT * " + new string('{', 100_000);
 
         Assert.Contains("nested more than 50 deep", Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse(text)).Message);
+        string signs = "SELECT * { ?s <p:p> 1 FILTER(" + string.Concat(Enumerable.Repeat("- ", 100_000));
+        Assert.Contains("nested more than 50 deep", Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse(signs)).Message);
         string brackets = "SELECT * { ?s <p:p> 1 FILTER" + new string('(', 100_000);
         Assert.Contains("nested more than 50 deep", Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse(brackets)).Message);
     }
@@ -81,6 +83,11 @@ public sealed class SparqlParserTests
     [DataRow("?a not in ()", "!()")]
     [DataRow("LCASE(STR(?a)) = 'x'", "LowerCase(PlainText(?a)) Equal x")]
     [DataRow("lang(?a) = \"en\"", "Language(?a) Equal en")]
+    [DataRow("?a + 1 * 2 - 3 = ?b / 4 / 5", "((?a + (1 * 2)) - 3) Equal ((?b / 4) / 5)")]
+    [DataRow("(?a + 1) * 2 > 0", "((?a + 1) * 2) Greater 0")]
+    [DataRow("?a -1 = 0", "(?a - 1) Equal 0")]
+    [DataRow("?a + -5 = +5", "(?a + -5) Equal +5")]
+    [DataRow("-?a - -?b < 0", "((0 - ?a) - (0 - ?b)) Less 0")]
     [DataRow("REGEX(?a, 'x y')", "Contains(?a, x y)")]
     [DataRow("REGEX(?a, '^x')", "StartsWith(?a, x)")]
     [DataRow("REGEX(?a, 'x$', 'i')", "EndsWith(LowerCase(?a), LowerCase(x))")]
@@ -90,6 +97,17 @@ public sealed class SparqlParserTests
         Question question = SparqlParser.Parse($"SELECT ?a {{ ?a <p:p> ?b BIND(({text}) AS ?c) }}");
 
         Assert.AreEqual(expected, Write(((Assignment)question.Where.Elements[1]).Value));
+    }
+
+    [TestMethod]
+    public void Parse_ValuesWorkedOutInSelect_AreBoundAtTheEnd()
+    {
+        Question question = SparqlParser.Parse("SELECT ?a (?b * 2 AS ?c) (SUM(?b - 1) AS ?d) (COUNT(?a) AS ?e) { ?a <p:p> ?b }");
+
+        CollectionAssert.AreEqual(new[] { "a", "c", "d", "e" }, question.Variables.ToArray());
+        CollectionAssert.AreEqual(new[] { "(?b * 2)", "(?b - 1)" }, question.Where.Elements.OfType<Assignment>().Select(assignment => Write(assignment.Value)).ToArray());
+        Assert.AreEqual(((Assignment)question.Where.Elements[2]).Variable, question.Calculations[0].Variable);
+        Assert.AreEqual("a", question.Calculations[1].Variable);
     }
 
     [TestMethod]
@@ -106,6 +124,7 @@ public sealed class SparqlParserTests
         TermExpression { Term: Known { Term: Literal literal } } => literal.Text,
         TermExpression { Term: Known known } => ((Iri)known.Term).Value,
         ComparisonExpression comparison => $"{Write(comparison.Left)} {comparison.Operator} {Write(comparison.Right)}",
+        ArithmeticExpression arithmetic => $"({Write(arithmetic.Left)} {"+-*/"[(int)arithmetic.Operator]} {Write(arithmetic.Right)})",
         AndExpression and => $"({string.Join(" && ", and.Parts.Select(Write))})",
         OrExpression or => $"({string.Join(" || ", or.Parts.Select(Write))})",
         NotExpression not => $"!{Write(not.Part)}",
@@ -128,7 +147,6 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (?s > 1)", "?s is not a calculation")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (COUNT(*) > ?s)", "only a value here")]
     [DataRow("SELECT ?s { ?s ?p 1 }", "a variable as the property")]
-    [DataRow("SELECT (STR(?s) AS ?n) { ?s <p:p> 1 }", "only the calculations COUNT")]
     [DataRow("SELECT (COUNT(?s)) { ?s <p:p> 1 }", "expected AS")]
     [DataRow("SELECT (SUM(*) AS ?n) { ?s <p:p> 1 }", "expected a variable")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP ?s", "expected BY")]
@@ -145,7 +163,9 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER REGEX(?o, ?s) }", "only as REGEX(?name")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER REGEX(?o, 'a', 'x') }", "only as REGEX(?name")]
     [DataRow("SELECT ?s { ?s <p:p> ?o BIND(?o) }", "expected AS")]
-    [DataRow("SELECT (LCASE(?s) AS ?n) { ?s <p:p> 1 }", "Use BIND inside the braces")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(LCASE(?s) = 'a')", "only the calculations COUNT")]
+    [DataRow("SELECT (LCASE(?s)) { ?s <p:p> 1 }", "expected AS")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(?o +) }", "expected")]
     [DataRow("SELECT ?s { ?s <p:p> [] }", "does not support blank nodes")]
     [DataRow("SELECT ?s { ?s <p:p> 1 . 1 <p:p> ?s }", "cannot be about a text or a number")]
     [DataRow("SELECT ?s { ?s <p:p> 1 ?s <p:q> 2 }", "expected '.' or '}'")]
@@ -153,7 +173,6 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 } nonsense", "expected the question to end here")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER ?s", "expected BY")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER BY 1", "expected a variable to sort by")]
-    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(?o + 1) }", "does not support + - * /")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } LIMIT 99999999999999999999", "is too large")]
     [DataRow("nonsense", "expected SELECT")]
     public void Parse_UnsupportedPart_IsNamedAndRefused(string text, string expected)

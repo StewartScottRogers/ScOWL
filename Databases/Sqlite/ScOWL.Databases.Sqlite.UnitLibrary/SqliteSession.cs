@@ -34,6 +34,13 @@ internal sealed class SqliteSession : IDatabaseSession
 
     public void Dispose() => _connection.Dispose();
 
+    private static ColumnKind KindOf(NumberKind kind) => kind switch
+    {
+        NumberKind.Whole => ColumnKind.Whole,
+        NumberKind.Exact => ColumnKind.Exact,
+        _ => ColumnKind.AsStored,
+    };
+
     private ColumnKind KindOf(Output output, RelationalQuery query)
     {
         int? slot = output switch
@@ -42,12 +49,17 @@ internal sealed class SqliteSession : IDatabaseSession
             AggregateOutput { Function: not AggregateFunction.Count } aggregate => aggregate.Slot,
             _ => null,
         };
-        if (slot is null || query.ColumnOf(slot.Value) is not (TableName table, string column))
+        if (slot is null)
         {
             return ColumnKind.AsStored;
         }
 
-        ColumnKind kind = _kinds.Find(table, column);
+        ColumnKind kind = query.Blocks[0].Slots[slot.Value] switch
+        {
+            NumberSlot { Number.Kind: NumberKind number } => KindOf(number),
+            EmptyNumberSlot { Kind: NumberKind number } => KindOf(number),
+            _ => query.ColumnOf(slot.Value) is (TableName table, string column) ? _kinds.Find(table, column) : ColumnKind.AsStored,
+        };
         bool isAverageOfWholeNumbers = kind == ColumnKind.Whole && output is AggregateOutput { Function: AggregateFunction.Average };
         return isAverageOfWholeNumbers ? ColumnKind.Exact : kind;
     }

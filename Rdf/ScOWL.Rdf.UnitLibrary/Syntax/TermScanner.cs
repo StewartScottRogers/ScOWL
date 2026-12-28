@@ -53,7 +53,8 @@ public sealed partial class TermScanner(string text, string baseIri, Func<int, i
 
     /// <summary>Gets a value indicating whether the next word starts a literal.</summary>
     public bool IsAtLiteral =>
-        Next is '"' or '\'' or '+' or '-' or (>= '0' and <= '9')
+        Next is '"' or '\'' or (>= '0' and <= '9')
+        || (Next is '+' or '-' && _position + 1 < text.Length && (char.IsAsciiDigit(text[_position + 1]) || text[_position + 1] == '.'))
         || (Next == '.' && _position + 1 < text.Length && char.IsAsciiDigit(text[_position + 1]))
         || IsAtKeyword("true", StringComparison.Ordinal)
         || IsAtKeyword("false", StringComparison.Ordinal);

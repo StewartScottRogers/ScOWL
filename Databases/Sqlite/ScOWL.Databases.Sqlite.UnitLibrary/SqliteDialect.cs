@@ -32,6 +32,15 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
         };
     }
 
+    public override string WriteNumber(string sql, NumberKind kind) => $"CAST({sql} AS {(kind == NumberKind.Whole ? "INTEGER" : "REAL")})";
+
+    // SQLite has no exact decimals: to it, 3 times 0.1 is 0.30000000000000004. Rounding makes that 0.3 again.
+    public override string WriteArithmetic(string left, ArithmeticOperator operation, string right, NumberKind kind)
+    {
+        string result = base.WriteArithmetic(left, operation, right, kind);
+        return kind == NumberKind.Exact ? $"round({result}, 10)" : result;
+    }
+
     // SQLite's own LOWER and UPPER know only the letters A to Z.
     public override string WriteLetterCase(string text, bool isUpper) => $"{(isUpper ? LetterCaseFunctions.Upper : LetterCaseFunctions.Lower)}({text})";
 

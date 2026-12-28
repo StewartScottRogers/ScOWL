@@ -79,6 +79,8 @@ public static class SqlQueryWriter
         ConstantSlot => "CASE WHEN 1 = 0 THEN 0 END",
         TextSlot made => WriteText(made.Text, dialect, parameters),
         EmptyTextSlot => dialect.WriteText("NULL"),
+        NumberSlot made => WriteOperand(made.Number, dialect, parameters),
+        EmptyNumberSlot empty => dialect.WriteNumber("NULL", empty.Kind),
         EmptySlot empty => $"(SELECT e.{dialect.QuoteIdentifier(empty.Column)} FROM {WriteTable(empty.Table, dialect)} AS e WHERE 1 = 0)",
         _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
@@ -145,11 +147,24 @@ public static class SqlQueryWriter
                 return dialect.WriteParameter(parameters.Count, value.Value);
             case LetterCaseOperand letters:
                 return dialect.WriteLetterCase(WriteText(letters.Text, dialect, parameters), letters.IsUpper);
+            case ArithmeticOperand arithmetic:
+                return dialect.WriteArithmetic(
+                    WriteNumber(arithmetic.Left, arithmetic.Kind, dialect, parameters),
+                    arithmetic.Operator,
+                    WriteNumber(arithmetic.Right, arithmetic.Kind, dialect, parameters),
+                    arithmetic.Kind);
             case JoinedTextOperand joined:
                 return dialect.WriteJoinedText([.. joined.Parts.Select(part => WriteText(part, dialect, parameters))]);
             default:
                 throw new NotSupportedException($"Unknown operand {operand.GetType().Name}.");
         }
+    }
+
+    private static string WriteNumber(Operand operand, NumberKind kind, SqlDialect dialect, List<object> parameters)
+    {
+        string sql = WriteOperand(operand, dialect, parameters);
+        bool isAlreadyThatKind = operand is ArithmeticOperand inner && inner.Kind == kind;
+        return isAlreadyThatKind ? sql : dialect.WriteNumber(sql, kind);
     }
 
     private static string WriteText(Operand operand, SqlDialect dialect, List<object> parameters)

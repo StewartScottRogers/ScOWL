@@ -131,8 +131,23 @@ public sealed class SqlQueryWriterTests
         Assert.Contains("SELECT DISTINCT CAST(NULL AS TEXT) AS s0, CASE WHEN 1 = 0 THEN 0 END AS s1", statement.Text);
     }
 
+    [TestMethod]
+    public void Write_Arithmetic_TurnsBothSidesIntoItsKindOnce()
+    {
+        ArithmeticOperand inner = new(new ColumnOperand(Name), ArithmeticOperator.Subtract, new ValueOperand(1L), NumberKind.Whole);
+        ArithmeticOperand same = new(inner, ArithmeticOperator.Add, new ValueOperand(2L), NumberKind.Whole);
+        ArithmeticOperand outer = new(new ValueOperand(3L), ArithmeticOperator.Divide, same, NumberKind.Exact);
+
+        SqlStatement statement = Write(CreateQuery() with { Blocks = [CreateBlock() with { Slots = [new NumberSlot(outer), new EmptyNumberSlot(NumberKind.Real)] }] });
+
+        Assert.Contains("SELECT DISTINCT (Exact(?) / NULLIF(Exact(((Whole(t0.<Name>) - Whole(?)) + Whole(?))), 0)) AS s0, Real(NULL) AS s1", statement.Text);
+        CollectionAssert.AreEqual(new object[] { 3L, 1L, 2L }, statement.Parameters.ToArray());
+    }
+
     private sealed class PlainDialect : SqlDialect
     {
+        public override string WriteNumber(string sql, NumberKind kind) => $"{kind}({sql})";
+
         public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => $"{place}({writeWhole()}, {writePart()})";
 
         public override string QuoteIdentifier(string identifier) => $"<{identifier}>";

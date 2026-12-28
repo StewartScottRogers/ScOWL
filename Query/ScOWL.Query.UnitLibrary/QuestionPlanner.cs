@@ -39,7 +39,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             IEnumerable<PlanBlock> extended = element switch
             {
                 Pattern pattern => ExtendWithPattern(blocks, pattern),
-                Assignment assignment => blocks.Select(block => block.With(assignment)),
+                Assignment assignment => blocks.SelectMany(block => block.With(assignment)),
                 Optional optional => blocks.SelectMany(block => ExtendWhereItFits(block, optional.Group)),
                 Alternatives { Branches: [Group only] } => Extend(blocks, only),
                 Alternatives alternatives => alternatives.Branches.SelectMany((branch, number) => Extend(blocks, branch).Select(block => block.InBranch(number))),
@@ -67,9 +67,9 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
     private IEnumerable<PlanBlock> ExtendWithPattern(List<PlanBlock> blocks, Pattern pattern)
     {
-        (TableMap Map, ValueMap? Value)[] candidates = FindCandidates(pattern);
+        Candidate[] candidates = FindCandidates(pattern);
         return blocks
-            .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, pattern)))
+            .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, candidate.NumberDatatype, pattern)))
             .OfType<PlanBlock>();
     }
 
@@ -156,7 +156,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         }
     }
 
-    private (TableMap Map, ValueMap? Value)[] FindCandidates(Pattern pattern)
+    private Candidate[] FindCandidates(Pattern pattern)
     {
         bool isAboutAClass = pattern.Predicate == Vocabulary.RdfType;
         if (isAboutAClass && pattern.Object is not Known { Term: Iri })
@@ -164,7 +164,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             throw new QuestionException("ScOWL does not support asking for the class of a thing yet. Name the class after 'a'.");
         }
 
-        (string iri, (TableMap, ValueMap?)[] candidates) = pattern.Object is Known { Term: Iri wantedClass } && isAboutAClass
+        (string iri, Candidate[] candidates) = pattern.Object is Known { Term: Iri wantedClass } && isAboutAClass
             ? (wantedClass.Value, FindRowsOfClass(wantedClass.Value))
             : (pattern.Predicate, FindRowsWithProperty(pattern.Predicate));
         return candidates.Length > 0
@@ -173,24 +173,27 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     }
 
     // A row of a more exact class answers too: every store is a customer when the ontology says so.
-    private (TableMap, ValueMap?)[] FindRowsOfClass(string iri)
+    private Candidate[] FindRowsOfClass(string iri)
     {
         IReadOnlyList<string> wanted = ontology.ClassAndKindsOf(iri);
         return mapping.Tables
             .Where(map => map.Classes.Any(wanted.Contains))
-            .Select(map => (map, (ValueMap?)null))
+            .Select(map => new Candidate(map, null, null))
             .ToArray();
     }
 
-    private (TableMap, ValueMap?)[] FindRowsWithProperty(string iri)
+    private Candidate[] FindRowsWithProperty(string iri)
     {
         IReadOnlyList<string> wanted = ontology.PropertyAndKindsOf(iri);
         return mapping.Tables
             .SelectMany(map => map.Properties
                 .Where(property => wanted.Contains(property.Property))
-                .Select(property => (map, (ValueMap?)property.Value)))
+                .Select(property => new Candidate(map, property.Value, FindNumberDatatype(property.Property) ?? FindNumberDatatype(iri))))
             .ToArray();
     }
+
+    private string? FindNumberDatatype(string property) =>
+        Arithmetic.NumberDatatypeAmong(ontology.Properties.Where(item => item.Iri == property).SelectMany(item => item.Ranges));
 
     private static QuestionPlan CreatePlan(Question question, List<PlanBlock> blocks)
     {
@@ -370,10 +373,22 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         return new SlotGroup(variable, new ChoiceShape(terms), firstSlot, [new ConstantSlot(null)]);
     }
 
-    private static Slot EmptySlotLike(Operand value, PlanBlock block) =>
-        value is ColumnOperand { Column: ColumnReference column }
-            ? new EmptySlot(block.TableOf(column), column.Column)
-            : new EmptyTextSlot();
+    private static Slot EmptySlotLike(Operand value, PlanBlock block) => value switch
+    {
+        ColumnOperand { Column: ColumnReference column } => new EmptySlot(block.TableOf(column), column.Column),
+        ArithmeticOperand number => new EmptyNumberSlot(number.Kind),
+        _ => new EmptyTextSlot(),
+    };
+
+    private static Slot SlotFor(Operand value) => value switch
+    {
+        ColumnOperand column => new ColumnSlot(column.Column),
+        ArithmeticOperand number => new NumberSlot(number),
+        _ => new TextSlot(value),
+    };
+
+    /// <summary>A table that can answer a pattern, and the value and kind of number that it gives.</summary>
+    private sealed record Candidate(TableMap Map, ValueMap? Value, string? NumberDatatype);
 
     /// <summary>The slots of one shape of one variable, and what to put into them in a block without a value of that shape.</summary>
     private sealed record SlotGroup(string Variable, TermShape Shape, int FirstSlot, IReadOnlyList<Slot> Empty)
@@ -398,7 +413,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
             return Shape is ChoiceShape choice
                 ? [new ConstantSlot(choice.Terms.TakeWhile(candidate => candidate != ((FixedShape)term.Shape).Term).Count())]
-                : term.Values.Select(value => value is ColumnOperand column ? (Slot)new ColumnSlot(column.Column) : new TextSlot(value));
+                : term.Values.Select(SlotFor);
         }
     }
 }
