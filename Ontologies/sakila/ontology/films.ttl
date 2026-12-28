@@ -1,0 +1,94 @@
+# The films that Sakila rents out. This file knows nothing about tables.
+@prefix sk:   <http://example.com/sakila/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+sk:Film a owl:Class ;
+    rdfs:label "Film"@en ;
+    rdfs:comment "A film that the shop knows. It is the title, not a disc: 42 films have no copy in any store."@en .
+
+sk:Category a owl:Class ;
+    rdfs:label "Category"@en ;
+    rdfs:comment "A kind of film, such as Horror. Every film has exactly one."@en .
+
+sk:Language a owl:Class ;
+    rdfs:label "Language"@en ;
+    rdfs:comment "A language that a film can be in. Every film here is in English."@en .
+
+sk:Person a owl:Class ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "Somebody with a first and a last name. All of them are made up."@en .
+
+sk:Actor a owl:Class ;
+    rdfs:subClassOf sk:Person ;
+    rdfs:label "Actor"@en ;
+    rdfs:comment "A person who plays in films. Two different actors are both called SUSAN DAVIS."@en .
+
+sk:title a owl:DatatypeProperty ;
+    rdfs:label "title"@en ;
+    rdfs:comment "What the film is called, in capitals."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:string .
+
+sk:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What a category, language, city or country is called. People have a first and a last name instead."@en ;
+    rdfs:range xsd:string .
+
+sk:firstName a owl:DatatypeProperty ;
+    rdfs:label "first name"@en ;
+    rdfs:comment "In capitals for actors and customers."@en ;
+    rdfs:domain sk:Person ;
+    rdfs:range xsd:string .
+
+sk:lastName a owl:DatatypeProperty ;
+    rdfs:label "last name"@en ;
+    rdfs:comment "In capitals for actors and customers."@en ;
+    rdfs:domain sk:Person ;
+    rdfs:range xsd:string .
+
+sk:inCategory a owl:ObjectProperty ;
+    rdfs:label "in category"@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range sk:Category .
+
+sk:inLanguage a owl:ObjectProperty ;
+    rdfs:label "in language"@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range sk:Language .
+
+sk:playsIn a owl:ObjectProperty ;
+    rdfs:label "plays in"@en ;
+    rdfs:domain sk:Actor ;
+    rdfs:range sk:Film .
+
+sk:rating a owl:DatatypeProperty ;
+    rdfs:label "rating"@en ;
+    rdfs:comment "Who may see it, by the American system: G, PG, PG-13, R or NC-17."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:string .
+
+sk:minutes a owl:DatatypeProperty ;
+    rdfs:label "minutes"@en ;
+    rdfs:comment "How long the film is."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:integer .
+
+sk:rentalDays a owl:DatatypeProperty ;
+    rdfs:label "rental days"@en ;
+    rdfs:comment "How many days a customer may keep it for the rental price."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:integer .
+
+sk:rentalPrice a owl:DatatypeProperty ;
+    rdfs:label "rental price"@en ;
+    rdfs:comment "What renting it costs, in US dollars. A payment can be higher when the film came back late."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:decimal .
+
+sk:replacementCost a owl:DatatypeProperty ;
+    rdfs:label "replacement cost"@en ;
+    rdfs:comment "What a customer pays for losing or breaking it, in US dollars."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:decimal .

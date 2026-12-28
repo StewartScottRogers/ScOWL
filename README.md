@@ -7,6 +7,7 @@ What well-known databases mean, written down as ontologies (OWL, R2RML) that [Sc
 | [adventureworks](Ontologies/adventureworks) | Microsoft's sample bicycle maker |
 | [chinook](Ontologies/chinook) | A music store |
 | [northwind](Ontologies/northwind) | Microsoft's small trading company |
+| [sakila](Ontologies/sakila) | A DVD rental shop |
 
 The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest).
 

@@ -1,0 +1,8 @@
+# Which customers live in Canada, and in which city?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?firstName ?lastName ?city WHERE {
+  ?customer a sk:Customer ; sk:firstName ?firstName ; sk:lastName ?lastName ; sk:hasAddress ?address .
+  ?address sk:inCity ?town .
+  ?town sk:name ?city ; sk:inCountry ?country .
+  ?country sk:name "Canada"
+} ORDER BY ?lastName

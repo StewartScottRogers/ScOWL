@@ -1,0 +1,144 @@
+# How Sakila rents its films out. It builds on films.ttl.
+@prefix sk:   <http://example.com/sakila/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+sk:Store a owl:Class ;
+    rdfs:label "Store"@en ;
+    rdfs:comment "One of the two shops."@en .
+
+sk:Copy a owl:Class ;
+    rdfs:label "Copy"@en ;
+    rdfs:comment "One disc with a film, which belongs to one store. This is what a customer rents."@en .
+
+sk:Customer a owl:Class ;
+    rdfs:subClassOf sk:Person ;
+    rdfs:label "Customer"@en ;
+    rdfs:comment "A person who rents films."@en .
+
+sk:StaffMember a owl:Class ;
+    rdfs:subClassOf sk:Person ;
+    rdfs:label "Staff Member"@en ;
+    rdfs:comment "A person who works in a store. There are two."@en .
+
+sk:Rental a owl:Class ;
+    rdfs:label "Rental"@en ;
+    rdfs:comment "One customer taking one copy home, once."@en .
+
+sk:Payment a owl:Class ;
+    rdfs:label "Payment"@en ;
+    rdfs:comment "Money that a customer paid. Five payments belong to no rental, and 24 are of nothing."@en .
+
+sk:Address a owl:Class ;
+    rdfs:label "Address"@en ;
+    rdfs:comment "Where a customer, staff member or store is."@en .
+
+sk:City a owl:Class ;
+    rdfs:label "City"@en ;
+    rdfs:comment "A town. Two are called London: one in the United Kingdom and one in Canada."@en .
+
+sk:Country a owl:Class ;
+    rdfs:label "Country"@en ;
+    rdfs:comment "A country, by its name in English."@en .
+
+sk:copyOf a owl:ObjectProperty ;
+    rdfs:label "copy of"@en ;
+    rdfs:domain sk:Copy ;
+    rdfs:range sk:Film .
+
+sk:ownedBy a owl:ObjectProperty ;
+    rdfs:label "owned by"@en ;
+    rdfs:domain sk:Copy ;
+    rdfs:range sk:Store .
+
+sk:managedBy a owl:ObjectProperty ;
+    rdfs:label "managed by"@en ;
+    rdfs:domain sk:Store ;
+    rdfs:range sk:StaffMember .
+
+sk:worksIn a owl:ObjectProperty ;
+    rdfs:label "works in"@en ;
+    rdfs:domain sk:StaffMember ;
+    rdfs:range sk:Store .
+
+sk:memberOf a owl:ObjectProperty ;
+    rdfs:label "member of"@en ;
+    rdfs:comment "The store where the customer signed up. They can rent from the other one too."@en ;
+    rdfs:domain sk:Customer ;
+    rdfs:range sk:Store .
+
+sk:active a owl:DatatypeProperty ;
+    rdfs:label "active"@en ;
+    rdfs:comment "1 for a customer who still rents, and 0 for one who does not. It is text."@en ;
+    rdfs:domain sk:Customer ;
+    rdfs:range xsd:string .
+
+sk:hasAddress a owl:ObjectProperty ;
+    rdfs:label "has address"@en ;
+    rdfs:comment "Where a customer, staff member or store is."@en ;
+    rdfs:range sk:Address .
+
+sk:inCity a owl:ObjectProperty ;
+    rdfs:label "in city"@en ;
+    rdfs:domain sk:Address ;
+    rdfs:range sk:City .
+
+sk:inCountry a owl:ObjectProperty ;
+    rdfs:label "in country"@en ;
+    rdfs:domain sk:City ;
+    rdfs:range sk:Country .
+
+sk:rentedBy a owl:ObjectProperty ;
+    rdfs:label "rented by"@en ;
+    rdfs:domain sk:Rental ;
+    rdfs:range sk:Customer .
+
+sk:ofCopy a owl:ObjectProperty ;
+    rdfs:label "of copy"@en ;
+    rdfs:domain sk:Rental ;
+    rdfs:range sk:Copy .
+
+sk:handledBy a owl:ObjectProperty ;
+    rdfs:label "handled by"@en ;
+    rdfs:comment "Who gave the copy to the customer."@en ;
+    rdfs:domain sk:Rental ;
+    rdfs:range sk:StaffMember .
+
+sk:rentedOn a owl:DatatypeProperty ;
+    rdfs:label "rented on"@en ;
+    rdfs:domain sk:Rental ;
+    rdfs:range xsd:dateTime .
+
+sk:returnedOn a owl:DatatypeProperty ;
+    rdfs:label "returned on"@en ;
+    rdfs:comment "When it came back. A rental without one is still out."@en ;
+    rdfs:domain sk:Rental ;
+    rdfs:range xsd:dateTime .
+
+sk:paidBy a owl:ObjectProperty ;
+    rdfs:label "paid by"@en ;
+    rdfs:domain sk:Payment ;
+    rdfs:range sk:Customer .
+
+sk:receivedBy a owl:ObjectProperty ;
+    rdfs:label "received by"@en ;
+    rdfs:domain sk:Payment ;
+    rdfs:range sk:StaffMember .
+
+sk:forRental a owl:ObjectProperty ;
+    rdfs:label "for rental"@en ;
+    rdfs:comment "What was paid for. Five payments have none."@en ;
+    rdfs:domain sk:Payment ;
+    rdfs:range sk:Rental .
+
+sk:amount a owl:DatatypeProperty ;
+    rdfs:label "amount"@en ;
+    rdfs:comment "In US dollars."@en ;
+    rdfs:domain sk:Payment ;
+    rdfs:range xsd:decimal .
+
+sk:paidOn a owl:DatatypeProperty ;
+    rdfs:label "paid on"@en ;
+    rdfs:domain sk:Payment ;
+    rdfs:range xsd:dateTime .

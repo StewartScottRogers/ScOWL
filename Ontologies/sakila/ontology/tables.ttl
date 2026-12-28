@@ -1,0 +1,120 @@
+# Where the things in films.ttl and rentals.ttl are in the Sakila database.
+# The words that start with rr: are R2RML, the W3C's language for this.
+@prefix sk:  <http://example.com/sakila/> .
+@prefix map: <http://example.com/sakila/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Film
+    rr:logicalTable [ rr:tableName "film" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/film/{film_id}" ; rr:class sk:Film ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:title ; rr:objectMap [ rr:column "title" ] ] ,
+        [ rr:predicate sk:inLanguage ; rr:objectMap [ rr:template "http://example.com/sakila/language/{language_id}" ] ] ,
+        [ rr:predicate sk:rating ; rr:objectMap [ rr:column "rating" ] ] ,
+        [ rr:predicate sk:minutes ; rr:objectMap [ rr:column "length" ] ] ,
+        [ rr:predicate sk:rentalDays ; rr:objectMap [ rr:column "rental_duration" ] ] ,
+        [ rr:predicate sk:rentalPrice ; rr:objectMap [ rr:column "rental_rate" ] ] ,
+        [ rr:predicate sk:replacementCost ; rr:objectMap [ rr:column "replacement_cost" ] ] .
+
+map:FilmCategory
+    rr:logicalTable [ rr:tableName "film_category" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/film/{film_id}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:inCategory ; rr:objectMap [ rr:template "http://example.com/sakila/category/{category_id}" ] ] .
+
+map:Category
+    rr:logicalTable [ rr:tableName "category" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/category/{category_id}" ; rr:class sk:Category ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:name ; rr:objectMap [ rr:column "name" ] ] .
+
+map:Language
+    rr:logicalTable [ rr:tableName "language" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/language/{language_id}" ; rr:class sk:Language ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:name ; rr:objectMap [ rr:column "name" ] ] .
+
+map:Actor
+    rr:logicalTable [ rr:tableName "actor" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/actor/{actor_id}" ; rr:class sk:Actor ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:firstName ; rr:objectMap [ rr:column "first_name" ] ] ,
+        [ rr:predicate sk:lastName ; rr:objectMap [ rr:column "last_name" ] ] .
+
+map:FilmActor
+    rr:logicalTable [ rr:tableName "film_actor" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/actor/{actor_id}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:playsIn ; rr:objectMap [ rr:template "http://example.com/sakila/film/{film_id}" ] ] .
+
+map:Store
+    rr:logicalTable [ rr:tableName "store" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/store/{store_id}" ; rr:class sk:Store ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:managedBy ; rr:objectMap [ rr:template "http://example.com/sakila/staff/{manager_staff_id}" ] ] ,
+        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] .
+
+map:Copy
+    rr:logicalTable [ rr:tableName "inventory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/copy/{inventory_id}" ; rr:class sk:Copy ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:copyOf ; rr:objectMap [ rr:template "http://example.com/sakila/film/{film_id}" ] ] ,
+        [ rr:predicate sk:ownedBy ; rr:objectMap [ rr:template "http://example.com/sakila/store/{store_id}" ] ] .
+
+map:Customer
+    rr:logicalTable [ rr:tableName "customer" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/customer/{customer_id}" ; rr:class sk:Customer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:firstName ; rr:objectMap [ rr:column "first_name" ] ] ,
+        [ rr:predicate sk:lastName ; rr:objectMap [ rr:column "last_name" ] ] ,
+        [ rr:predicate sk:memberOf ; rr:objectMap [ rr:template "http://example.com/sakila/store/{store_id}" ] ] ,
+        [ rr:predicate sk:active ; rr:objectMap [ rr:column "active" ] ] ,
+        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] .
+
+map:StaffMember
+    rr:logicalTable [ rr:tableName "staff" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/staff/{staff_id}" ; rr:class sk:StaffMember ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:firstName ; rr:objectMap [ rr:column "first_name" ] ] ,
+        [ rr:predicate sk:lastName ; rr:objectMap [ rr:column "last_name" ] ] ,
+        [ rr:predicate sk:worksIn ; rr:objectMap [ rr:template "http://example.com/sakila/store/{store_id}" ] ] ,
+        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] .
+
+map:Address
+    rr:logicalTable [ rr:tableName "address" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/address/{address_id}" ; rr:class sk:Address ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:inCity ; rr:objectMap [ rr:template "http://example.com/sakila/city/{city_id}" ] ] .
+
+map:City
+    rr:logicalTable [ rr:tableName "city" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/city/{city_id}" ; rr:class sk:City ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:name ; rr:objectMap [ rr:column "city" ] ] ,
+        [ rr:predicate sk:inCountry ; rr:objectMap [ rr:template "http://example.com/sakila/country/{country_id}" ] ] .
+
+map:Country
+    rr:logicalTable [ rr:tableName "country" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/country/{country_id}" ; rr:class sk:Country ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:name ; rr:objectMap [ rr:column "country" ] ] .
+
+map:Rental
+    rr:logicalTable [ rr:tableName "rental" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/rental/{rental_id}" ; rr:class sk:Rental ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:rentedBy ; rr:objectMap [ rr:template "http://example.com/sakila/customer/{customer_id}" ] ] ,
+        [ rr:predicate sk:ofCopy ; rr:objectMap [ rr:template "http://example.com/sakila/copy/{inventory_id}" ] ] ,
+        [ rr:predicate sk:handledBy ; rr:objectMap [ rr:template "http://example.com/sakila/staff/{staff_id}" ] ] ,
+        [ rr:predicate sk:rentedOn ; rr:objectMap [ rr:column "rental_date" ] ] ,
+        [ rr:predicate sk:returnedOn ; rr:objectMap [ rr:column "return_date" ] ] .
+
+map:Payment
+    rr:logicalTable [ rr:tableName "payment" ] ;
+    rr:subjectMap [ rr:template "http://example.com/sakila/payment/{payment_id}" ; rr:class sk:Payment ] ;
+    rr:predicateObjectMap
+        [ rr:predicate sk:paidBy ; rr:objectMap [ rr:template "http://example.com/sakila/customer/{customer_id}" ] ] ,
+        [ rr:predicate sk:receivedBy ; rr:objectMap [ rr:template "http://example.com/sakila/staff/{staff_id}" ] ] ,
+        [ rr:predicate sk:forRental ; rr:objectMap [ rr:template "http://example.com/sakila/rental/{rental_id}" ] ] ,
+        [ rr:predicate sk:amount ; rr:objectMap [ rr:column "amount" ] ] ,
+        [ rr:predicate sk:paidOn ; rr:objectMap [ rr:column "payment_date" ] ] .

@@ -1,0 +1,9 @@
+# Which categories of films earned more than 4500 dollars?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?category (SUM(?amount) AS ?earned) WHERE {
+  ?payment sk:amount ?amount ; sk:forRental ?rental .
+  ?rental sk:ofCopy ?copy .
+  ?copy sk:copyOf ?film .
+  ?film sk:inCategory ?group .
+  ?group sk:name ?category
+} GROUP BY ?category HAVING (SUM(?amount) > 4500) ORDER BY DESC(?earned) ?category
