@@ -154,6 +154,17 @@ jobs:
       - name: Start PostgreSQL
         run: Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service -PassThru
 
+      # LocalDB would start by itself, but the first start can take longer than the tests wait for a connection.
+      - name: Start SQL Server LocalDB
+        run: |
+          $tool = (Get-Command sqllocaldb -ErrorAction SilentlyContinue).Source
+          if (-not $tool) {
+            $tool = Get-ChildItem "$env:ProgramFiles/Microsoft SQL Server/*/Tools/Binn/SqlLocalDB.exe" | Select-Object -Last 1 -ExpandProperty FullName
+          }
+          & $tool start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { & $tool start MSSQLLocalDB }
+          & $tool info MSSQLLocalDB
+
       - name: Build
         run: dotnet build ScOWL.slnx
 
