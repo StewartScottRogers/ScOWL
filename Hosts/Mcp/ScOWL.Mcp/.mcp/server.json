@@ -1,0 +1,50 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.StewartScottRogers/ScOWL",
+  "description": "Asks questions of SQL Server, PostgreSQL and SQLite through your ontology files. Read-only.",
+  "version": "0.4.0-preview.1",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "identifier": "Surly.ScOWL.Mcp",
+      "version": "0.4.0-preview.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--ontology",
+          "description": "An ontology file, or a folder of them.",
+          "isRequired": true,
+          "isRepeated": true,
+          "format": "filepath"
+        },
+        {
+          "type": "named",
+          "name": "--database",
+          "description": "The kind of database.",
+          "isRequired": true,
+          "choices": [
+            "sqlserver",
+            "postgresql",
+            "sqlite"
+          ]
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "SCOWL_CONNECTION",
+          "description": "The connection information of the database. Use a login that can only read.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/StewartScottRogers/ScOWL",
+    "source": "github"
+  }
+}

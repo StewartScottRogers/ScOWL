@@ -1,8 +1,42 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- One package that holds all of ScOWL, so whoever uses it gets nothing else. .github/nuget/pack.sh gives it its version,
+       and keeps the bundled projects out of its dependencies with BundledProjectReferencesPrivateAssets. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Surly.ScOWL.Api</PackageId>
+    <Title>Surly ScOWL for .NET</Title>
+    <Description>Teach your database what its data means. Ask SPARQL questions of SQL Server, PostgreSQL and SQLite from C#, through your own ontology files. Read-only, and written in C# with no other packages.</Description>
+    <PackageTags>ontology; sparql; owl; rdf; r2rml; sql; database</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);BundleReferencedProjects</TargetsForTfmSpecificBuildOutput>
+    <TargetsForTfmSpecificDebugSymbolsInPackage>$(TargetsForTfmSpecificDebugSymbolsInPackage);BundleReferencedSymbols</TargetsForTfmSpecificDebugSymbolsInPackage>
+  </PropertyGroup>
+
+  <Target Name="FindBundledFiles" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_BundledFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(Extension)' == '.dll'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="BundleReferencedProjects" DependsOnTargets="FindBundledFiles">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(_BundledFile);@(_BundledFile->'%(RootDir)%(Directory)%(Filename).xml')" />
+    </ItemGroup>
+  </Target>
+  <Target Name="BundleReferencedSymbols" DependsOnTargets="FindBundledFiles">
+    <ItemGroup>
+      <TfmSpecificDebugSymbolsFile Include="@(_BundledFile->'%(RootDir)%(Directory)%(Filename).pdb')" TargetPath="%(Filename).pdb" TargetFramework="$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
-    <ProjectReference Include="..\ScOWL.Api.UnitLibrary\ScOWL.Api.UnitLibrary.csproj" />
-    <ProjectReference Include="..\..\..\CommandLine\Composition\ScOWL.Composition.UnitLibrary\ScOWL.Composition.UnitLibrary.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Api.UnitLibrary\ScOWL.Api.UnitLibrary.csproj" PrivateAssets="$(BundledProjectReferencesPrivateAssets)" />
+    <ProjectReference Include="..\..\..\CommandLine\Composition\ScOWL.Composition.UnitLibrary\ScOWL.Composition.UnitLibrary.csproj" PrivateAssets="$(BundledProjectReferencesPrivateAssets)" />
   </ItemGroup>
 
 </Project>

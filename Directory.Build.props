@@ -17,10 +17,19 @@
     <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.IntegrationTests'))">$(MSBuildProjectName.Replace('.IntegrationTests', ''))</RootNamespace>
   </PropertyGroup>
 
-  <!-- Test projects are never packed. Every one shares MSTestSettings.cs. -->
-  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+  <!-- Only the three hosts are NuGet packages, and each says so itself. The other projects travel inside them. -->
+  <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <Authors>Stewart Scott Rogers</Authors>
+    <Copyright>Copyright (c) 2026 Stewart Scott Rogers</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/StewartScottRogers/ScOWL</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/StewartScottRogers/ScOWL</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
+
+  <!-- Every test project shares MSTestSettings.cs. -->
   <ItemGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
     <Compile Include="$(MSBuildThisFileDirectory)MSTestSettings.cs" Link="MSTestSettings.cs" />
   </ItemGroup>
