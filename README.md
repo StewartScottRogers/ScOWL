@@ -20,7 +20,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 
 - **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
 - **Tests.** 433 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All of them also pass on Linux. On macOS the 354 that need no database server pass, and the others have not been tried.
-- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It builds and tests on macOS too. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
+- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It does this on Windows too, and on macOS without the two servers. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
 | Part | Works | Not yet |
@@ -100,7 +100,7 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | 1 | The work could not be done, or `check` found a missing column |
 | 2 | The command line was not understood |
 
-SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 18 and 19. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
+SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
 
 > **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
 

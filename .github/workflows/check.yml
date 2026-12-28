@@ -1,6 +1,6 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL and a real SQL Server. On macOS, which cannot run those servers
-# here, the tests that need one are skipped.
+# also ask a real PostgreSQL and a real SQL Server. GitHub's Windows machines
+# include both. Its Macs have neither, so the tests that need one are skipped there.
 name: Check
 
 on:
@@ -126,3 +126,59 @@ jobs:
 
       - name: Test
         run: dotnet test ScOWL.slnx --no-build
+
+  windows:
+    name: Build and test on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the .NET SDK
+        run: |
+          dotnet --version
+          if ($LASTEXITCODE -ne 0) {
+            Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile "$env:RUNNER_TEMP/dotnet-install.ps1"
+            & "$env:RUNNER_TEMP/dotnet-install.ps1" -JSonFile global.json -InstallDir "$env:RUNNER_TEMP/dotnet"
+            "DOTNET_ROOT=$env:RUNNER_TEMP/dotnet" >> $env:GITHUB_ENV
+            "$env:RUNNER_TEMP/dotnet" >> $env:GITHUB_PATH
+          }
+          exit 0
+
+      # It is installed on GitHub's machines, but switched off.
+      - name: Start PostgreSQL
+        run: Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service -PassThru
+
+      # LocalDB would start by itself, but the first start can take longer than the tests wait for a connection.
+      - name: Start SQL Server LocalDB
+        run: |
+          $tool = (Get-Command sqllocaldb -ErrorAction SilentlyContinue).Source
+          if (-not $tool) {
+            $tool = Get-ChildItem "$env:ProgramFiles/Microsoft SQL Server/*/Tools/Binn/SqlLocalDB.exe" | Select-Object -Last 1 -ExpandProperty FullName
+          }
+          & $tool start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { & $tool start MSSQLLocalDB }
+          & $tool info MSSQLLocalDB
+
+      - name: Build
+        run: dotnet build ScOWL.slnx
+
+      # The name and the password are the ones that GitHub gives to every such machine.
+      - name: Test
+        shell: bash
+        env:
+          SCOWL_TEST_POSTGRESQL: Host=localhost;Username=postgres;Password=root
+        run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
+
+      # The SQL Server is the LocalDB that these machines include, which the tests find by themselves.
+      - name: Make sure that both servers were asked
+        shell: bash
+        run: |
+          for database in PostgreSql SqlServer; do
+            grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
+          done
