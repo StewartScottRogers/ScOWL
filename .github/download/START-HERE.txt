@@ -1,0 +1,23 @@
+ScOWL @VERSION@: teach your database what its data means.
+
+Nothing needs to be installed. Open a terminal in this folder and try:
+
+  Windows:          .\scowl describe Customer --ontology Samples/AdventureWorks
+  Linux and macOS:  ./scowl describe Customer --ontology Samples/AdventureWorks
+
+scowl      answers questions from the command line. "scowl --help" lists what it can do.
+scowl-mcp  does the same for AI agents, over the Model Context Protocol.
+
+The programs are not signed.
+  Windows may say that it protected your PC. Choose "More info", then "Run anyway".
+  macOS may refuse to open them. Run this once in this folder:
+    xattr -d com.apple.quarantine scowl scowl-mcp
+
+What the databases need:
+  SQL Server   Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC
+  PostgreSQL   on Linux, OpenSSL (libssl), which most systems have
+  SQLite       on Linux, the SQLite library (libsqlite3)
+
+Manual and source: https://github.com/StewartScottRogers/ScOWL
+ScOWL is under the MIT license, in LICENSE.txt. The programs contain the .NET runtime, whose
+licenses are in the dotnet folder.

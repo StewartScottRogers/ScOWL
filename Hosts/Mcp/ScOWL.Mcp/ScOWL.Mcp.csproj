@@ -3,6 +3,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>scowl-mcp</AssemblyName>
+
+    <!-- Without this, the program does not even start on a Linux machine that has no ICU library. ScOWL shows nothing
+         in the ways of a country, so it needs none. The price: .NET then takes a PostgreSQL password exactly as typed. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>
