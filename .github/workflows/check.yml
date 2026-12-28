@@ -1,5 +1,6 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL and a real SQL Server.
+# also ask a real PostgreSQL and a real SQL Server. On macOS, which cannot run those servers
+# here, the tests that need one are skipped.
 name: Check
 
 on:
@@ -96,3 +97,32 @@ jobs:
       - name: Check the formatting
         if: success() || failure()
         run: dotnet format ScOWL.slnx --verify-no-changes
+
+  macos:
+    name: Build and test on macOS
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the .NET SDK
+        run: |
+          if dotnet --version > /dev/null 2>&1; then
+            echo "the runner's .NET SDK $(dotnet --version) satisfies global.json"
+          else
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+            bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$HOME/.dotnet"
+            echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+            echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build
+        run: dotnet build ScOWL.slnx
+
+      - name: Test
+        run: dotnet test ScOWL.slnx --no-build
