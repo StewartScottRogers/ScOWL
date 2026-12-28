@@ -1,0 +1,111 @@
+# Builds the downloads and tries each one on the kind of computer it is for. A push of a tag such
+# as v0.1.0 also publishes them as a release. Anything else only leaves them with the run.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/release.yml', '.github/download/**', 'Hosts/**', 'Directory.*', 'global.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pack:
+    name: Download for ${{ matrix.runtime }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runtime: win-x64, machine: windows-latest }
+          - { runtime: linux-x64, machine: ubuntu-latest }
+          - { runtime: linux-arm64, machine: ubuntu-24.04-arm }
+          - { runtime: osx-arm64, machine: macos-latest }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the .NET SDK
+        run: |
+          if dotnet --version > /dev/null 2>&1; then
+            echo "the runner's .NET SDK $(dotnet --version) satisfies global.json"
+          else
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+            bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$HOME/.dotnet"
+            echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+            echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          fi
+
+      - name: Pack
+        run: bash .github/download/pack.sh ${{ matrix.runtime }} dist
+
+      - name: Try it, on Windows also with SQL Server
+        if: runner.os == 'Windows'
+        run: |
+          pwsh -Command 'sqllocaldb start MSSQLLocalDB; if ($LASTEXITCODE -ne 0) { sqllocaldb start MSSQLLocalDB }'
+          python .github/download/smoke-test.py dist/scowl-*.zip sqlserver 'Server=(localdb)\MSSQLLocalDB;Trusted_Connection=yes' master
+
+      - name: Try it, on Linux also with PostgreSQL
+        if: runner.os == 'Linux'
+        run: |
+          docker run --detach --name postgres --publish 127.0.0.1:5432:5432 --env POSTGRES_PASSWORD=scowl-test postgres:18-alpine
+          for attempt in $(seq 30); do docker exec postgres pg_isready --host 127.0.0.1 --username postgres && break; sleep 1; done
+          python3 .github/download/smoke-test.py dist/scowl-*.tar.gz postgresql 'Host=localhost;Username=postgres;Password=scowl-test' postgres
+
+      # A bare system has none of the libraries that GitHub's machines have.
+      - name: Try it on a bare Linux
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --volume "$PWD/dist:/dist:ro" debian:bookworm-slim bash -c \
+            'tar xzf /dist/*.tar.gz && cd scowl-* && ./scowl describe Customer --ontology Samples/AdventureWorks' | grep 'Sales.Customer'
+
+      - name: Try it on macOS
+        if: runner.os == 'macOS'
+        run: python3 .github/download/smoke-test.py dist/scowl-*.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.runtime }}
+          path: dist/scowl-*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    if: github.event_name == 'push'
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          version=${GITHUB_REF_NAME#v}
+          # The tag must be the version that the programs themselves say.
+          [ "$(ls "scowl-$version-"* | wc -l)" -eq 4 ] || { ls; echo "::error::the tag $GITHUB_REF_NAME does not fit the files"; exit 1; }
+          sha256sum scowl-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ScOWL $version" --generate-notes scowl-* SHA256SUMS.txt
