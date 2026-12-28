@@ -5,7 +5,7 @@ Teach your database what its data means. `scowl` answers SPARQL questions from S
 You need the .NET 10 SDK:
 
 ```
-dotnet tool install --global Surly.ScOWL --prerelease
+dotnet tool install --global ScOWLy.ScOWL --prerelease
 scowl describe --ontology my-ontology
 scowl ask --ontology my-ontology --database sqlite --connection my.db --query-file question.rq
 ```

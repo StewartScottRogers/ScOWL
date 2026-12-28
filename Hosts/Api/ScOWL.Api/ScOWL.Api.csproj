@@ -4,8 +4,8 @@
        and keeps the bundled projects out of its dependencies with BundledProjectReferencesPrivateAssets. -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <PackageId>Surly.ScOWL.Api</PackageId>
-    <Title>Surly ScOWL for .NET</Title>
+    <PackageId>ScOWLy.ScOWL.Api</PackageId>
+    <Title>ScOWL for .NET</Title>
     <Description>Teach your database what its data means. Ask SPARQL questions of SQL Server, PostgreSQL and SQLite from C#, through your own ontology files. Read-only, and written in C# with no other packages.</Description>
     <PackageTags>ontology; sparql; owl; rdf; r2rml; sql; database</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>

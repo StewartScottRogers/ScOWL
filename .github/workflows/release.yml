@@ -137,7 +137,7 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           # The tag must be the version that the programs themselves say.
           files=("scowl-$version-win-x64.zip" "scowl-$version-"{linux-x64,linux-arm64,osx-arm64}.tar.gz
-            Surly.ScOWL{,.Mcp,.Api}".$version.nupkg" "Surly.ScOWL.Api.$version.snupkg")
+            ScOWLy.ScOWL{,.Mcp,.Api}".$version.nupkg" "ScOWLy.ScOWL.Api.$version.snupkg")
           ls "${files[@]}" || { ls; echo "::error::the tag $GITHUB_REF_NAME does not fit the files"; exit 1; }
           # After a failed push to nuget.org, a second try finds the release made already.
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && exit 0

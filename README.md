@@ -61,9 +61,9 @@ These need the .NET 10 SDK. They are on NuGet.org from version 0.4.0-preview.1 o
 
 | Package | What it is | Install |
 |---|---|---|
-| `Surly.ScOWL` | The command line, `scowl` | `dotnet tool install --global Surly.ScOWL --prerelease` |
-| `Surly.ScOWL.Mcp` | The MCP server for AI agents, `scowl-mcp` | `dotnet tool install --global Surly.ScOWL.Mcp --prerelease` |
-| `Surly.ScOWL.Api` | ScOWL for your own C# program | `dotnet add package Surly.ScOWL.Api --prerelease` |
+| `ScOWLy.ScOWL` | The command line, `scowl` | `dotnet tool install --global ScOWLy.ScOWL --prerelease` |
+| `ScOWLy.ScOWL.Mcp` | The MCP server for AI agents, `scowl-mcp` | `dotnet tool install --global ScOWLy.ScOWL.Mcp --prerelease` |
+| `ScOWLy.ScOWL.Api` | ScOWL for your own C# program | `dotnet add package ScOWLy.ScOWL.Api --prerelease` |
 
 ## Try it
 
@@ -145,7 +145,7 @@ Names are different: PostgreSQL usually keeps them in small letters, so ScOWL fi
 
 ## Using ScOWL from C#
 
-`ScOWL.Api` runs the same commands inside your own program, without starting a `scowl` process. Add the package `Surly.ScOWL.Api`, or reference the `Hosts/Api/ScOWL.Api` project:
+`ScOWL.Api` runs the same commands inside your own program, without starting a `scowl` process. Add the package `ScOWLy.ScOWL.Api`, or reference the `Hosts/Api/ScOWL.Api` project:
 
 ```csharp
 using ScOWL.Api;

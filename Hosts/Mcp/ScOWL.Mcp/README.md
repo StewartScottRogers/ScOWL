@@ -5,7 +5,7 @@ Teach your database what its data means. `scowl-mcp` is an MCP server that lets 
 You need the .NET 10 SDK:
 
 ```
-dotnet tool install --global Surly.ScOWL.Mcp --prerelease
+dotnet tool install --global ScOWLy.ScOWL.Mcp --prerelease
 ```
 
 Put the connection information in the variable `SCOWL_CONNECTION`, and give your agent this command:

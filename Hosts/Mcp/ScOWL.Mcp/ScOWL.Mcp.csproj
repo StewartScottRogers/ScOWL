@@ -15,8 +15,8 @@
     <PackAsTool>true</PackAsTool>
     <PackageType>McpServer</PackageType>
     <ToolCommandName>scowl-mcp</ToolCommandName>
-    <PackageId>Surly.ScOWL.Mcp</PackageId>
-    <Title>Surly ScOWL MCP server</Title>
+    <PackageId>ScOWLy.ScOWL.Mcp</PackageId>
+    <Title>ScOWL MCP server</Title>
     <Description>Teach your database what its data means. An MCP server that lets AI agents ask questions of SQL Server, PostgreSQL and SQLite through your own ontology files. Read-only, and written in C# with no other packages.</Description>
     <PackageTags>AI; MCP; server; stdio; ontology; sparql; owl; rdf; r2rml; sql; database</PackageTags>
     <!-- A computer whose only runtime is newer than .NET 10 still runs it. -->

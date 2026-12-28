@@ -3,7 +3,7 @@
 Teach your database what its data means. `ScOWL.Api` asks SPARQL questions of SQL Server, PostgreSQL and SQLite from C#, through your own ontology files.
 
 ```
-dotnet add package Surly.ScOWL.Api --prerelease
+dotnet add package ScOWLy.ScOWL.Api --prerelease
 ```
 
 ```csharp

@@ -14,8 +14,8 @@
     <IsPackable>true</IsPackable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>scowl</ToolCommandName>
-    <PackageId>Surly.ScOWL</PackageId>
-    <Title>Surly ScOWL command-line tool</Title>
+    <PackageId>ScOWLy.ScOWL</PackageId>
+    <Title>ScOWL command-line tool</Title>
     <Description>Teach your database what its data means. The scowl command answers SPARQL questions from SQL Server, PostgreSQL and SQLite through your own ontology files. Read-only, and written in C# with no other packages.</Description>
     <PackageTags>ontology; sparql; owl; rdf; r2rml; sql; database; cli; tool</PackageTags>
     <!-- A computer whose only runtime is newer than .NET 10 still runs it. -->

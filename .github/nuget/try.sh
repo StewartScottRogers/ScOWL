@@ -14,7 +14,7 @@ cat > nuget.config <<XML
 <configuration><packageSources><clear /><add key="built" value="$packages" /></packageSources></configuration>
 XML
 
-for id in Surly.ScOWL Surly.ScOWL.Mcp; do
+for id in ScOWLy.ScOWL ScOWLy.ScOWL.Mcp; do
   dotnet tool install "$id" --version "$version" --tool-path tools --configfile nuget.config
 done
 [ "$(tools/scowl --version | tr -d '\r')" = "scowl $version" ]
@@ -26,7 +26,7 @@ mkdir program
 cat > program/program.csproj <<XML
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><PackageReference Include="Surly.ScOWL.Api" Version="$version" /></ItemGroup>
+  <ItemGroup><PackageReference Include="ScOWLy.ScOWL.Api" Version="$version" /></ItemGroup>
 </Project>
 XML
 cat > program/Program.cs <<'CSHARP'
