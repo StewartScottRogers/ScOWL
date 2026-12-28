@@ -5,7 +5,15 @@ namespace ScOWL.Nest;
 /// <param name="Kind">container, or file for an engine that runs inside the program that uses it.</param>
 /// <param name="MemoryMb">The memory one database gets.</param>
 /// <param name="Registry">Where built images are published, for an engine whose licence allows it.</param>
-public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null);
+/// <param name="Skips">Datasets that this engine cannot hold as they are.</param>
+public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null, IReadOnlyList<string>? Skips = null)
+{
+    /// <summary>Tells whether this engine offers a dataset.</summary>
+    /// <param name="engine">The engine's name.</param>
+    /// <param name="dataset">The dataset.</param>
+    /// <returns>True when the database exists.</returns>
+    public bool Offers(string engine, Dataset dataset) => dataset is not null && dataset.FitsEngine(engine) && !(Skips?.Contains(dataset.Name) ?? false);
+}
 
 /// <summary>A database that is being started or is running.</summary>
 /// <param name="Database">What was asked for, such as sqlserver/gaps.</param>

@@ -11,11 +11,12 @@ namespace ScOWL.Nest;
 /// <param name="quote">Puts a name in quotes.</param>
 /// <param name="yes">What is written for true.</param>
 /// <param name="no">What is written for false.</param>
-public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types, string textPrefix, Func<string, string> quote, string yes = "1", string no = "0")
+/// <param name="parentsFirst">Whether a row that links to its own table must be inserted after the row it links to, by itself.</param>
+/// <param name="rowsPerInsert">How many rows one INSERT holds.</param>
+/// <param name="writesNull">Whether a column that may be missing says NULL, which not every engine takes.</param>
+/// <param name="momentSeparator">What stands between the date and the time of a datetime value.</param>
+public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types, string textPrefix, Func<string, string> quote, string yes = "1", string no = "0", bool parentsFirst = false, int rowsPerInsert = 500, bool writesNull = true, string momentSeparator = "T")
 {
-    // SQL Server takes at most 1000 rows in one INSERT.
-    private const int RowsInOneInsert = 500;
-
     /// <summary>Gets the SQL of SQL Server.</summary>
     public static SqlDialect SqlServer { get; } = new(
         new Dictionary<string, string> { ["int"] = "int", ["bool"] = "bit", ["date"] = "date", ["datetime"] = "datetime2(0)", ["text"] = "nvarchar", ["decimal"] = "decimal" },
@@ -27,6 +28,43 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
         new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
         string.Empty,
         QuoteWithQuotes);
+
+    /// <summary>Gets the SQL of DuckDB.</summary>
+    public static SqlDialect DuckDb { get; } = new(
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        string.Empty,
+        QuoteWithQuotes,
+        "TRUE",
+        "FALSE",
+        parentsFirst: true);
+
+    /// <summary>Gets the SQL of MariaDB and MySQL, set up to take names in double quotes and text without backslash escapes.</summary>
+    public static SqlDialect MySql { get; } = new(
+        new Dictionary<string, string> { ["int"] = "INT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        string.Empty,
+        QuoteWithQuotes,
+        "TRUE",
+        "FALSE");
+
+    /// <summary>Gets the SQL of Firebird, which takes one row in an INSERT.</summary>
+    public static SqlDialect Firebird { get; } = new(
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        string.Empty,
+        QuoteWithQuotes,
+        "TRUE",
+        "FALSE",
+        parentsFirst: true,
+        rowsPerInsert: 1,
+        writesNull: false,
+        momentSeparator: " ");
+
+    /// <summary>Gets the SQL of Oracle.</summary>
+    public static SqlDialect Oracle { get; } = new(
+        new Dictionary<string, string> { ["int"] = "NUMBER(10)", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP(0)", ["text"] = "VARCHAR2", ["decimal"] = "NUMBER" },
+        string.Empty,
+        QuoteWithQuotes,
+        "TRUE",
+        "FALSE");
 
     /// <summary>Gets the SQL of PostgreSQL.</summary>
     public static SqlDialect Postgres { get; } = new(
@@ -55,11 +93,55 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
         foreach (DatasetTable table in dataset.Tables)
         {
             yield return WriteCreate(table);
-            foreach (IReadOnlyList<JsonElement>[] some in rows?[table.Name].Chunk(RowsInOneInsert) ?? [])
+            bool oneByOne = parentsFirst && LinksToItself(table).Any();
+            IEnumerable<IReadOnlyList<JsonElement>> ordered = rows is null ? [] : oneByOne ? PutParentsFirst(table, rows[table.Name]) : rows[table.Name];
+            foreach (IReadOnlyList<JsonElement>[] some in ordered.Chunk(oneByOne ? 1 : rowsPerInsert))
             {
                 yield return $"INSERT INTO {QuoteTable(table.Name)} VALUES\n{string.Join(",\n", some.Select(row => $"({string.Join(", ", WriteRow(table, row))})"))}";
             }
         }
+    }
+
+    private static IEnumerable<DatasetForeignKey> LinksToItself(DatasetTable table) => (table.ForeignKeys ?? []).Where(link => link.Table == table.Name);
+
+    // A row is written once every row of the same table that it links to has been.
+    private static List<IReadOnlyList<JsonElement>> PutParentsFirst(DatasetTable table, IReadOnlyList<IReadOnlyList<JsonElement>> rows)
+    {
+        List<string> names = [.. table.Columns.Select(column => column.Name)];
+        string? Key(IReadOnlyList<JsonElement> row, IReadOnlyList<string> columns)
+        {
+            JsonElement[] values = [.. columns.Select(column => row[names.IndexOf(column)])];
+            return values.Any(value => value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) ? null : string.Join('\u001f', values.Select(value => value.ToString()));
+        }
+
+        DatasetForeignKey[] links = [.. LinksToItself(table)];
+        HashSet<string>[] written = [.. links.Select(_ => new HashSet<string>())];
+        List<IReadOnlyList<JsonElement>> ordered = [];
+        List<IReadOnlyList<JsonElement>> waiting = [.. rows];
+        while (waiting.Count > 0)
+        {
+            int before = ordered.Count;
+            foreach (IReadOnlyList<JsonElement> row in waiting.ToList())
+            {
+                // A row may also link to itself.
+                if (links.Select((link, number) => Key(row, link.Columns) is not { } wanted || written[number].Contains(wanted) || wanted == Key(row, link.References)).All(ready => ready))
+                {
+                    ordered.Add(row);
+                    waiting.Remove(row);
+                    for (int number = 0; number < links.Length; number++)
+                    {
+                        written[number].Add(Key(row, links[number].References)!);
+                    }
+                }
+            }
+
+            if (ordered.Count == before)
+            {
+                throw new NestException(NestExitCode.Failed, $"Rows of {table.Name} link to each other in a circle, or to a row that is not there.", "Correct its rows.");
+            }
+        }
+
+        return ordered;
     }
 
     private static string QuoteWithQuotes(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
@@ -67,7 +149,7 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
     private string WriteCreate(DatasetTable table)
     {
         StringBuilder sql = new($"CREATE TABLE {QuoteTable(table.Name)} (");
-        sql.AppendJoin(", ", table.Columns.Select(column => $"{quote(column.Name)} {WriteType(column.Type)}{(column.Nullable ? " NULL" : " NOT NULL")}"));
+        sql.AppendJoin(", ", table.Columns.Select(column => $"{quote(column.Name)} {WriteType(column.Type)}{(column.Nullable ? writesNull ? " NULL" : string.Empty : " NOT NULL")}"));
         if (table.PrimaryKey is { Count: > 0 } key)
         {
             sql.Append(CultureInfo.InvariantCulture, $", PRIMARY KEY ({WriteNames(key)})");
@@ -91,6 +173,10 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
             : throw new NestException(NestExitCode.Failed, $"The column type {type} is unknown.", $"Use one of: {string.Join(", ", types.Keys)}.");
     }
 
+    // Our files write a datetime with a T, which Firebird reads as the name of a time zone.
+    private string WriteText(DatasetColumn column, string text) =>
+        column.Type == "datetime" ? text.Replace("T", momentSeparator, StringComparison.Ordinal) : text;
+
     private IEnumerable<string> WriteRow(DatasetTable table, IReadOnlyList<JsonElement> row)
     {
         if (row.Count != table.Columns.Count)
@@ -98,13 +184,13 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
             throw new NestException(NestExitCode.Failed, $"A row of {table.Name} does not have {table.Columns.Count} values: {string.Join(", ", row)}", "Correct its line in rows/.");
         }
 
-        return row.Select(value => value.ValueKind switch
+        return row.Select((value, number) => value.ValueKind switch
         {
             JsonValueKind.Null or JsonValueKind.Undefined => "NULL",
             JsonValueKind.True => yes,
             JsonValueKind.False => no,
             JsonValueKind.Number => value.GetRawText(),
-            JsonValueKind.String => $"{textPrefix}'{value.GetString()!.Replace("'", "''", StringComparison.Ordinal)}'",
+            JsonValueKind.String => $"{textPrefix}'{WriteText(table.Columns[number], value.GetString()!).Replace("'", "''", StringComparison.Ordinal)}'",
             _ => throw new NestException(NestExitCode.Failed, $"A row of {table.Name} holds {value}.", "Use only text, numbers, true, false and null."),
         });
     }

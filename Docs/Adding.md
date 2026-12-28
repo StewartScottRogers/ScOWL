@@ -39,7 +39,7 @@ The data is downloaded, never kept in git. Prefer rows as JSON, because one file
 ## An engine
 
 1. `Engines/<name>/engine.json`: `about`, `kind` (`container` or `file`) and `memoryMb`. Its other files go beside it.
-2. A class in `Tool/ScOWL.Nest.UnitLibrary`, and its line in `NestCommands`. For a server, derive from `ContainerEngine`, as `PostgresEngine` does. For a file, implement `IDatabaseEngine`, as `SqliteEngine` does.
+2. A class in `Tool/ScOWL.Nest.UnitLibrary`, and its line in `NestCommands`. For a server, derive from `ContainerEngine`, as `PostgresEngine` does. For a file, implement `IDatabaseEngine`, as `SqliteEngine` and `DuckDbEngine` do, through `FileEngine`.
 3. Its words for the column types in `SqlDialect`.
 4. The data must be in the image, so not in a folder that the base image declares as a volume. The image needs `timeout`. `ContainerEngine` does the rest: the port, the labels and stopping.
 5. When the engine's licence allows publishing, set `registry` in `engine.json` as PostgreSQL does, and say so in decision 8.

@@ -20,7 +20,7 @@
     },
     {
       "about": "All units sold",
-      "sql": "SELECT SUM(CAST(\"Quantity\" AS INTEGER)) FROM \"sales\"",
+      "sql": "SELECT SUM(\"Quantity\") FROM \"sales\"",
       "answer": "628370"
     },
     {
@@ -39,9 +39,9 @@
       "answer": "244"
     },
     {
-      "about": "Orders placed in 2020",
-      "sql": "SELECT COUNT(*) FROM \"orders\" WHERE \"OrderDate\" >= '2020-01-01' AND \"OrderDate\" < '2021-01-01'",
-      "answer": "4806"
+      "about": "Orders paid in pounds",
+      "sql": "SELECT COUNT(*) FROM \"orders\" WHERE \"CurrencyCode\" = 'GBP'",
+      "answer": "8578"
     },
     {
       "about": "Days on which nothing was ordered",

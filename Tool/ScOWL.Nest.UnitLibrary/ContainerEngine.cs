@@ -68,7 +68,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         await File.WriteAllTextAsync(Path.Combine(context, "load.sql"), WriteLoadScript(dataset, download)).ConfigureAwait(false);
         try
         {
-            await Docker.RunAsync(["build", "--quiet", .. PlatformArguments, "--tag", image, context]).ConfigureAwait(false);
+            await Docker.RunAsync(["build", "--quiet", .. PlatformArguments, .. BuildArguments, "--tag", image, context]).ConfigureAwait(false);
         }
         finally
         {
@@ -156,6 +156,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
 
     /// <summary>Gets the arguments that fix the processor type, for a server that exists for one only.</summary>
     protected virtual IReadOnlyList<string> PlatformArguments => [];
+
+    /// <summary>Gets what docker build needs besides what every engine has.</summary>
+    protected virtual IReadOnlyList<string> BuildArguments => [];
 
     /// <summary>Gets what docker run needs besides what every engine has.</summary>
     protected virtual IReadOnlyList<string> RunArguments => [];

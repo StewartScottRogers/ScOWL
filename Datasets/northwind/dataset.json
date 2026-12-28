@@ -20,13 +20,13 @@
     },
     {
       "about": "All order lines together after discount, in cents",
-      "sql": "SELECT CAST(ROUND(SUM(\"UnitPrice\" * \"Quantity\" * (1 - \"Discount\")) * 100, 0) AS INTEGER) FROM \"Order Details\"",
+      "sql": "SELECT ROUND(SUM(\"UnitPrice\" * \"Quantity\" * (1 - \"Discount\")) * 100, 0) FROM \"Order Details\"",
       "answer": "126579304"
     },
     {
-      "about": "Products that are discontinued",
-      "sql": "SELECT COUNT(*) FROM \"Products\" WHERE \"Discontinued\" = '1'",
-      "answer": "8"
+      "about": "Products with no units in stock",
+      "sql": "SELECT COUNT(*) FROM \"Products\" WHERE \"UnitsInStock\" = 0",
+      "answer": "5"
     },
     {
       "about": "The employee who reports to nobody",

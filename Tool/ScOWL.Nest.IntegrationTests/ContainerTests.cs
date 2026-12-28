@@ -8,8 +8,10 @@ namespace ScOWL.Nest.IntegrationTests;
 public sealed class ContainerTests
 {
     private static readonly string[] Names = ["postgres/gaps", "postgres/names", "postgres/chinook", "sqlserver/gaps", "sqlserver/names", "sqlserver/chinook", "sqlserver/adventureworks", "sqlserver/wideworldimporters",
-        "postgres/sakila", "sqlserver/sakila", "postgres/northwind", "sqlserver/northwind"];
-    // Contoso and airline are left out: they are too large to build on GitHub at every push.
+        "postgres/sakila", "sqlserver/sakila", "postgres/northwind", "sqlserver/northwind",
+        "mariadb/gaps", "mariadb/names", "mariadb/chinook", "mysql/gaps", "mysql/names", "mysql/chinook",
+        "firebird/gaps", "firebird/names", "firebird/chinook"];
+    // Left out as too large to build on GitHub at every push: contoso, airline and everything in Oracle.
 
     [ClassInitialize]
     public static async Task PrepareAsync(TestContext context) => await RunAsync(NestExitCode.Done, ["prepare", "sqlite/gaps", .. Names]);
@@ -65,25 +67,34 @@ public sealed class ContainerTests
     [TestMethod]
     [DataRow("postgres")]
     [DataRow("sqlserver")]
+    [DataRow("mariadb")]
+    [DataRow("mysql")]
+    [DataRow("firebird")]
     public async Task ADatabaseStopsItselfAndItsReaderCannotWrite(string name)
     {
         NestRepository repository = NestRepository.Find();
-        ContainerEngine engine = name == "postgres"
-            ? new PostgresEngine(repository, NestStorage.Find(), new EngineDescription("test", "container", 512))
-            : new SqlServerEngine(repository, NestStorage.Find(), new EngineDescription("test", "container", 2560));
+        NestStorage storage = NestStorage.Find();
+        ContainerEngine engine = name switch
+        {
+            "postgres" => new PostgresEngine(repository, storage, new EngineDescription("test", "container", 512)),
+            "mariadb" => new MariaDbEngine(repository, storage, new EngineDescription("test", "container", 512)),
+            "mysql" => new MySqlEngine(repository, storage, new EngineDescription("test", "container", 1024)),
+            "firebird" => new FirebirdEngine(repository, storage, new EngineDescription("test", "container", 512)),
+            _ => new SqlServerEngine(repository, storage, new EngineDescription("test", "container", 2560)),
+        };
         Dataset gaps = repository.ReadDatasets().Single(dataset => dataset.Name == "gaps");
         RunningDatabase database = await engine.StartAsync(gaps, $"test{Environment.ProcessId}-{name}", 1, TimeSpan.FromSeconds(25));
         try
         {
             string? books = null;
-            for (int tries = 0; tries < 40 && books is null; tries++)
+            for (int tries = 0; tries < 80 && books is null; tries++)
             {
-                books = await engine.AskAsync(gaps, database, "SELECT COUNT(*) FROM book");
+                books = await engine.AskAsync(gaps, database, "SELECT COUNT(*) FROM \"book\"");
                 await Task.Delay(250);
             }
 
             Assert.AreEqual("5", books);
-            Assert.IsNull(await engine.AskAsync(gaps, database, "DELETE FROM book; SELECT 1"));
+            Assert.IsNull(await engine.AskAsync(gaps, database, "DELETE FROM \"book\"; SELECT 1"));
 
             for (int tries = 0; tries < 100 && await engine.IsThereAsync(database); tries++)
             {

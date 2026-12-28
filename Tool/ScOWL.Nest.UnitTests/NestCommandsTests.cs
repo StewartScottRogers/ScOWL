@@ -1,8 +1,9 @@
+using System.Data.Common;
 using System.Text.Json;
 
 namespace ScOWL.Nest.UnitTests;
 
-/// <summary>The commands, with SQLite, which needs no Docker.</summary>
+/// <summary>The commands, with the engines that need no Docker.</summary>
 [TestClass]
 public sealed class NestCommandsTests
 {
@@ -14,13 +15,36 @@ public sealed class NestCommandsTests
     [TestMethod]
     [DataRow("sqlite/gaps")]
     [DataRow("sqlite/names")]
-    public async Task ASqliteDatabaseGivesItsKnownAnswers(string database)
+    [DataRow("duckdb/gaps")]
+    [DataRow("duckdb/names")]
+    public async Task AFileDatabaseGivesItsKnownAnswers(string database)
     {
         await RunAsync(NestExitCode.Done, "prepare", database);
 
         JsonElement result = await RunAsync(NestExitCode.Done, "verify", database);
 
         Assert.AreEqual(database, result.GetProperty("verified").GetString());
+    }
+
+    [TestMethod]
+    [DataRow("sqlite")]
+    [DataRow("duckdb")]
+    public async Task TheReadersConnectionToAFileCannotWrite(string name)
+    {
+        await RunAsync(NestExitCode.Done, "prepare", $"{name}/gaps");
+        FileEngine engine = name == "sqlite" ? new SqliteEngine(_storage) : new DuckDbEngine(_storage);
+        Dataset gaps = NestRepository.Find().ReadDatasets().Single(dataset => dataset.Name == "gaps");
+        RunningDatabase database = await engine.StartAsync(gaps, "test", 1, TimeSpan.FromMinutes(1));
+        try
+        {
+            DbException error = await Assert.ThrowsAsync<DbException>(() => engine.AskAsync(gaps, database, "DELETE FROM loan"));
+
+            Assert.Contains("read", error.Message.ToLowerInvariant());
+        }
+        finally
+        {
+            await engine.StopAsync(database);
+        }
     }
 
     [TestMethod]

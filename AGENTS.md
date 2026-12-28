@@ -18,13 +18,15 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 | `scowl-nest down <id>` | Stops one set. Only stop a set you started. An ID that is not running gives exit code 0 and a `note`, because the set may have stopped itself |
 | `scowl-nest verify <database>` | Starts a private copy, checks every row count and known answer, and stops it |
 
-- A database is `<engine>/<dataset>`, such as `postgres/chinook`. Name several, or the same one twice, in one `up`. The engines are `sqlserver`, `postgres` and `sqlite`.
+- A database is `<engine>/<dataset>`, such as `postgres/chinook`. Name several, or the same one twice, in one `up`. The engines are `sqlserver`, `postgres`, `mariadb`, `mysql`, `firebird` and `oracle`, which run in Docker, and `sqlite` and `duckdb`, which are files and need none.
+- In Firebird and Oracle, put every table and column name in double quotes, also small ones: `"film"`. MariaDB and MySQL take double quotes too, and compare text without regard to case or accents.
+- Oracle has no `gaps` and no `names`: it takes empty text for a missing value and has no names with quotes in them.
 - A dataset has the same tables, names and rows in every engine. Three come as a backup or dump and work in one engine only: `sqlserver/adventureworks`, `sqlserver/wideworldimporters` and `postgres/airline`.
 - The first `prepare` of `airline` or `contoso` takes about 5 minutes, and the airline image needs 4 GB of disk. In PostgreSQL, put names with capitals in double quotes: `"Invoice"`.
 - Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do. The very first run also prints build text on stderr, so do not mix the two streams.
 - Exit codes: 0 done; 1 failed; 2 command line not understood; 3 not prepared yet; 4 no memory left for it; 5 Docker is not running.
-- `connection` is in the form that .NET uses: Microsoft.Data.SqlClient, Npgsql or Microsoft.Data.Sqlite. For any other program, build its form from `parts`: `host`, `port`, `database`, `user` and `password`, or `file` for SQLite.
-- ScOWL takes SQL Server's `connection` unchanged, and for SQLite the path in `file`. Another ODBC program also needs `Driver={ODBC Driver 18 for SQL Server};` in front.
+- `connection` is in the form that .NET uses: Microsoft.Data.SqlClient, Npgsql, MySqlConnector (MariaDB and MySQL), FirebirdSql.Data.FirebirdClient, Oracle.ManagedDataAccess.Core, Microsoft.Data.Sqlite or DuckDB.NET.Data. For any other program, build its form from `parts`: `host`, `port`, `database`, `user` and `password`, or `file` for SQLite and DuckDB.
+- ScOWL takes SQL Server's `connection` unchanged, and for SQLite the path in `file`. It cannot read the other engines yet. Another ODBC program also needs `Driver={ODBC Driver 18 for SQL Server};` in front.
 - `connection` can only read. Use `adminConnection` only to test writing. Every `up` is a fresh copy, so nothing you change is kept.
 - A set stops itself after its minutes. Call `down` anyway when you finish: other agents share the memory.
 - All sets together get 16 GB. `SCOWL_NEST_MEMORY_GB` changes that.

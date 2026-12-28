@@ -3,11 +3,35 @@
   "tests": "Does a missing value stay missing? NULL must not become empty text, zero, or a row that disappears.",
   "licence": "MIT, made for this repository",
   "facts": [
-    { "about": "Books without a price", "sql": "SELECT COUNT(*) FROM book WHERE price IS NULL", "answer": "2" },
-    { "about": "Books whose subtitle is empty but not missing", "sql": "SELECT COUNT(*) FROM book WHERE subtitle = ''", "answer": "1" },
-    { "about": "Books whose subtitle is missing", "sql": "SELECT COUNT(*) FROM book WHERE subtitle IS NULL", "answer": "2" },
-    { "about": "Books by nobody known", "sql": "SELECT COUNT(*) FROM book WHERE author_id IS NULL", "answer": "1" },
-    { "about": "Authors with no book", "sql": "SELECT COUNT(*) FROM author a WHERE NOT EXISTS (SELECT 1 FROM book b WHERE b.author_id = a.id)", "answer": "1" },
-    { "about": "The one author who is known to be living and has a book", "sql": "SELECT DISTINCT a.name FROM author a JOIN book b ON b.author_id = a.id WHERE a.died IS NULL AND a.born IS NOT NULL", "answer": "Ada Finch" }
+    {
+      "about": "Books without a price",
+      "sql": "SELECT COUNT(*) FROM \"book\" WHERE \"price\" IS NULL",
+      "answer": "2"
+    },
+    {
+      "about": "Books whose subtitle is empty but not missing",
+      "sql": "SELECT COUNT(*) FROM \"book\" WHERE \"subtitle\" = ''",
+      "answer": "1"
+    },
+    {
+      "about": "Books whose subtitle is missing",
+      "sql": "SELECT COUNT(*) FROM \"book\" WHERE \"subtitle\" IS NULL",
+      "answer": "2"
+    },
+    {
+      "about": "Books by nobody known",
+      "sql": "SELECT COUNT(*) FROM \"book\" WHERE \"author_id\" IS NULL",
+      "answer": "1"
+    },
+    {
+      "about": "Authors with no book",
+      "sql": "SELECT COUNT(*) FROM \"author\" a WHERE NOT EXISTS (SELECT 1 FROM \"book\" b WHERE b.\"author_id\" = a.\"id\")",
+      "answer": "1"
+    },
+    {
+      "about": "The one author who is known to be living and has a book",
+      "sql": "SELECT DISTINCT a.\"name\" FROM \"author\" a JOIN \"book\" b ON b.\"author_id\" = a.\"id\" WHERE a.\"died\" IS NULL AND a.\"born\" IS NOT NULL",
+      "answer": "Ada Finch"
+    }
   ]
 }

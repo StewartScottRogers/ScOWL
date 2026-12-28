@@ -40,8 +40,13 @@ public sealed class NestCommands
         IDatabaseEngine[] engines =
         [
             new SqliteEngine(_storage),
+            new DuckDbEngine(_storage),
             new PostgresEngine(repository, _storage, Describe("postgres")),
             new SqlServerEngine(repository, _storage, Describe("sqlserver")),
+            new MariaDbEngine(repository, _storage, Describe("mariadb")),
+            new MySqlEngine(repository, _storage, Describe("mysql")),
+            new FirebirdEngine(repository, _storage, Describe("firebird")),
+            new OracleEngine(repository, _storage, Describe("oracle")),
         ];
         _engines = engines.ToDictionary(engine => engine.Name, engine => (engine, Describe(engine.Name)));
     }
@@ -89,7 +94,7 @@ public sealed class NestCommands
         string? note = null;
         foreach (Dataset dataset in _datasets)
         {
-            foreach ((IDatabaseEngine engine, EngineDescription description) in _engines.Values.Where(entry => dataset.FitsEngine(entry.Engine.Name)))
+            foreach ((IDatabaseEngine engine, EngineDescription description) in _engines.Values.Where(entry => entry.Description.Offers(entry.Engine.Name, dataset)))
             {
                 bool? isPrepared = null;
                 try
@@ -165,7 +170,7 @@ public sealed class NestCommands
         List<string> published = [];
         foreach (ContainerEngine engine in _engines.Values.Select(entry => entry.Engine).OfType<ContainerEngine>())
         {
-            foreach (Dataset dataset in _datasets.Where(dataset => dataset.FitsEngine(engine.Name)))
+            foreach (Dataset dataset in _datasets.Where(dataset => _engines[engine.Name].Description.Offers(engine.Name, dataset)))
             {
                 // Only what the tests prepared: they leave out the databases that are too large to build on GitHub.
                 if (await engine.IsPreparedAsync(dataset).ConfigureAwait(false) && await engine.PublishAsync(dataset).ConfigureAwait(false) is { } name)
@@ -228,7 +233,7 @@ public sealed class NestCommands
             await Parallel.ForEachAsync(questions, new ParallelOptions { MaxDegreeOfParallelism = 6 }, async (known, _) =>
             {
                 string? answer = await engine.AskAsync(dataset, database, known.Sql).ConfigureAwait(false);
-                if (answer != known.Answer)
+                if (!IsSame(answer, known.Answer))
                 {
                     wrong.Add($"{known.About}: expected {known.Answer}, but it is {answer ?? "an error"}");
                 }
@@ -243,6 +248,13 @@ public sealed class NestCommands
             await StopSetAsync(set).ConfigureAwait(false);
         }
     }
+
+    // Engines write one number in several ways, such as 9.9, 9.90 and 232860.0.
+    private static bool IsSame(string? answer, string expected) =>
+        answer == expected
+        || (decimal.TryParse(answer, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal given)
+            && decimal.TryParse(expected, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal wanted)
+            && given == wanted);
 
     private async Task<DatabaseSet> StartSetAsync(IReadOnlyList<string> names, TimeSpan lifetime)
     {
@@ -355,7 +367,7 @@ public sealed class NestCommands
         string[] parts = name.Split('/');
         return parts.Length == 2
             && _engines.TryGetValue(parts[0], out (IDatabaseEngine Engine, EngineDescription Description) entry)
-            && _datasets.FirstOrDefault(dataset => dataset.Name == parts[1] && dataset.FitsEngine(parts[0])) is { } found
+            && _datasets.FirstOrDefault(dataset => dataset.Name == parts[1] && entry.Description.Offers(parts[0], dataset)) is { } found
                 ? (entry.Engine, found)
                 : throw new NestException(NestExitCode.NotUnderstood, $"There is no database {name}.", "scowl-nest list");
     }

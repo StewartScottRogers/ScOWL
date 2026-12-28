@@ -10,42 +10,42 @@
   "facts": [
     {
       "about": "Films",
-      "sql": "SELECT COUNT(*) FROM film",
+      "sql": "SELECT COUNT(*) FROM \"film\"",
       "answer": "1000"
     },
     {
       "about": "Films with no copy in any store",
-      "sql": "SELECT COUNT(*) FROM film f WHERE NOT EXISTS (SELECT 1 FROM inventory i WHERE i.film_id = f.film_id)",
+      "sql": "SELECT COUNT(*) FROM \"film\" f WHERE NOT EXISTS (SELECT 1 FROM \"inventory\" i WHERE i.\"film_id\" = f.\"film_id\")",
       "answer": "42"
     },
     {
       "about": "Rentals not yet returned",
-      "sql": "SELECT COUNT(*) FROM rental WHERE return_date IS NULL",
+      "sql": "SELECT COUNT(*) FROM \"rental\" WHERE \"return_date\" IS NULL",
       "answer": "183"
     },
     {
       "about": "Films without an original language: missing in every one",
-      "sql": "SELECT COUNT(*) FROM film WHERE original_language_id IS NULL",
+      "sql": "SELECT COUNT(*) FROM \"film\" WHERE \"original_language_id\" IS NULL",
       "answer": "1000"
     },
     {
       "about": "All payments together, in cents",
-      "sql": "SELECT CAST(ROUND(SUM(amount) * 100, 0) AS INTEGER) FROM payment",
+      "sql": "SELECT ROUND(SUM(\"amount\") * 100, 0) FROM \"payment\"",
       "answer": "6741651"
     },
     {
       "about": "Actors in the film ACADEMY DINOSAUR",
-      "sql": "SELECT COUNT(*) FROM film_actor a JOIN film f ON f.film_id = a.film_id WHERE f.title = 'ACADEMY DINOSAUR'",
+      "sql": "SELECT COUNT(*) FROM \"film_actor\" a JOIN \"film\" f ON f.\"film_id\" = a.\"film_id\" WHERE f.\"title\" = 'ACADEMY DINOSAUR'",
       "answer": "10"
     },
     {
       "about": "Films in the category Horror",
-      "sql": "SELECT COUNT(*) FROM film_category fc JOIN category c ON c.category_id = fc.category_id WHERE c.name = 'Horror'",
+      "sql": "SELECT COUNT(*) FROM \"film_category\" fc JOIN \"category\" c ON c.\"category_id\" = fc.\"category_id\" WHERE c.\"name\" = 'Horror'",
       "answer": "56"
     },
     {
       "about": "Customers who live in Canada",
-      "sql": "SELECT COUNT(*) FROM customer c JOIN address a ON a.address_id = c.address_id JOIN city t ON t.city_id = a.city_id JOIN country n ON n.country_id = t.country_id WHERE n.country = 'Canada'",
+      "sql": "SELECT COUNT(*) FROM \"customer\" c JOIN \"address\" a ON a.\"address_id\" = c.\"address_id\" JOIN \"city\" t ON t.\"city_id\" = a.\"city_id\" JOIN \"country\" n ON n.\"country_id\" = t.\"country_id\" WHERE n.\"country\" = 'Canada'",
       "answer": "5"
     }
   ]

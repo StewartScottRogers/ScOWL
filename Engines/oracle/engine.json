@@ -1,0 +1,6 @@
+{
+  "about": "Oracle Database Free, in a Linux container",
+  "kind": "container",
+  "memoryMb": 3072,
+  "skips": ["gaps", "names"]
+}

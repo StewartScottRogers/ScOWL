@@ -14,13 +14,13 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: global.json }
       - run: dotnet test Tool/ScOWL.Nest.UnitTests
-      - run: ./scowl-nest prepare sqlite/gaps sqlite/names sqlite/chinook && ./scowl-nest up sqlite/gaps sqlite/names sqlite/chinook
+      - run: ./scowl-nest prepare sqlite/gaps sqlite/names sqlite/chinook duckdb/chinook duckdb/northwind && ./scowl-nest up sqlite/gaps sqlite/names sqlite/chinook duckdb/chinook duckdb/northwind
   integration:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    timeout-minutes: 20
+    timeout-minutes: 30
     env: { SCOWL_NEST_MEMORY_GB: 12 }
     steps:
       - uses: actions/checkout@v5

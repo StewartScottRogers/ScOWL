@@ -1,0 +1,5 @@
+{
+  "about": "MySQL 8.4, in a Linux container",
+  "kind": "container",
+  "memoryMb": 1024
+}

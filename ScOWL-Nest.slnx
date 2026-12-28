@@ -75,6 +75,29 @@
   <Folder Name="/Solution Items/Docs/Decisions/">
     <File Path="Docs/Decisions/README.md" />
   </Folder>
+  <Folder Name="/Solution Items/Engines/duckdb/">
+    <File Path="Engines/duckdb/engine.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/firebird/">
+    <File Path="Engines/firebird/Dockerfile" />
+    <File Path="Engines/firebird/engine.json" />
+    <File Path="Engines/firebird/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/mariadb/">
+    <File Path="Engines/mariadb/Dockerfile" />
+    <File Path="Engines/mariadb/engine.json" />
+    <File Path="Engines/mariadb/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/mysql/">
+    <File Path="Engines/mysql/Dockerfile" />
+    <File Path="Engines/mysql/engine.json" />
+    <File Path="Engines/mysql/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/oracle/">
+    <File Path="Engines/oracle/Dockerfile" />
+    <File Path="Engines/oracle/engine.json" />
+    <File Path="Engines/oracle/load.sh" />
+  </Folder>
   <Folder Name="/Solution Items/Engines/postgres/">
     <File Path="Engines/postgres/Dockerfile" />
     <File Path="Engines/postgres/engine.json" />

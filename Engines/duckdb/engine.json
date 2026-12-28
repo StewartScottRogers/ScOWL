@@ -1,0 +1,5 @@
+{
+  "about": "DuckDB, a file read inside your own process, made for questions over much data. No Docker",
+  "kind": "file",
+  "memoryMb": 0
+}

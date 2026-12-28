@@ -25,7 +25,7 @@
     },
     {
       "about": "All invoices together, in cents",
-      "sql": "SELECT CAST(ROUND(SUM(\"Total\") * 100, 0) AS INTEGER) FROM \"Invoice\"",
+      "sql": "SELECT ROUND(SUM(\"Total\") * 100, 0) FROM \"Invoice\"",
       "answer": "232860"
     },
     {
