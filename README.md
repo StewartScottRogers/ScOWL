@@ -20,7 +20,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 
 - **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
 - **Tests.** 433 tests pass on Windows, 29 of them against a real SQL Server and 50 against a real PostgreSQL. All but the 29 also pass on Linux, where no SQL Server was tried. macOS has not been tried.
-- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, and checks its formatting. It does the same with `master` after each push. A failed check does not block merging.
+- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, and checks its formatting. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** None yet: no downloads and no NuGet packages. [Build it from source](#build-and-test).
 
 | Part | Works | Not yet |
