@@ -7,6 +7,12 @@ namespace ScOWL.Query;
 /// <summary>What a variable is in one block: a shape, and the values that fill it. A fixed term needs no values.</summary>
 internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<Operand> Values)
 {
+    /// <summary>
+    /// Gets the datatype of a number whose column has none in the mapping, from what the ontology says about the property.
+    /// It serves only to calculate: an answer keeps the type that the database gives.
+    /// </summary>
+    internal string? NumberDatatype { get; init; }
+
     internal static BoundTerm Of(RdfTerm term) => new(new FixedShape(term), []);
 }
 
@@ -53,12 +59,12 @@ internal sealed class PlanBlock
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
 
     /// <summary>Makes a row of a table describe a subject and, when there is one, the value of a property.</summary>
-    internal PlanBlock? With(DatabaseMapping mapping, TableMap map, ValueMap? value, Pattern pattern)
+    internal PlanBlock? With(DatabaseMapping mapping, TableMap map, ValueMap? value, string? numberDatatype, Pattern pattern)
     {
         PlanBlock next = new(_tables, _conditions, _variables, Branch);
         string row = next.AddTable(map.Table);
         bool isPossible = next.Bind(pattern.Subject, IriOf(map.Subject, row))
-            && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row)));
+            && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row) with { NumberDatatype = numberDatatype }));
         return isPossible ? next : null;
     }
 
@@ -69,17 +75,62 @@ internal sealed class PlanBlock
         return next.Require(new ExpressionReader(this).Judge(filter.Expression)) ? next : null;
     }
 
-    /// <summary>Gives a variable the value of an expression. Where that is an error, the variable has no value.</summary>
-    internal PlanBlock With(Assignment assignment)
+    /// <summary>
+    /// Gives a variable the value of an expression. Where that is an error, the variable has no value. Only a row can
+    /// tell whether a divisor is zero, so a division makes two blocks: one for the rows with a value, and one for the others.
+    /// </summary>
+    internal IEnumerable<PlanBlock> With(Assignment assignment)
     {
-        PlanBlock next = new(_tables, _conditions, _variables, Branch);
-        if (new ExpressionReader(this).Evaluate(assignment.Value) is BoundTerm value)
+        if (new ExpressionReader(this).Evaluate(assignment.Value) is not BoundTerm value)
         {
-            next._variables.Add(assignment.Variable, value);
+            return [this];
         }
 
-        return next;
+        ThrowIfTooLarge(assignment, value);
+        PlanBlock with = new(_tables, _conditions, _variables, Branch);
+        with._variables.Add(assignment.Variable, value);
+        Condition[] needed = value.Values
+            .SelectMany(Arithmetic.DivisorsOf)
+            .Select(ExpressionReader.IsNotZero)
+            .Where(condition => !_conditions.Contains(condition))
+            .ToArray();
+        if (needed.Length == 0)
+        {
+            return [with];
+        }
+
+        foreach (Condition condition in needed)
+        {
+            with.Add(condition);
+        }
+
+        Condition[] zeros = [.. needed.Cast<Comparison>().Select(condition => condition with { Operator = ComparisonOperator.Equal })];
+        PlanBlock without = new(_tables, _conditions, _variables, Branch);
+        without.Add(zeros is [Condition only] ? only : new AnyOf(zeros));
+        return [with, without];
     }
+
+    // Each BIND can use the one before it twice, so fifty of them could make a text or a query that fills the memory.
+    private static void ThrowIfTooLarge(Assignment assignment, BoundTerm value)
+    {
+        const int LongestText = 100_000;
+        const int MostParts = 1_000;
+        bool isTooLarge = value.Shape is FixedShape { Term: Literal literal }
+            ? literal.Text.Length > LongestText
+            : value.Values.Sum(CountParts) > MostParts;
+        if (isTooLarge)
+        {
+            throw new QuestionException($"The value that BIND gives ?{assignment.Variable} is too large.");
+        }
+    }
+
+    private static int CountParts(Operand operand) => operand switch
+    {
+        ArithmeticOperand arithmetic => 1 + CountParts(arithmetic.Left) + CountParts(arithmetic.Right),
+        JoinedTextOperand joined => 1 + joined.Parts.Sum(CountParts),
+        LetterCaseOperand letters => 1 + CountParts(letters.Text),
+        _ => 1,
+    };
 
     private static BoundTerm IriOf(IriTemplate template, string row) =>
         new(new IriShape(template), [.. template.Columns.Select(column => new ColumnOperand(new ColumnReference(row, column)))]);
@@ -132,7 +183,8 @@ internal sealed class PlanBlock
         }
 
         string name = ((Variable)wanted).Name;
-        return _variables.TryAdd(name, found) || Require(TermComparison.Compare(_variables[name], ComparisonOperator.Equal, found));
+        return _variables.TryAdd(name, found)
+            || (TermComparison.CanBeSame(_variables[name], found) && Require(TermComparison.Compare(_variables[name], ComparisonOperator.Equal, found)));
     }
 
     /// <summary>Adds what makes something hold, or returns false when it never can.</summary>

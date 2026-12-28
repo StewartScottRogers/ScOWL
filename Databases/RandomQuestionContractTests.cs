@@ -71,12 +71,21 @@ public abstract class RandomQuestionContractTests
                 continue;
             }
 
+            string[] expected;
+            try
+            {
+                expected = standard.Answer(where)
+                    .Select(match => string.Join(' ', question.Variables.Select(name => Show(match.GetValueOrDefault(name)))))
+                    .Order(StringComparer.Ordinal)
+                    .ToArray();
+            }
+            catch (InexactAnswerException)
+            {
+                continue;
+            }
+
             string[] actual = QuestionAnswerer.Answer(plan, session, CancellationToken.None)
                 .Select(answer => string.Join(' ', answer.Select(Show)))
-                .Order(StringComparer.Ordinal)
-                .ToArray();
-            string[] expected = standard.Answer(where)
-                .Select(match => string.Join(' ', question.Variables.Select(name => Show(match.GetValueOrDefault(name)))))
                 .Order(StringComparer.Ordinal)
                 .ToArray();
 
@@ -87,7 +96,7 @@ public abstract class RandomQuestionContractTests
             withMatches += expected.Length > 0 ? 1 : 0;
         }
 
-        Console.WriteLine($"{answered} of {Questions} questions were answered, {withMatches} of them with matches. The others were refused.");
+        Console.WriteLine($"{answered} of {Questions} questions were answered, {withMatches} of them with matches. The others were refused, or have endless digits.");
         Assert.IsGreaterThan(Questions / 2, answered);
         Assert.IsGreaterThan(Questions / 4, withMatches);
     }
@@ -96,6 +105,7 @@ public abstract class RandomQuestionContractTests
     {
         null => "-",
         Literal { Language: string language } => $"{term}@{language}",
+        Literal { Datatype: not Vocabulary.XsdString } value => $"{value}^^{OntologyModel.LastPartOf(value.Datatype)}",
         _ => $"{term}",
     };
 
@@ -139,6 +149,7 @@ public abstract class RandomQuestionContractTests
         Filter filter => $"FILTER({Write(filter.Expression)})",
         TermExpression term => Write(term.Term),
         ComparisonExpression comparison => $"{Write(comparison.Left)} {comparison.Operator} {Write(comparison.Right)}",
+        ArithmeticExpression arithmetic => $"({Write(arithmetic.Left)} {arithmetic.Operator} {Write(arithmetic.Right)})",
         AndExpression and => $"({string.Join(" && ", and.Parts.Select(Write))})",
         OrExpression or => $"({string.Join(" || ", or.Parts.Select(Write))})",
         NotExpression not => $"!({Write(not.Part)})",
@@ -194,8 +205,9 @@ public abstract class RandomQuestionContractTests
     private Pattern CreatePattern()
     {
         QuestionTerm subject = _random.Next(8) == 0 ? new Known(new Iri($"x:/{_random.Next(1, 7)}")) : CreateVariable();
-        return _random.Next(6) switch
+        return _random.Next(7) switch
         {
+            6 => new Pattern(subject, Example + "size", CreateObject()),
             0 => new Pattern(subject, Vocabulary.RdfType, new Known(new Iri(Example + (_random.Next(2) == 0 ? "Store" : "Person")))),
             1 => new Pattern(subject, Example + "size", CreateObject()),
             2 => new Pattern(subject, Example + "note", CreateObject()),
@@ -218,10 +230,27 @@ public abstract class RandomQuestionContractTests
         };
     }
 
+    // Mostly over numbers. Often by a number less one, so that a division by zero is in some rows and not in others.
+    private Expression CreateArithmetic(int depth, string[] near)
+    {
+        Expression left = CreateNumber(depth, near);
+        Expression right = CreateNumber(depth, near);
+        ArithmeticExpression lessOne = new(right, ArithmeticOperator.Subtract, new TermExpression(new Known(new Literal("1", Vocabulary.XsdInteger))));
+        return new ArithmeticExpression(left, (ArithmeticOperator)_random.Next(4), _random.Next(3) == 0 ? lessOne : right);
+    }
+
+    private Expression CreateNumber(int depth, string[] near) => _random.Next(6) switch
+    {
+        0 => CreateValue(depth + 1, near),
+        1 => new TermExpression(new Known(new Literal(new[] { "0.5", "1.25", "2.0" }[_random.Next(3)], Vocabulary.XsdDecimal))),
+        2 => new TermExpression(new Known(new Literal($"{_random.Next(-1, 4)}", Vocabulary.XsdInteger))),
+        _ => new TermExpression(new Variable(near.FirstOrDefault(name => _random.Next(2) == 0) ?? CreateVariable(near).Name)),
+    };
+
     private Expression CreateValue(int depth, string[] near)
     {
         int kind = _random.Next(depth < 2 ? 12 : 7);
-        return kind switch
+        return depth < 2 && _random.Next(6) == 0 ? CreateArithmetic(depth, near) : kind switch
         {
             < 4 => new TermExpression(CreateVariable(near)),
             < 7 => new TermExpression(CreateKnown()),

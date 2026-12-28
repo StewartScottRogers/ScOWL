@@ -28,6 +28,16 @@ public sealed record ComparisonExpression(Expression Left, ComparisonOperator Op
     public override IEnumerable<string> Variables() => Left.Variables().Concat(Right.Variables());
 }
 
+/// <summary>Two numbers added, subtracted, multiplied or divided. Dividing by zero is an error.</summary>
+/// <param name="Left">The left side.</param>
+/// <param name="Operator">What to do with them.</param>
+/// <param name="Right">The right side.</param>
+public sealed record ArithmeticExpression(Expression Left, ArithmeticOperator Operator, Expression Right) : Expression
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Left.Variables().Concat(Right.Variables());
+}
+
 /// <summary>All of these hold.</summary>
 /// <param name="Parts">The parts.</param>
 public sealed record AndExpression(IReadOnlyList<Expression> Parts) : Expression

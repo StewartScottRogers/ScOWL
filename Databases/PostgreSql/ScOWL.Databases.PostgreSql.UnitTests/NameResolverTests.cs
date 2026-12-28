@@ -69,7 +69,7 @@ public sealed class NameResolverTests
         Operand operand = new ColumnOperand(new ColumnReference("t0", column));
         TextMatch match = new(TextPlace.Start, new LetterCaseOperand(operand, IsUpper: true), new JoinedTextOperand([new ValueOperand("x"), operand]));
         Condition nested = new AnyOf([new Not(match), new AllOf([match, new Comparison(operand, ComparisonOperator.Equal, new ValueOperand(1L))])]);
-        SelectBlock block = new([new TableUse(new TableName("sales", table), "t0")], [nested], [new TextSlot(new JoinedTextOperand([operand])), new EmptyTextSlot()]);
+        SelectBlock block = new([new TableUse(new TableName("sales", table), "t0")], [nested], [new TextSlot(new JoinedTextOperand([operand])), new EmptyTextSlot(), new NumberSlot(new ArithmeticOperand(operand, ArithmeticOperator.Add, operand, NumberKind.Whole)), new EmptyNumberSlot(NumberKind.Real)]);
         return new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null);
     }
 

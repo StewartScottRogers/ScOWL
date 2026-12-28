@@ -38,6 +38,17 @@ public sealed class SqlServerDialect : SqlDialect
         };
     }
 
+    // A decimal type in a CAST needs a fixed number of digits, which could cut some off. Multiplying by a decimal 1 keeps
+    // them all, and turns money into a decimal: by itself, money rounds every result to four digits.
+    /// <inheritdoc/>
+    public override string WriteNumber(string sql, NumberKind kind) => kind switch
+    {
+        NumberKind.Whole => $"CAST({sql} AS bigint)",
+        NumberKind.Exact => $"({sql} * CAST(1 AS decimal(1, 0)))",
+        NumberKind.Real => $"CAST({sql} AS float)",
+        _ => throw new NotSupportedException($"Unknown kind of number {kind}."),
+    };
+
     // Two columns can have different collations, which SQL Server refuses to mix, so every text gets the database's own.
     /// <inheritdoc/>
     public override string WriteText(string sql) => $"CAST({sql} AS nvarchar(max)) COLLATE DATABASE_DEFAULT";

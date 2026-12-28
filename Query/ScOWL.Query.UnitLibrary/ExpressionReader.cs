@@ -26,6 +26,7 @@ internal sealed class ExpressionReader(PlanBlock block)
     {
         TermExpression { Term: Known known } => BoundTerm.Of(known.Term),
         TermExpression { Term: Variable variable } => block.Find(variable.Name),
+        ArithmeticExpression arithmetic => Calculate(arithmetic),
         FunctionExpression { Function: QuestionFunction.LowerCase } text => ChangeCase(text, isUpper: false),
         FunctionExpression { Function: QuestionFunction.UpperCase } text => ChangeCase(text, isUpper: true),
         FunctionExpression { Function: QuestionFunction.PlainText } text => ReadPlainText(text),
@@ -47,7 +48,27 @@ internal sealed class ExpressionReader(PlanBlock block)
     {
         BoundTerm? left = Evaluate(comparison.Left);
         BoundTerm? right = Evaluate(comparison.Right);
-        return left is null || right is null ? Truth.Error : TermComparison.Compare(left, comparison.Operator, right);
+        if (left is null || right is null)
+        {
+            return Truth.Error;
+        }
+
+        // Dividing by zero gives NULL, which fits neither side of a comparison. But a thing differs from a number without
+        // asking the database, so that must say itself that there is a number.
+        Truth truth = TermComparison.Compare(left, comparison.Operator, right);
+        return left.Values.Concat(right.Values)
+            .SelectMany(Arithmetic.DivisorsOf)
+            .Aggregate(truth, (sofar, divisor) => sofar.OnlyWhere(IsNotZero(divisor)));
+    }
+
+    /// <summary>Makes the condition that a divisor is not zero. NULL, from a division by zero inside it, does not fit it either.</summary>
+    internal static Comparison IsNotZero(Operand divisor) => new(divisor, ComparisonOperator.NotEqual, new ValueOperand(0L));
+
+    private BoundTerm? Calculate(ArithmeticExpression arithmetic)
+    {
+        BoundTerm? left = Evaluate(arithmetic.Left);
+        BoundTerm? right = Evaluate(arithmetic.Right);
+        return left is null || right is null ? null : Arithmetic.Calculate(left, arithmetic.Operator, right);
     }
 
     private Truth Match(TextPlace place, FunctionExpression function)
@@ -102,9 +123,15 @@ internal sealed class ExpressionReader(PlanBlock block)
     private BoundTerm? ReadLanguage(FunctionExpression function) => Evaluate(function.Arguments[0])?.Shape switch
     {
         FixedShape { Term: Literal literal } => CreateText(literal.Language ?? string.Empty, language: null),
+        LiteralShape { Language: null, Datatype: not null } => ReadLanguageOfNumber(function.Arguments[0]),
         LiteralShape shape => CreateText(shape.Language ?? string.Empty, language: null),
         _ => null,
     };
+
+    private BoundTerm ReadLanguageOfNumber(Expression argument) =>
+        Evaluate(argument)!.Values.SelectMany(Arithmetic.DivisorsOf).Any(divisor => !block.Conditions.Contains(IsNotZero(divisor)))
+            ? throw new QuestionException("ScOWL does not support LANG of a division.")
+            : CreateText(string.Empty, language: null);
 
     private BoundTerm? Concatenate(FunctionExpression function)
     {

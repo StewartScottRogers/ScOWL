@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Query;
 using ScOWL.Rdf;
@@ -145,6 +146,8 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                 return known.Term;
             case TermExpression { Term: Variable variable }:
                 return match.GetValueOrDefault(variable.Name);
+            case ArithmeticExpression arithmetic:
+                return ValueOf(arithmetic.Left, match) is Literal left && ValueOf(arithmetic.Right, match) is Literal right ? Calculate(left, arithmetic.Operator, right) : null;
             case FunctionExpression { Function: QuestionFunction.PlainText } text:
                 return ValueOf(text.Arguments[0], match) switch
                 {
@@ -168,6 +171,41 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
         }
     }
 
+    // Section 17.3 and XPath: whole numbers stay whole, except when they are divided.
+    private static Literal? Calculate(Literal left, ArithmeticOperator operation, Literal right)
+    {
+        if (!IsNumber(left) || !IsNumber(right))
+        {
+            return null;
+        }
+
+        decimal first = decimal.Parse(left.Text, CultureInfo.InvariantCulture);
+        decimal second = decimal.Parse(right.Text, CultureInfo.InvariantCulture);
+        if (operation == ArithmeticOperator.Divide && second == 0)
+        {
+            return null;
+        }
+
+        decimal result = operation switch
+        {
+            ArithmeticOperator.Add => first + second,
+            ArithmeticOperator.Subtract => first - second,
+            ArithmeticOperator.Multiply => first * second,
+            _ => first / second,
+        };
+
+        // The standard leaves it to each database how many digits of 1/3 it keeps.
+        if (Math.Round(result, 5) != result)
+        {
+            throw new InexactAnswerException();
+        }
+
+        bool isWhole = operation != ArithmeticOperator.Divide && left.Datatype == Vocabulary.XsdInteger && right.Datatype == Vocabulary.XsdInteger;
+        return new Literal(result.ToString("0.#####", CultureInfo.InvariantCulture), isWhole ? Vocabulary.XsdInteger : Vocabulary.XsdDecimal);
+    }
+
+    private static bool IsNumber(RdfTerm term) => term is Literal { Datatype: Vocabulary.XsdInteger or Vocabulary.XsdDecimal };
+
     private static (string Text, string Language)? TextOf(Expression expression, Match match) =>
         ValueOf(expression, match) is Literal { Datatype: Vocabulary.XsdString or Vocabulary.RdfLangString } text ? (text.Text, text.Language ?? string.Empty) : null;
 
@@ -177,9 +215,9 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
     // Null when the two cannot be compared, which is an error.
     private static bool? Compare(RdfTerm left, ComparisonOperator comparison, RdfTerm right)
     {
-        if (left is Literal { Datatype: Vocabulary.XsdInteger } first && right is Literal { Datatype: Vocabulary.XsdInteger } second)
+        if (left is Literal first && right is Literal second && IsNumber(left) && IsNumber(right))
         {
-            return Fits(long.Parse(first.Text).CompareTo(long.Parse(second.Text)), comparison);
+            return Fits(decimal.Parse(first.Text, CultureInfo.InvariantCulture).CompareTo(decimal.Parse(second.Text, CultureInfo.InvariantCulture)), comparison);
         }
 
         if (left is Literal text && right is Literal otherText && text.Datatype == otherText.Datatype && text.Language == otherText.Language)
@@ -207,3 +245,6 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
         _ => order >= 0,
     };
 }
+
+/// <summary>An answer has more digits than every database keeps, so there is nothing exact to compare with.</summary>
+internal sealed class InexactAnswerException : Exception;

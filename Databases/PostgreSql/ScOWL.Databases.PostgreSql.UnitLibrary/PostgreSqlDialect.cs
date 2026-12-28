@@ -55,6 +55,14 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
         };
     }
 
+    public override string WriteNumber(string sql, NumberKind kind) => kind switch
+    {
+        NumberKind.Whole => $"{sql}::bigint",
+        NumberKind.Exact => $"{sql}::numeric",
+        NumberKind.Real => $"{sql}::double precision",
+        _ => throw new NotSupportedException($"Unknown kind of number {kind}."),
+    };
+
     // Two columns can have different collations, which PostgreSQL refuses to mix, so every text gets the database's own.
     public override string WriteText(string sql) => $"({sql}::text COLLATE \"default\")";
 

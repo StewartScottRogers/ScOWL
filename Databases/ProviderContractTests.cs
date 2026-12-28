@@ -267,6 +267,43 @@ public abstract class ProviderContractTests
     }
 
     [TestMethod]
+    public void Run_Arithmetic_KeepsEveryDigitAndTheKind()
+    {
+        Operand id = new ColumnOperand(new ColumnReference("t0", "Id"));
+        Operand price = new ColumnOperand(new ColumnReference("t0", "Price"));
+        Operand size = new ColumnOperand(new ColumnReference("t0", "Size"));
+        ArithmeticOperand[] numbers =
+        [
+            new(id, ArithmeticOperator.Add, new ValueOperand(5_000_000_000L), NumberKind.Whole),
+            new(price, ArithmeticOperator.Multiply, new ValueOperand(0.00001m), NumberKind.Exact),
+            new(new ValueOperand(0.1m), ArithmeticOperator.Multiply, id, NumberKind.Exact),
+            new(id, ArithmeticOperator.Divide, new ValueOperand(8L), NumberKind.Exact),
+            new(size, ArithmeticOperator.Subtract, price, NumberKind.Real),
+            new(id, ArithmeticOperator.Divide, new ArithmeticOperand(id, ArithmeticOperator.Subtract, new ValueOperand(3L), NumberKind.Whole), NumberKind.Exact),
+        ];
+        RelationalQuery query = Select(["Id", "Id", "Id", "Id", "Id", "Id"], IdIs(3));
+        SelectBlock made = query.Blocks[0] with { Slots = [.. numbers.Select(number => new NumberSlot(number))] };
+        SelectBlock empty = made with { Slots = [.. numbers.Select(number => new EmptyNumberSlot(number.Kind))] };
+
+        IReadOnlyList<object?>[] rows = Run(query with { Blocks = [empty, made], Order = [new OutputOrder(new SlotOutput(0), IsDescending: false)] });
+
+        Assert.IsTrue(rows[0].All(value => value is null));
+        CollectionAssert.AreEqual(new object?[] { 5_000_000_003L, 0.0030025m, 0.3m, 0.375m, -301.25, null }, rows[1].ToArray());
+    }
+
+    [TestMethod]
+    public void Run_ComparedCalculation_IsExactAndNeverFitsADivisionByZero()
+    {
+        Operand id = new ColumnOperand(new ColumnReference("t0", "Id"));
+        ArithmeticOperand tenth = new(id, ArithmeticOperator.Multiply, new ValueOperand(0.1m), NumberKind.Exact);
+        ArithmeticOperand half = new(id, ArithmeticOperator.Divide, new ArithmeticOperand(id, ArithmeticOperator.Subtract, new ValueOperand(2L), NumberKind.Whole), NumberKind.Exact);
+
+        CollectionAssert.AreEqual(new object[] { 3L }, Ids(Select(["Id"], new Comparison(tenth, ComparisonOperator.Equal, new ValueOperand(0.3m)))));
+        CollectionAssert.AreEqual(new object[] { 3L }, Ids(Select(["Id"], new Comparison(half, ComparisonOperator.Greater, new ValueOperand(0L)))));
+        CollectionAssert.AreEqual(new object[] { 1L }, Ids(Select(["Id"], new Comparison(half, ComparisonOperator.LessOrEqual, new ValueOperand(0L)))));
+    }
+
+    [TestMethod]
     public void Run_EitherOr_FindsBoth()
     {
         RelationalQuery query = Select(["Id"], new AnyOf([IdIs(1), new AllOf([IdIs(3), Compare("IsOpen", true)]), new AllOf([IdIs(2), Compare("IsOpen", true)])]));

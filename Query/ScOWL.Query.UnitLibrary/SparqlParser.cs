@@ -7,7 +7,7 @@ namespace ScOWL.Query;
 
 /// <summary>
 /// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, BIND, FILTER with
-/// comparisons, IN, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
+/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
 /// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
@@ -67,6 +67,9 @@ public sealed class SparqlParser
 
     private readonly TermScanner _scanner;
     private readonly List<Calculation> _calculations = [];
+
+    // What SELECT and HAVING work out for each match, which is the same as a BIND at the end of the question's braces.
+    private readonly List<Assignment> _assignments = [];
     private int _nesting;
 
     private SparqlParser(string text) =>
@@ -111,6 +114,7 @@ public sealed class SparqlParser
             throw _scanner.Error("expected the question to end here.");
         }
 
+        where = where with { Elements = [.. where.Elements, .. _assignments] };
         IReadOnlyList<string> answers = named.Count > 0 ? named : where.Variables();
         return new Question(answers, _calculations, groupBy, isDistinct, where, groupFilters, order, offset, limit);
     }
@@ -154,6 +158,13 @@ public sealed class SparqlParser
     private string ReadCalculation()
     {
         _scanner.Take("(");
+        if (!Functions.Any(function => _scanner.IsAtKeyword(function.Keyword)))
+        {
+            Assignment assignment = ReadRestOfAssignment();
+            _assignments.Add(assignment);
+            return assignment.Variable;
+        }
+
         Calculation unnamed = ReadUnnamedCalculation();
         if (!_scanner.TryTakeKeyword("AS"))
         {
@@ -172,9 +183,28 @@ public sealed class SparqlParser
         _scanner.Take("(");
         bool isDistinct = _scanner.TryTakeKeyword("DISTINCT");
         bool isOverRows = function == AggregateFunction.Count && !isDistinct && _scanner.TryTake("*");
-        string? variable = isOverRows ? null : _scanner.ReadVariable();
+        string? variable = isOverRows ? null : ReadWhatToCalculateOver();
         _scanner.Take(")");
         return new Calculation(string.Empty, function, variable, isDistinct);
+    }
+
+    private string ReadWhatToCalculateOver()
+    {
+        if (_scanner.Next == '*')
+        {
+            return _scanner.ReadVariable();
+        }
+
+        Expression value = ReadExpression();
+        if (value is TermExpression { Term: Variable variable })
+        {
+            return variable.Name;
+        }
+
+        // Nobody can write a name with a space, so it is never the name of another variable.
+        string name = $"value {_assignments.Count + 1}";
+        _assignments.Add(new Assignment(name, value));
+        return name;
     }
 
     private List<GroupFilter> ReadHaving()
@@ -226,7 +256,7 @@ public sealed class SparqlParser
             }
         }
 
-        throw _scanner.Error("ScOWL supports only the calculations COUNT, SUM, AVG, MIN and MAX here. Use BIND inside the braces for others.");
+        throw _scanner.Error("ScOWL supports only the calculations COUNT, SUM, AVG, MIN and MAX here.");
     }
 
     private List<string> ReadGroupBy()
@@ -381,10 +411,15 @@ public sealed class SparqlParser
     private Assignment ReadAssignment()
     {
         _scanner.Take("(");
+        return ReadRestOfAssignment();
+    }
+
+    private Assignment ReadRestOfAssignment()
+    {
         Expression value = ReadExpression();
         if (!_scanner.TryTakeKeyword("AS"))
         {
-            throw _scanner.Error("expected AS and a name for the result, such as BIND(LCASE(?name) AS ?small).");
+            throw _scanner.Error("expected AS and a name for the result, such as (LCASE(?name) AS ?small).");
         }
 
         string name = _scanner.ReadVariable();
@@ -423,7 +458,7 @@ public sealed class SparqlParser
 
     private Expression ReadComparison()
     {
-        Expression left = ReadPart();
+        Expression left = ReadSum();
         if (_scanner.TryTakeKeyword("IN"))
         {
             return ReadList(left);
@@ -434,14 +469,35 @@ public sealed class SparqlParser
             return _scanner.TryTakeKeyword("IN") ? new NotExpression(ReadList(left)) : throw _scanner.Error("expected IN after NOT.");
         }
 
-        if (_scanner.Next is '+' or '-' or '*' or '/')
+        return FindOperator() is ComparisonOperator comparison
+            ? new ComparisonExpression(left, comparison, ReadSum())
+            : left;
+    }
+
+    private Expression ReadSum()
+    {
+        Expression left = ReadProduct();
+        while (_scanner.Next is '+' or '-')
         {
-            throw _scanner.Error("ScOWL does not support + - * / yet.");
+            ArithmeticOperator operation = _scanner.Next == '+' ? ArithmeticOperator.Add : ArithmeticOperator.Subtract;
+            _scanner.Take(_scanner.Next.ToString());
+            left = new ArithmeticExpression(left, operation, ReadProduct());
         }
 
-        return FindOperator() is ComparisonOperator comparison
-            ? new ComparisonExpression(left, comparison, ReadPart())
-            : left;
+        return left;
+    }
+
+    private Expression ReadProduct()
+    {
+        Expression left = ReadPart();
+        while (_scanner.Next is '*' or '/')
+        {
+            ArithmeticOperator operation = _scanner.Next == '*' ? ArithmeticOperator.Multiply : ArithmeticOperator.Divide;
+            _scanner.Take(_scanner.Next.ToString());
+            left = new ArithmeticExpression(left, operation, ReadPart());
+        }
+
+        return left;
     }
 
     // Being in a list means being equal to one of its values.
@@ -469,7 +525,27 @@ public sealed class SparqlParser
             return inner;
         }
 
+        bool isNumberWithoutSign = !_scanner.IsAtLiteral && _scanner.TryTake("+");
+        bool isNegative = !isNumberWithoutSign && !_scanner.IsAtLiteral && _scanner.TryTake("-");
+        if (isNumberWithoutSign || isNegative)
+        {
+            TermExpression zero = new(new Known(new Literal("0", Vocabulary.XsdInteger)));
+            return new ArithmeticExpression(zero, isNegative ? ArithmeticOperator.Subtract : ArithmeticOperator.Add, ReadNested());
+        }
+
         return TryReadFunction() ?? new TermExpression(ReadTerm());
+    }
+
+    private Expression ReadNested()
+    {
+        if (++_nesting > DeepestNesting)
+        {
+            throw _scanner.Error($"signs are nested more than {DeepestNesting} deep.");
+        }
+
+        Expression part = ReadPlainPart();
+        _nesting--;
+        return part;
     }
 
     private Expression? TryReadFunction()
