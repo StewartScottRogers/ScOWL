@@ -1,0 +1,92 @@
+# Where the things in company.ttl and orders.ttl are in the Northwind database.
+# The words that start with rr: are R2RML, the W3C's language for this.
+@prefix nw:  <http://example.com/northwind/> .
+@prefix map: <http://example.com/northwind/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Customer
+    rr:logicalTable [ rr:tableName "Customers" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/customer/{CustomerID}" ; rr:class nw:Customer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] ,
+        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] .
+
+map:Supplier
+    rr:logicalTable [ rr:tableName "Suppliers" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/supplier/{SupplierID}" ; rr:class nw:Supplier ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] ,
+        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] .
+
+map:Shipper
+    rr:logicalTable [ rr:tableName "Shippers" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/shipper/{ShipperID}" ; rr:class nw:Shipper ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] .
+
+map:Employee
+    rr:logicalTable [ rr:tableName "Employees" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/employee/{EmployeeID}" ; rr:class nw:Employee ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
+        [ rr:predicate nw:lastName ; rr:objectMap [ rr:column "LastName" ] ] ,
+        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] ,
+        [ rr:predicate nw:reportsTo ; rr:objectMap [ rr:template "http://example.com/northwind/employee/{ReportsTo}" ] ] .
+
+map:EmployeeTerritory
+    rr:logicalTable [ rr:tableName "EmployeeTerritories" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/employee/{EmployeeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:sellsIn ; rr:objectMap [ rr:template "http://example.com/northwind/territory/{TerritoryID}" ] ] .
+
+map:Territory
+    rr:logicalTable [ rr:tableName "Territories" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/territory/{TerritoryID}" ; rr:class nw:Territory ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "TerritoryDescription" ] ] ,
+        [ rr:predicate nw:inRegion ; rr:objectMap [ rr:template "http://example.com/northwind/region/{RegionID}" ] ] .
+
+map:Region
+    rr:logicalTable [ rr:tableName "Region" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/region/{RegionID}" ; rr:class nw:Region ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "RegionDescription" ] ] .
+
+map:Category
+    rr:logicalTable [ rr:tableName "Categories" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/category/{CategoryID}" ; rr:class nw:Category ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CategoryName" ] ] .
+
+map:Product
+    rr:logicalTable [ rr:tableName "Products" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/product/{ProductID}" ; rr:class nw:Product ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "ProductName" ] ] ,
+        [ rr:predicate nw:suppliedBy ; rr:objectMap [ rr:template "http://example.com/northwind/supplier/{SupplierID}" ] ] ,
+        [ rr:predicate nw:inCategory ; rr:objectMap [ rr:template "http://example.com/northwind/category/{CategoryID}" ] ] ,
+        [ rr:predicate nw:listPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate nw:unitsInStock ; rr:objectMap [ rr:column "UnitsInStock" ] ] ,
+        [ rr:predicate nw:discontinued ; rr:objectMap [ rr:column "Discontinued" ] ] .
+
+map:Order
+    rr:logicalTable [ rr:tableName "Orders" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/order/{OrderID}" ; rr:class nw:Order ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:placedBy ; rr:objectMap [ rr:template "http://example.com/northwind/customer/{CustomerID}" ] ] ,
+        [ rr:predicate nw:takenBy ; rr:objectMap [ rr:template "http://example.com/northwind/employee/{EmployeeID}" ] ] ,
+        [ rr:predicate nw:shippedWith ; rr:objectMap [ rr:template "http://example.com/northwind/shipper/{ShipVia}" ] ] ,
+        [ rr:predicate nw:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
+        [ rr:predicate nw:requiredDate ; rr:objectMap [ rr:column "RequiredDate" ] ] ,
+        [ rr:predicate nw:shippedDate ; rr:objectMap [ rr:column "ShippedDate" ] ] ,
+        [ rr:predicate nw:freight ; rr:objectMap [ rr:column "Freight" ] ] .
+
+map:OrderLine
+    rr:logicalTable [ rr:tableName "\"Order Details\"" ] ;
+    rr:subjectMap [ rr:template "http://example.com/northwind/order/{OrderID}/product/{ProductID}" ; rr:class nw:OrderLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate nw:partOf ; rr:objectMap [ rr:template "http://example.com/northwind/order/{OrderID}" ] ] ,
+        [ rr:predicate nw:product ; rr:objectMap [ rr:template "http://example.com/northwind/product/{ProductID}" ] ] ,
+        [ rr:predicate nw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate nw:priceAsked ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate nw:discount ; rr:objectMap [ rr:column "Discount" ] ] .

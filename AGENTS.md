@@ -41,7 +41,7 @@ To ask a question:
 | Command | What it does |
 |---|---|
 | `dotnet run check.cs rules` | The rules of this repository. Seconds, no Docker. Run it before every commit |
-| `dotnet run check.cs` | Also compares every ontology with its real database, asks every question and compares the answers. Needs Docker. Minutes the first time, then under one |
+| `dotnet run check.cs` | Also compares every ontology with its real database, asks every question and compares the answers. Needs Docker. Minutes the first time, then one or two |
 | `dotnet run check.cs <name>` | The same for one ontology |
 
 Exit codes: 0 all right; 1 something is wrong, and it says what; 2 command line not understood. It uses its own clones of ScOWL and ScOWL-Nest in `.tools/`, so there is nothing to set up. `--scowl <folder>` and `--nest <folder>` use other checkouts, to try a change that is not on GitHub yet.

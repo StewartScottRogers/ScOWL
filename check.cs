@@ -107,21 +107,27 @@ void CheckOnDatabases(string[] chosen)
     string[] databases = [.. pairs.Select(pair => pair.Database)];
     Console.WriteLine($"databases  preparing {string.Join(", ", databases)} (minutes the first time, then nothing)");
     Must("prepare the databases", Run("dotnet", [nestProgram, "prepare", .. databases]));
-    using JsonDocument set = JsonDocument.Parse(Must("start the databases", Run("dotnet", [nestProgram, "up", .. databases, "--minutes", "15"])).Output);
-    try
+
+    // One ontology at a time, so that the memory needed does not grow with their number.
+    foreach (IGrouping<string, (string Name, string Database)> ontology in pairs.GroupBy(pair => pair.Name))
     {
-        JsonElement started = set.RootElement.GetProperty("databases");
-        for (int index = 0; index < pairs.Length; index++)
+        string[] its = [.. ontology.Select(pair => pair.Database)];
+        using JsonDocument set = JsonDocument.Parse(Must("start the databases", Run("dotnet", [nestProgram, "up", .. its, "--minutes", "15"])).Output);
+        try
         {
-            // ScOWL wants only the path of a SQLite file.
-            JsonElement database = started[index];
-            string connection = database.GetProperty("parts").TryGetProperty("file", out JsonElement file) ? file.GetString()! : database.GetProperty("connection").GetString()!;
-            CheckOntology(pairs[index].Name, scowlProgram, pairs[index].Database, connection);
+            JsonElement started = set.RootElement.GetProperty("databases");
+            for (int index = 0; index < its.Length; index++)
+            {
+                // ScOWL wants only the path of a SQLite file.
+                JsonElement database = started[index];
+                string connection = database.GetProperty("parts").TryGetProperty("file", out JsonElement file) ? file.GetString()! : database.GetProperty("connection").GetString()!;
+                CheckOntology(ontology.Key, scowlProgram, its[index], connection);
+            }
         }
-    }
-    finally
-    {
-        Run("dotnet", [nestProgram, "down", set.RootElement.GetProperty("id").GetString()!]);
+        finally
+        {
+            Run("dotnet", [nestProgram, "down", set.RootElement.GetProperty("id").GetString()!]);
+        }
     }
 }
 

@@ -1,0 +1,115 @@
+# What products and orders mean in Northwind. It builds on company.ttl.
+@prefix nw:   <http://example.com/northwind/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+nw:Product a owl:Class ;
+    rdfs:label "Product"@en ;
+    rdfs:comment "A kind of food or drink that Northwind sells."@en .
+
+nw:Category a owl:Class ;
+    rdfs:label "Category"@en ;
+    rdfs:comment "A group of products, such as Seafood."@en .
+
+nw:Order a owl:Class ;
+    rdfs:label "Order"@en ;
+    rdfs:comment "One purchase by one customer, of one or more products."@en .
+
+nw:OrderLine a owl:Class ;
+    rdfs:label "Order Line"@en ;
+    rdfs:comment "One product in one order."@en .
+
+nw:suppliedBy a owl:ObjectProperty ;
+    rdfs:label "supplied by"@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range nw:Supplier .
+
+nw:inCategory a owl:ObjectProperty ;
+    rdfs:label "in category"@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range nw:Category .
+
+nw:listPrice a owl:DatatypeProperty ;
+    rdfs:label "list price"@en ;
+    rdfs:comment "What one unit costs now, in US dollars. An order line has the price that was really asked, which is often another."@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range xsd:decimal .
+
+nw:unitsInStock a owl:DatatypeProperty ;
+    rdfs:label "units in stock"@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range xsd:integer .
+
+nw:discontinued a owl:DatatypeProperty ;
+    rdfs:label "discontinued"@en ;
+    rdfs:comment "Whether Northwind has stopped buying it. Some are still in stock."@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range xsd:boolean .
+
+nw:placedBy a owl:ObjectProperty ;
+    rdfs:label "placed by"@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range nw:Customer .
+
+nw:takenBy a owl:ObjectProperty ;
+    rdfs:label "taken by"@en ;
+    rdfs:comment "The employee who made the sale."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range nw:Employee .
+
+nw:shippedWith a owl:ObjectProperty ;
+    rdfs:label "shipped with"@en ;
+    rdfs:comment "The shipper that was chosen, also when the order is not shipped yet."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range nw:Shipper .
+
+nw:orderDate a owl:DatatypeProperty ;
+    rdfs:label "order date"@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:dateTime .
+
+nw:requiredDate a owl:DatatypeProperty ;
+    rdfs:label "required date"@en ;
+    rdfs:comment "When the customer wants to have it."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:dateTime .
+
+nw:shippedDate a owl:DatatypeProperty ;
+    rdfs:label "shipped date"@en ;
+    rdfs:comment "When it left. An order without one is not shipped yet."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:dateTime .
+
+nw:freight a owl:DatatypeProperty ;
+    rdfs:label "freight"@en ;
+    rdfs:comment "What the transport costs, in US dollars. It is not part of the price of the lines."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:decimal .
+
+nw:partOf a owl:ObjectProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:domain nw:OrderLine ;
+    rdfs:range nw:Order .
+
+nw:product a owl:ObjectProperty ;
+    rdfs:label "product"@en ;
+    rdfs:domain nw:OrderLine ;
+    rdfs:range nw:Product .
+
+nw:quantity a owl:DatatypeProperty ;
+    rdfs:label "quantity"@en ;
+    rdfs:domain nw:OrderLine ;
+    rdfs:range xsd:integer .
+
+nw:priceAsked a owl:DatatypeProperty ;
+    rdfs:label "price asked"@en ;
+    rdfs:comment "The price of one unit in this order, in US dollars, before the discount."@en ;
+    rdfs:domain nw:OrderLine ;
+    rdfs:range xsd:decimal .
+
+nw:discount a owl:DatatypeProperty ;
+    rdfs:label "discount"@en ;
+    rdfs:comment "The part taken off the price: 0.15 is 15 percent."@en ;
+    rdfs:domain nw:OrderLine ;
+    rdfs:range xsd:decimal .
