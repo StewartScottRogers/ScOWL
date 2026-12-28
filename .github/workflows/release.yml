@@ -1,12 +1,13 @@
-# Builds the downloads and tries each one on the kind of computer it is for. A push of a tag such
-# as v0.1.0 also publishes them as a release. Anything else only leaves them with the run.
+# Builds the downloads and the NuGet packages, and tries each one. A push of a tag such as v0.4.0-preview.1
+# also publishes them, as a release and on nuget.org. Anything else only leaves them with the run.
+# A tag with a hyphen makes a pre-release, on GitHub and on nuget.org alike.
 name: Release
 
 on:
   push:
     tags: ['v*']
   pull_request:
-    paths: ['.github/workflows/release.yml', '.github/download/**', 'Hosts/**', 'Directory.*', 'global.json']
+    paths: ['.github/workflows/release.yml', '.github/download/**', '.github/nuget/**', 'Hosts/**', 'Directory.*', 'global.json']
   workflow_dispatch:
 
 permissions:
@@ -84,14 +85,43 @@ jobs:
           path: dist/scowl-*
           if-no-files-found: error
 
+  nuget:
+    name: NuGet packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Pack
+        run: bash .github/nuget/pack.sh packages
+
+      - name: Install and use them
+        run: bash .github/nuget/try.sh packages
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: packages/*
+          if-no-files-found: error
+
   publish:
     name: Publish the release
     if: github.event_name == 'push'
-    needs: pack
+    needs: [pack, nuget]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write # nuget.org trades it for a key that lasts an hour, so no key is stored
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -106,6 +136,27 @@ jobs:
           cd dist
           version=${GITHUB_REF_NAME#v}
           # The tag must be the version that the programs themselves say.
-          [ "$(ls "scowl-$version-"* | wc -l)" -eq 4 ] || { ls; echo "::error::the tag $GITHUB_REF_NAME does not fit the files"; exit 1; }
-          sha256sum scowl-* > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ScOWL $version" --generate-notes scowl-* SHA256SUMS.txt
+          files=("scowl-$version-win-x64.zip" "scowl-$version-"{linux-x64,linux-arm64,osx-arm64}.tar.gz
+            ScOWLy.ScOWL{,.Mcp,.Api}".$version.nupkg" "ScOWLy.ScOWL.Api.$version.snupkg")
+          ls "${files[@]}" || { ls; echo "::error::the tag $GITHUB_REF_NAME does not fit the files"; exit 1; }
+          # After a failed push to nuget.org, a second try finds the release made already.
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && exit 0
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          options=(); case $version in *-*) options=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ScOWL $version" --generate-notes "${options[@]}" "${files[@]}" SHA256SUMS.txt
+
+      # As in Curl and Surl. The nuget.org account has a trusted publishing policy for this repository's release.yml.
+      - name: Log in to nuget.org
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: StewartRogers86
+
+      - name: Publish on nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          cd dist
+          push() { dotnet nuget push "$@" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate; }
+          for package in *.nupkg; do push "$package" --no-symbols; done
+          push *.snupkg

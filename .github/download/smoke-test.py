@@ -5,6 +5,7 @@ smoke-test.py <file> [<database kind> <connection information> <a name that the 
 import json
 import os
 import pathlib
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -41,7 +42,7 @@ def main():
     place = pathlib.Path(tempfile.mkdtemp())
     shutil.unpack_archive(archive, place)
     [folder] = place.iterdir()
-    version = folder.name.split("-")[1]
+    version = re.fullmatch(r"scowl-(.+)-(?:win|linux|osx)-\w+", folder.name)[1]
 
     assert run(folder, "scowl", "--version").strip() == f"scowl {version}"
     assert "In the database: Sales.Customer" in run(folder, "scowl", "describe", "Customer", "--ontology", "Samples/AdventureWorks")

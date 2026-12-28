@@ -9,6 +9,25 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- A .NET tool: one package for every kind of computer. .github/nuget/pack.sh gives it its version. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <PackageType>McpServer</PackageType>
+    <ToolCommandName>scowl-mcp</ToolCommandName>
+    <PackageId>ScOWLy.ScOWL.Mcp</PackageId>
+    <Title>ScOWL MCP server</Title>
+    <Description>Teach your database what its data means. An MCP server that lets AI agents ask questions of SQL Server, PostgreSQL and SQLite through your own ontology files. Read-only, and written in C# with no other packages.</Description>
+    <PackageTags>AI; MCP; server; stdio; ontology; sparql; owl; rdf; r2rml; sql; database</PackageTags>
+    <!-- A computer whose only runtime is newer than .NET 10 still runs it. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Composition\ScOWL.Composition.UnitLibrary\ScOWL.Composition.UnitLibrary.csproj" />
     <ProjectReference Include="..\ScOWL.Mcp.UnitLibrary\ScOWL.Mcp.UnitLibrary.csproj" />

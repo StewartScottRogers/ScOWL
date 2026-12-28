@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using ScOWL.Cli;
 using ScOWL.Command.Abstractions;
 
 namespace ScOWL.Mcp;
@@ -27,6 +28,15 @@ public sealed class McpServerTests
         JsonNode answer = Send("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}""");
 
         Assert.AreEqual("2025-11-25", (string?)answer["result"]!["protocolVersion"]);
+    }
+
+    [TestMethod]
+    public void ServerJson_BothVersions_AreScOWLsOwn()
+    {
+        JsonNode description = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "server.json")))!;
+
+        Assert.AreEqual(ScOWLCli.Version, (string?)description["version"]);
+        Assert.AreEqual(ScOWLCli.Version, (string?)description["packages"]![0]!["version"]);
     }
 
     [TestMethod]

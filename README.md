@@ -19,9 +19,9 @@
 ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
-- **Tests.** 581 tests pass on Windows, 56 of them against a real SQL Server and 77 against a real PostgreSQL. All of them also pass on Linux. On macOS the 448 that need no database server pass, and the others have not been tried.
+- **Tests.** 582 tests pass on Windows, 56 of them against a real SQL Server and 77 against a real PostgreSQL. All of them also pass on Linux. On macOS the 449 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It does this on Windows too, and on macOS without the two servers. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
-- **Releases.** [Downloads](#download) for Windows, Linux and macOS. No NuGet packages yet.
+- **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
 | Part | Works | Not yet |
 |---|---|---|
@@ -54,6 +54,16 @@ Get the file for your computer from the [latest release](https://github.com/Stew
 3. Run `./scowl describe Customer --ontology Samples/AdventureWorks`. In Windows' older Command Prompt, write `scowl` instead of `./scowl`.
 
 The programs are not signed, so Windows and macOS may warn you the first time. `START-HERE.txt` in the folder says what to do then. For any other computer, [build it from source](#build-and-test).
+
+## NuGet packages
+
+These need the .NET 10 SDK. They are on NuGet.org from version 0.4.0-preview.1 on, once that version is released.
+
+| Package | What it is | Install |
+|---|---|---|
+| `ScOWLy.ScOWL` | The command line, `scowl` | `dotnet tool install --global ScOWLy.ScOWL --prerelease` |
+| `ScOWLy.ScOWL.Mcp` | The MCP server for AI agents, `scowl-mcp` | `dotnet tool install --global ScOWLy.ScOWL.Mcp --prerelease` |
+| `ScOWLy.ScOWL.Api` | ScOWL for your own C# program | `dotnet add package ScOWLy.ScOWL.Api --prerelease` |
 
 ## Try it
 
@@ -135,7 +145,7 @@ Names are different: PostgreSQL usually keeps them in small letters, so ScOWL fi
 
 ## Using ScOWL from C#
 
-`ScOWL.Api` runs the same commands inside your own program, without starting a `scowl` process. Reference the `Hosts/Api/ScOWL.Api` project:
+`ScOWL.Api` runs the same commands inside your own program, without starting a `scowl` process. Add the package `ScOWLy.ScOWL.Api`, or reference the `Hosts/Api/ScOWL.Api` project:
 
 ```csharp
 using ScOWL.Api;

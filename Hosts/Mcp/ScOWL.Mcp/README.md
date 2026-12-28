@@ -1,0 +1,19 @@
+# scowl-mcp
+
+Teach your database what its data means. `scowl-mcp` is an MCP server that lets AI agents ask questions of SQL Server, PostgreSQL and SQLite through your own ontology files. Its two tools, `describe` and `ask`, only read.
+
+You need the .NET 10 SDK:
+
+```
+dotnet tool install --global ScOWLy.ScOWL.Mcp --prerelease
+```
+
+Put the connection information in the variable `SCOWL_CONNECTION`, and give your agent this command:
+
+```
+scowl-mcp --ontology my-ontology --database sqlite
+```
+
+Give ScOWL a database login that can only read.
+
+ScOWL is early. It understands a part of SPARQL, and refuses the rest with a message. SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. The [manual](https://github.com/StewartScottRogers/ScOWL#readme) has all the options, what works, and a sample ontology.
