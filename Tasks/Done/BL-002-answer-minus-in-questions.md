@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Query]
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 ---
 # BL-002: Answer MINUS in questions
 
@@ -20,9 +20,9 @@ ScOWL refuses `MINUS` today. `FILTER NOT EXISTS` works and is close, but `MINUS`
 
 ## Acceptance criteria
 
-- [ ] `StandardAnswers.cs` evaluates `MINUS` as the SPARQL 1.1 standard defines it, and the random questions contain it on all three databases.
-- [ ] A planner test shows that `MINUS` with no shared variable leaves nothing out.
-- [ ] The README lists `MINUS` as working.
+- [x] `StandardAnswers.cs` evaluates `MINUS` as the SPARQL 1.1 standard defines it, and the random questions contain it on all three databases.
+- [x] A planner test shows that `MINUS` with no shared variable leaves nothing out.
+- [x] The README lists `MINUS` as working.
 
 ## Notes
 
@@ -30,3 +30,4 @@ ScOWL refuses `MINUS` today. `FILTER NOT EXISTS` works and is close, but `MINUS`
 
 - 2026-12-28: Created.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: 68ca58ff 8048c09e 360b01c1.
+- 2026-12-29: Doing -> Done. MINUS works as section 18.5 of SPARQL 1.1 says, checked by random questions on SQL Server, PostgreSQL and SQLite. Inside NOT EXISTS it is refused when it uses a variable from outside.
