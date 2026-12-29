@@ -39,7 +39,7 @@ jobs:
         run: |
           git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
           fingerprint=$(git for-each-ref --format='%(refname) %(objectname)' refs/remotes/origin \
-            | grep -v -E '^refs/remotes/origin/(gource|HEAD) ' | sha1sum | cut -c1-40)
+            | grep -v -E '^refs/remotes/origin/(gource|board|HEAD) ' | sha1sum | cut -c1-40)
           previous=$(git show origin/gource:fingerprint.txt 2> /dev/null || true)
           render=yes
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$fingerprint" = "$previous" ]; then render=no; fi

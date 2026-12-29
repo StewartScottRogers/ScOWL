@@ -12,7 +12,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using static Tools;
 
-string[] branches = ["--exclude=gource", "--branches", "--exclude=origin/gource", "--exclude=origin/HEAD", "--remotes"];
+string[] branches = ["--exclude=gource", "--branches", "--exclude=origin/gource", "--exclude=origin/board", "--exclude=origin/HEAD", "--remotes"];
 var utf8 = new UTF8Encoding(false);
 
 if (args.Length < 4)
