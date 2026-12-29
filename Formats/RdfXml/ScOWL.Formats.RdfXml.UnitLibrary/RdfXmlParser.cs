@@ -12,12 +12,6 @@ namespace ScOWL.Formats.RdfXml;
 /// </summary>
 internal sealed partial class RdfXmlParser(string sourceName)
 {
-    // Deeper nesting than anybody writes; without a limit, a hostile file could end the process.
-    private const int DeepestNesting = 400;
-
-    // Files may define short names for long ones. A hostile file could make a few of them grow without end.
-    private const long MostCharactersFromEntities = 20_000_000;
-
     private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
     private static readonly XName Root = Rdf + "RDF";
     private static readonly XName Description = Rdf + "Description";
@@ -38,7 +32,7 @@ internal sealed partial class RdfXmlParser(string sourceName)
 
     internal List<Triple> ReadAll(TextReader text, string baseIri)
     {
-        XElement root = LoadXml(text.ReadToEnd());
+        XElement root = SafeXml.Load(text.ReadToEnd(), sourceName);
         Scope scope = new(baseIri, Language: null);
         if (root.Name != Root)
         {
@@ -60,46 +54,8 @@ internal sealed partial class RdfXmlParser(string sourceName)
     [GeneratedRegex(@"[\x00-\x20<>""{}|^`\\]")]
     private static partial Regex ForbiddenInIri();
 
-    [GeneratedRegex(@" Line \d+, position \d+\.$")]
-    private static partial Regex PlaceInMessage();
-
     private static bool IsForXmlItself(XAttribute attribute) =>
         attribute.IsNamespaceDeclaration || attribute.Name.Namespace == XNamespace.Xml;
-
-    private XElement LoadXml(string text)
-    {
-        // Never opens another file or address that the text points to.
-        XmlReaderSettings settings = new()
-        {
-            DtdProcessing = DtdProcessing.Parse,
-            XmlResolver = null,
-            MaxCharactersFromEntities = MostCharactersFromEntities,
-        };
-        try
-        {
-            ThrowIfNestedTooDeep(text, settings);
-            using XmlReader reader = XmlReader.Create(new StringReader(text), settings);
-            return XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace).Root!;
-        }
-        catch (XmlException exception)
-        {
-            string problem = PlaceInMessage().Replace(exception.Message, string.Empty);
-            throw new RdfFormatException(sourceName, Math.Max(1, exception.LineNumber), Math.Max(1, exception.LinePosition), problem);
-        }
-    }
-
-    // Before the tree is built, because building a very deep one takes far longer than reading its text.
-    private void ThrowIfNestedTooDeep(string text, XmlReaderSettings settings)
-    {
-        using XmlReader reader = XmlReader.Create(new StringReader(text), settings);
-        while (reader.Read())
-        {
-            if (reader.Depth > DeepestNesting)
-            {
-                throw Error((IXmlLineInfo)reader, $"elements are nested more than {DeepestNesting} deep.");
-            }
-        }
-    }
 
     private RdfTerm ReadThing(XElement element, Scope outer)
     {
@@ -333,7 +289,7 @@ internal sealed partial class RdfXmlParser(string sourceName)
 
     private RdfFormatException Refuse(XAttribute attribute) =>
         attribute.Name.Namespace == XNamespace.None
-            ? Error(attribute, $"the attribute '{attribute.Name.LocalName}' needs a namespace. If this file is OWL/XML, save it as RDF/XML or Turtle.")
+            ? Error(attribute, $"the attribute '{attribute.Name.LocalName}' needs a namespace. If this file is OWL/XML, give its name the ending .owx.")
             : Error(attribute, $"the attribute '{attribute.Name.LocalName}' cannot stand here.");
 
     private RdfFormatException Error(IXmlLineInfo place, string problem) =>

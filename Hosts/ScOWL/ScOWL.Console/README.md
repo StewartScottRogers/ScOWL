@@ -10,7 +10,7 @@ scowl describe --ontology my-ontology
 scowl ask --ontology my-ontology --database sqlite --connection my.db --query-file question.rq
 ```
 
-`my-ontology` is a file or a folder of Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`) files.
+`my-ontology` is a file or a folder of Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`) files.
 
 Give ScOWL a database login that can only read.
 

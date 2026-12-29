@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Every reader passes the same tests. -->
+    <Compile Include="..\..\ReaderContractTests.cs" Link="ReaderContractTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Formats.OwlXml.UnitLibrary\ScOWL.Formats.OwlXml.UnitLibrary.csproj" />
+    <!-- The tests say everything twice, in OWL/XML and in Turtle. -->
+    <ProjectReference Include="..\..\Turtle\ScOWL.Formats.Turtle.UnitLibrary\ScOWL.Formats.Turtle.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
