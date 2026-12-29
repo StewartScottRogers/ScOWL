@@ -51,6 +51,8 @@
   </Folder>
   <Folder Name="/Formats/">
     <File Path="Formats/ReaderContractTests.cs" />
+    <Project Path="Formats/OwlXml/ScOWL.Formats.OwlXml.UnitLibrary/ScOWL.Formats.OwlXml.UnitLibrary.csproj" />
+    <Project Path="Formats/OwlXml/ScOWL.Formats.OwlXml.UnitTests/ScOWL.Formats.OwlXml.UnitTests.csproj" />
     <Project Path="Formats/RdfXml/ScOWL.Formats.RdfXml.UnitLibrary/ScOWL.Formats.RdfXml.UnitLibrary.csproj" />
     <Project Path="Formats/RdfXml/ScOWL.Formats.RdfXml.UnitTests/ScOWL.Formats.RdfXml.UnitTests.csproj" />
     <Project Path="Formats/Turtle/ScOWL.Formats.Turtle.UnitLibrary/ScOWL.Formats.Turtle.UnitLibrary.csproj" />
