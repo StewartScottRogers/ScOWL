@@ -66,6 +66,15 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
     // Two columns can have different collations, which PostgreSQL refuses to mix, so every text gets the database's own.
     public override string WriteText(string sql) => $"({sql}::text COLLATE \"default\")";
 
+    // substr takes only numbers of 32 bits, and no text is that long.
+    protected override string WriteTextPart(string text, string start, string? length) => length is null
+        ? $"substr({text}, {WriteSmall(start)}) COLLATE \"default\""
+        : $"substr({text}, {WriteSmall(start)}, {WriteSmall(length)}) COLLATE \"default\"";
+
+    public override string WriteDatePart(string date, DatePart part) => $"EXTRACT({part.ToString().ToUpperInvariant()} FROM {date}::timestamp)";
+
+    private static string WriteSmall(string number) => $"LEAST({number}, {int.MaxValue})::integer";
+
     public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => place switch
     {
         TextPlace.Anywhere => $"strpos({writeWhole()}, {writePart()}) > 0",

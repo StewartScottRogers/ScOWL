@@ -100,4 +100,31 @@ public enum QuestionFunction
 
     /// <summary>CONCAT: texts one after another.</summary>
     Concatenate,
+
+    /// <summary>COALESCE: the first of some values that is there and no error.</summary>
+    FirstValue,
+
+    /// <summary>IF: the second value where the first holds, and otherwise the third.</summary>
+    Choose,
+
+    /// <summary>STRLEN: how many characters a text has.</summary>
+    TextLength,
+
+    /// <summary>SUBSTR: a part of a text, from a place that counts from 1, and of a length when there is one.</summary>
+    Substring,
+
+    /// <summary>ABS: a number without its sign.</summary>
+    Absolute,
+
+    /// <summary>ROUND: the nearest number without a fraction, and the larger one of two that are equally near.</summary>
+    Round,
+
+    /// <summary>YEAR: the year of a date.</summary>
+    Year,
+
+    /// <summary>MONTH: the month of a date.</summary>
+    Month,
+
+    /// <summary>DAY: the day of the month of a date.</summary>
+    Day,
 }

@@ -8,10 +8,10 @@ namespace ScOWL.Query;
 internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<Operand> Values)
 {
     /// <summary>
-    /// Gets the datatype of a number whose column has none in the mapping, from what the ontology says about the property.
-    /// It serves only to calculate: an answer keeps the type that the database gives.
+    /// Gets the datatype of a number or a date whose column has none in the mapping, from what the ontology says about the
+    /// property. It serves only to calculate: an answer keeps the type that the database gives.
     /// </summary>
-    internal string? NumberDatatype { get; init; }
+    internal string? KnownDatatype { get; init; }
 
     internal static BoundTerm Of(RdfTerm term) => new(new FixedShape(term), []);
 }
@@ -85,12 +85,12 @@ internal sealed class PlanBlock
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
 
     /// <summary>Makes a row of a table describe a subject and, when there is one, the value of a property.</summary>
-    internal PlanBlock? With(DatabaseMapping mapping, TableMap map, ValueMap? value, string? numberDatatype, Pattern pattern)
+    internal PlanBlock? With(DatabaseMapping mapping, TableMap map, ValueMap? value, string? knownDatatype, Pattern pattern)
     {
         PlanBlock next = new(_tables, _conditions, _variables, Branch);
         string row = next.AddTable(map.Table);
         bool isPossible = next.Bind(pattern.Subject, IriOf(map.Subject, row))
-            && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row) with { NumberDatatype = numberDatatype }));
+            && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row) with { KnownDatatype = knownDatatype }));
         return isPossible ? next : null;
     }
 
@@ -112,39 +112,33 @@ internal sealed class PlanBlock
     }
 
     /// <summary>
-    /// Gives a variable the value of an expression. Where that is an error, the variable has no value. Only a row can
-    /// tell whether a divisor is zero, so a division makes two blocks: one for the rows with a value, and one for the others.
+    /// Gives a variable the value of an expression. Where that is an error, the variable has no value. Only a row can tell
+    /// what IF chooses, or whether a divisor is zero, so each case makes a block for the rows that it is true of.
     /// </summary>
     internal IEnumerable<PlanBlock> With(Assignment assignment)
     {
-        if (new ExpressionReader(this).Evaluate(assignment.Value) is not BoundTerm value)
+        foreach (Case found in new ExpressionReader(this).Evaluate(assignment.Value))
         {
-            return [this];
-        }
+            PlanBlock next = new(_tables, _conditions, _variables, Branch);
+            if (!next.Require(found.When))
+            {
+                continue;
+            }
 
-        ThrowIfTooLarge(assignment, value);
-        PlanBlock with = new(_tables, _conditions, _variables, Branch);
-        with._variables.Add(assignment.Variable, value);
-        Condition[] needed = value.Values
-            .SelectMany(Arithmetic.DivisorsOf)
-            .Select(ExpressionReader.IsNotZero)
-            .Where(condition => !_conditions.Contains(condition))
-            .ToArray();
-        if (needed.Length == 0)
-        {
-            return [with];
-        }
+            if (found.Value is not null)
+            {
+                ThrowIfTooLarge(assignment, found.Value);
+                next._variables.Add(assignment.Variable, found.Value);
+            }
 
-        foreach (Condition condition in needed)
-        {
-            with.Add(condition);
+            yield return next;
         }
-
-        Condition[] zeros = [.. needed.Cast<Comparison>().Select(condition => condition with { Operator = ComparisonOperator.Equal })];
-        PlanBlock without = new(_tables, _conditions, _variables, Branch);
-        without.Add(zeros is [Condition only] ? only : new AnyOf(zeros));
-        return [with, without];
     }
+
+    /// <summary>Turns the fixed numbers of a variable into numbers that the database gives, where other blocks have those.</summary>
+    /// <param name="datatypes">For each variable, the datatypes of the numbers that the database gives.</param>
+    internal PlanBlock WithNumbersLike(IReadOnlyDictionary<string, HashSet<string>> datatypes) =>
+        new(_tables, _conditions, _variables.ToDictionary(pair => pair.Key, pair => Arithmetic.AsNumberOf(pair.Value, datatypes[pair.Key])), Branch);
 
     // Each BIND can use the one before it twice, so fifty of them could make a text or a query that fills the memory.
     private static void ThrowIfTooLarge(Assignment assignment, BoundTerm value)
@@ -153,20 +147,12 @@ internal sealed class PlanBlock
         const int MostParts = 1_000;
         bool isTooLarge = value.Shape is FixedShape { Term: Literal literal }
             ? literal.Text.Length > LongestText
-            : value.Values.Sum(CountParts) > MostParts;
+            : value.Values.Sum(QuerySize.Of) > MostParts;
         if (isTooLarge)
         {
             throw new QuestionException($"The value that BIND gives ?{assignment.Variable} is too large.");
         }
     }
-
-    private static int CountParts(Operand operand) => operand switch
-    {
-        ArithmeticOperand arithmetic => 1 + CountParts(arithmetic.Left) + CountParts(arithmetic.Right),
-        JoinedTextOperand joined => 1 + joined.Parts.Sum(CountParts),
-        LetterCaseOperand letters => 1 + CountParts(letters.Text),
-        _ => 1,
-    };
 
     private static BoundTerm IriOf(IriTemplate template, string row) =>
         new(new IriShape(template), [.. template.Columns.Select(column => new ColumnOperand(new ColumnReference(row, column)))]);
@@ -228,14 +214,16 @@ internal sealed class PlanBlock
         TermComparison.CanBeSame(first, second) && Require(TermComparison.Compare(first, ComparisonOperator.Equal, second));
 
     /// <summary>Adds what makes something hold, or returns false when it never can.</summary>
-    private bool Require(Truth truth)
+    private bool Require(Truth truth) => Require(truth.Holds);
+
+    private bool Require(Condition needed)
     {
-        if (Truth.IsNever(truth.Holds))
+        if (Truth.IsNever(needed))
         {
             return false;
         }
 
-        foreach (Condition condition in truth.Holds is AllOf all ? all.Conditions : [truth.Holds])
+        foreach (Condition condition in needed is AllOf all ? all.Conditions : [needed])
         {
             Add(condition);
         }

@@ -135,6 +135,8 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                     : null;
             case FunctionExpression { Function: QuestionFunction.HasValue } bound:
                 return ValueOf(bound.Arguments[0], match) is not null;
+            case FunctionExpression { Function: QuestionFunction.Choose or QuestionFunction.FirstValue }:
+                return ValueOf(expression, match) is Literal { Datatype: Vocabulary.XsdBoolean } truth ? truth.Text == "true" : null;
             case FunctionExpression text:
                 return TextOf(text.Arguments[0], match) is (string whole, string wholeLanguage)
                     && TextOf(text.Arguments[1], match) is (string part2, string partLanguage)
@@ -181,10 +183,57 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                 return parts.Contains(null) ? null : CreateText(
                     string.Concat(parts.Select(part => part!.Value.Text)),
                     parts.Select(part => part!.Value.Language).Distinct().Count() == 1 ? parts[0]!.Value.Language : string.Empty);
+            case FunctionExpression { Function: QuestionFunction.FirstValue } choices:
+                return choices.Arguments.Select(argument => ValueOf(argument, match)).FirstOrDefault(value => value is not null);
+            case FunctionExpression { Function: QuestionFunction.Choose } choice:
+                return IsTrue(choice.Arguments[0], match) switch
+                {
+                    true => ValueOf(choice.Arguments[1], match),
+                    false => ValueOf(choice.Arguments[2], match),
+                    null => null,
+                };
+            case FunctionExpression { Function: QuestionFunction.TextLength } text:
+                return TextOf(text.Arguments[0], match) is (string measured, _) ? CreateWhole(new StringInfo(measured).LengthInTextElements) : null;
+            case FunctionExpression { Function: QuestionFunction.Substring } text:
+                return TakePart(text.Arguments, match);
+            case FunctionExpression { Function: QuestionFunction.Absolute } number:
+                return ValueOf(number.Arguments[0], match) is Literal signed && IsNumber(signed) ? signed with { Text = ReadNumber(signed) is < 0 and decimal below ? WriteNumber(-below) : WriteNumber(ReadNumber(signed)) } : null;
+            case FunctionExpression { Function: QuestionFunction.Round } number:
+                return ValueOf(number.Arguments[0], match) is Literal exact && IsNumber(exact) ? exact with { Text = WriteNumber(Math.Floor(ReadNumber(exact) + 0.5m)) } : null;
+            case FunctionExpression { Function: QuestionFunction.Year or QuestionFunction.Month or QuestionFunction.Day } part:
+                return ValueOf(part.Arguments[0], match) is Literal { Datatype: Vocabulary.XsdDate } date
+                    ? CreateWhole(int.Parse(date.Text.Split('-')[part.Function - QuestionFunction.Year], CultureInfo.InvariantCulture))
+                    : null;
             default:
                 throw new NotSupportedException();
         }
     }
+
+    // XPath's substring: the characters at each place p for which start <= p < start + length.
+    private static Literal? TakePart(IReadOnlyList<Expression> arguments, Match match)
+    {
+        RdfTerm?[] places = [.. arguments.Skip(1).Select(argument => ValueOf(argument, match))];
+        if (TextOf(arguments[0], match) is not (string text, string language) || places.Any(place => place is not Literal { Datatype: Vocabulary.XsdInteger }))
+        {
+            return null;
+        }
+
+        decimal start = ReadNumber((Literal)places[0]!);
+        decimal end = places.Length > 1 ? start + ReadNumber((Literal)places[1]!) : decimal.MaxValue;
+        string taken = string.Empty;
+        for (int place = 1; place <= text.Length; place++)
+        {
+            taken += place >= start && place < end ? text[place - 1] : string.Empty;
+        }
+
+        return CreateText(taken, language);
+    }
+
+    private static Literal CreateWhole(int number) => new(number.ToString(CultureInfo.InvariantCulture), Vocabulary.XsdInteger);
+
+    private static decimal ReadNumber(Literal number) => decimal.Parse(number.Text, CultureInfo.InvariantCulture);
+
+    private static string WriteNumber(decimal number) => number.ToString("0.#####", CultureInfo.InvariantCulture);
 
     // Section 17.3 and XPath: whole numbers stay whole, except when they are divided.
     private static Literal? Calculate(Literal left, ArithmeticOperator operation, Literal right)

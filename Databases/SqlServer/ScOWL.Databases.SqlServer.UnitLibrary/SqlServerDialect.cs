@@ -9,6 +9,9 @@ public sealed class SqlServerDialect : SqlDialect
     // Compares texts by their code, so that capitals and small letters differ.
     private const string ByCode = "COLLATE Latin1_General_100_BIN2";
 
+    // Counts a character once, also when it takes two places in UTF-16.
+    private const string ByCharacter = "COLLATE Latin1_General_100_CI_AS_SC";
+
     /// <inheritdoc/>
     public override string QuoteIdentifier(string identifier)
     {
@@ -55,6 +58,18 @@ public sealed class SqlServerDialect : SqlDialect
 
     /// <inheritdoc/>
     public override string WriteJoinedText(IReadOnlyList<string> texts) => $"({string.Join(" + ", texts)})";
+
+    // LEN leaves out spaces at the end, so a bar is put after them.
+    /// <inheritdoc/>
+    public override string WriteTextLength(string text) => $"(LEN(({text} + N'|') {ByCharacter}) - 1)";
+
+    // SUBSTRING always wants a length. No text has more characters than bytes.
+    /// <inheritdoc/>
+    protected override string WriteTextPart(string text, string start, string? length) =>
+        $"SUBSTRING({text} {ByCharacter}, {start}, {length ?? $"DATALENGTH({text})"}) COLLATE DATABASE_DEFAULT";
+
+    /// <inheritdoc/>
+    public override string WriteDatePart(string date, DatePart part) => $"{part.ToString().ToUpperInvariant()}(CAST({date} AS date))";
 
     // LEFT, RIGHT and = ignore spaces at the end, and CHARINDEX never finds an empty text. A bar in front of both texts
     // makes the second one never empty, and lets it be found at the start.

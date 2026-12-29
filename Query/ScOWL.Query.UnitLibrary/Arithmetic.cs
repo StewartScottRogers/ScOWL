@@ -29,24 +29,61 @@ internal static class Arithmetic
         }
 
         ArithmeticOperand number = new(ReadOperand(left), operation, ReadOperand(right), kind);
-        return new BoundTerm(new LiteralShape(DatatypeOf(kind), Language: null), [number]);
+        return CreateNumber(number);
     }
 
-    /// <summary>Lists what must not be zero for a value to be there.</summary>
-    internal static IEnumerable<Operand> DivisorsOf(Operand operand)
+    /// <summary>Takes the sign off a number, or gives null when the term is no number.</summary>
+    internal static BoundTerm? RemoveSign(BoundTerm term) => (FindKind(term), term.Shape) switch
     {
-        if (operand is not ArithmeticOperand arithmetic)
+        (null, _) => null,
+        (NumberKind.Real, FixedShape { Term: Literal literal }) => CreateNumber(Math.Abs(ToDouble(literal)), NumberKind.Real),
+        (NumberKind kind, FixedShape { Term: Literal literal }) => CreateNumber(Math.Abs(ToDecimal(literal)), kind),
+        (NumberKind kind, _) => CreateNumber(new AbsoluteOperand(term.Values[0], kind)),
+    };
+
+    /// <summary>Rounds a number, or gives null when the term is no number. Halves go up, as the standard says, so -2.5 becomes -2.</summary>
+    internal static BoundTerm? Round(BoundTerm term) => (FindKind(term), term.Shape) switch
+    {
+        (null, _) => null,
+        (NumberKind.Whole, _) => term,
+        (NumberKind.Real, FixedShape { Term: Literal literal }) => CreateNumber(Round(ToDouble(literal)), NumberKind.Real),
+        (NumberKind kind, FixedShape { Term: Literal literal }) => CreateNumber(Round(ToDecimal(literal)), kind),
+        (NumberKind kind, _) => CreateNumber(new RoundedOperand(term.Values[0], kind)),
+    };
+
+    /// <summary>Reads a whole number, or gives null when the term is anything else.</summary>
+    internal static Operand? ReadWhole(BoundTerm term) => FindKind(term) == NumberKind.Whole ? ReadOperand(term) : null;
+
+    internal static BoundTerm CreateNumber(NumberOperand number) =>
+        new(new LiteralShape(DatatypeOf(number.Kind), Language: null), [number]);
+
+    /// <summary>
+    /// Turns a fixed number into one that the database gives, so that it can share a slot with others of its datatype.
+    /// Any other term stays as it is, and so does a number that would then be written in another way, such as 2.0.
+    /// </summary>
+    internal static BoundTerm AsNumberOf(BoundTerm term, IReadOnlySet<string> datatypes)
+    {
+        bool canChange = term.Shape is FixedShape { Term: Literal { Language: null } literal } && datatypes.Contains(literal.Datatype);
+        if (!canChange || FindKind(term) is not NumberKind kind)
         {
-            return [];
+            return term;
         }
 
-        IEnumerable<Operand> inner = DivisorsOf(arithmetic.Left).Concat(DivisorsOf(arithmetic.Right));
-        bool canBeZero = arithmetic is { Operator: ArithmeticOperator.Divide, Right: not ValueOperand };
-        return (canBeZero ? inner.Append(arithmetic.Right) : inner).Distinct();
+        Literal fixedNumber = (Literal)((FixedShape)term.Shape).Term;
+        object value = TermComparison.ToDatabaseValue(fixedNumber);
+        bool isWrittenTheSame = TermShape.Write(value).Text == fixedNumber.Text && (kind != NumberKind.Whole || value is long);
+        return isWrittenTheSame ? CreateNumber(new FixedNumberOperand(new ValueOperand(value), kind)) : term;
     }
 
-    /// <summary>Finds the datatype to calculate with among the ranges of a property, or null when none is a number.</summary>
-    internal static string? NumberDatatypeAmong(IEnumerable<string> ranges)
+    private static BoundTerm CreateNumber(object value, NumberKind kind) =>
+        BoundTerm.Of(new Literal(TermShape.Write(value).Text, DatatypeOf(kind)));
+
+    private static decimal Round(decimal number) => decimal.Floor(number) + (number - decimal.Floor(number) >= 0.5m ? 1 : 0);
+
+    private static double Round(double number) => Math.Floor(number) + (number - Math.Floor(number) >= 0.5 ? 1 : 0);
+
+    /// <summary>Finds a datatype that ScOWL can work with among the ranges of a property, or null when none is a number or a date.</summary>
+    internal static string? DatatypeAmong(IEnumerable<string> ranges)
     {
         const string Xsd = "http://www.w3.org/2001/XMLSchema#";
         return ranges
@@ -58,6 +95,8 @@ internal static class Arithmetic
                 "unsignedLong" or "unsignedInt" or "unsignedShort" or "unsignedByte" => Vocabulary.XsdInteger,
                 "decimal" => Vocabulary.XsdDecimal,
                 "double" or "float" => Vocabulary.XsdDouble,
+                "date" => Vocabulary.XsdDate,
+                "dateTime" or "dateTimeStamp" => Vocabulary.XsdDateTime,
                 _ => null,
             })
             .FirstOrDefault(datatype => datatype is not null);
@@ -67,7 +106,7 @@ internal static class Arithmetic
     {
         (string? datatype, string? language) = term.Shape switch
         {
-            LiteralShape literal => (literal.Datatype ?? (literal.Language is null ? term.NumberDatatype : null), literal.Language),
+            LiteralShape literal => (literal.Datatype ?? (literal.Language is null && TermComparison.IsNumeric(term.KnownDatatype) ? term.KnownDatatype : null), literal.Language),
             FixedShape { Term: Literal literal } => (literal.Datatype, literal.Language),
             _ => (Vocabulary.XsdString, null),
         };

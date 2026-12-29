@@ -44,6 +44,24 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
     // SQLite's own LOWER and UPPER know only the letters A to Z.
     public override string WriteLetterCase(string text, bool isUpper) => $"{(isUpper ? LetterCaseFunctions.Upper : LetterCaseFunctions.Lower)}({text})";
 
+    // Many SQLite libraries read these numbers as 32 bits, and cut off the rest. No text is that long.
+    protected override string WriteTextPart(string text, string start, string? length) =>
+        base.WriteTextPart(text, WriteSmall(start), length is null ? null : WriteSmall(length));
+
+    private static string WriteSmall(string number) => $"min({number}, {int.MaxValue})";
+
+    // Not every SQLite library has FLOOR.
+    public override string WriteRounded(string number) => $"{RoundingFunction.Name}({number})";
+
+    // Without its time, because a time zone after that would make SQLite turn the date into another one.
+    public override string WriteDatePart(string date, DatePart part) => part switch
+    {
+        DatePart.Year => $"strftime('%Y', substr({date}, 1, 10))",
+        DatePart.Month => $"strftime('%m', substr({date}, 1, 10))",
+        DatePart.Day => $"strftime('%d', substr({date}, 1, 10))",
+        _ => throw new NotSupportedException($"Unknown part {part}."),
+    };
+
     // LIKE takes A and a for the same letter, and % for any text, so it cannot be used.
     public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => place switch
     {

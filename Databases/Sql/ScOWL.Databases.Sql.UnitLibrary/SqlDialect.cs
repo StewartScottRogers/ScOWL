@@ -63,6 +63,57 @@ public abstract class SqlDialect
     /// <returns>The SQL.</returns>
     public virtual string WriteLetterCase(string text, bool isUpper) => $"{(isUpper ? "UPPER" : "LOWER")}({text})";
 
+    /// <summary>Writes how many characters a text has. One that takes two places in UTF-16 counts once.</summary>
+    /// <param name="text">The text, already written as SQL.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteTextLength(string text) => $"LENGTH({text})";
+
+    /// <summary>
+    /// Writes a part of a text. Databases disagree about places before the first character and about lengths below zero,
+    /// so the SQL here gives <see cref="WriteTextPart"/> neither. The inner SELECT names each value, which keeps it from
+    /// being written twice.
+    /// </summary>
+    /// <param name="text">The text, already written as SQL.</param>
+    /// <param name="start">The first place to take, from 1, already written as a whole number in SQL.</param>
+    /// <param name="length">How many places to take, already written as a whole number in SQL, or null for all that follow.</param>
+    /// <returns>The SQL.</returns>
+    public string WriteSubstring(string text, string start, string? length)
+    {
+        const string Start = "CASE WHEN r.b < 1 THEN 1 ELSE r.b END";
+        const string Length = "CASE WHEN r.n < 1 THEN 0 WHEN r.b >= 1 THEN r.n WHEN r.n + r.b > 1 THEN r.n + r.b - 1 ELSE 0 END";
+        return length is null
+            ? $"(SELECT {WriteTextPart("r.t", Start, null)} FROM (SELECT {text} AS t, {start} AS b) AS r)"
+            : $"(SELECT {WriteTextPart("r.t", Start, Length)} FROM (SELECT {text} AS t, {start} AS b, {length} AS n) AS r)";
+    }
+
+    /// <summary>Writes a part of a text that starts at 1 or later, and is not shorter than nothing.</summary>
+    /// <param name="text">The text, already written as SQL.</param>
+    /// <param name="start">The first place, already written as SQL. It can be after the end.</param>
+    /// <param name="length">How many places, already written as SQL, or null for all that follow. It can be more than there are.</param>
+    /// <returns>The SQL.</returns>
+    protected virtual string WriteTextPart(string text, string start, string? length) =>
+        length is null ? $"SUBSTR({text}, {start})" : $"SUBSTR({text}, {start}, {length})";
+
+    /// <summary>Writes a number without its sign.</summary>
+    /// <param name="number">The number, already written as SQL.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteAbsolute(string number) => $"ABS({number})";
+
+    /// <summary>
+    /// Writes the nearest number without a fraction, and the larger one of two that are equally near. SQL's own ROUND
+    /// would make -3 of -2.5, and in some databases 2 of 2.5.
+    /// </summary>
+    /// <param name="number">The number, already written as SQL.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteRounded(string number) =>
+        $"(SELECT FLOOR(r.v) + CASE WHEN r.v - FLOOR(r.v) >= 0.5 THEN 1 ELSE 0 END FROM (SELECT {number} AS v) AS r)";
+
+    /// <summary>Writes the year, month or day of a date, as any kind of number.</summary>
+    /// <param name="date">The date, already written as SQL. It can have a time, and it can be a text.</param>
+    /// <param name="part">Which part.</param>
+    /// <returns>The SQL.</returns>
+    public abstract string WriteDatePart(string date, DatePart part);
+
     /// <summary>Writes texts one after another.</summary>
     /// <param name="texts">The texts, already written as SQL.</param>
     /// <returns>The SQL.</returns>

@@ -74,7 +74,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     {
         Candidate[] candidates = FindCandidates(pattern);
         return blocks
-            .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, candidate.NumberDatatype, pattern)))
+            .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, candidate.KnownDatatype, pattern)))
             .OfType<PlanBlock>();
     }
 
@@ -199,15 +199,17 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         return mapping.Tables
             .SelectMany(map => map.Properties
                 .Where(property => wanted.Contains(property.Property))
-                .Select(property => new Candidate(map, property.Value, FindNumberDatatype(property.Property) ?? FindNumberDatatype(iri))))
+                .Select(property => new Candidate(map, property.Value, FindDatatype(property.Property) ?? FindDatatype(iri))))
             .ToArray();
     }
 
-    private string? FindNumberDatatype(string property) =>
-        Arithmetic.NumberDatatypeAmong(ontology.Properties.Where(item => item.Iri == property).SelectMany(item => item.Ranges));
+    private string? FindDatatype(string property) =>
+        Arithmetic.DatatypeAmong(ontology.Properties.Where(item => item.Iri == property).SelectMany(item => item.Ranges));
 
-    private static QuestionPlan CreatePlan(Question question, List<PlanBlock> blocks)
+    private static QuestionPlan CreatePlan(Question question, List<PlanBlock> found)
     {
+        List<PlanBlock> blocks = AlignNumbers(question.Where.Variables(), found);
+
         // The answers to the patterns are a set, so the blocks must carry every variable, not only those asked for.
         SlotGroup[] groups = AssignSlots(question.Where.Variables(), blocks);
 
@@ -251,6 +253,15 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             .Select(filter => CreateGroupCondition(filter, groups, blocks))
             .ToArray();
         return new QuestionPlan(new RelationalQuery(selects, projection, grouping, groupConditions, question.IsDistinct, order, question.Offset, question.Limit), answers, AlwaysHasAnAnswer(question));
+    }
+
+    // In SUM(COALESCE(?price, 0)), the 0 must share a slot with the prices. In a slot of its own, nothing could add them up.
+    private static List<PlanBlock> AlignNumbers(IReadOnlyList<string> variables, List<PlanBlock> blocks)
+    {
+        Dictionary<string, HashSet<string>> datatypes = variables.ToDictionary(
+            variable => variable,
+            variable => blocks.Select(block => (block.Find(variable)?.Shape as LiteralShape)?.Datatype).OfType<string>().Where(TermComparison.IsNumeric).ToHashSet());
+        return [.. blocks.Select(block => block.WithNumbersLike(datatypes))];
     }
 
     // Asking how many there are has an answer when there are none: 0.
@@ -387,19 +398,19 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     private static Slot EmptySlotLike(Operand value, PlanBlock block) => value switch
     {
         ColumnOperand { Column: ColumnReference column } => new EmptySlot(block.TableOf(column), column.Column),
-        ArithmeticOperand number => new EmptyNumberSlot(number.Kind),
+        NumberOperand number => new EmptyNumberSlot(number.Kind),
         _ => new EmptyTextSlot(),
     };
 
     private static Slot SlotFor(Operand value) => value switch
     {
         ColumnOperand column => new ColumnSlot(column.Column),
-        ArithmeticOperand number => new NumberSlot(number),
+        NumberOperand number => new NumberSlot(number),
         _ => new TextSlot(value),
     };
 
-    /// <summary>A table that can answer a pattern, and the value and kind of number that it gives.</summary>
-    private sealed record Candidate(TableMap Map, ValueMap? Value, string? NumberDatatype);
+    /// <summary>A table that can answer a pattern, and the value that it gives with its datatype, when the ontology names one.</summary>
+    private sealed record Candidate(TableMap Map, ValueMap? Value, string? KnownDatatype);
 
     /// <summary>The slots of one shape of one variable, and what to put into them in a block without a value of that shape.</summary>
     private sealed record SlotGroup(string Variable, TermShape Shape, int FirstSlot, IReadOnlyList<Slot> Empty)
