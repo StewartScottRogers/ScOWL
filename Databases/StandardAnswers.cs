@@ -27,6 +27,7 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                 Pattern pattern => Join(matches, Find(pattern, @fixed)),
                 Alternatives alternatives => Join(matches, [.. alternatives.Branches.SelectMany(branch => AnswerWithFilters(branch, @fixed))]),
                 Assignment assignment => [.. matches.Select(match => ValueOf(assignment.Value, match.SetItems(@fixed)) is RdfTerm value ? match.SetItem(assignment.Variable, value) : match)],
+                Minus minus => TakeAway(matches, [.. AnswerWithFilters(minus.Group, @fixed)]),
                 Optional optional => AddWhereItFits(matches, optional.Group, @fixed),
                 _ => throw new NotSupportedException(),
             };
@@ -51,6 +52,10 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             })
             .ToList();
     }
+
+    // Section 18.5: a match stays unless another one shares a variable with it and has the same value for all they share.
+    private static List<Match> TakeAway(List<Match> matches, List<Match> others) =>
+        [.. matches.Where(match => !others.Any(other => other.Keys.Any(match.ContainsKey) && Join([match], [other]).Count > 0))];
 
     private static List<Match> Join(List<Match> left, List<Match> right) =>
     [

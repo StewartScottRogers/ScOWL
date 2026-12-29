@@ -84,6 +84,17 @@ public sealed record Assignment(string Variable, Expression Value) : GroupElemen
     public override IEnumerable<string> Variables() => [Variable];
 }
 
+/// <summary>
+/// A group whose matches take away the matches before it that they agree with. Unlike <see cref="NotExists"/>, it is
+/// answered by itself, and takes nothing away from a match with which it shares no variable.
+/// </summary>
+/// <param name="Group">The group.</param>
+public sealed record Minus(Group Group) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => [];
+}
+
 /// <summary>Something that must hold for every match of a group.</summary>
 public abstract record MatchCondition;
 

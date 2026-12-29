@@ -143,6 +143,7 @@ public abstract class RandomQuestionContractTests
     {
         Pattern pattern => $"{Write(pattern.Subject)} {OntologyModel.LastPartOf(pattern.Predicate)} {Write(pattern.Object)}",
         Optional optional => $"OPTIONAL {Write(optional.Group)}",
+        Minus minus => $"MINUS {Write(minus.Group)}",
         Alternatives alternatives => string.Join(" UNION ", alternatives.Branches.Select(Write)),
         NotExists absent => $"FILTER NOT EXISTS {Write(absent.Group)}",
         Assignment assignment => $"BIND({Write(assignment.Value)} AS ?{assignment.Variable})",
@@ -179,6 +180,11 @@ public abstract class RandomQuestionContractTests
         while (elements[0] is Optional)
         {
             elements = [.. elements.Skip(1), elements[0]];
+        }
+
+        if (depth < 2 && _random.Next(5) == 0)
+        {
+            elements.Insert(_random.Next(elements.Count + 1), new Minus(CreateGroup(depth + 1)));
         }
 
         if (_random.Next(4) == 0)
