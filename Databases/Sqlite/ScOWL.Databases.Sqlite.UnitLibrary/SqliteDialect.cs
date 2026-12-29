@@ -44,6 +44,12 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
     // SQLite's own LOWER and UPPER know only the letters A to Z.
     public override string WriteLetterCase(string text, bool isUpper) => $"{(isUpper ? LetterCaseFunctions.Upper : LetterCaseFunctions.Lower)}({text})";
 
+    // Many SQLite libraries read these numbers as 32 bits, and cut off the rest. No text is that long.
+    protected override string WriteTextPart(string text, string start, string? length) =>
+        base.WriteTextPart(text, WriteSmall(start), length is null ? null : WriteSmall(length));
+
+    private static string WriteSmall(string number) => $"min({number}, {int.MaxValue})";
+
     // Not every SQLite library has FLOOR.
     public override string WriteRounded(string number) => $"{RoundingFunction.Name}({number})";
 
