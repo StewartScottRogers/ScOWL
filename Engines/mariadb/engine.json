@@ -1,5 +1,6 @@
 {
   "about": "MariaDB 12, in a Linux container",
+  "version": "12.3",
   "kind": "container",
   "memoryMb": 512
 }

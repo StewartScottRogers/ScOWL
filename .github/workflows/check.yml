@@ -14,7 +14,12 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: global.json }
       - run: dotnet test Tool/ScOWL.Nest.UnitTests
-      - run: ./scowl-nest prepare sqlite/gaps sqlite/names sqlite/chinook duckdb/chinook duckdb/northwind && ./scowl-nest up sqlite/gaps sqlite/names sqlite/chinook duckdb/chinook duckdb/northwind
+      - name: Verify every database that is a file, and start some together
+        run: |
+          for database in {sqlite,duckdb}/{gaps,names,chinook,northwind,sakila,contoso}; do
+            ./scowl-nest prepare $database && ./scowl-nest verify $database || exit 1
+          done
+          ./scowl-nest up sqlite/gaps sqlite/names sqlite/chinook duckdb/chinook duckdb/northwind
   integration:
     runs-on: ubuntu-latest
     permissions:

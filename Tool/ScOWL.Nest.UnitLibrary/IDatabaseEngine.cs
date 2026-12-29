@@ -1,3 +1,5 @@
+using System.Data.Common;
+
 namespace ScOWL.Nest;
 
 /// <summary>What engine.json says.</summary>
@@ -6,7 +8,8 @@ namespace ScOWL.Nest;
 /// <param name="MemoryMb">The memory one database gets.</param>
 /// <param name="Registry">Where built images are published, for an engine whose licence allows it.</param>
 /// <param name="Skips">Datasets that this engine cannot hold as they are.</param>
-public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null, IReadOnlyList<string>? Skips = null)
+/// <param name="Version">For a server: its version, which is a tag of its images.</param>
+public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null, IReadOnlyList<string>? Skips = null, string? Version = null)
 {
     /// <summary>Tells whether this engine offers a dataset.</summary>
     /// <param name="engine">The engine's name.</param>
@@ -22,6 +25,12 @@ public sealed record EngineDescription(string About, string Kind, int MemoryMb, 
 /// <param name="AdminConnection">A connection string that can also write.</param>
 /// <param name="Parts">What Connection is made of, for a program that wants another form.</param>
 public sealed record RunningDatabase(string Database, string Handle, string Connection, string AdminConnection, IReadOnlyDictionary<string, string>? Parts = null);
+
+/// <summary>Queries of an engine's catalog. Each gives text and numbers only, in the same columns in every engine.</summary>
+/// <param name="Columns">Schema, table, column, type, and 1 when a value may be missing; in the order of the columns.</param>
+/// <param name="PrimaryKeys">Schema, table and column, in the order of the key.</param>
+/// <param name="ForeignKeys">Schema, table, the link's name, column, the other schema, table and column, in order.</param>
+public sealed record CatalogQueries(string Columns, string PrimaryKeys, string ForeignKeys);
 
 /// <summary>A kind of database. Add one in Engines/ and in <see cref="NestCommands"/>.</summary>
 public interface IDatabaseEngine
@@ -63,6 +72,24 @@ public interface IDatabaseEngine
     /// <param name="database">The copy.</param>
     /// <returns>A task that ends when it is gone.</returns>
     Task StopAsync(RunningDatabase database);
+
+    /// <summary>Makes a connection with the engine's .NET driver, not yet open.</summary>
+    /// <param name="connectionString">A connection string of a <see cref="RunningDatabase"/>.</param>
+    /// <returns>The connection.</returns>
+    DbConnection CreateConnection(string connectionString);
+
+    /// <summary>Gets what the engine's catalog is asked, to compare it with tables.json.</summary>
+    CatalogQueries Catalog { get; }
+
+    /// <summary>Gives the type that the catalog names for a column of our own datasets.</summary>
+    /// <param name="type">The type as tables.json writes it.</param>
+    /// <returns>The catalog's name for it.</returns>
+    string CatalogType(string type);
+
+    /// <summary>Puts a column's name in quotes.</summary>
+    /// <param name="column">The name.</param>
+    /// <returns>The quoted name.</returns>
+    string QuoteColumn(string column);
 
     /// <summary>Puts a table's name in quotes.</summary>
     /// <param name="table">The name.</param>

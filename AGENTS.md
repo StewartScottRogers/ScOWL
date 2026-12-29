@@ -16,7 +16,7 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 | `scowl-nest up <database>... [--minutes 60]` | Starts fresh copies, waits until each answers a query, prints an ID and connection strings |
 | `scowl-nest status` | The sets that are running now, on this computer |
 | `scowl-nest down <id>` | Stops one set. Only stop a set you started. An ID that is not running gives exit code 0 and a `note`, because the set may have stopped itself |
-| `scowl-nest verify <database>` | Starts a private copy, checks every row count and known answer, and stops it |
+| `scowl-nest verify <database>` | Starts a private copy, checks its logins, keys, columns, every value and known answer through `connection` and `adminConnection`, and stops it. The airline database takes minutes |
 
 - A database is `<engine>/<dataset>`, such as `postgres/chinook`. Name several, or the same one twice, in one `up`. The engines are `sqlserver`, `postgres`, `mariadb`, `mysql`, `firebird` and `oracle`, which run in Docker, and `sqlite` and `duckdb`, which are files and need none.
 - In Firebird and Oracle, put every table and column name in double quotes, also small ones: `"film"`. MariaDB and MySQL take double quotes too, and compare text without regard to case or accents.
@@ -48,6 +48,7 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 - Check your work with `dotnet test Tool/ScOWL.Nest.UnitTests` (seconds, no Docker), then `dotnet test Tool/ScOWL.Nest.IntegrationTests` (minutes, needs Docker).
 - The launcher does not rebuild. After changing `Tool/`, run `dotnet build Tool/ScOWL.Nest.Console -c Release`.
 - Adding a dataset or an engine: `Docs/Adding.md`.
+- GitHub runs the tests on every push, and `verify` on all databases every week, built from nothing (`SCOWL_NEST_BUILD=1`).
 - Before changing how something works, read `Docs/Decisions/`. Add a file there when you decide something a later agent might undo.
 - List every file in `ScOWL-Nest.slnx`, in the same commit that adds, moves or removes it. Files inside a project folder are listed by their project. `RepositoryTests` fails otherwise.
 - Keep this file true: change it in the same commit as the behaviour it describes.

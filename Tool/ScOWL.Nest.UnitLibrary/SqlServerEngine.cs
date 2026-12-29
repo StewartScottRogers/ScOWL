@@ -1,3 +1,6 @@
+using Microsoft.Data.SqlClient;
+using System.Data.Common;
+
 namespace ScOWL.Nest;
 
 /// <summary>SQL Server in a container.</summary>
@@ -75,4 +78,41 @@ public sealed class SqlServerEngine(NestRepository repository, NestStorage stora
             "-S", "localhost", "-U", "reader", "-P", ReaderPassword, "-d", dataset.DatabaseName, "-Q", $"SET NOCOUNT ON; {sql}",
         ];
     }
+
+    /// <inheritdoc/>
+    public override CatalogQueries Catalog { get; } = new(
+        """
+        SELECT s.name, t.name, c.name, b.name + CASE
+            WHEN b.name IN ('nvarchar', 'nchar') THEN '(' + IIF(c.max_length = -1, 'max', CONVERT(varchar(10), c.max_length / 2)) + ')'
+            WHEN b.name IN ('varchar', 'char', 'varbinary', 'binary') THEN '(' + IIF(c.max_length = -1, 'max', CONVERT(varchar(10), c.max_length)) + ')'
+            WHEN b.name IN ('decimal', 'numeric') THEN '(' + CONVERT(varchar(10), c.precision) + ',' + CONVERT(varchar(10), c.scale) + ')'
+            ELSE '' END, CONVERT(int, c.is_nullable)
+        FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+        JOIN sys.columns c ON c.object_id = t.object_id
+        JOIN sys.types u ON u.user_type_id = c.user_type_id
+        JOIN sys.types b ON b.user_type_id = IIF(u.is_assembly_type = 1, u.user_type_id, u.system_type_id)
+        ORDER BY s.name, t.name, c.column_id
+        """,
+        """
+        SELECT s.name, t.name, c.name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+        JOIN sys.indexes i ON i.object_id = t.object_id AND i.is_primary_key = 1
+        JOIN sys.index_columns k ON k.object_id = i.object_id AND k.index_id = i.index_id
+        JOIN sys.columns c ON c.object_id = k.object_id AND c.column_id = k.column_id
+        ORDER BY s.name, t.name, k.key_ordinal
+        """,
+        """
+        SELECT s.name, t.name, f.name, c.name, rs.name, rt.name, rc.name
+        FROM sys.foreign_keys f JOIN sys.foreign_key_columns k ON k.constraint_object_id = f.object_id
+        JOIN sys.tables t ON t.object_id = f.parent_object_id JOIN sys.schemas s ON s.schema_id = t.schema_id
+        JOIN sys.columns c ON c.object_id = k.parent_object_id AND c.column_id = k.parent_column_id
+        JOIN sys.tables rt ON rt.object_id = k.referenced_object_id JOIN sys.schemas rs ON rs.schema_id = rt.schema_id
+        JOIN sys.columns rc ON rc.object_id = k.referenced_object_id AND rc.column_id = k.referenced_column_id
+        ORDER BY s.name, t.name, f.name, k.constraint_column_id
+        """);
+
+    /// <inheritdoc/>
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "int", ["bool"] = "bit", ["date"] = "date", ["datetime"] = "datetime2", ["text"] = "nvarchar{0}", ["decimal"] = "decimal{0}" }, type);
+
+    /// <inheritdoc/>
+    public override DbConnection CreateConnection(string connectionString) => new SqlConnection(connectionString);
 }

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 
@@ -69,6 +68,7 @@ public sealed class NestCommands
                 ["status"] => await StatusAsync().ConfigureAwait(false),
                 ["down", string id] => await DownAsync(id).ConfigureAwait(false),
                 ["publish"] => await PublishAsync().ConfigureAwait(false),
+                ["record", string database] => await RecordAsync(database).ConfigureAwait(false),
                 ["verify", string database] => await VerifyAsync(database).ConfigureAwait(false),
                 _ => throw new NestException(NestExitCode.NotUnderstood, "The command line was not understood.", Usage),
             };
@@ -183,6 +183,26 @@ public sealed class NestCommands
         return new { published };
     }
 
+    // Not in the usage text: only someone who changes a backup runs it, to write down what its tables hold.
+    private async Task<object> RecordAsync(string name)
+    {
+        (IDatabaseEngine engine, Dataset dataset) = FindDatabase(name);
+        if (dataset.Description.Backup is null)
+        {
+            throw new NestException(NestExitCode.NotUnderstood, $"{name} is compared with its rows, so there is nothing to record.", $"scowl-nest verify {name}");
+        }
+
+        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(60)).ConfigureAwait(false);
+        try
+        {
+            return new { recorded = await new DatabaseCheck(engine, dataset, set.Databases[0], _storage).RecordAsync().ConfigureAwait(false) };
+        }
+        finally
+        {
+            await StopSetAsync(set).ConfigureAwait(false);
+        }
+    }
+
     private async Task<object> UpAsync(IReadOnlyList<string> arguments)
     {
         (List<string> names, int minutes) = ReadUpArguments(arguments);
@@ -222,25 +242,14 @@ public sealed class NestCommands
     private async Task<object> VerifyAsync(string name)
     {
         (IDatabaseEngine engine, Dataset dataset) = FindDatabase(name);
-        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(15)).ConfigureAwait(false);
+        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(60)).ConfigureAwait(false);
         try
         {
-            RunningDatabase database = set.Databases[0];
-            ConcurrentBag<string> wrong = [];
-            IEnumerable<KnownAnswer> questions = dataset.Tables
-                .Select(table => new KnownAnswer($"Rows in {table.Name}", $"SELECT COUNT(*) FROM {engine.QuoteTable(table.Name)}", table.Rows.ToString(CultureInfo.InvariantCulture)))
-                .Concat(dataset.Description.Facts);
-            await Parallel.ForEachAsync(questions, new ParallelOptions { MaxDegreeOfParallelism = 6 }, async (known, _) =>
-            {
-                string? answer = await engine.AskAsync(dataset, database, known.Sql).ConfigureAwait(false);
-                if (!IsSame(answer, known.Answer))
-                {
-                    wrong.Add($"{known.About}: expected {known.Answer}, but it is {answer ?? "an error"}");
-                }
-            }).ConfigureAwait(false);
+            DatabaseCheck check = new(engine, dataset, set.Databases[0], _storage);
+            IReadOnlyList<string> wrong = await check.RunAsync().ConfigureAwait(false);
 
-            return wrong.IsEmpty
-                ? new { verified = name, tables = dataset.Tables.Count, knownAnswers = dataset.Description.Facts.Count }
+            return wrong.Count == 0
+                ? new { verified = name, tables = dataset.Tables.Count, knownAnswers = dataset.Description.Facts.Count, rowsCompared = check.RowsCompared, comparedWith = check.ComparedWith }
                 : throw new NestException(NestExitCode.Failed, $"{name} is not what its files say. {string.Join(". ", wrong)}.", $"Correct the files in Datasets/{dataset.Name}.");
         }
         finally
@@ -248,13 +257,6 @@ public sealed class NestCommands
             await StopSetAsync(set).ConfigureAwait(false);
         }
     }
-
-    // Engines write one number in several ways, such as 9.9, 9.90 and 232860.0.
-    private static bool IsSame(string? answer, string expected) =>
-        answer == expected
-        || (decimal.TryParse(answer, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal given)
-            && decimal.TryParse(expected, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal wanted)
-            && given == wanted);
 
     private async Task<DatabaseSet> StartSetAsync(IReadOnlyList<string> names, TimeSpan lifetime)
     {

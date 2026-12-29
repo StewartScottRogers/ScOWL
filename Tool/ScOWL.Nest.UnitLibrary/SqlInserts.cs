@@ -114,7 +114,10 @@ public static partial class SqlInserts
         return [.. table.Columns.Select((column, number) =>
         {
             int at = columns?.FindIndex(name => string.Equals(name, column.Name, StringComparison.OrdinalIgnoreCase)) ?? number;
-            return at < 0 || values[at].Is("null") ? default : ScriptValue.Read(column.Type, values[at].Text);
+
+            // A name that is spelled wrong in tables.json would otherwise load as nothing but NULL.
+            return at < 0 ? throw Unreadable(table, $"an INSERT has no column {column.Name}")
+                : values[at].Is("null") ? default : ScriptValue.Read(column.Type, values[at].Text);
         })];
     }
 

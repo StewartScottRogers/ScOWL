@@ -125,6 +125,12 @@ public static class CsvArchive
             }
         }
 
+        if (quoted)
+        {
+            // The file is cut off, or a quote is not closed: the rest of it went into one field.
+            throw new NestException(NestExitCode.Failed, "A CSV file ends inside quotes.", "Look at the downloaded file.");
+        }
+
         fields.Add(field.ToString());
         return fields;
     }

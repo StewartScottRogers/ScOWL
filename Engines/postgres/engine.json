@@ -1,5 +1,6 @@
 {
   "about": "PostgreSQL 18, in a Linux container",
+  "version": "18",
   "kind": "container",
   "memoryMb": 512,
   "registry": "ghcr.io/stewartscottrogers/scowl-nest"

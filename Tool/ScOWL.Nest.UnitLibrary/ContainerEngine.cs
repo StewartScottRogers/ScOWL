@@ -1,3 +1,5 @@
+using System.Data.Common;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 
@@ -31,6 +33,18 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     public string QuoteTable(string table) => Dialect.QuoteTable(table);
 
     /// <inheritdoc/>
+    public string QuoteColumn(string column) => Dialect.QuoteColumn(column);
+
+    /// <inheritdoc/>
+    public abstract DbConnection CreateConnection(string connectionString);
+
+    /// <inheritdoc/>
+    public abstract CatalogQueries Catalog { get; }
+
+    /// <inheritdoc/>
+    public abstract string CatalogType(string type);
+
+    /// <inheritdoc/>
     public async Task<bool> IsPreparedAsync(Dataset dataset) =>
         (await Docker.TryAsync("image", "inspect", "--format", "{{.Id}}", ImageName(dataset)).ConfigureAwait(false)).ExitCode == 0;
 
@@ -40,10 +54,84 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         ArgumentNullException.ThrowIfNull(dataset);
         string image = ImageName(dataset);
         using IDisposable only = await storage.LockAsync($"build-{Name}-{dataset.Name}", TimeSpan.FromMinutes(30)).ConfigureAwait(false);
-        if (await IsPreparedAsync(dataset).ConfigureAwait(false) || await PullAsync(dataset).ConfigureAwait(false))
+        if (!await IsPreparedAsync(dataset).ConfigureAwait(false) && !await PullAsync(dataset).ConfigureAwait(false))
         {
-            return;
+            await BuildAsync(dataset).ConfigureAwait(false);
         }
+
+        await NameAsync(dataset).ConfigureAwait(false);
+    }
+
+    /// <summary>Gives a container's name, which says what is in it (decision 23).</summary>
+    /// <param name="engine">The engine's name.</param>
+    /// <param name="dataset">The dataset's name.</param>
+    /// <param name="set">The ID of the set.</param>
+    /// <param name="number">Its place in the set.</param>
+    /// <returns>The name.</returns>
+    public static string ContainerName(string engine, string dataset, string set, int number) => $"scowl-nest-{engine}-{dataset}-{set}-{number}";
+
+    /// <summary>Lists the labels that say what an image holds.</summary>
+    /// <param name="engine">The engine's name.</param>
+    /// <param name="version">The server's version.</param>
+    /// <param name="dataset">The dataset.</param>
+    /// <returns>The labels that do not change from one build to another.</returns>
+    public static IReadOnlyDictionary<string, string> ImageLabels(string engine, string version, Dataset dataset)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        return new Dictionary<string, string>
+        {
+            ["scowl-nest.engine"] = engine,
+            ["scowl-nest.engine-version"] = version,
+            ["scowl-nest.dataset"] = dataset.Name,
+            ["scowl-nest.tables"] = dataset.Tables.Count.ToString(CultureInfo.InvariantCulture),
+            ["scowl-nest.rows"] = dataset.Tables.Sum(table => table.Rows).ToString(CultureInfo.InvariantCulture),
+            ["scowl-nest.licence"] = dataset.Description.Licence,
+        };
+    }
+
+    // Labels are added on top, so that they are no part of the fingerprint and reach an image that was built or
+    // downloaded without them. The tags latest and the version move to the image that was prepared last.
+    private async Task NameAsync(Dataset dataset)
+    {
+        string image = ImageName(dataset);
+        string version = Description.Version ?? throw new NestException(NestExitCode.Failed, $"Engines/{Name}/engine.json has no version.", "Add the server's version there.");
+        if ((await Docker.RunAsync("image", "inspect", "--format", "{{index .Config.Labels \"scowl-nest.engine\"}}", image).ConfigureAwait(false)).Trim() != Name)
+        {
+            string folder = Path.GetDirectoryName(storage.PathTo("labels", $"{Name}-{dataset.Name}", "Dockerfile"))!;
+            await File.WriteAllTextAsync(Path.Combine(folder, "Dockerfile"), $"FROM {image}\n").ConfigureAwait(false);
+            Dictionary<string, string> labels = new(ImageLabels(Name, version, dataset))
+            {
+                ["org.opencontainers.image.created"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+                ["org.opencontainers.image.revision"] = await ReadRevisionAsync().ConfigureAwait(false),
+            };
+            await Docker.RunAsync(["build", "--quiet", .. PlatformArguments, .. labels.SelectMany(label => (string[])["--label", $"{label.Key}={label.Value}"]), "--tag", image, folder]).ConfigureAwait(false);
+        }
+
+        string images = image[..image.LastIndexOf(':')];
+        await Docker.RunAsync("tag", image, $"{images}:latest").ConfigureAwait(false);
+        await Docker.RunAsync("tag", image, $"{images}:{version}").ConfigureAwait(false);
+    }
+
+    // The commit of the checkout that the image is named in. Without git, that is not known.
+    private async Task<string> ReadRevisionAsync()
+    {
+        try
+        {
+            ProcessStartInfo start = new("git", ["-C", repository.Root, "describe", "--always", "--dirty", "--abbrev=12", "--exclude=*"]) { RedirectStandardOutput = true, RedirectStandardError = true };
+            using Process git = Process.Start(start)!;
+            string commit = await git.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
+            await git.WaitForExitAsync().ConfigureAwait(false);
+            return git.ExitCode == 0 ? commit.Trim() : "unknown";
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return "unknown";
+        }
+    }
+
+    private async Task BuildAsync(Dataset dataset)
+    {
+        string image = ImageName(dataset);
 
         string context = Path.GetDirectoryName(storage.PathTo("builds", $"{Name}-{dataset.Name}", "Dockerfile"))!;
         foreach (string name in (string[])["Dockerfile", "load.sh"])
@@ -80,7 +168,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     public async Task<RunningDatabase> StartAsync(Dataset dataset, string set, int number, TimeSpan lifetime)
     {
         ArgumentNullException.ThrowIfNull(dataset);
-        string container = $"scowl-nest-{set}-{number}";
+        string container = ContainerName(Name, dataset.Name, set, number);
         string seconds = ((int)lifetime.TotalSeconds).ToString(CultureInfo.InvariantCulture);
         await Docker.RunAsync(
         [
@@ -209,9 +297,11 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     }
 
     // Another processor, no network, or a change that is not published yet: then it is built here.
+    // SCOWL_NEST_BUILD=1 builds even what is published, to find out whether it can still be built.
     private async Task<bool> PullAsync(Dataset dataset)
     {
-        if (PublishedName(dataset) is not { } published || (await Docker.TryAsync("pull", "--quiet", published).ConfigureAwait(false)).ExitCode != 0)
+        if (Environment.GetEnvironmentVariable("SCOWL_NEST_BUILD") == "1"
+            || PublishedName(dataset) is not { } published || (await Docker.TryAsync("pull", "--quiet", published).ConfigureAwait(false)).ExitCode != 0)
         {
             return false;
         }

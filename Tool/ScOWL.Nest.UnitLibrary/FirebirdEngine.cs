@@ -1,3 +1,6 @@
+using FirebirdSql.Data.FirebirdClient;
+using System.Data.Common;
+
 namespace ScOWL.Nest;
 
 /// <summary>Firebird in a container.</summary>
@@ -63,4 +66,40 @@ public sealed class FirebirdEngine(NestRepository repository, NestStorage storag
     }
 
     private static string PathOf(Dataset dataset) => $"/nest-data/{dataset.DatabaseName}.fdb";
+
+    /// <inheritdoc/>
+    public override CatalogQueries Catalog { get; } = new(
+        """
+        SELECT '', TRIM(r.RDB$RELATION_NAME), TRIM(r.RDB$FIELD_NAME), CASE
+            WHEN f.RDB$FIELD_TYPE = 37 THEN 'VARCHAR(' || f.RDB$CHARACTER_LENGTH || ')'
+            WHEN f.RDB$FIELD_SUB_TYPE IN (1, 2) THEN 'DECIMAL(' || f.RDB$FIELD_PRECISION || ',' || (-f.RDB$FIELD_SCALE) || ')'
+            WHEN f.RDB$FIELD_TYPE = 8 THEN 'INTEGER'
+            WHEN f.RDB$FIELD_TYPE = 23 THEN 'BOOLEAN'
+            WHEN f.RDB$FIELD_TYPE = 12 THEN 'DATE'
+            WHEN f.RDB$FIELD_TYPE = 35 THEN 'TIMESTAMP'
+            ELSE 'type ' || f.RDB$FIELD_TYPE END, CASE WHEN r.RDB$NULL_FLAG = 1 THEN 0 ELSE 1 END
+        FROM RDB$RELATION_FIELDS r JOIN RDB$FIELDS f ON f.RDB$FIELD_NAME = r.RDB$FIELD_SOURCE
+        JOIN RDB$RELATIONS t ON t.RDB$RELATION_NAME = r.RDB$RELATION_NAME
+        WHERE COALESCE(t.RDB$SYSTEM_FLAG, 0) = 0
+        ORDER BY r.RDB$RELATION_NAME, r.RDB$FIELD_POSITION
+        """,
+        """
+        SELECT '', TRIM(c.RDB$RELATION_NAME), TRIM(s.RDB$FIELD_NAME)
+        FROM RDB$RELATION_CONSTRAINTS c JOIN RDB$INDEX_SEGMENTS s ON s.RDB$INDEX_NAME = c.RDB$INDEX_NAME
+        WHERE c.RDB$CONSTRAINT_TYPE = 'PRIMARY KEY' ORDER BY c.RDB$RELATION_NAME, s.RDB$FIELD_POSITION
+        """,
+        """
+        SELECT '', TRIM(c.RDB$RELATION_NAME), TRIM(c.RDB$CONSTRAINT_NAME), TRIM(s.RDB$FIELD_NAME), '', TRIM(o.RDB$RELATION_NAME), TRIM(os.RDB$FIELD_NAME)
+        FROM RDB$RELATION_CONSTRAINTS c JOIN RDB$REF_CONSTRAINTS f ON f.RDB$CONSTRAINT_NAME = c.RDB$CONSTRAINT_NAME
+        JOIN RDB$RELATION_CONSTRAINTS o ON o.RDB$CONSTRAINT_NAME = f.RDB$CONST_NAME_UQ
+        JOIN RDB$INDEX_SEGMENTS s ON s.RDB$INDEX_NAME = c.RDB$INDEX_NAME
+        JOIN RDB$INDEX_SEGMENTS os ON os.RDB$INDEX_NAME = o.RDB$INDEX_NAME AND os.RDB$FIELD_POSITION = s.RDB$FIELD_POSITION
+        ORDER BY c.RDB$RELATION_NAME, c.RDB$CONSTRAINT_NAME, s.RDB$FIELD_POSITION
+        """);
+
+    /// <inheritdoc/>
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR{0}", ["decimal"] = "DECIMAL{0}" }, type);
+
+    /// <inheritdoc/>
+    public override DbConnection CreateConnection(string connectionString) => new FbConnection(connectionString);
 }

@@ -30,6 +30,20 @@ public sealed class SqlInsertsTests
     }
 
     [TestMethod]
+    public void AColumnThatTheScriptDoesNotNameIsRefused()
+    {
+        NestException error = Assert.ThrowsExactly<NestException>(() => SqlInserts.Read("INSERT [Order Details] (Id, Noet, Price, Day, Gone) VALUES (1, 'x', 2, NULL, 0)", Tables));
+
+        Assert.Contains("no column Note", error.Message);
+    }
+
+    [TestMethod]
+    [DataRow("INSERT [Order Details] VALUES (1, 'x, 2, NULL, 0)")]
+    [DataRow("INSERT [Order Details] VALUES (1, 'x', 2")]
+    [DataRow("INSERT [Order Details] SELECT 1")]
+    public void ACutOffScriptIsRefused(string script) => Assert.ThrowsExactly<NestException>(() => SqlInserts.Read(script, Tables));
+
+    [TestMethod]
     public void ARowOfTheWrongLengthIsRefused()
     {
         NestException error = Assert.ThrowsExactly<NestException>(() => SqlInserts.Read("INSERT [Order Details] VALUES (1, 2)", Tables));

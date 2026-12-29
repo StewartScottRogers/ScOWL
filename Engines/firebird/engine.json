@@ -1,5 +1,6 @@
 {
   "about": "Firebird 5, in a Linux container",
+  "version": "5",
   "kind": "container",
   "memoryMb": 512
 }

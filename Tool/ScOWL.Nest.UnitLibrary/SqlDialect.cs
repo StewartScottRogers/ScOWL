@@ -83,6 +83,11 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
         return string.Join('.', table.Split('.').Select(quote));
     }
 
+    /// <summary>Puts a column's name in quotes.</summary>
+    /// <param name="column">A column of a dataset.</param>
+    /// <returns>The quoted name.</returns>
+    public string QuoteColumn(string column) => quote(column);
+
     /// <summary>Writes the statements that create and fill a dataset, a table before those that link to it.</summary>
     /// <param name="dataset">A dataset whose rows are not in a backup.</param>
     /// <param name="rows">The rows of each table. Without them, the tables stay empty.</param>

@@ -16,4 +16,17 @@ public sealed class CsvArchiveTests
 
         Assert.AreEqual("a, \"b\"\nc|1;-|2", read);
     }
+
+    [TestMethod]
+    [DataRow("Id\n\"1", "inside quotes")]
+    [DataRow("Id,Name\n1\n", "1 values")]
+    [DataRow("Nmae\n1\n", "lacks a column")]
+    public void ABrokenFileIsRefused(string text, string why)
+    {
+        using StringReader csv = new(text);
+
+        NestException error = Assert.ThrowsExactly<NestException>(() => CsvArchive.ReadTable(csv, new DatasetTable("t", 0, [new("Id", "int")])));
+
+        Assert.Contains(why, error.Message);
+    }
 }

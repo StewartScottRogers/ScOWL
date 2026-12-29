@@ -1,3 +1,6 @@
+using Npgsql;
+using System.Data.Common;
+
 namespace ScOWL.Nest;
 
 /// <summary>PostgreSQL in a container.</summary>
@@ -62,4 +65,35 @@ public sealed class PostgresEngine(NestRepository repository, NestStorage storag
             "psql", "-X", "-A", "-t", "-q", "-v", "ON_ERROR_STOP=1", "-h", "localhost", "-U", "reader", "-d", dataset.DatabaseName, "-c", sql,
         ];
     }
+
+    /// <inheritdoc/>
+    public override CatalogQueries Catalog { get; } = new(
+        """
+        SELECT n.nspname, c.relname, a.attname, format_type(a.atttypid, a.atttypmod), CASE WHEN a.attnotnull THEN 0 ELSE 1 END
+        FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE c.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+        ORDER BY n.nspname, c.relname, a.attnum
+        """,
+        """
+        SELECT n.nspname, c.relname, a.attname
+        FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+        CROSS JOIN LATERAL unnest(k.conkey) WITH ORDINALITY AS u(num, place)
+        JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = u.num
+        WHERE k.contype = 'p' AND n.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY n.nspname, c.relname, u.place
+        """,
+        """
+        SELECT n.nspname, c.relname, k.conname, a.attname, rn.nspname, r.relname, ra.attname
+        FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_class r ON r.oid = k.confrelid JOIN pg_namespace rn ON rn.oid = r.relnamespace
+        CROSS JOIN LATERAL unnest(k.conkey, k.confkey) WITH ORDINALITY AS u(num, other, place)
+        JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = u.num
+        JOIN pg_attribute ra ON ra.attrelid = k.confrelid AND ra.attnum = u.other
+        WHERE k.contype = 'f' ORDER BY n.nspname, c.relname, k.conname, u.place
+        """);
+
+    /// <inheritdoc/>
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "integer", ["bool"] = "boolean", ["date"] = "date", ["datetime"] = "timestamp(0) without time zone", ["text"] = "character varying{0}", ["decimal"] = "numeric{0}" }, type);
+
+    /// <inheritdoc/>
+    public override DbConnection CreateConnection(string connectionString) => new NpgsqlConnection(connectionString);
 }

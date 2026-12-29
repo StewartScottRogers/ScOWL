@@ -28,6 +28,18 @@ public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
     public string QuoteTable(string table) => Dialect.QuoteTable(table);
 
     /// <inheritdoc/>
+    public string QuoteColumn(string column) => Dialect.QuoteColumn(column);
+
+    /// <inheritdoc/>
+    public DbConnection CreateConnection(string connectionString) => Connect($"{connectionString}{Unpooled}");
+
+    /// <inheritdoc/>
+    public abstract CatalogQueries Catalog { get; }
+
+    /// <inheritdoc/>
+    public abstract string CatalogType(string type);
+
+    /// <inheritdoc/>
     public Task<bool> IsPreparedAsync(Dataset dataset) => Task.FromResult(File.Exists(PreparedFile(dataset)));
 
     /// <inheritdoc/>

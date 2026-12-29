@@ -1,3 +1,6 @@
+using MySqlConnector;
+using System.Data.Common;
+
 namespace ScOWL.Nest;
 
 /// <summary>A server that speaks MySQL's protocol and SQL, in a container.</summary>
@@ -62,4 +65,26 @@ public abstract class MySqlFamilyEngine(NestRepository repository, NestStorage s
             Client, "--protocol=TCP", "-h127.0.0.1", "-ureader", "-N", "-B", "-r", "--default-character-set=utf8mb4", dataset.DatabaseName, "-e", sql,
         ];
     }
+
+    /// <inheritdoc/>
+    public override CatalogQueries Catalog { get; } = new(
+        """
+        SELECT '', TABLE_NAME, COLUMN_NAME, CASE WHEN DATA_TYPE = 'int' THEN 'int' ELSE COLUMN_TYPE END, CASE WHEN IS_NULLABLE = 'YES' THEN 1 ELSE 0 END
+        FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION
+        """,
+        """
+        SELECT '', TABLE_NAME, COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'PRIMARY' ORDER BY TABLE_NAME, ORDINAL_POSITION
+        """,
+        """
+        SELECT '', TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, '', REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+        FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL
+        ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+        """);
+
+    /// <inheritdoc/>
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "int", ["bool"] = "tinyint(1)", ["date"] = "date", ["datetime"] = "datetime", ["text"] = "varchar{0}", ["decimal"] = "decimal{0}" }, type);
+
+    /// <inheritdoc/>
+    public override DbConnection CreateConnection(string connectionString) => new MySqlConnection(connectionString);
 }

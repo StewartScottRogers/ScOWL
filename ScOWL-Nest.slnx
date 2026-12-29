@@ -22,13 +22,16 @@
   </Folder>
   <Folder Name="/Solution Items/.github/workflows/">
     <File Path=".github/workflows/check.yml" />
+    <File Path=".github/workflows/weekly.yml" />
   </Folder>
   <Folder Name="/Solution Items/Datasets/adventureworks/">
     <File Path="Datasets/adventureworks/dataset.json" />
+    <File Path="Datasets/adventureworks/hashes.json" />
     <File Path="Datasets/adventureworks/tables.json" />
   </Folder>
   <Folder Name="/Solution Items/Datasets/airline/">
     <File Path="Datasets/airline/dataset.json" />
+    <File Path="Datasets/airline/hashes.json" />
     <File Path="Datasets/airline/tables.json" />
   </Folder>
   <Folder Name="/Solution Items/Datasets/chinook/">
@@ -67,6 +70,7 @@
   </Folder>
   <Folder Name="/Solution Items/Datasets/wideworldimporters/">
     <File Path="Datasets/wideworldimporters/dataset.json" />
+    <File Path="Datasets/wideworldimporters/hashes.json" />
     <File Path="Datasets/wideworldimporters/tables.json" />
   </Folder>
   <Folder Name="/Solution Items/Docs/">
