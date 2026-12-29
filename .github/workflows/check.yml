@@ -58,6 +58,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check the task board
+        shell: pwsh
+        run: |
+          .claude/skills/task-board/task-board.ps1 check
+          .claude/skills/task-board/Test-TaskBoard.ps1
+
       - name: Install the .NET SDK
         run: |
           if dotnet --version > /dev/null 2>&1; then

@@ -3,6 +3,7 @@
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
+    <File Path="CLAUDE.md" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
@@ -95,4 +96,5 @@
     <File Path="Samples/AdventureWorks/sales.ttl" />
     <File Path="Samples/AdventureWorks/tables.ttl" />
   </Folder>
+  <Project Path="Tasks/Tasks.shproj" />
 </Solution>
