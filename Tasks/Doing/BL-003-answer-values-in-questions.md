@@ -30,3 +30,4 @@ ScOWL refuses `VALUES` today. AI agents use it to ask about several things at on
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: ff12b9e1 45bfa3b3 992269cf 83353216.
