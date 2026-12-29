@@ -29,3 +29,4 @@ ScOWL refuses them today. Each must give the same answer on all three databases,
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 407b8ee9 03c3c777 8e17eca7.
