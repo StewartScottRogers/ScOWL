@@ -327,6 +327,27 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    [DataRow("?s ex:size ?n VALUES ?n { 5 7 }")]
+    [DataRow("VALUES ?n { 5 7 } ?s ex:size ?n")]
+    public void Plan_Values_ReachTheDatabaseAsParameters(string where)
+    {
+        SelectBlock[] blocks = [.. Plan($"SELECT ?s {{ {where} }}").Query!.Blocks];
+
+        object[] values = [.. blocks.SelectMany(block => block.Conditions).OfType<Comparison>().SelectMany(item => new[] { item.Left, item.Right }).OfType<ValueOperand>().Select(operand => operand.Value)];
+        CollectionAssert.AreEquivalent(new object[] { 5L, 7L }, values);
+    }
+
+    // UNDEF asks nothing of its variable, and a value of another kind can never match.
+    [TestMethod]
+    public void Plan_ValuesWithUndef_MakesOneBlockForEachRowThatCanMatch()
+    {
+        SelectBlock[] blocks = [.. Plan("SELECT * { ?s ex:size ?n VALUES (?s ?n) { (<x:/party/1> UNDEF) (UNDEF 5) (UNDEF 'five') } }").Query!.Blocks];
+
+        Assert.HasCount(2, blocks);
+        Assert.IsTrue(blocks.All(block => block.Conditions.OfType<Comparison>().Count() == 1));
+    }
+
+    [TestMethod]
     [DataRow("SELECT ?x { ?s ex:size ?n }", "No statement in the question mentions ?x")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(?x > 1) }", "No statement in the question mentions ?x")]
     [DataRow("SELECT ?n { ?s ex:weight ?n }", "link no table to weight")]
@@ -360,8 +381,10 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT ?s (?n * 2 AS ?m) (COUNT(*) AS ?c) { ?s ex:size ?n } GROUP BY ?s", "?m can be answered or sorted by only")]
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(1 AS ?n) }", "Choose another name")]
     [DataRow("SELECT ?n { BIND(LCASE(?m) AS ?n) ?s ex:motto ?m }", "Move the BIND below")]
-    [DataRow("SELECT ?n { ?s ex:size ?n { BIND(1 AS ?b) } }", "not in OPTIONAL, MINUS or BIND")]
-    [DataRow("SELECT ?n { ?s ex:size ?n MINUS { MINUS { ?s ex:size 1 } } }", "not in OPTIONAL, MINUS or BIND")]
+    [DataRow("SELECT ?n { ?s ex:size ?n { BIND(1 AS ?b) } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT ?n { VALUES ?n { 1 } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n VALUES ?x { UNDEF } FILTER(?x > 1) } }", "may have none inside")]
+    [DataRow("SELECT ?n { ?s ex:size ?n MINUS { MINUS { ?s ex:size 1 } } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
     [DataRow("SELECT ?n { ?s ex:size ?n MINUS { ?s ex:note ?m FILTER(?n > 1) } }", "inside MINUS cannot see ?n")]
     [DataRow("SELECT ?c { ?s ex:size ?n MINUS { ?s ex:note ?c } }", "No statement in the question mentions ?c")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER NOT EXISTS { ?s ex:motto ?m MINUS { ?s ex:note ?o } } }", "MINUS inside NOT EXISTS cannot use ?s")]

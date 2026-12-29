@@ -95,6 +95,19 @@ public sealed record Minus(Group Group) : GroupElement
     public override IEnumerable<string> Variables() => [];
 }
 
+/// <summary>A list of values that the question brings itself. A match must agree with one of its rows, and counts once for each.</summary>
+/// <param name="Names">The variables that get the values, once each.</param>
+/// <param name="Rows">The values, in the order of the variables. Null stands for UNDEF, which leaves the variable as it is.</param>
+public sealed record ValueList(IReadOnlyList<string> Names, IReadOnlyList<IReadOnlyList<RdfTerm?>> Rows) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Names;
+
+    /// <summary>Lists the variables that every row gives a value.</summary>
+    /// <returns>Their names.</returns>
+    public IEnumerable<string> CertainVariables() => Names.Where((_, place) => Rows.All(row => row[place] is not null));
+}
+
 /// <summary>Something that must hold for every match of a group.</summary>
 public abstract record MatchCondition;
 

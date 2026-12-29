@@ -49,7 +49,7 @@ public sealed class McpServer
                 name => ["describe", .. ontologyOptions, .. name is null ? Array.Empty<string>() : [name]]),
             new McpTool(
                 "ask",
-                $"Answers a SPARQL question from the database, read-only, as CSV with at most {MostAnswers} answers. Supported: PREFIX, SELECT [DISTINCT], triple patterns, OPTIONAL, UNION, MINUS, BIND, FILTER with comparisons, IN, &&, || and !, + - * / such as SUM(?price * ?quantity), CONTAINS, STRSTARTS, STRENDS, LCASE, UCASE, STR, LANG, CONCAT, BOUND, REGEX for plain texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING, ORDER BY, LIMIT and OFFSET.",
+                $"Answers a SPARQL question from the database, read-only, as CSV with at most {MostAnswers} answers. Supported: PREFIX, SELECT [DISTINCT], triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with comparisons, IN, &&, || and !, + - * / such as SUM(?price * ?quantity), CONTAINS, STRSTARTS, STRENDS, LCASE, UCASE, STR, LANG, CONCAT, BOUND, REGEX for plain texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING, ORDER BY, LIMIT and OFFSET.",
                 "query",
                 "The SPARQL question.",
                 IsRequired: true,
