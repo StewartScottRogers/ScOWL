@@ -31,7 +31,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 |---|---|---|
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
 | Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `BIND`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `MINUS`, `VALUES`, other functions and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `VALUES`, other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 

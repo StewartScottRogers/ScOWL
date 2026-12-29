@@ -63,6 +63,15 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    public void Parse_Minus_GivesNoVariablesToTheAnswer()
+    {
+        Question question = SparqlParser.Parse("SELECT * { ?a <p:p> ?b MINUS { ?a <p:q> ?c } . ?b <p:r> ?d }");
+
+        CollectionAssert.AreEqual(new[] { typeof(Pattern), typeof(Minus), typeof(Pattern) }, question.Where.Elements.Select(element => element.GetType()).ToArray());
+        CollectionAssert.AreEqual(new[] { "a", "b", "d" }, question.Variables.ToArray());
+    }
+
+    [TestMethod]
     public void Parse_HostileNesting_IsRefusedInsteadOfEndingTheProcess()
     {
         string text = "SELECT * " + new string('{', 100_000);
@@ -142,7 +151,8 @@ public sealed class SparqlParserTests
     [DataRow("DELETE WHERE { ?s ?p ?o }", "ScOWL only reads")]
     [DataRow("INSERT DATA { <a:a> <b:b> 1 }", "ScOWL only reads")]
     [DataRow("ASK { ?s <p:p> 1 }", "does not support ASK")]
-    [DataRow("SELECT ?s { ?s <p:p> 1 MINUS { ?s <p:q> 1 } }", "does not support MINUS")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 MINUS ?s <p:q> 1 }", "expected '{'")]
+    [DataRow("SELECT ?s { GRAPH <g:g> { ?s <p:p> 1 } }", "does not support GRAPH")]
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER NOT (?s = 1) }", "expected EXISTS")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (?s > 1)", "?s is not a calculation")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (COUNT(*) > ?s)", "only a value here")]
