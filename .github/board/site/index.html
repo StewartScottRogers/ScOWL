@@ -7,13 +7,15 @@
   Backlog there. The page therefore also reads the open pull requests: a task whose branch
   starts with its ID, such as BL-007-minus, is shown in Doing and links to its pull request.
 
+  The lanes above the columns come from status.json on the branch `board`, which
+  .claude/skills/task-board/publish-status.ps1 writes while somebody works on a task.
+
   Query overrides, all optional:
     ?branch=name       the branch to read (default master)
     ?refresh=seconds   the time between refreshes, at least 60 s for each API call
-    ?tree=url&pulls=url  read these files instead, for trying the page without GitHub
+    ?tree=url&pulls=url&status=url  read these files instead, for trying the page without GitHub
 
-  Local preview: dotnet run --file .github/gource/serve.cs -- .github/board 8000
-  then open http://localhost:8000/site/index.html
+  Local preview: open this file in a browser. It reads GitHub from there too.
 -->
 <html lang="en">
 <head>
@@ -29,6 +31,18 @@
   #messages p { margin: 6px 0; padding: 6px 10px; border-radius: 4px; }
   #messages p.warning { border: 1px solid var(--warn); }
   #messages p.error { border: 1px solid var(--bad); }
+  #lanes { margin-top: 12px; }
+  #lanes p { margin: 6px 0; }
+  #lanes .banner { padding: 6px 10px; border-radius: 4px; border: 1px solid var(--warn); }
+  .lane-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .lane { border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--card); }
+  .lane.stale { border-color: var(--bad); }
+  .lane h2 { font-size: 15px; margin: 0 0 4px; display: flex; justify-content: space-between; }
+  .lane .stale-mark { color: var(--bad); }
+  .lane .task { margin-bottom: 4px; }
+  .lane .task a { font-weight: 600; margin-right: 6px; color: inherit; }
+  .lane dl { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; margin: 0; }
+  .lane dd { margin: 0; overflow-wrap: anywhere; }
   #board { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
   .column { border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-width: 0; }
   .column h2 { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; }
@@ -48,6 +62,7 @@
   <span id="refreshed" class="muted">Loading…</span>
 </header>
 <div id="messages"></div>
+<section id="lanes" aria-label="Lanes"></section>
 <main id="board"></main>
 <footer class="muted"><span id="cadence"></span></footer>
 <script>
@@ -60,6 +75,8 @@ const states = ['Backlog', 'Doing', 'Blocked', 'Deferred', 'Done'];
 const archiveFolder = /^\d{4}-\d{2}-\d{2}$/;
 const taskFile = /^(BL-\d+)(?:-(.*))?\.md$/;
 const secondsPerCall = 60;
+// The factory tour stops believing a report at the same age.
+const staleMs = 30 * 60 * 1000;
 
 // What was read last. The board is drawn from both, so either can be refreshed alone.
 let latestTree = null;
@@ -84,9 +101,19 @@ const sources = [
     fetch: source => fetchJson(source.url),
     render: pulls => { latestPulls = pulls; renderBoard(); },
   },
+  {
+    // Not from the API, so it does not count against the hourly limit. It can be five minutes old.
+    // Last, because the cards link to what the other two found.
+    name: 'lanes',
+    isOutsideApi: true,
+    url: resolveOverride('status', `https://raw.githubusercontent.com/${repo}/board/status.json`),
+    fetch: source => fetchJson(source.url, { nullWhenMissing: true }),
+    render: status => renderLanes(status),
+  },
 ];
 
-const minimumSeconds = secondsPerCall * sources.length;
+const apiCalls = sources.filter(source => !source.isOutsideApi).length;
+const minimumSeconds = secondsPerCall * apiCalls;
 const requestedSeconds = parseInt(params.get('refresh'), 10);
 const refreshSeconds = Number.isFinite(requestedSeconds) ? Math.max(minimumSeconds, requestedSeconds) : minimumSeconds;
 
@@ -95,7 +122,7 @@ let rateLimit = { remaining: null, resetAt: null, exhausted: false };
 
 class RateLimitError extends Error {}
 
-async function fetchJson(url) {
+async function fetchJson(url, { nullWhenMissing = false } = {}) {
   const response = await fetch(url, { cache: 'no-store' });
   const remaining = response.headers.get('X-RateLimit-Remaining');
   const reset = response.headers.get('X-RateLimit-Reset');
@@ -105,6 +132,7 @@ async function fetchJson(url) {
     rateLimit.exhausted = true;
     throw new RateLimitError(`${url} answered ${response.status}`);
   }
+  if (nullWhenMissing && response.status === 404) return null;
   if (!response.ok) throw new Error(`${url} answered ${response.status} ${response.statusText}`);
   return response.json();
 }
@@ -193,6 +221,65 @@ function renderBoard() {
   }
 }
 
+function duration(ms) {
+  const minutes = Math.max(0, Math.floor(ms / 60000));
+  if (minutes < 1) return 'under 1 min';
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+// The task's open pull request, or else its file.
+function taskLink(id) {
+  const { columns, archives } = readBoard(latestTree || {});
+  const card = [...Object.values(columns), ...archives.map(([, cards]) => cards)].flat().find(card => card.id === id);
+  const pull = latestPulls.find(pull => pull.head.repo && pull.head.repo.full_name === repo && pull.head.ref.startsWith(`${id}-`));
+  const link = element('a', null, id);
+  if (pull) link.href = pull.html_url;
+  else if (card) link.href = cardElement(card).href;
+  return link;
+}
+
+function laneElement(lane, isStale) {
+  const card = element('article', isStale ? 'lane stale' : 'lane');
+  const heading = element('h2');
+  heading.append(element('span', 'name', `Lane ${lane.lane}`));
+  if (isStale) heading.append(element('span', 'stale-mark', 'stale'));
+  const task = element('div', 'task');
+  task.append(taskLink(lane.task), element('span', 'title', lane.title));
+  const facts = element('dl');
+  const addFact = (name, value) => facts.append(element('dt', 'muted', name), element('dd', null, value));
+  addFact('Step', lane.step || '');
+  addFact('Running', duration(Date.now() - new Date(lane.taskStartedAt)));
+  addFact('Reported', `${duration(Date.now() - new Date(lane.heartbeatAt))} ago`);
+  card.append(heading, task, facts);
+  return card;
+}
+
+function renderLanes(status) {
+  const section = document.getElementById('lanes');
+  section.replaceChildren();
+  if (status === null) {
+    section.append(element('p', 'muted', 'No lanes: nothing has been reported yet.'));
+    return;
+  }
+  if (status.schema !== 1) {
+    section.append(element('p', 'banner', 'This page cannot read the newest report about the lanes. Reload the page.'));
+    return;
+  }
+  const publishedAt = new Date(status.publishedAt);
+  const lanes = status.lanes || [];
+  if (status.state === 'ended' || lanes.length === 0) {
+    section.append(element('p', 'muted', `No lanes: no task was being worked on at ${publishedAt.toLocaleString()}.`));
+    return;
+  }
+  const isStale = Date.now() - publishedAt > staleMs;
+  if (isStale) {
+    section.append(element('p', 'banner', `The last report is from ${publishedAt.toLocaleString()}. The work may have stopped.`));
+  }
+  const cards = element('div', 'lane-cards');
+  for (const lane of lanes) cards.append(laneElement(lane, isStale));
+  section.append(cards);
+}
+
 function warnIfTruncated(tree) {
   if (tree.truncated) showMessage('warning', 'GitHub returned only a part of the files, so this board is missing tasks.');
 }
@@ -227,7 +314,7 @@ async function refresh() {
     document.getElementById('refreshed').textContent = `Last refreshed ${clockTime(new Date(), true)}`;
   }
   let delayMs = refreshSeconds * 1000;
-  const limitReached = rateLimit.exhausted || (rateLimit.remaining !== null && rateLimit.remaining < sources.length);
+  const limitReached = rateLimit.exhausted || (rateLimit.remaining !== null && rateLimit.remaining < apiCalls);
   if (limitReached) {
     const resetAt = rateLimit.resetAt;
     if (resetAt) {
@@ -243,7 +330,7 @@ async function refresh() {
 document.getElementById('source').textContent = `${repo} · ${branch}`;
 document.getElementById('cadence').textContent =
   `Refreshes every ${refreshSeconds} s (minimum ${minimumSeconds} s: ${secondsPerCall} s per API call, ` +
-  `${sources.length} call${sources.length === 1 ? '' : 's'} per refresh; set ?refresh= to slow it down).`;
+  `${apiCalls} calls per refresh; set ?refresh= to slow it down).`;
 refresh();
 </script>
 </body>
