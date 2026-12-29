@@ -29,3 +29,4 @@ ScOWL refuses `MINUS` today. `FILTER NOT EXISTS` works and is close, but `MINUS`
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 68ca58ff 8048c09e 360b01c1.
