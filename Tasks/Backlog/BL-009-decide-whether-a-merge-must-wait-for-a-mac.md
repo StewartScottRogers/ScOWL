@@ -27,3 +27,4 @@ The macOS check must pass before a merge. On 2026-12-28 GitHub had no Mac for ho
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-29: Stewart chose to keep the rule: a merge waits for the macOS check. The ruleset already requires it, and the README agrees. Still to do: move this task to Done, which the script does not let Claude do.

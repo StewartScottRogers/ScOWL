@@ -32,4 +32,6 @@ pwsh .claude/skills/task-board/task-board.ps1 move -Id BL-007 -To Deferred -Reas
 
 A task assigned to `Stewart` is a decision or an action that only Stewart can take. Claude never claims one.
 
+`publish-status.ps1`, beside that script, tells the [factory tour](https://www.ohreallymedia.com/factory/) which tasks are being worked on. It writes `status.json` on the branch `board`.
+
 All the rules are in [`.claude/skills/task-board/SKILL.md`](../.claude/skills/task-board/SKILL.md).

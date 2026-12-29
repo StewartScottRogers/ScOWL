@@ -56,6 +56,32 @@ internal sealed class PlanBlock
         return new PlanBlock(_tables, _conditions.Concat(absences), _variables, Branch);
     }
 
+    /// <summary>Starts a block that knows nothing of this one, except which names of tables are taken.</summary>
+    internal PlanBlock WithOnlyItsTables() => new(_tables, [], new Dictionary<string, BoundTerm>(), string.Empty);
+
+    /// <summary>
+    /// Makes sure that no row is there for any of the blocks that were started by <see cref="WithOnlyItsTables"/> and that
+    /// agrees with this one. To agree, two matches need at least one variable that both give a value, and the same value for each.
+    /// </summary>
+    /// <param name="others">The blocks.</param>
+    /// <param name="variables">The variables that count. This block may also know others, from groups around its own.</param>
+    internal PlanBlock WithoutAnyLike(IEnumerable<PlanBlock> others, IReadOnlySet<string> variables)
+    {
+        IEnumerable<NoneExist> absences = others
+            .Select(other => other.WhereItAgreesWith(this, variables))
+            .OfType<PlanBlock>()
+            .Select(other => new NoneExist([.. other._tables.Skip(_tables.Count)], other._conditions));
+        return new PlanBlock(_tables, _conditions.Concat(absences), _variables, Branch);
+    }
+
+    private PlanBlock? WhereItAgreesWith(PlanBlock first, IReadOnlySet<string> variables)
+    {
+        string[] shared = [.. _variables.Keys.Where(name => variables.Contains(name) && first._variables.ContainsKey(name))];
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
+        bool canAgree = shared.Length > 0 && shared.All(name => next.RequireSame(first._variables[name], _variables[name]));
+        return canAgree ? next : null;
+    }
+
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
 
     /// <summary>Makes a row of a table describe a subject and, when there is one, the value of a property.</summary>
@@ -65,6 +91,16 @@ internal sealed class PlanBlock
         string row = next.AddTable(map.Table);
         bool isPossible = next.Bind(pattern.Subject, IriOf(map.Subject, row))
             && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row) with { NumberDatatype = numberDatatype }));
+        return isPossible ? next : null;
+    }
+
+    /// <summary>Gives variables the values of one row of a list. A variable that has a value already must have the same one.</summary>
+    internal PlanBlock? With(IReadOnlyList<string> names, IReadOnlyList<RdfTerm?> row)
+    {
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
+        bool isPossible = names
+            .Zip(row)
+            .All(cell => cell.Second is null || next.Give(cell.First, BoundTerm.Of(cell.Second)));
         return isPossible ? next : null;
     }
 
@@ -182,10 +218,14 @@ internal sealed class PlanBlock
             return Require(TermComparison.Compare(found, ComparisonOperator.Equal, BoundTerm.Of(known.Term)));
         }
 
-        string name = ((Variable)wanted).Name;
-        return _variables.TryAdd(name, found)
-            || (TermComparison.CanBeSame(_variables[name], found) && Require(TermComparison.Compare(_variables[name], ComparisonOperator.Equal, found)));
+        return Give(((Variable)wanted).Name, found);
     }
+
+    private bool Give(string name, BoundTerm value) =>
+        _variables.TryAdd(name, value) || RequireSame(_variables[name], value);
+
+    private bool RequireSame(BoundTerm first, BoundTerm second) =>
+        TermComparison.CanBeSame(first, second) && Require(TermComparison.Compare(first, ComparisonOperator.Equal, second));
 
     /// <summary>Adds what makes something hold, or returns false when it never can.</summary>
     private bool Require(Truth truth)

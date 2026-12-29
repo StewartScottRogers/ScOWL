@@ -302,6 +302,52 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    public void Plan_Minus_LeavesOutRowsWithTheSameSharedValues()
+    {
+        SelectBlock block = Plan("SELECT ?s { ?s ex:size ?n MINUS { ?s ex:size 5 ; ex:motto ?m } }").Query!.Blocks.Single();
+
+        NoneExist absent = block.Conditions.OfType<NoneExist>().Single();
+        CollectionAssert.AreEqual(new[] { "t1", "t2" }, absent.Tables.Select(use => use.Alias).ToArray());
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ColumnOperand(new("t1", "SID"))), absent.Conditions);
+    }
+
+    // NOT EXISTS would leave out everything in the first of these. The others share a variable that has no value on one of the sides,
+    // that only a group around the MINUS knows, or that can never be the same.
+    [TestMethod]
+    [DataRow("?s ex:size ?n MINUS { ?t ex:motto ?m }")]
+    [DataRow("MINUS { ?s ex:motto ?m } ?s ex:size ?n")]
+    [DataRow("?s ex:size ?n { ?t ex:motto ?m MINUS { ?s ex:size 5 } }")]
+    [DataRow("?s ex:size ?n MINUS { ?s ex:motto ?n }")]
+    public void Plan_MinusThatSharesNothing_LeavesNothingOut(string where)
+    {
+        SelectBlock[] blocks = [.. Plan($"SELECT * {{ {where} }}").Query!.Blocks];
+
+        Assert.IsNotEmpty(blocks);
+        Assert.IsFalse(blocks.SelectMany(block => block.Conditions).OfType<NoneExist>().Any());
+    }
+
+    [TestMethod]
+    [DataRow("?s ex:size ?n VALUES ?n { 5 7 }")]
+    [DataRow("VALUES ?n { 5 7 } ?s ex:size ?n")]
+    public void Plan_Values_ReachTheDatabaseAsParameters(string where)
+    {
+        SelectBlock[] blocks = [.. Plan($"SELECT ?s {{ {where} }}").Query!.Blocks];
+
+        object[] values = [.. blocks.SelectMany(block => block.Conditions).OfType<Comparison>().SelectMany(item => new[] { item.Left, item.Right }).OfType<ValueOperand>().Select(operand => operand.Value)];
+        CollectionAssert.AreEquivalent(new object[] { 5L, 7L }, values);
+    }
+
+    // UNDEF asks nothing of its variable, and a value of another kind can never match.
+    [TestMethod]
+    public void Plan_ValuesWithUndef_MakesOneBlockForEachRowThatCanMatch()
+    {
+        SelectBlock[] blocks = [.. Plan("SELECT * { ?s ex:size ?n VALUES (?s ?n) { (<x:/party/1> UNDEF) (UNDEF 5) (UNDEF 'five') } }").Query!.Blocks];
+
+        Assert.HasCount(2, blocks);
+        Assert.IsTrue(blocks.All(block => block.Conditions.OfType<Comparison>().Count() == 1));
+    }
+
+    [TestMethod]
     [DataRow("SELECT ?x { ?s ex:size ?n }", "No statement in the question mentions ?x")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(?x > 1) }", "No statement in the question mentions ?x")]
     [DataRow("SELECT ?n { ?s ex:weight ?n }", "link no table to weight")]
@@ -335,7 +381,14 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT ?s (?n * 2 AS ?m) (COUNT(*) AS ?c) { ?s ex:size ?n } GROUP BY ?s", "?m can be answered or sorted by only")]
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(1 AS ?n) }", "Choose another name")]
     [DataRow("SELECT ?n { BIND(LCASE(?m) AS ?n) ?s ex:motto ?m }", "Move the BIND below")]
-    [DataRow("SELECT ?n { ?s ex:size ?n { BIND(1 AS ?b) } }", "not in OPTIONAL or BIND")]
+    [DataRow("SELECT ?n { ?s ex:size ?n { BIND(1 AS ?b) } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT ?n { VALUES ?n { 1 } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n VALUES ?x { UNDEF } FILTER(?x > 1) } }", "may have none inside")]
+    [DataRow("SELECT ?n { ?s ex:size ?n MINUS { MINUS { ?s ex:size 1 } } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT ?n { ?s ex:size ?n MINUS { ?s ex:note ?m FILTER(?n > 1) } }", "inside MINUS cannot see ?n")]
+    [DataRow("SELECT ?c { ?s ex:size ?n MINUS { ?s ex:note ?c } }", "No statement in the question mentions ?c")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER NOT EXISTS { ?s ex:motto ?m MINUS { ?s ex:note ?o } } }", "MINUS inside NOT EXISTS cannot use ?s")]
+    [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } MINUS { ?x2 ex:size ?x } } }", "may have none inside")]
     [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n BIND(?x AS ?y) } }", "Move the BIND below")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER(?x > 1) } }", "may have none inside")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } BIND(?x AS ?y) } }", "may have none inside")]

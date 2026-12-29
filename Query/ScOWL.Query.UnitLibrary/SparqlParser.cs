@@ -6,7 +6,7 @@ using ScOWL.Rdf.Syntax;
 namespace ScOWL.Query;
 
 /// <summary>
-/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, BIND, FILTER with
+/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with
 /// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
 /// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
@@ -19,8 +19,7 @@ public sealed class SparqlParser
 
     private static readonly string[] OtherForms = ["ASK", "CONSTRUCT", "DESCRIBE"];
     private static readonly string[] Updates = ["INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD", "WITH"];
-    private static readonly string[] OtherClauses = ["UNION", "MINUS", "GRAPH", "SERVICE", "VALUES"];
-    private static readonly string[] OtherModifiers = ["VALUES"];
+    private static readonly string[] OtherClauses = ["UNION", "GRAPH", "SERVICE"];
 
     private static readonly (string Keyword, AggregateFunction Function)[] Functions =
     [
@@ -108,7 +107,14 @@ public sealed class SparqlParser
         List<GroupFilter> groupFilters = ReadHaving();
         IReadOnlyList<VariableOrder> order = ReadOrder();
         (long offset, long? limit) = ReadPaging();
-        Refuse(OtherModifiers);
+        if (_scanner.TryTakeKeyword("VALUES"))
+        {
+            // These join the matches after the filters in the braces, so the braces become a group of their own.
+            where = _calculations.Count == 0 && groupBy.Count == 0
+                ? new Group([new Alternatives([where]), ReadValues()], [])
+                : throw _scanner.Error("ScOWL does not support VALUES after the last brace together with a calculation or GROUP BY. Move it inside the braces.");
+        }
+
         if (!_scanner.IsAtEnd)
         {
             throw _scanner.Error("expected the question to end here.");
@@ -303,9 +309,19 @@ public sealed class SparqlParser
                 elements.Add(new Optional(ReadGroup()));
                 _scanner.TryTake(".");
             }
+            else if (_scanner.TryTakeKeyword("MINUS"))
+            {
+                elements.Add(new Minus(ReadGroup()));
+                _scanner.TryTake(".");
+            }
             else if (_scanner.TryTakeKeyword("BIND"))
             {
                 elements.Add(ReadAssignment());
+                _scanner.TryTake(".");
+            }
+            else if (_scanner.TryTakeKeyword("VALUES"))
+            {
+                elements.Add(ReadValues());
                 _scanner.TryTake(".");
             }
             else if (_scanner.Next == '{')
@@ -336,13 +352,64 @@ public sealed class SparqlParser
         return new Alternatives(branches);
     }
 
+    // With one variable, the brackets around it and around each of its values may be left out.
+    private ValueList ReadValues()
+    {
+        bool hasBrackets = _scanner.TryTake("(");
+        List<string> names = [];
+        do
+        {
+            string name = _scanner.ReadVariable();
+            if (names.Contains(name))
+            {
+                throw _scanner.Error($"VALUES names ?{name} twice.");
+            }
+
+            names.Add(name);
+        }
+        while (hasBrackets && !_scanner.TryTake(")"));
+
+        List<IReadOnlyList<RdfTerm?>> rows = [];
+        _scanner.Take("{");
+        while (!_scanner.TryTake("}"))
+        {
+            rows.Add(hasBrackets ? ReadRow(names.Count) : [ReadListedValue()]);
+        }
+
+        return new ValueList(names, rows);
+    }
+
+    private List<RdfTerm?> ReadRow(int count)
+    {
+        List<RdfTerm?> row = [];
+        _scanner.Take("(");
+        while (!_scanner.TryTake(")"))
+        {
+            row.Add(ReadListedValue());
+        }
+
+        return row.Count == count ? row : throw _scanner.Error($"VALUES needs {count} in each pair of brackets, not {row.Count}.");
+    }
+
+    private RdfTerm? ReadListedValue()
+    {
+        if (_scanner.TryTakeKeyword("UNDEF"))
+        {
+            return null;
+        }
+
+        return ReadTerm() is Known known ? known.Term : throw _scanner.Error("VALUES can list only fixed values and UNDEF, not variables.");
+    }
+
     private void TakeEndOfPatterns()
     {
         bool isAtEnd = _scanner.TryTake(".")
             || _scanner.Next is '}' or '{'
             || _scanner.IsAtKeyword("FILTER")
             || _scanner.IsAtKeyword("OPTIONAL")
+            || _scanner.IsAtKeyword("MINUS")
             || _scanner.IsAtKeyword("BIND")
+            || _scanner.IsAtKeyword("VALUES")
             || OtherClauses.Any(_scanner.IsAtKeyword);
         if (!isAtEnd)
         {
