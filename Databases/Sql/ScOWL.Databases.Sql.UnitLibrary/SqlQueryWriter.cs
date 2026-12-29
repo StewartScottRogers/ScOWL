@@ -153,6 +153,21 @@ public static class SqlQueryWriter
                     arithmetic.Operator,
                     WriteNumber(arithmetic.Right, arithmetic.Kind, dialect, parameters),
                     arithmetic.Kind);
+            case FixedNumberOperand number:
+                return dialect.WriteNumber(WriteOperand(number.Value, dialect, parameters), number.Kind);
+            case AbsoluteOperand absolute:
+                return dialect.WriteAbsolute(WriteNumber(absolute.Number, absolute.Kind, dialect, parameters));
+            case RoundedOperand rounded:
+                return dialect.WriteRounded(WriteNumber(rounded.Number, rounded.Kind, dialect, parameters));
+            case TextLengthOperand length:
+                return dialect.WriteNumber(dialect.WriteTextLength(WriteText(length.Text, dialect, parameters)), length.Kind);
+            case DatePartOperand part:
+                return dialect.WriteNumber(dialect.WriteDatePart(WriteOperand(part.Date, dialect, parameters), part.Part), part.Kind);
+            case SubstringOperand part:
+                return dialect.WriteSubstring(
+                    WriteText(part.Text, dialect, parameters),
+                    WriteNumber(part.Start, NumberKind.Whole, dialect, parameters),
+                    part.Length is null ? null : WriteNumber(part.Length, NumberKind.Whole, dialect, parameters));
             case JoinedTextOperand joined:
                 return dialect.WriteJoinedText([.. joined.Parts.Select(part => WriteText(part, dialect, parameters))]);
             default:
@@ -163,14 +178,14 @@ public static class SqlQueryWriter
     private static string WriteNumber(Operand operand, NumberKind kind, SqlDialect dialect, List<object> parameters)
     {
         string sql = WriteOperand(operand, dialect, parameters);
-        bool isAlreadyThatKind = operand is ArithmeticOperand inner && inner.Kind == kind;
+        bool isAlreadyThatKind = operand is NumberOperand inner && inner.Kind == kind;
         return isAlreadyThatKind ? sql : dialect.WriteNumber(sql, kind);
     }
 
     private static string WriteText(Operand operand, SqlDialect dialect, List<object> parameters)
     {
         string sql = WriteOperand(operand, dialect, parameters);
-        bool isAlreadyText = operand is LetterCaseOperand or JoinedTextOperand;
+        bool isAlreadyText = operand is LetterCaseOperand or JoinedTextOperand or SubstringOperand;
         return isAlreadyText ? sql : dialect.WriteText(sql);
     }
 

@@ -18,6 +18,7 @@ public abstract class RandomQuestionContractTests
         ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/{Id}" ; rr:class ex:Store ] ;
             rr:predicateObjectMap [ rr:predicate ex:size ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ; rr:datatype xsd:string ] ] ,
+                [ rr:predicate ex:opened ; rr:objectMap [ rr:column "Opened" ; rr:datatype xsd:date ] ] ,
                 [ rr:predicate ex:motto ; rr:objectMap [ rr:column "Note" ; rr:language "en" ] ] ,
                 [ rr:predicate ex:owner ; rr:objectMap [ rr:template "x:/{Owner}" ] ] .
         ex:P rr:logicalTable [ rr:tableName "Person" ] ; rr:subjectMap [ rr:template "x:/{Id}" ; rr:class ex:Person ] ;
@@ -26,7 +27,8 @@ public abstract class RandomQuestionContractTests
         """;
 
     // Number 3 is both a store and a person, and some values are missing.
-    private static readonly (int Id, int? Size, string? Note, int? Owner)[] Stores = [(1, 1, "a", 4), (2, 2, null, 3), (3, null, "b", 3), (5, 2, "a", null)];
+    private static readonly (int Id, int? Size, string? Note, int? Owner, string? Opened)[] Stores =
+        [(1, 1, "a", 4, "2024-02-29"), (2, 2, null, 3, "2025-01-02"), (3, null, "b", 3, null), (5, 2, "a", null, "2025-12-31")];
     private static readonly (int Id, string? Note, int? Age)[] People = [(3, "b", 1), (4, null, 2), (6, "Ab", null)];
 
     private readonly Random _random = new(20251227);
@@ -34,9 +36,9 @@ public abstract class RandomQuestionContractTests
     /// <summary>Gets the SQL that creates the two tables and fills them.</summary>
     protected static IReadOnlyList<string> Statements { get; } =
     [
-        "CREATE TABLE Store (Id INTEGER, Size INTEGER, Note VARCHAR(10), Owner INTEGER)",
+        "CREATE TABLE Store (Id INTEGER, Size INTEGER, Note VARCHAR(10), Owner INTEGER, Opened DATE)",
         "CREATE TABLE Person (Id INTEGER, Note VARCHAR(10), Age INTEGER)",
-        $"INSERT INTO Store VALUES {string.Join(',', Stores.Select(row => $"({row.Id},{Sql(row.Size)},{Sql(row.Note)},{Sql(row.Owner)})"))}",
+        $"INSERT INTO Store VALUES {string.Join(',', Stores.Select(row => $"({row.Id},{Sql(row.Size)},{Sql(row.Note)},{Sql(row.Owner)},{Sql(row.Opened)})"))}",
         $"INSERT INTO Person VALUES {string.Join(',', People.Select(row => $"({row.Id},{Sql(row.Note)},{Sql(row.Age)})"))}",
     ];
 
@@ -118,7 +120,7 @@ public abstract class RandomQuestionContractTests
             .. Stores.SelectMany(row => new (int, string, RdfTerm?)[]
             {
                 (row.Id, Vocabulary.RdfType, new Iri(Example + "Store")), (row.Id, Example + "size", Number(row.Size)),
-                (row.Id, Example + "note", Text(row.Note)), (row.Id, Example + "motto", row.Note is null ? null : new Literal(row.Note, Vocabulary.RdfLangString, "en")), (row.Id, Example + "owner", row.Owner is null ? null : new Iri($"x:/{row.Owner}")),
+                (row.Id, Example + "note", Text(row.Note)), (row.Id, Example + "opened", Date(row.Opened)), (row.Id, Example + "motto", row.Note is null ? null : new Literal(row.Note, Vocabulary.RdfLangString, "en")), (row.Id, Example + "owner", row.Owner is null ? null : new Iri($"x:/{row.Owner}")),
             }),
             .. People.SelectMany(row => new (int, string, RdfTerm?)[]
             {
@@ -133,6 +135,8 @@ public abstract class RandomQuestionContractTests
     }
 
     private static Literal? Number(int? value) => value is null ? null : new Literal($"{value}", Vocabulary.XsdInteger);
+
+    private static Literal? Date(string? value) => value is null ? null : new Literal(value, Vocabulary.XsdDate);
 
     private static Literal? Text(string? value) => value is null ? null : new Literal(value);
 
@@ -224,6 +228,11 @@ public abstract class RandomQuestionContractTests
     private Pattern CreatePattern()
     {
         QuestionTerm subject = _random.Next(8) == 0 ? new Known(new Iri($"x:/{_random.Next(1, 7)}")) : CreateVariable();
+        if (_random.Next(16) == 0)
+        {
+            return new Pattern(subject, Example + "opened", CreateObject());
+        }
+
         return _random.Next(7) switch
         {
             6 => new Pattern(subject, Example + "size", CreateObject()),
@@ -262,13 +271,18 @@ public abstract class RandomQuestionContractTests
     {
         0 => CreateValue(depth + 1, near),
         1 => new TermExpression(new Known(new Literal(new[] { "0.5", "1.25", "2.0" }[_random.Next(3)], Vocabulary.XsdDecimal))),
-        2 => new TermExpression(new Known(new Literal($"{_random.Next(-1, 4)}", Vocabulary.XsdInteger))),
+        2 => CreateWhole(),
         _ => new TermExpression(new Variable(near.FirstOrDefault(name => _random.Next(2) == 0) ?? CreateVariable(near).Name)),
     };
 
     private Expression CreateValue(int depth, string[] near)
     {
         int kind = _random.Next(depth < 2 ? 12 : 7);
+        if (depth < 2 && _random.Next(5) == 0)
+        {
+            return CreateOtherFunction(depth + 1, near);
+        }
+
         return depth < 2 && _random.Next(6) == 0 ? CreateArithmetic(depth, near) : kind switch
         {
             < 4 => new TermExpression(CreateVariable(near)),
@@ -278,6 +292,28 @@ public abstract class RandomQuestionContractTests
         };
     }
 
+    // Mostly with arguments of the right kind: with others the answer is an error, which matches nothing.
+    private FunctionExpression CreateOtherFunction(int depth, string[] near)
+    {
+        QuestionFunction function = QuestionFunction.FirstValue + _random.Next(9);
+        IReadOnlyList<Expression> arguments = function switch
+        {
+            QuestionFunction.FirstValue => [.. Enumerable.Range(0, _random.Next(1, 4)).Select(_ => _random.Next(2) == 0 ? CreateArithmetic(depth, near) : CreateValue(depth, near))],
+            QuestionFunction.Choose => [CreateCondition(depth, near), CreateValue(depth, near), CreateValue(depth, near)],
+            QuestionFunction.TextLength => [CreateText(depth, near)],
+            QuestionFunction.Substring => [CreateText(depth, near), .. Enumerable.Range(0, _random.Next(1, 3)).Select(_ => _random.Next(4) == 0 ? CreateNumber(depth, near) : CreateWhole())],
+            QuestionFunction.Absolute or QuestionFunction.Round => [CreateArithmetic(depth, near)],
+            _ => [new TermExpression(_random.Next(6) == 0 ? CreateKnown() : CreateVariable(near))],
+        };
+        return new FunctionExpression(function, arguments);
+    }
+
+    private TermExpression CreateWhole() => new(new Known(new Literal($"{_random.Next(-1, 4)}", Vocabulary.XsdInteger)));
+
+    private Expression CreateText(int depth, string[] near) => _random.Next(2) == 0
+        ? CreateValue(depth, near)
+        : new FunctionExpression(QuestionFunction.FirstValue, [new FunctionExpression(QuestionFunction.LowerCase, [CreateValue(depth, near)]), new TermExpression(new Known(new Literal("Abc")))]);
+
     private QuestionTerm CreateObject() => _random.Next(8) == 0 ? CreateKnown() : CreateVariable();
 
     private Variable CreateVariable() => new("abcde"[_random.Next(5)].ToString());
@@ -286,11 +322,12 @@ public abstract class RandomQuestionContractTests
     private Variable CreateVariable(string[] near) =>
         near.Length == 0 || _random.Next(12) == 0 ? CreateVariable() : new Variable(near[_random.Next(near.Length)]);
 
-    private Known CreateKnown() => new(_random.Next(4) switch
+    private Known CreateKnown() => new(_random.Next(13) switch
     {
-        0 => new Literal($"{_random.Next(1, 3)}", Vocabulary.XsdInteger),
-        1 => new Literal(new[] { "a", "b", "B", "Ab", string.Empty }[_random.Next(5)]),
-        2 => new Literal("ab"[_random.Next(2)].ToString(), Vocabulary.RdfLangString, "en"),
+        < 3 => new Literal($"{_random.Next(1, 3)}", Vocabulary.XsdInteger),
+        < 6 => new Literal(new[] { "a", "b", "B", "Ab", string.Empty }[_random.Next(5)]),
+        < 9 => new Literal("ab"[_random.Next(2)].ToString(), Vocabulary.RdfLangString, "en"),
+        9 => new Literal(new[] { "2024-02-29", "2025-01-02" }[_random.Next(2)], Vocabulary.XsdDate),
         _ => new Iri($"x:/{_random.Next(1, 7)}"),
     });
 }

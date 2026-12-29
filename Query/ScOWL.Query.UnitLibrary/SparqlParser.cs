@@ -7,7 +7,7 @@ namespace ScOWL.Query;
 
 /// <summary>
 /// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with
-/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
+/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, numbers and dates, IF, COALESCE, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
 /// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
@@ -40,25 +40,34 @@ public sealed class SparqlParser
         (">", ComparisonOperator.Greater),
     ];
 
-    // The number is how many values the function takes, or null for any number of them.
-    private static readonly (string Keyword, QuestionFunction Function, int? Count)[] TextFunctions =
+    // The numbers are the fewest and the most values that the function takes.
+    private static readonly (string Keyword, QuestionFunction Function, int Fewest, int Most)[] ValueFunctions =
     [
-        ("BOUND", QuestionFunction.HasValue, 1),
-        ("CONTAINS", QuestionFunction.Contains, 2),
-        ("STRSTARTS", QuestionFunction.StartsWith, 2),
-        ("STRENDS", QuestionFunction.EndsWith, 2),
-        ("LCASE", QuestionFunction.LowerCase, 1),
-        ("UCASE", QuestionFunction.UpperCase, 1),
-        ("STR", QuestionFunction.PlainText, 1),
-        ("LANG", QuestionFunction.Language, 1),
-        ("CONCAT", QuestionFunction.Concatenate, null),
+        ("BOUND", QuestionFunction.HasValue, 1, 1),
+        ("CONTAINS", QuestionFunction.Contains, 2, 2),
+        ("STRSTARTS", QuestionFunction.StartsWith, 2, 2),
+        ("STRENDS", QuestionFunction.EndsWith, 2, 2),
+        ("LCASE", QuestionFunction.LowerCase, 1, 1),
+        ("UCASE", QuestionFunction.UpperCase, 1, 1),
+        ("STR", QuestionFunction.PlainText, 1, 1),
+        ("LANG", QuestionFunction.Language, 1, 1),
+        ("CONCAT", QuestionFunction.Concatenate, 0, int.MaxValue),
+        ("COALESCE", QuestionFunction.FirstValue, 0, int.MaxValue),
+        ("IF", QuestionFunction.Choose, 3, 3),
+        ("STRLEN", QuestionFunction.TextLength, 1, 1),
+        ("SUBSTR", QuestionFunction.Substring, 2, 3),
+        ("ABS", QuestionFunction.Absolute, 1, 1),
+        ("ROUND", QuestionFunction.Round, 1, 1),
+        ("YEAR", QuestionFunction.Year, 1, 1),
+        ("MONTH", QuestionFunction.Month, 1, 1),
+        ("DAY", QuestionFunction.Day, 1, 1),
     ];
 
     private static readonly string[] OtherFunctions =
     [
-        "EXISTS", "NOT", "IF", "COALESCE", "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
-        "STRLEN", "SUBSTR", "REPLACE", "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
-        "ABS", "ROUND", "CEIL", "FLOOR", "RAND", "NOW", "YEAR", "MONTH", "DAY", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
+        "EXISTS", "NOT", "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
+        "REPLACE", "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
+        "CEIL", "FLOOR", "RAND", "NOW", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
         "MD5", "SHA1", "SHA256", "SHA384", "SHA512", "COUNT", "SUM", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT",
     ];
 
@@ -623,7 +632,7 @@ public sealed class SparqlParser
             return ReadRegularExpression();
         }
 
-        foreach ((string keyword, QuestionFunction function, int? count) in TextFunctions)
+        foreach ((string keyword, QuestionFunction function, int fewest, int most) in ValueFunctions)
         {
             if (!_scanner.TryTakeKeyword(keyword))
             {
@@ -631,9 +640,10 @@ public sealed class SparqlParser
             }
 
             List<Expression> arguments = ReadArguments();
-            if (count is not null && arguments.Count != count)
+            if (arguments.Count < fewest || arguments.Count > most)
             {
-                throw _scanner.Error($"{keyword} needs {count} in its brackets, not {arguments.Count}.");
+                string needed = fewest == most ? $"{fewest}" : $"{fewest} or {most}";
+                throw _scanner.Error($"{keyword} needs {needed} in its brackets, not {arguments.Count}.");
             }
 
             return function == QuestionFunction.HasValue && arguments[0] is not TermExpression { Term: Variable }

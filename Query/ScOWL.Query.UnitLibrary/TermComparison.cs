@@ -169,7 +169,7 @@ internal static class TermComparison
     private static Truth CompareValues(Operand left, ComparisonOperator comparison, Operand right) =>
         new(new Comparison(left, comparison, right), new Comparison(left, OppositeOf(comparison), right));
 
-    private static ComparisonOperator OppositeOf(ComparisonOperator comparison) => comparison switch
+    internal static ComparisonOperator OppositeOf(ComparisonOperator comparison) => comparison switch
     {
         ComparisonOperator.Equal => ComparisonOperator.NotEqual,
         ComparisonOperator.NotEqual => ComparisonOperator.Equal,

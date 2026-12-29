@@ -128,6 +128,25 @@ public sealed class QuestionPlannerTests
     [DataRow("7 / 2 = 3.5", true)]
     [DataRow("2 - 3 * -1 = 5", true)]
     [DataRow("1.5e0 * 2 = 3", true)]
+    [DataRow("COALESCE(1 / 0, ?m + 1, 5) = 5", true)]
+    [DataRow("COALESCE() = 5", false)]
+    [DataRow("IF(?n = \"x\", 1, 1) = 1", false)]
+    [DataRow("IF(1 > 2, ?m + 1, 5) = 5", true)]
+    [DataRow("IF(1 > 2, ?n > 1, 1 = 1)", true)]
+    [DataRow("COALESCE(?n = \"x\", 1 = 2)", false)]
+    [DataRow("COALESCE(?n = \"x\", 1 = 1)", true)]
+    [DataRow("STRLEN(\"a😀\") = 2", true)]
+    [DataRow("STRLEN(?n) = 1", false)]
+    [DataRow("SUBSTR(\"a😀bc\", 2, 2) = \"😀b\"", true)]
+    [DataRow("SUBSTR(\"abc\", 0, 2) = \"a\"", true)]
+    [DataRow("SUBSTR(\"abc\", 1.0) = \"abc\"", false)]
+    [DataRow("LANG(SUBSTR(?m, 1, ?n)) = \"en\"", true)]
+    [DataRow("ROUND(-2.5) = -2 && ROUND(2.5) = 3 && ROUND(-0.2e0) = 0", true)]
+    [DataRow("ABS(-2) = 2 && ABS(-0.5e0) = 0.5", true)]
+    [DataRow("ABS(?m) = 2", false)]
+    [DataRow("YEAR(\"2025-01-02T03:04:05Z\"^^xsd:dateTime) + MONTH(\"2025-01-02\"^^xsd:date) = 2026", true)]
+    [DataRow("DAY(\"2025-02-30\"^^xsd:date) = 30", false)]
+    [DataRow("YEAR(?n) = 5", false)]
     public void Plan_Condition_IsDecidedBeforeTheDatabaseWherePossible(string condition, bool canHold)
     {
         QuestionPlan plan = Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m FILTER({condition}) }}");
@@ -172,6 +191,40 @@ public sealed class QuestionPlannerTests
         Assert.HasCount(2, blocks);
         Assert.Contains(isThere, blocks[0].Conditions);
         Assert.Contains(isThere with { Operator = ComparisonOperator.Equal }, blocks[1].Conditions);
+    }
+
+    [TestMethod]
+    [DataRow("IF(?n > 1, ?n, 0)", 2)]
+    [DataRow("COALESCE(1 / ?n, 0.0)", 2)]
+    [DataRow("COALESCE(?n, 1 / 0)", 1)]
+    [DataRow("IF(1 / ?n > 1, 1, 2)", 3)]
+    [DataRow("IF(?n > 1, IF(?n > 1, 1, 2), 3)", 2)]
+    public void Plan_ValueThatDependsOnTheRow_MakesABlockForEachCaseThatCanBe(string value, int blocks)
+    {
+        Assert.HasCount(blocks, Plan($"SELECT * {{ ?s ex:size ?n BIND({value} AS ?v) }}").Query!.Blocks);
+    }
+
+    [TestMethod]
+    [DataRow("?s ex:size ?n BIND(IF(?n > 1, ?n, 0) AS ?v)")]
+    [DataRow("?s ex:motto ?m OPTIONAL { ?s ex:size ?n } BIND(COALESCE(?n, 0) AS ?v)")]
+    public void Plan_TotalOfNumbersAndAFixedOne_UsesOneSlot(string where)
+    {
+        RelationalQuery query = Plan($"SELECT (SUM(?v) AS ?t) {{ {where} }}").Query!;
+
+        int slot = ((AggregateOutput)query.Projection.Single()).Slot;
+        CollectionAssert.AreEquivalent(new[] { typeof(ColumnSlot), typeof(NumberSlot) }, query.Blocks.Select(block => block.Slots[slot].GetType()).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("IF({0} = ?n, 1, 2)", "too large")]
+    [DataRow("CONCAT(IF(?n > 1, ?m, 'b'), {0})", "different cases")]
+    public void Plan_CasesThatMultiply_AreRefusedInsteadOfFillingTheMemory(string pattern, string expected)
+    {
+        string value = Enumerable.Range(0, 40).Aggregate(pattern.StartsWith("IF", StringComparison.Ordinal) ? "IF(1 / ?n = 1, 1, 2)" : "IF(1 / ?n = 1, ?m, 'c')", (inner, number) => string.Format(pattern, inner).Replace("?n > 1", $"?n > {number}", StringComparison.Ordinal));
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m BIND({value} AS ?v) }}"));
+
+        Assert.Contains(expected, exception.Message);
     }
 
     [TestMethod]
@@ -376,7 +429,7 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(?n > 1 AS ?b) }", "only as a condition")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(STR(?s) = \"x:/party/1\") }", "supports STR only for texts")]
     [DataRow("SELECT ?n { ?s ex:note ?n FILTER(?n + 1 > 2) }", "that the ontology files call numbers")]
-    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(LANG(1 / ?n) = \"\") }", "LANG of a division")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(YEAR(?s) = 1 || YEAR(?o) = 1) ?s ex:note ?o }", "that the ontology files call dates")]
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(79228162514264337593543950335 * 2 AS ?m) }", "too large")]
     [DataRow("SELECT ?s (?n * 2 AS ?m) (COUNT(*) AS ?c) { ?s ex:size ?n } GROUP BY ?s", "?m can be answered or sorted by only")]
     [DataRow("SELECT ?n { ?s ex:size ?n BIND(1 AS ?n) }", "Choose another name")]

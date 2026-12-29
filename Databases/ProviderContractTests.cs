@@ -291,6 +291,91 @@ public abstract class ProviderContractTests
         CollectionAssert.AreEqual(new object?[] { 5_000_000_003L, 0.0030025m, 0.3m, 0.375m, -301.25, null }, rows[1].ToArray());
     }
 
+    // The text has a character that takes two places in UTF-16, and a space at its end.
+    [TestMethod]
+    [DataRow(1L, null, "a😀b ")]
+    [DataRow(2L, null, "😀b ")]
+    [DataRow(2L, 1L, "😀")]
+    [DataRow(0L, 2L, "a")]
+    [DataRow(-5L, 3L, "")]
+    [DataRow(-5L, null, "a😀b ")]
+    [DataRow(3L, -1L, "")]
+    [DataRow(4L, 100L, " ")]
+    [DataRow(9L, 2L, "")]
+    [DataRow(9_000_000_000L, 9_000_000_000L, "")]
+    [DataRow(2L, long.MaxValue, "😀b ")]
+    [DataRow(long.MaxValue, null, "")]
+    [DataRow(long.MinValue, long.MaxValue, "")]
+    public void Run_Substring_TakesThePlacesThatAreThere(long start, long? length, string expected)
+    {
+        SubstringOperand part = new(new ValueOperand("a😀b "), new ValueOperand(start), length is null ? null : new ValueOperand(length));
+
+        Assert.AreEqual(expected, RunSlots(1, new TextSlot(part))[0]);
+    }
+
+    [TestMethod]
+    public void Run_TextLength_CountsEveryCharacterOnce()
+    {
+        ColumnOperand name = new(new ColumnReference("t0", "Name"));
+
+        CollectionAssert.AreEqual(new object[] { 13L, 4L, 0L }, RunSlots(1, Length(name), Length(new ValueOperand("a😀b ")), Length(new ValueOperand(""))));
+        CollectionAssert.AreEqual(new object[] { 10_000L }, RunSlots(3, Length(name)));
+
+        static NumberSlot Length(Operand text) => new(new TextLengthOperand(text));
+    }
+
+    [TestMethod]
+    public void Run_AbsoluteAndRounded_KeepTheKindAndRoundHalvesUp()
+    {
+        ColumnOperand id = new(new ColumnReference("t0", "Id"));
+        ColumnOperand price = new(new ColumnReference("t0", "Price"));
+        ColumnOperand size = new(new ColumnReference("t0", "Size"));
+        ArithmeticOperand less = new(price, ArithmeticOperator.Subtract, new ValueOperand(4m), NumberKind.Exact);
+
+        CollectionAssert.AreEqual(
+            new object[] { 2m, -2m, 2.5m, 1L, 1.0, 0.0, 7L },
+            RunSlots(
+                1,
+                new NumberSlot(new RoundedOperand(price, NumberKind.Exact)),
+                new NumberSlot(new RoundedOperand(less, NumberKind.Exact)),
+                new NumberSlot(new AbsoluteOperand(less, NumberKind.Exact)),
+                new NumberSlot(new AbsoluteOperand(id, NumberKind.Whole)),
+                new NumberSlot(new RoundedOperand(size, NumberKind.Real)),
+                new NumberSlot(new RoundedOperand(new ValueOperand(-0.5), NumberKind.Real)),
+                new NumberSlot(new FixedNumberOperand(new ValueOperand(7L), NumberKind.Whole))));
+        CollectionAssert.AreEqual(new object[] { 1.0 }, RunSlots(3, new NumberSlot(new AbsoluteOperand(size, NumberKind.Real))));
+    }
+
+    [TestMethod]
+    [DataRow("Day", 2025L, 3L, 4L)]
+    [DataRow("At", 2025L, 3L, 4L)]
+    public void Run_DateParts_AreWholeNumbers(string column, long year, long month, long day)
+    {
+        ColumnOperand date = new(new ColumnReference("t0", column));
+
+        CollectionAssert.AreEqual(
+            new object[] { year, month, day },
+            RunSlots(3, [.. Enum.GetValues<DatePart>().Select(part => new NumberSlot(new DatePartOperand(date, part)))]));
+    }
+
+    // IF and COALESCE reach a provider as one block for each case, and the numbers of all blocks share a slot.
+    [TestMethod]
+    public void Run_CasesInBlocksOfTheirOwn_AddUpInOneSlot()
+    {
+        ColumnOperand id = new(new ColumnReference("t0", "Id"));
+        Comparison isLarge = new(id, ComparisonOperator.Greater, new ValueOperand(1L));
+        SelectBlock block = Select(["Id"]).Blocks[0];
+        SelectBlock[] blocks =
+        [
+            block with { Conditions = [isLarge], Slots = [new ColumnSlot(id.Column), new ColumnSlot(new ColumnReference("t0", "Price"))] },
+            block with { Conditions = [new Not(isLarge)], Slots = [new ColumnSlot(id.Column), new NumberSlot(new FixedNumberOperand(new ValueOperand(0.5m), NumberKind.Exact))] },
+        ];
+
+        RelationalQuery query = Select(["Id"]) with { Blocks = blocks, Projection = [new AggregateOutput(AggregateFunction.Sum, 1, IsDistinct: false)], Grouping = [] };
+
+        Assert.AreEqual(320.75m, Run(query).Single()[0]);
+    }
+
     [TestMethod]
     public void Run_ComparedCalculation_IsExactAndNeverFitsADivisionByZero()
     {
@@ -366,6 +451,13 @@ public abstract class ProviderContractTests
         Slot[] slots = [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
         SelectBlock block = new([new TableUse(FindTable(), "t0")], conditions, slots);
         return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))], null, [], false, [], 0, null);
+    }
+
+    private object?[] RunSlots(long id, params Slot[] slots)
+    {
+        RelationalQuery query = Select(["Id"], IdIs(id));
+        SelectBlock[] blocks = [query.Blocks[0] with { Slots = slots }];
+        return [.. Run(query with { Blocks = blocks, Projection = [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))] }).Single()];
     }
 
     private TableName FindTable()

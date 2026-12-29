@@ -122,6 +122,9 @@ public sealed class SparqlParserTests
     [DataRow("REGEX(?a, 'x y')", "Contains(?a, x y)")]
     [DataRow("REGEX(?a, '^x')", "StartsWith(?a, x)")]
     [DataRow("REGEX(?a, 'x$', 'i')", "EndsWith(LowerCase(?a), LowerCase(x))")]
+    [DataRow("COALESCE(IF(?a > 1, abs(?b), ROUND(-1.5)), 0)", "FirstValue(Choose(?a Greater 1, Absolute(?b), Round(-1.5)), 0)")]
+    [DataRow("SUBSTR(?a, 2) = SUBSTR(?b, 1, STRLEN(?a))", "Substring(?a, 2) Equal Substring(?b, 1, TextLength(?a))")]
+    [DataRow("YEAR(?a) + MONTH(?a) + DAY(?a)", "((Year(?a) + Month(?a)) + Day(?a))")]
     [DataRow("CONTAINS(CONCAT(?a, '-', ?b), \"y\")", "Contains(Concatenate(?a, -, ?b), y)")]
     public void Parse_Expression_BindsItsPartsInTheStandardOrder(string text, string expected)
     {
@@ -190,7 +193,9 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER ?s = 1 }", "expected '('")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(COUNT(*) > 1 || COUNT(*) < 5)", "does not support || in HAVING")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER EXISTS { ?s <p:q> 1 } }", "does not support EXISTS")]
-    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(STRLEN(?o) > 1) }", "does not support STRLEN")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(CEIL(?o) > 1) }", "does not support CEIL")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(SUBSTR(?o) = 'a') }", "SUBSTR needs 2 or 3 in its brackets, not 1")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(IF(?o, 1) = 1) }", "IF needs 3")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER CONTAINS(?o) }", "CONTAINS needs 2")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(BOUND(1)) }", "BOUND needs a variable")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(?o NOT 1) }", "expected IN after NOT")]

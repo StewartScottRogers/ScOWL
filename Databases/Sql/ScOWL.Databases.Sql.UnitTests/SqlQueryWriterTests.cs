@@ -144,9 +144,24 @@ public sealed class SqlQueryWriterTests
         CollectionAssert.AreEqual(new object[] { 3L, 1L, 2L }, statement.Parameters.ToArray());
     }
 
+    [TestMethod]
+    public void Write_FunctionsInsideEachOther_WriteEachValueOnceAndInOrder()
+    {
+        SubstringOperand part = new(new ColumnOperand(Name), new ValueOperand(2L), new ValueOperand(3L));
+        RoundedOperand rounded = new(new ArithmeticOperand(new TextLengthOperand(part), ArithmeticOperator.Divide, new ValueOperand(4L), NumberKind.Exact), NumberKind.Exact);
+
+        SqlStatement statement = Write(CreateQuery() with { Blocks = [CreateBlock() with { Slots = [new NumberSlot(rounded), new NumberSlot(new FixedNumberOperand(new ValueOperand(5L), NumberKind.Whole))] }] });
+
+        CollectionAssert.AreEqual(new object[] { 2L, 3L, 4L, 5L }, statement.Parameters.ToArray());
+        Assert.Contains("FROM (SELECT CAST(t0.<Name> AS TEXT) AS t, Whole(?) AS b, Whole(?) AS n) AS r)", statement.Text);
+        Assert.Contains("Whole(?) AS s1", statement.Text);
+    }
+
     private sealed class PlainDialect : SqlDialect
     {
         public override string WriteNumber(string sql, NumberKind kind) => $"{kind}({sql})";
+
+        public override string WriteDatePart(string date, DatePart part) => $"{part}({date})";
 
         public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => $"{place}({writeWhole()}, {writePart()})";
 

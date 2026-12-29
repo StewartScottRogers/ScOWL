@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Rdf;
 
@@ -7,74 +10,219 @@ namespace ScOWL.Query;
 /// <param name="block">The block.</param>
 internal sealed class ExpressionReader(PlanBlock block)
 {
+    // Each IF inside another multiplies the cases and what must hold for them. No useful question comes near these.
+    private const int MostCases = 100;
+    private const int LargestCondition = 10_000;
+
     /// <summary>Finds when an expression holds.</summary>
     internal Truth Judge(Expression expression) => expression switch
     {
         AndExpression and => Truth.And([.. and.Parts.Select(Judge)]),
         OrExpression or => Truth.Or([.. or.Parts.Select(Judge)]),
         NotExpression not => Judge(not.Part).Opposite(),
-        ComparisonExpression comparison => Compare(comparison),
-        FunctionExpression { Function: QuestionFunction.HasValue } bound => Truth.Of(Evaluate(bound.Arguments[0]) is not null),
-        FunctionExpression { Function: QuestionFunction.Contains } text => Match(TextPlace.Anywhere, text),
-        FunctionExpression { Function: QuestionFunction.StartsWith } text => Match(TextPlace.Start, text),
-        FunctionExpression { Function: QuestionFunction.EndsWith } text => Match(TextPlace.End, text),
-        _ => JudgeValue(expression),
+        ComparisonExpression comparison => JudgeValues([comparison.Left, comparison.Right], values => TermComparison.Compare(values[0], comparison.Operator, values[1])),
+        FunctionExpression { Function: QuestionFunction.HasValue } bound => Truth.Of(Evaluate(bound.Arguments[0])[0].Value is not null),
+        FunctionExpression { Function: QuestionFunction.Contains } text => JudgeValues(text.Arguments, values => Match(TextPlace.Anywhere, values)),
+        FunctionExpression { Function: QuestionFunction.StartsWith } text => JudgeValues(text.Arguments, values => Match(TextPlace.Start, values)),
+        FunctionExpression { Function: QuestionFunction.EndsWith } text => JudgeValues(text.Arguments, values => Match(TextPlace.End, values)),
+        FunctionExpression { Function: QuestionFunction.Choose } choice => JudgeChoice(choice),
+        FunctionExpression { Function: QuestionFunction.FirstValue } first => JudgeFirst(first),
+        _ => JudgeValues([expression], values => JudgeValue(values[0])),
     };
 
-    /// <summary>Finds the value of an expression, or null when it has none here.</summary>
-    internal BoundTerm? Evaluate(Expression expression) => expression switch
+    /// <summary>Finds the values of an expression, and when it has each of them. There is at least one case.</summary>
+    internal IReadOnlyList<Case> Evaluate(Expression expression) => expression switch
     {
-        TermExpression { Term: Known known } => BoundTerm.Of(known.Term),
-        TermExpression { Term: Variable variable } => block.Find(variable.Name),
-        ArithmeticExpression arithmetic => Calculate(arithmetic),
-        FunctionExpression { Function: QuestionFunction.LowerCase } text => ChangeCase(text, isUpper: false),
-        FunctionExpression { Function: QuestionFunction.UpperCase } text => ChangeCase(text, isUpper: true),
-        FunctionExpression { Function: QuestionFunction.PlainText } text => ReadPlainText(text),
-        FunctionExpression { Function: QuestionFunction.Language } text => ReadLanguage(text),
-        FunctionExpression { Function: QuestionFunction.Concatenate } texts => Concatenate(texts),
-        _ => throw new QuestionException("ScOWL can use a comparison, or a function that gives true or false, only as a condition in FILTER."),
+        TermExpression { Term: Known known } => [new Case(Truth.Always, BoundTerm.Of(known.Term))],
+        TermExpression { Term: Variable variable } => [new Case(Truth.Always, block.Find(variable.Name))],
+        ArithmeticExpression arithmetic => WorkOut([arithmetic.Left, arithmetic.Right], values => Calculate(values[0], arithmetic.Operator, values[1])),
+        FunctionExpression { Function: QuestionFunction.Choose } choice => Choose(choice),
+        FunctionExpression { Function: QuestionFunction.FirstValue } first => TakeFirst(first),
+        FunctionExpression { Function: not (QuestionFunction.HasValue or QuestionFunction.Contains or QuestionFunction.StartsWith or QuestionFunction.EndsWith) } function =>
+            WorkOut(function.Arguments, values => [new Case(Truth.Always, Apply(function.Function, values))]),
+        _ => throw new QuestionException("ScOWL can use a comparison, or a function that gives true or false, only as a condition in FILTER or IF."),
     };
+
+    private static BoundTerm? Apply(QuestionFunction function, IReadOnlyList<BoundTerm> values) => function switch
+    {
+        QuestionFunction.LowerCase => ChangeCase(values[0], isUpper: false),
+        QuestionFunction.UpperCase => ChangeCase(values[0], isUpper: true),
+        QuestionFunction.PlainText => ReadPlainText(values[0]),
+        QuestionFunction.Language => ReadLanguage(values[0]),
+        QuestionFunction.Concatenate => Concatenate(values),
+        QuestionFunction.TextLength => Measure(values[0]),
+        QuestionFunction.Substring => TakePart(values),
+        QuestionFunction.Absolute => Arithmetic.RemoveSign(values[0]),
+        QuestionFunction.Round => Arithmetic.Round(values[0]),
+        QuestionFunction.Year => ReadDatePart(values[0], DatePart.Year),
+        QuestionFunction.Month => ReadDatePart(values[0], DatePart.Month),
+        QuestionFunction.Day => ReadDatePart(values[0], DatePart.Day),
+        _ => throw new NotSupportedException($"Unknown function {function}."),
+    };
+
+    /// <summary>Goes through every way in which all the expressions have a value, and finds when one of them is an error.</summary>
+    private (List<(Condition When, IReadOnlyList<BoundTerm> Values)> Ways, Condition Errs) Combine(IReadOnlyList<Expression> expressions)
+    {
+        List<(Condition When, IReadOnlyList<BoundTerm> Values)> ways = [(Truth.Always, [])];
+        List<Condition> errors = [];
+        foreach (Expression expression in expressions)
+        {
+            IReadOnlyList<Case> cases = Evaluate(expression);
+            List<(Condition When, IReadOnlyList<BoundTerm> Values)> next = [];
+            foreach ((Condition before, IReadOnlyList<BoundTerm> values) in ways)
+            {
+                foreach (Case found in cases)
+                {
+                    Condition when = Truth.All([before, found.When]);
+                    if (Truth.IsNever(when))
+                    {
+                        continue;
+                    }
+
+                    if (found.Value is null)
+                    {
+                        errors.Add(when);
+                    }
+                    else
+                    {
+                        next.Add((when, [.. values, found.Value]));
+                    }
+                }
+            }
+
+            ways = next;
+            ThrowIfTooMany(ways.Count + errors.Count);
+        }
+
+        return (ways, Truth.Any(errors));
+    }
+
+    private IReadOnlyList<Case> WorkOut(IReadOnlyList<Expression> arguments, Func<IReadOnlyList<BoundTerm>, IReadOnlyList<Case>> work)
+    {
+        (List<(Condition When, IReadOnlyList<BoundTerm> Values)> ways, Condition errs) = Combine(arguments);
+        return Tidy(ways
+            .SelectMany(way => work(way.Values).Select(found => found with { When = Truth.All([way.When, found.When]) }))
+            .Append(new Case(errs, null)));
+    }
+
+    private Truth JudgeValues(IReadOnlyList<Expression> arguments, Func<IReadOnlyList<BoundTerm>, Truth> judge)
+    {
+        (List<(Condition When, IReadOnlyList<BoundTerm> Values)> ways, Condition errs) = Combine(arguments);
+        return Truth.Join([.. ways.Select(way => (way.When, judge(way.Values)))], canBeError: !Truth.IsNever(errs));
+    }
+
+    // Leaves out the cases that no row has, and puts all errors into one, which comes last.
+    private static IReadOnlyList<Case> Tidy(IEnumerable<Case> cases)
+    {
+        Case[] possible = [.. cases.Where(found => !Truth.IsNever(found.When))];
+        Case[] tidy = [.. possible.Where(found => found.Value is not null)];
+        Condition errs = Truth.Any(possible.Where(found => found.Value is null).Select(found => found.When));
+        tidy = Truth.IsNever(errs) && tidy.Length > 0 ? tidy : [.. tidy, new Case(errs, null)];
+        ThrowIfTooMany(tidy.Length);
+        return tidy;
+    }
+
+    private static void ThrowIfTooMany(int cases)
+    {
+        if (cases > MostCases)
+        {
+            throw new QuestionException($"IF, COALESCE and divisions give one expression more than {MostCases} different cases. Use fewer of them together.");
+        }
+    }
+
+    private static Condition ThrowIfTooLarge(Condition condition) => QuerySize.Of(condition) <= LargestCondition
+        ? condition
+        : throw new QuestionException("The conditions in IF and COALESCE are too large. Put fewer of them inside each other.");
+
+    // What the block already asks for needs no asking again, and what goes against it is true of no row.
+    private Condition Here(Condition condition)
+    {
+        Condition[] parts = condition is AllOf all ? [.. all.Conditions] : [condition];
+        return parts.Any(part => block.Conditions.Contains(Truth.OppositeOf(part)))
+            ? Truth.Never
+            : Truth.All(parts.Where(part => !block.Conditions.Contains(part)));
+    }
+
+    private IReadOnlyList<Case> Choose(FunctionExpression choice)
+    {
+        Truth truth = Judge(choice.Arguments[0]);
+        Condition holds = ThrowIfTooLarge(Here(truth.Holds));
+        Condition fails = ThrowIfTooLarge(Here(truth.Fails));
+        return Tidy([.. ValuesWhere(holds, choice.Arguments[1]), .. ValuesWhere(fails, choice.Arguments[2]), new Case(truth.Errs(), null)]);
+    }
+
+    private IEnumerable<Case> ValuesWhere(Condition condition, Expression expression) => Truth.IsNever(condition)
+        ? []
+        : Evaluate(expression).Select(found => found with { When = Truth.All([condition, found.When]) });
+
+    private IReadOnlyList<Case> TakeFirst(FunctionExpression function)
+    {
+        List<Case> cases = [];
+        Condition rest = Truth.Always;
+        foreach (Expression argument in function.Arguments)
+        {
+            Case[] found = [.. ValuesWhere(rest, argument)];
+            cases.AddRange(found.Where(item => item.Value is not null));
+            rest = ThrowIfTooLarge(Truth.Any(found.Where(item => item.Value is null).Select(item => item.When)));
+        }
+
+        return Tidy(cases.Append(new Case(rest, null)));
+    }
+
+    private Truth JudgeChoice(FunctionExpression choice)
+    {
+        Truth truth = Judge(choice.Arguments[0]);
+        (Condition When, Expression Expression)[] branches = [(truth.Holds, choice.Arguments[1]), (truth.Fails, choice.Arguments[2])];
+        return Join([.. branches.Where(branch => !Truth.IsNever(branch.When)).Select(branch => (branch.When, Judge(branch.Expression)))], truth.CanBeError);
+    }
+
+    private Truth JudgeFirst(FunctionExpression function)
+    {
+        List<(Condition When, Truth Truth)> parts = [];
+        Condition rest = Truth.Always;
+        foreach (Expression argument in function.Arguments.TakeWhile(_ => !Truth.IsNever(rest)))
+        {
+            Truth truth = Judge(argument);
+            parts.Add((rest, truth with { CanBeError = false }));
+            rest = ThrowIfTooLarge(Truth.All([rest, truth.Errs()]));
+        }
+
+        return Join(parts, canBeError: !Truth.IsNever(rest));
+    }
+
+    private static Truth Join(IReadOnlyList<(Condition When, Truth Truth)> parts, bool canBeError)
+    {
+        Truth joined = Truth.Join(parts, canBeError);
+        ThrowIfTooLarge(joined.Holds);
+        ThrowIfTooLarge(joined.Fails);
+        return joined;
+    }
 
     // Only a true or false can stand by itself as a condition. SPARQL also allows texts and numbers, which nobody means.
-    private Truth JudgeValue(Expression expression) => Evaluate(expression) switch
+    private static Truth JudgeValue(BoundTerm value) => value switch
     {
-        null => Truth.Error,
-        { Shape: LiteralShape { Datatype: Vocabulary.XsdBoolean } or FixedShape { Term: Literal { Datatype: Vocabulary.XsdBoolean } } } truth =>
-            TermComparison.Compare(truth, ComparisonOperator.Equal, BoundTerm.Of(new Literal("true", Vocabulary.XsdBoolean))),
+        { Shape: LiteralShape { Datatype: Vocabulary.XsdBoolean } or FixedShape { Term: Literal { Datatype: Vocabulary.XsdBoolean } } } =>
+            TermComparison.Compare(value, ComparisonOperator.Equal, BoundTerm.Of(new Literal("true", Vocabulary.XsdBoolean))),
         _ => throw new QuestionException("A value by itself is no condition, unless it is true or false. Compare it with something, such as FILTER(?total > 100)."),
     };
 
-    private Truth Compare(ComparisonExpression comparison)
+    // Dividing by zero is an error, and only a row can tell whether a divisor is zero.
+    private IReadOnlyList<Case> Calculate(BoundTerm left, ArithmeticOperator operation, BoundTerm right)
     {
-        BoundTerm? left = Evaluate(comparison.Left);
-        BoundTerm? right = Evaluate(comparison.Right);
-        if (left is null || right is null)
+        BoundTerm? number = Arithmetic.Calculate(left, operation, right);
+        if (number?.Values is not [ArithmeticOperand { Operator: ArithmeticOperator.Divide, Right: not ValueOperand and Operand divisor }])
         {
-            return Truth.Error;
+            return [new Case(Truth.Always, number)];
         }
 
-        // Dividing by zero gives NULL, which fits neither side of a comparison. But a thing differs from a number without
-        // asking the database, so that must say itself that there is a number.
-        Truth truth = TermComparison.Compare(left, comparison.Operator, right);
-        return left.Values.Concat(right.Values)
-            .SelectMany(Arithmetic.DivisorsOf)
-            .Aggregate(truth, (sofar, divisor) => sofar.OnlyWhere(IsNotZero(divisor)));
+        Comparison isZero = new(divisor, ComparisonOperator.Equal, new ValueOperand(0L));
+        return [new Case(Here(Truth.OppositeOf(isZero)), number), new Case(Here(isZero), null)];
     }
 
-    /// <summary>Makes the condition that a divisor is not zero. NULL, from a division by zero inside it, does not fit it either.</summary>
-    internal static Comparison IsNotZero(Operand divisor) => new(divisor, ComparisonOperator.NotEqual, new ValueOperand(0L));
-
-    private BoundTerm? Calculate(ArithmeticExpression arithmetic)
+    private static Truth Match(TextPlace place, IReadOnlyList<BoundTerm> values)
     {
-        BoundTerm? left = Evaluate(arithmetic.Left);
-        BoundTerm? right = Evaluate(arithmetic.Right);
-        return left is null || right is null ? null : Arithmetic.Calculate(left, arithmetic.Operator, right);
-    }
-
-    private Truth Match(TextPlace place, FunctionExpression function)
-    {
-        TextValue? whole = ReadText(function.Arguments[0]);
-        TextValue? part = ReadText(function.Arguments[1]);
+        TextValue? whole = ReadText(values[0]);
+        TextValue? part = ReadText(values[1]);
         bool canCompare = whole is not null && part is not null && (part.Language is null || part.Language == whole.Language);
         if (!canCompare)
         {
@@ -95,9 +243,9 @@ internal sealed class ExpressionReader(PlanBlock block)
         return new Truth(match, new Not(match));
     }
 
-    private BoundTerm? ChangeCase(FunctionExpression function, bool isUpper)
+    private static BoundTerm? ChangeCase(BoundTerm value, bool isUpper)
     {
-        if (ReadText(function.Arguments[0]) is not TextValue text)
+        if (ReadText(value) is not TextValue text)
         {
             return null;
         }
@@ -107,35 +255,24 @@ internal sealed class ExpressionReader(PlanBlock block)
             : CreateText(new LetterCaseOperand(text.Operand, isUpper), text.Language);
     }
 
-    private BoundTerm? ReadPlainText(FunctionExpression function)
+    private static BoundTerm ReadPlainText(BoundTerm value) => value switch
     {
-        Expression argument = function.Arguments[0];
-        return Evaluate(argument) switch
-        {
-            null => null,
-            { Shape: FixedShape { Term: Iri iri } } => CreateText(iri.Value, language: null),
-            { Shape: FixedShape { Term: Literal literal } } => CreateText(literal.Text, language: null),
-            _ when ReadText(argument) is TextValue text => CreateText(new JoinedTextOperand([text.Operand]), language: null),
-            _ => throw new QuestionException("ScOWL supports STR only for texts yet, not for things, numbers or dates."),
-        };
-    }
+        { Shape: FixedShape { Term: Iri iri } } => CreateText(iri.Value, language: null),
+        { Shape: FixedShape { Term: Literal literal } } => CreateText(literal.Text, language: null),
+        _ when ReadText(value) is TextValue text => CreateText(new JoinedTextOperand([text.Operand]), language: null),
+        _ => throw new QuestionException("ScOWL supports STR only for texts yet, not for things, numbers or dates."),
+    };
 
-    private BoundTerm? ReadLanguage(FunctionExpression function) => Evaluate(function.Arguments[0])?.Shape switch
+    private static BoundTerm? ReadLanguage(BoundTerm value) => value.Shape switch
     {
         FixedShape { Term: Literal literal } => CreateText(literal.Language ?? string.Empty, language: null),
-        LiteralShape { Language: null, Datatype: not null } => ReadLanguageOfNumber(function.Arguments[0]),
         LiteralShape shape => CreateText(shape.Language ?? string.Empty, language: null),
         _ => null,
     };
 
-    private BoundTerm ReadLanguageOfNumber(Expression argument) =>
-        Evaluate(argument)!.Values.SelectMany(Arithmetic.DivisorsOf).Any(divisor => !block.Conditions.Contains(IsNotZero(divisor)))
-            ? throw new QuestionException("ScOWL does not support LANG of a division.")
-            : CreateText(string.Empty, language: null);
-
-    private BoundTerm? Concatenate(FunctionExpression function)
+    private static BoundTerm? Concatenate(IReadOnlyList<BoundTerm> values)
     {
-        TextValue?[] texts = [.. function.Arguments.Select(ReadText)];
+        TextValue?[] texts = [.. values.Select(ReadText)];
         if (texts.Any(text => text is null))
         {
             return null;
@@ -148,13 +285,70 @@ internal sealed class ExpressionReader(PlanBlock block)
             : CreateText(new JoinedTextOperand([.. texts.Select(text => text!.Operand)]), language);
     }
 
+    private static BoundTerm? Measure(BoundTerm value) => ReadText(value) switch
+    {
+        null => null,
+        { Fixed: string known } => BoundTerm.Of(new Literal(known.EnumerateRunes().Count().ToString(CultureInfo.InvariantCulture), Vocabulary.XsdInteger)),
+        TextValue text => Arithmetic.CreateNumber(new TextLengthOperand(text.Operand)),
+    };
+
+    private static BoundTerm? TakePart(IReadOnlyList<BoundTerm> values)
+    {
+        TextValue? text = ReadText(values[0]);
+        Operand?[] places = [.. values.Skip(1).Select(Arithmetic.ReadWhole)];
+        if (text is null || places.Any(place => place is null))
+        {
+            return null;
+        }
+
+        BigInteger[] known = [.. places.OfType<ValueOperand>().Select(place => new BigInteger(Convert.ToDecimal(place.Value, CultureInfo.InvariantCulture)))];
+        return text.Fixed is string letters && known.Length == places.Length
+            ? CreateText(TakePart(letters, known[0], known.Length > 1 ? known[1] : null), text.Language)
+            : CreateText(new SubstringOperand(text.Operand, places[0]!, places.ElementAtOrDefault(1)), text.Language);
+    }
+
+    private static string TakePart(string text, BigInteger start, BigInteger? length) => string.Concat(text
+        .EnumerateRunes()
+        .Where((_, index) => index + 1 >= start && (length is null || index + 1 < start + length)));
+
+    private static BoundTerm? ReadDatePart(BoundTerm value, DatePart part)
+    {
+        if (value.Shape is FixedShape { Term: Literal { Datatype: Vocabulary.XsdDate or Vocabulary.XsdDateTime } literal })
+        {
+            const int DateLength = 10;
+            string day = literal.Text[..Math.Min(DateLength, literal.Text.Length)];
+            return DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date)
+                ? BoundTerm.Of(new Literal(PartOf(date, part).ToString(CultureInfo.InvariantCulture), Vocabulary.XsdInteger))
+                : null;
+        }
+
+        if (value.Shape is not LiteralShape { Language: null } shape)
+        {
+            return null;
+        }
+
+        return (shape.Datatype ?? value.KnownDatatype) switch
+        {
+            Vocabulary.XsdDate or Vocabulary.XsdDateTime => Arithmetic.CreateNumber(new DatePartOperand(value.Values[0], part)),
+            null => throw new QuestionException("ScOWL can use YEAR, MONTH and DAY only with values that the ontology files call dates. Give the property an rdfs:range, or its column an rr:datatype, of xsd:date or xsd:dateTime."),
+            _ => null,
+        };
+    }
+
+    private static int PartOf(DateOnly date, DatePart part) => part switch
+    {
+        DatePart.Year => date.Year,
+        DatePart.Month => date.Month,
+        _ => date.Day,
+    };
+
     // A column without a datatype in the mapping counts as a text here. A number or a thing does not, which is an error in SPARQL.
-    private TextValue? ReadText(Expression expression) => Evaluate(expression) switch
+    private static TextValue? ReadText(BoundTerm value) => value switch
     {
         { Shape: FixedShape { Term: Literal { Datatype: Vocabulary.XsdString or Vocabulary.RdfLangString } literal } } =>
             new TextValue(new ValueOperand(literal.Text), literal.Language, literal.Text),
-        { Shape: LiteralShape shape } term when shape.Language is not null || shape.Datatype is null or Vocabulary.XsdString =>
-            new TextValue(term.Values[0], shape.Language, Fixed: null),
+        { Shape: LiteralShape shape } when shape.Language is not null || shape.Datatype is null or Vocabulary.XsdString =>
+            new TextValue(value.Values[0], shape.Language, Fixed: null),
         _ => null,
     };
 

@@ -21,6 +21,7 @@ internal static partial class NativeSqlite
     internal const int RealValue = 2;
     internal const int TextValue = 3;
     internal const int BlobValue = 4;
+    internal const int NullValue = 5;
 
     /// <summary>Tells SQLite to copy a value, because its memory is about to go.</summary>
     internal const nint CopyIt = -1;
@@ -97,6 +98,15 @@ internal static partial class NativeSqlite
 
     [LibraryImport(Library)]
     internal static partial int sqlite3_value_bytes(nint value);
+
+    [LibraryImport(Library)]
+    internal static partial int sqlite3_value_type(nint value);
+
+    [LibraryImport(Library)]
+    internal static partial double sqlite3_value_double(nint value);
+
+    [LibraryImport(Library)]
+    internal static partial void sqlite3_result_double(nint context, double number);
 
     [LibraryImport(Library)]
     internal static partial void sqlite3_result_text(nint context, byte[] text, int length, nint destructor);

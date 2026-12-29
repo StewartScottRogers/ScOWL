@@ -31,7 +31,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 |---|---|---|
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
 | Links to tables | R2RML with tables, views, templates, columns and joins | R2RML's constants. Its SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
@@ -142,6 +142,8 @@ ScOWL encrypts a PostgreSQL connection when the server can, but then trusts any 
 Values are compared and sorted by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`, and many databases sort `Ab` after `ab`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers.
 
 To calculate with a property, as in `SUM(?price * ?quantity)`, ScOWL must know that it is a number. Give the property an `rdfs:range`, or its column an `rr:datatype`, of `xsd:integer`, `xsd:decimal` or `xsd:double`. Dividing by zero gives no value. Each database keeps its own number of digits of a result such as 1/3, and SQLite keeps at most ten after the point.
+
+`ROUND` takes the larger of two whole numbers that are equally near, as the SPARQL standard says: 2.5 becomes 3, and -2.5 becomes -2. `YEAR`, `MONTH` and `DAY` need a property that the ontology files call an `xsd:date` or an `xsd:dateTime`. The standard has them only for the second. To count a missing number as zero, write `SUM(COALESCE(?price, 0))`.
 
 PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
 

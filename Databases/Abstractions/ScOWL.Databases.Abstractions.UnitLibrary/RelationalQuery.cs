@@ -69,7 +69,7 @@ public sealed record EmptySlot(TableName Table, string Column) : Slot;
 public sealed record ConstantSlot(int? Number) : Slot;
 
 /// <summary>A text that the database makes from other values.</summary>
-/// <param name="Text">How to make it: a <see cref="LetterCaseOperand"/> or a <see cref="JoinedTextOperand"/>.</param>
+/// <param name="Text">How to make it: a <see cref="LetterCaseOperand"/>, a <see cref="JoinedTextOperand"/> or a <see cref="SubstringOperand"/>.</param>
 public sealed record TextSlot(Operand Text) : Slot;
 
 /// <summary>Nothing, because another block fills this slot with a <see cref="TextSlot"/>, or no block fills it.</summary>
@@ -77,7 +77,7 @@ public sealed record EmptyTextSlot : Slot;
 
 /// <summary>A number that the database works out.</summary>
 /// <param name="Number">How to work it out.</param>
-public sealed record NumberSlot(ArithmeticOperand Number) : Slot;
+public sealed record NumberSlot(NumberOperand Number) : Slot;
 
 /// <summary>Nothing, because another block fills this slot with a <see cref="NumberSlot"/>.</summary>
 /// <param name="Kind">The kind of that number.</param>
@@ -198,12 +198,59 @@ public sealed record LetterCaseOperand(Operand Text, bool IsUpper) : Operand;
 /// <param name="Parts">The texts. There is at least one.</param>
 public sealed record JoinedTextOperand(IReadOnlyList<Operand> Parts) : Operand;
 
+/// <summary>A part of a text. Places before the first character count, but hold nothing.</summary>
+/// <param name="Text">The text.</param>
+/// <param name="Start">The place of the first character to take, a whole number. The text starts at 1.</param>
+/// <param name="Length">How many places to take, a whole number, or null for all that follow. Less than one takes nothing.</param>
+public sealed record SubstringOperand(Operand Text, Operand Start, Operand? Length) : Operand;
+
+/// <summary>A number that the database works out.</summary>
+/// <param name="Kind">The kind of the number.</param>
+public abstract record NumberOperand(NumberKind Kind) : Operand;
+
+/// <summary>A number from the question, in a place where other rows have a number that the database gives.</summary>
+/// <param name="Value">The number.</param>
+/// <param name="Kind">The kind to turn it into.</param>
+public sealed record FixedNumberOperand(ValueOperand Value, NumberKind Kind) : NumberOperand(Kind);
+
+/// <summary>How many characters a text has. One that takes two places in UTF-16 counts once.</summary>
+/// <param name="Text">The text.</param>
+public sealed record TextLengthOperand(Operand Text) : NumberOperand(NumberKind.Whole);
+
+/// <summary>A number without its sign.</summary>
+/// <param name="Number">The number, which is first turned into the kind of the result.</param>
+/// <param name="Kind">The kind of the result.</param>
+public sealed record AbsoluteOperand(Operand Number, NumberKind Kind) : NumberOperand(Kind);
+
+/// <summary>The nearest number without a fraction. Of two that are equally near it is the larger one, so -2.5 gives -2.</summary>
+/// <param name="Number">The number, which is first turned into the kind of the result.</param>
+/// <param name="Kind">The kind of the result.</param>
+public sealed record RoundedOperand(Operand Number, NumberKind Kind) : NumberOperand(Kind);
+
+/// <summary>The year, month or day of a date, with or without a time.</summary>
+/// <param name="Date">The date.</param>
+/// <param name="Part">Which part.</param>
+public sealed record DatePartOperand(Operand Date, DatePart Part) : NumberOperand(NumberKind.Whole);
+
+/// <summary>A part of a date.</summary>
+public enum DatePart
+{
+    /// <summary>The year.</summary>
+    Year,
+
+    /// <summary>The month, from 1.</summary>
+    Month,
+
+    /// <summary>The day of the month, from 1.</summary>
+    Day,
+}
+
 /// <summary>Two numbers added, subtracted, multiplied or divided. Dividing by zero gives NULL and no error.</summary>
 /// <param name="Left">The left side.</param>
 /// <param name="Operator">What to do with them.</param>
 /// <param name="Right">The right side.</param>
 /// <param name="Kind">The kind of the result. Both sides are first turned into it.</param>
-public sealed record ArithmeticOperand(Operand Left, ArithmeticOperator Operator, Operand Right, NumberKind Kind) : Operand;
+public sealed record ArithmeticOperand(Operand Left, ArithmeticOperator Operator, Operand Right, NumberKind Kind) : NumberOperand(Kind);
 
 /// <summary>What to do with two numbers.</summary>
 public enum ArithmeticOperator
