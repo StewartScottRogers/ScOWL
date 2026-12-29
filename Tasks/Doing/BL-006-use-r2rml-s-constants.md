@@ -29,3 +29,4 @@ The README lists constants as not working yet. Start in `Mapping/`.
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: f488052b cc231879 e91733f9.
