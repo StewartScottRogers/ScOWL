@@ -43,6 +43,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
                 Assignment assignment => blocks.SelectMany(block => block.With(assignment)),
                 Optional optional => blocks.SelectMany(block => ExtendWhereItFits(block, optional.Group)),
                 Minus minus => blocks.Select(block => block.WithoutAnyLike(Extend([block.WithOnlyItsTables()], minus.Group), before)),
+                ValueList values => blocks.SelectMany(block => ExtendWithEachRow(block, values)),
                 Alternatives { Branches: [Group only] } => Extend(blocks, only),
                 Alternatives alternatives => alternatives.Branches.SelectMany((branch, number) => Extend(blocks, branch).Select(block => block.InBranch(number))),
                 _ => throw new NotSupportedException($"Unknown part {element.GetType().Name}."),
@@ -50,7 +51,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             blocks = extended.Take(MostBlocks + 1).ToList();
             if (blocks.Count > MostBlocks)
             {
-                throw new QuestionException($"This question can be answered in more than {MostBlocks} ways. Name more exact classes or properties, or use fewer OPTIONAL parts.");
+                throw new QuestionException($"This question can be answered in more than {MostBlocks} ways. Name more exact classes or properties, or use fewer OPTIONAL parts or values after VALUES.");
             }
 
             before.UnionWith(element.Variables());
@@ -77,6 +78,11 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             .OfType<PlanBlock>();
     }
 
+    // Two rows can give the same answer, which then counts twice, just as it does when two sides of a UNION give it.
+    private static IEnumerable<PlanBlock> ExtendWithEachRow(PlanBlock block, ValueList values) => values.Rows
+        .Select((row, number) => values.Rows.Count == 1 ? block.With(values.Names, row) : block.With(values.Names, row)?.InBranch(number))
+        .OfType<PlanBlock>();
+
     private IEnumerable<PlanBlock> ExtendWhereItFits(PlanBlock block, Group group)
     {
         List<PlanBlock> fitting = Extend([block], group);
@@ -99,9 +105,9 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             ThrowIfAGroupIsEmpty(item);
         }
 
-        if (group.Elements.All(element => element is Optional or Minus or Assignment))
+        if (group.Elements.All(element => element is Optional or Minus or Assignment or ValueList))
         {
-            throw new QuestionException("Every pair of braces needs at least one statement that is not in OPTIONAL, MINUS or BIND.");
+            throw new QuestionException("Every pair of braces needs at least one statement that is not in OPTIONAL, MINUS, BIND or VALUES.");
         }
     }
 

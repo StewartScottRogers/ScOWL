@@ -94,6 +94,16 @@ internal sealed class PlanBlock
         return isPossible ? next : null;
     }
 
+    /// <summary>Gives variables the values of one row of a list. A variable that has a value already must have the same one.</summary>
+    internal PlanBlock? With(IReadOnlyList<string> names, IReadOnlyList<RdfTerm?> row)
+    {
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
+        bool isPossible = names
+            .Zip(row)
+            .All(cell => cell.Second is null || next.Give(cell.First, BoundTerm.Of(cell.Second)));
+        return isPossible ? next : null;
+    }
+
     /// <summary>Makes an expression hold.</summary>
     internal PlanBlock? With(Filter filter)
     {
@@ -208,10 +218,11 @@ internal sealed class PlanBlock
             return Require(TermComparison.Compare(found, ComparisonOperator.Equal, BoundTerm.Of(known.Term)));
         }
 
-        string name = ((Variable)wanted).Name;
-        return _variables.TryAdd(name, found)
-            || RequireSame(_variables[name], found);
+        return Give(((Variable)wanted).Name, found);
     }
+
+    private bool Give(string name, BoundTerm value) =>
+        _variables.TryAdd(name, value) || RequireSame(_variables[name], value);
 
     private bool RequireSame(BoundTerm first, BoundTerm second) =>
         TermComparison.CanBeSame(first, second) && Require(TermComparison.Compare(first, ComparisonOperator.Equal, second));

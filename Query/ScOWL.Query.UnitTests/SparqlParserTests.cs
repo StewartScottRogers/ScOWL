@@ -72,6 +72,28 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    [DataRow("SELECT * { ?a <p:p> ?b VALUES ?b { 1 UNDEF 'x'@en } }", "b", "\"1\"|-|\"x\"")]
+    [DataRow("SELECT * { VALUES (?b ?c) { (1 <x:y>) (UNDEF true) } . ?a <p:p> ?b }", "b c", "\"1\" <x:y>|- \"true\"")]
+    [DataRow("SELECT * { ?a <p:p> ?b VALUES (?b) { } }", "b", "")]
+    public void Parse_Values_ReadsTheRows(string query, string names, string rows)
+    {
+        ValueList values = SparqlParser.Parse(query).Where.Elements.OfType<ValueList>().Single();
+
+        Assert.AreEqual(names, string.Join(' ', values.Names));
+        Assert.AreEqual(rows, string.Join('|', values.Rows.Select(row => string.Join(' ', row.Select(term => term?.ToString() ?? "-")))));
+    }
+
+    [TestMethod]
+    public void Parse_ValuesAfterTheLastBrace_JoinsAfterTheFilters()
+    {
+        Question question = SparqlParser.Parse("SELECT ?a { ?a <p:p> ?b FILTER(?b > 1) } LIMIT 5 VALUES ?b { 2 }");
+
+        Assert.IsEmpty(question.Where.Filters);
+        CollectionAssert.AreEqual(new[] { typeof(Alternatives), typeof(ValueList) }, question.Where.Elements.Select(element => element.GetType()).ToArray());
+        Assert.HasCount(1, ((Alternatives)question.Where.Elements[0]).Branches.Single().Filters);
+    }
+
+    [TestMethod]
     public void Parse_HostileNesting_IsRefusedInsteadOfEndingTheProcess()
     {
         string text = "SELECT * " + new string('{', 100_000);
@@ -152,6 +174,10 @@ public sealed class SparqlParserTests
     [DataRow("INSERT DATA { <a:a> <b:b> 1 }", "ScOWL only reads")]
     [DataRow("ASK { ?s <p:p> 1 }", "does not support ASK")]
     [DataRow("SELECT ?s { ?s <p:p> 1 MINUS ?s <p:q> 1 }", "expected '{'")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 VALUES ?s { ?x } }", "not variables")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 VALUES (?s ?x) { (1) } }", "needs 2 in each pair of brackets, not 1")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 VALUES (?s ?s) { (1 1) } }", "names ?s twice")]
+    [DataRow("SELECT (COUNT(?s) AS ?n) { ?s <p:p> 1 } VALUES ?n { 1 }", "Move it inside the braces")]
     [DataRow("SELECT ?s { GRAPH <g:g> { ?s <p:p> 1 } }", "does not support GRAPH")]
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER NOT (?s = 1) }", "expected EXISTS")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (?s > 1)", "?s is not a calculation")]

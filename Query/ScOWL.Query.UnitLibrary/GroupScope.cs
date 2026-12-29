@@ -38,6 +38,9 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
                     HashSet<string>[] branches = alternatives.Branches.Select(inner.Visit).ToArray();
                     certain.UnionWith(branches.Aggregate((first, second) => [.. first.Intersect(second)]));
                     break;
+                case ValueList values:
+                    certain.UnionWith(values.CertainVariables());
+                    break;
                 case Assignment assignment:
                     ThrowIfAssignmentIsWrong(assignment, possible, certain);
                     break;
