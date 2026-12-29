@@ -28,3 +28,4 @@ GitHub warns in every run that `actions/checkout@v4` was made for Node.js 20. Th
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 31a5d0c9 8df6f9d6.
