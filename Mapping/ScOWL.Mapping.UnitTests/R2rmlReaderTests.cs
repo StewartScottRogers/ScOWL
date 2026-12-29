@@ -73,7 +73,8 @@ public sealed class R2rmlReaderTests
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:template \"x:/a\" ] ] .", "needs a column in braces")]
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:parentTriplesMap ex:Lost ] ] .", "Lost>, which no file describes")]
     [DataRow("ex:T rr:logicalTable [ rr:tableName \"T\" ] .", "rr:subjectMap is missing")]
-    [DataRow("ex:T rr:logicalTable [ rr:sqlQuery \"DELETE T\" ] .", "does not support rr:sqlQuery")]
+    [DataRow("ex:T rr:logicalTable [ rr:sqlQuery \"DELETE T\" ] .", "does not accept rr:sqlQuery")]
+    [DataRow("ex:T rr:logicalTable [ rr:tableName \"T\" ; rr:sqlQuery \"SELECT 1\" ] .", "Create a view")]
     [DataRow("ex:T rr:logicalTable [ rr:tableName \"a.b.c\" ] .", "more parts than a schema and a name")]
     public void Read_UnusableLink_SaysWhy(string text, string expected)
     {
