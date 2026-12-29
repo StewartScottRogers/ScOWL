@@ -235,3 +235,133 @@ aw:onShift a owl:ObjectProperty ;
 aw:roleType a owl:ObjectProperty ;
     rdfs:label "role type"@en ;
     rdfs:domain aw:Contact .
+
+aw:AddressUse a owl:Class ;
+    rdfs:label "Address Use"@en ;
+    rdfs:comment "That a party uses an address for one purpose, such as Home or Shipping."@en .
+
+aw:PhoneEntry a owl:Class ;
+    rdfs:label "Phone Entry"@en ;
+    rdfs:comment "One phone number of a person, with its type."@en .
+
+aw:title a owl:DatatypeProperty ;
+    rdfs:label "title"@en ;
+    rdfs:comment "Such as Mr. or Ms. Most have none."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:middleName a owl:DatatypeProperty ;
+    rdfs:label "middle name"@en ;
+    rdfs:comment "Often one initial."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:suffix a owl:DatatypeProperty ;
+    rdfs:label "suffix"@en ;
+    rdfs:comment "Such as Jr."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:emailPromotion a owl:DatatypeProperty ;
+    rdfs:label "e-mail promotion"@en ;
+    rdfs:comment "0 wants none, 1 from AdventureWorks, 2 from partners too."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:integer .
+
+aw:maritalStatus a owl:DatatypeProperty ;
+    rdfs:label "marital status"@en ;
+    rdfs:comment "M married, S single."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:string .
+
+aw:current a owl:DatatypeProperty ;
+    rdfs:label "current"@en ;
+    rdfs:comment "True for someone who still works there. All do."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:boolean .
+
+aw:organizationLevel a owl:DatatypeProperty ;
+    rdfs:label "organization level"@en ;
+    rdfs:comment "Depth below the chief executive: 1 is highest. The chief executive has none."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:integer .
+
+aw:payFrequency a owl:DatatypeProperty ;
+    rdfs:label "pay frequency"@en ;
+    rdfs:comment "1 paid monthly, 2 every two weeks."@en ;
+    rdfs:domain aw:PayRate ;
+    rdfs:range xsd:integer .
+
+aw:startTime a owl:DatatypeProperty ;
+    rdfs:label "start time"@en ;
+    rdfs:comment "When a shift begins."@en ;
+    rdfs:range xsd:time .
+
+aw:endTime a owl:DatatypeProperty ;
+    rdfs:label "end time"@en ;
+    rdfs:comment "When a shift ends."@en ;
+    rdfs:range xsd:time .
+
+aw:currentQuota a owl:DatatypeProperty ;
+    rdfs:label "current sales quota"@en ;
+    rdfs:comment "The yearly target now. Earlier ones are aw:Quota with aw:quota."@en ;
+    rdfs:domain aw:SalesPerson ;
+    rdfs:range xsd:decimal .
+
+aw:bonus a owl:DatatypeProperty ;
+    rdfs:label "bonus"@en ;
+    rdfs:domain aw:SalesPerson ;
+    rdfs:range xsd:decimal .
+
+aw:salesLastYear a owl:DatatypeProperty ;
+    rdfs:label "sales last year"@en ;
+    rdfs:comment "Of a sales person or a territory."@en ;
+    rdfs:range xsd:decimal .
+
+aw:street2 a owl:DatatypeProperty ;
+    rdfs:label "second street line"@en ;
+    rdfs:comment "Few have one."@en ;
+    rdfs:domain aw:Address ;
+    rdfs:range xsd:string .
+
+aw:stateCode a owl:DatatypeProperty ;
+    rdfs:label "state or province code"@en ;
+    rdfs:comment "Padded with a space when it has two letters."@en ;
+    rdfs:domain aw:StateProvince ;
+    rdfs:range xsd:string .
+
+aw:onlyStateOfCountry a owl:DatatypeProperty ;
+    rdfs:label "only state of its country"@en ;
+    rdfs:comment "True when the country has no states of its own here."@en ;
+    rdfs:domain aw:StateProvince ;
+    rdfs:range xsd:boolean .
+
+aw:addressOf a owl:ObjectProperty ;
+    rdfs:label "address of"@en ;
+    rdfs:domain aw:AddressUse ;
+    rdfs:range aw:Party .
+
+aw:usedAddress a owl:ObjectProperty ;
+    rdfs:label "used address"@en ;
+    rdfs:domain aw:AddressUse ;
+    rdfs:range aw:Address .
+
+aw:addressType a owl:ObjectProperty ;
+    rdfs:label "address type"@en ;
+    rdfs:comment "What for. Its aw:thingName is such as Home, Main Office or Shipping."@en ;
+    rdfs:domain aw:AddressUse .
+
+aw:phoneOf a owl:ObjectProperty ;
+    rdfs:label "phone of"@en ;
+    rdfs:domain aw:PhoneEntry ;
+    rdfs:range aw:Person .
+
+aw:phoneNumber a owl:DatatypeProperty ;
+    rdfs:label "phone number"@en ;
+    rdfs:domain aw:PhoneEntry ;
+    rdfs:range xsd:string .
+
+aw:phoneType a owl:ObjectProperty ;
+    rdfs:label "phone type"@en ;
+    rdfs:comment "Its aw:thingName is Cell, Home or Work."@en ;
+    rdfs:domain aw:PhoneEntry .

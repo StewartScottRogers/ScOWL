@@ -33,3 +33,26 @@ aw:total a owl:DatatypeProperty ;
     rdfs:comment "What the customer pays, with tax and freight."@en ;
     rdfs:domain aw:Order ;
     rdfs:range xsd:decimal .
+
+aw:accountNumber a owl:DatatypeProperty ;
+    rdfs:label "account number"@en ;
+    rdfs:comment "The accounting number of a customer, sales order or vendor. Not a bank account."@en ;
+    rdfs:range xsd:string .
+
+aw:orderNumber a owl:DatatypeProperty ;
+    rdfs:label "order number"@en ;
+    rdfs:comment "Such as SO43659."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:string .
+
+aw:orderStatus a owl:DatatypeProperty ;
+    rdfs:label "order status"@en ;
+    rdfs:comment "1 in process, 2 approved, 3 backordered, 4 rejected, 5 shipped, 6 cancelled. Every order here is 5."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:integer .
+
+aw:customerOrderNumber a owl:DatatypeProperty ;
+    rdfs:label "customer order number"@en ;
+    rdfs:comment "The number the buyer gave it. Web orders have none."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:string .

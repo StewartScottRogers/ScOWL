@@ -153,3 +153,62 @@ wwi:vehicle a owl:DatatypeProperty ;
     rdfs:label "vehicle registration"@en ;
     rdfs:domain wwi:VehicleReading ;
     rdfs:range xsd:string .
+
+wwi:supplierReference a owl:DatatypeProperty ;
+    rdfs:label "supplier reference"@en ;
+    rdfs:comment "A number that the supplier knows."@en ;
+    rdfs:range xsd:string .
+
+wwi:supplierInvoiceNumber a owl:DatatypeProperty ;
+    rdfs:label "supplier invoice number"@en ;
+    rdfs:comment "Payments have none."@en ;
+    rdfs:domain wwi:SupplierTransaction ;
+    rdfs:range xsd:string .
+
+wwi:lastReceiptDate a owl:DatatypeProperty ;
+    rdfs:label "last receipt date"@en ;
+    rdfs:domain wwi:PurchaseLine ;
+    rdfs:range xsd:date .
+
+wwi:stocktakeQuantity a owl:DatatypeProperty ;
+    rdfs:label "quantity at last stocktake"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:integer .
+
+wwi:targetStock a owl:DatatypeProperty ;
+    rdfs:label "target stock level"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:integer .
+
+wwi:unitPackage a owl:ObjectProperty ;
+    rdfs:label "selling package"@en ;
+    rdfs:comment "What one is sold in."@en ;
+    rdfs:domain wwi:StockItem .
+
+wwi:outerPackage a owl:ObjectProperty ;
+    rdfs:label "outer package"@en ;
+    rdfs:comment "The box that holds several."@en ;
+    rdfs:domain wwi:StockItem .
+
+wwi:quantityPerOuter a owl:DatatypeProperty ;
+    rdfs:label "quantity per outer"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:integer .
+
+wwi:barcode a owl:DatatypeProperty ;
+    rdfs:label "barcode"@en ;
+    rdfs:comment "Only a few have one."@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .
+
+wwi:weight a owl:DatatypeProperty ;
+    rdfs:label "typical weight"@en ;
+    rdfs:comment "Of one, in kilograms."@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:decimal .
+
+wwi:marketingComment a owl:DatatypeProperty ;
+    rdfs:label "marketing comment"@en ;
+    rdfs:comment "Few have one."@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .

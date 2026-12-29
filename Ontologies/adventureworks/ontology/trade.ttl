@@ -128,3 +128,46 @@ aw:becauseOf a owl:ObjectProperty ;
 aw:shippedBy a owl:ObjectProperty ;
     rdfs:label "shipped by"@en ;
     rdfs:comment "The carrier of a sales or purchase order."@en .
+
+aw:paidWith a owl:ObjectProperty ;
+    rdfs:label "paid with"@en ;
+    rdfs:comment "Some orders have no card."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range aw:Card .
+
+aw:dueDate a owl:DatatypeProperty ;
+    rdfs:label "due date"@en ;
+    rdfs:comment "When a sales order, work order or purchase line is wanted."@en ;
+    rdfs:range xsd:dateTime .
+
+aw:trackingNumber a owl:DatatypeProperty ;
+    rdfs:label "carrier tracking number"@en ;
+    rdfs:comment "Web order lines have none."@en ;
+    rdfs:domain aw:OrderLine ;
+    rdfs:range xsd:string .
+
+aw:reasonType a owl:DatatypeProperty ;
+    rdfs:label "reason type"@en ;
+    rdfs:comment "Of a sales reason: Marketing, Promotion or Other."@en ;
+    rdfs:range xsd:string .
+
+aw:endOfDayRate a owl:DatatypeProperty ;
+    rdfs:label "end of day rate"@en ;
+    rdfs:domain aw:ExchangeRate ;
+    rdfs:range xsd:decimal .
+
+aw:taxType a owl:DatatypeProperty ;
+    rdfs:label "tax type"@en ;
+    rdfs:comment "1 retail sales, 2 wholesale, 3 both."@en ;
+    rdfs:domain aw:TaxRate ;
+    rdfs:range xsd:integer .
+
+aw:shipBase a owl:DatatypeProperty ;
+    rdfs:label "base shipping charge"@en ;
+    rdfs:comment "The least a carrier charges."@en ;
+    rdfs:range xsd:decimal .
+
+aw:shipRate a owl:DatatypeProperty ;
+    rdfs:label "shipping rate"@en ;
+    rdfs:comment "What a carrier charges by the pound."@en ;
+    rdfs:range xsd:decimal .

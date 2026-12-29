@@ -28,9 +28,11 @@ Microsoft's sample wholesaler. The ontology covers 30 of its 48 tables. The word
 - A transaction's `wwi:amount` is negative for a payment from a customer.
 - Who is invoiced and who pays can differ: `wwi:invoicedTo` and `wwi:billedTo`.
 - Many cities share a name.
+- **A customer or supplier has two addresses.** `wwi:city`, `wwi:street` and `wwi:postalCode` are for delivery. `wwi:postalCity`, `wwi:postalBox` and `wwi:postalBoxCode` are for letters.
+- **Several people are on a sale:** `wwi:salesPerson`, `wwi:contactPerson`, `wwi:pickedBy` (order) and `wwi:packedBy` (invoice).
 
 ## Not covered
 
-The 17 `_Archive` tables, which hold old versions of rows, and `Application.SystemParameters`. Also bank details, passwords, logon names, pictures, map shapes and long notes.
+The 17 `_Archive` tables, which hold old versions of rows, and `Application.SystemParameters`. Also bank details, passwords, logon names, pictures, map shapes, long notes, raw sensor data, columns that are empty in every row, and bookkeeping such as `LastEditedWhen`.
 
 ScOWL-Nest has the licence of the data.

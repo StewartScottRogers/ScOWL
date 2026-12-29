@@ -93,3 +93,42 @@ aw:shipMethod a owl:DatatypeProperty ;
     rdfs:label "ship method"@en ;
     rdfs:comment "Who carries a sales order or purchase order."@en ;
     rdfs:range xsd:string .
+
+aw:webService a owl:DatatypeProperty ;
+    rdfs:label "purchasing web service"@en ;
+    rdfs:comment "Few have one."@en ;
+    rdfs:domain aw:Vendor ;
+    rdfs:range xsd:string .
+
+aw:purchaseSubTotal a owl:DatatypeProperty ;
+    rdfs:label "purchase sub total"@en ;
+    rdfs:comment "Without tax and freight."@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:purchaseTax a owl:DatatypeProperty ;
+    rdfs:label "purchase tax"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:purchaseFreight a owl:DatatypeProperty ;
+    rdfs:label "purchase freight"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:lastReceiptCost a owl:DatatypeProperty ;
+    rdfs:label "last receipt cost"@en ;
+    rdfs:comment "The price of one the last time."@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:decimal .
+
+aw:lastReceiptDate a owl:DatatypeProperty ;
+    rdfs:label "last receipt date"@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:dateTime .
+
+aw:onOrderQuantity a owl:DatatypeProperty ;
+    rdfs:label "quantity on order"@en ;
+    rdfs:comment "Missing when nothing is on order."@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:integer .

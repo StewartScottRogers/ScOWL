@@ -10,7 +10,11 @@ map:Person
     rr:predicateObjectMap
         [ rr:predicate aw:lastName ; rr:objectMap [ rr:column "LastName" ] ] ,
         [ rr:predicate aw:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
-        [ rr:predicate aw:personType ; rr:objectMap [ rr:column "PersonType" ] ] .
+        [ rr:predicate aw:personType ; rr:objectMap [ rr:column "PersonType" ] ] ,
+        [ rr:predicate aw:title ; rr:objectMap [ rr:column "Title" ] ] ,
+        [ rr:predicate aw:middleName ; rr:objectMap [ rr:column "MiddleName" ] ] ,
+        [ rr:predicate aw:suffix ; rr:objectMap [ rr:column "Suffix" ] ] ,
+        [ rr:predicate aw:emailPromotion ; rr:objectMap [ rr:column "EmailPromotion" ] ] .
 
 map:Store
     rr:logicalTable [ rr:tableName "Sales.Store" ] ;
@@ -25,7 +29,8 @@ map:Customer
     rr:predicateObjectMap
         [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{PersonID}" ] ] ,
         [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{StoreID}" ] ] ,
-        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] ,
+        [ rr:predicate aw:accountNumber ; rr:objectMap [ rr:column "AccountNumber" ] ] .
 
 map:Order
     rr:logicalTable [ rr:tableName "Sales.SalesOrderHeader" ] ;
@@ -43,7 +48,13 @@ map:Order
         [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] ,
         [ rr:predicate aw:shipTo ; rr:objectMap [ rr:template "http://example.com/adventureworks/address/{ShipToAddressID}" ] ] ,
         [ rr:predicate aw:billTo ; rr:objectMap [ rr:template "http://example.com/adventureworks/address/{BillToAddressID}" ] ] ,
-        [ rr:predicate aw:rate ; rr:objectMap [ rr:template "http://example.com/adventureworks/rate/{CurrencyRateID}" ] ] .
+        [ rr:predicate aw:rate ; rr:objectMap [ rr:template "http://example.com/adventureworks/rate/{CurrencyRateID}" ] ] ,
+        [ rr:predicate aw:orderNumber ; rr:objectMap [ rr:column "SalesOrderNumber" ] ] ,
+        [ rr:predicate aw:orderStatus ; rr:objectMap [ rr:column "Status" ] ] ,
+        [ rr:predicate aw:dueDate ; rr:objectMap [ rr:column "DueDate" ] ] ,
+        [ rr:predicate aw:customerOrderNumber ; rr:objectMap [ rr:column "PurchaseOrderNumber" ] ] ,
+        [ rr:predicate aw:accountNumber ; rr:objectMap [ rr:column "AccountNumber" ] ] ,
+        [ rr:predicate aw:paidWith ; rr:objectMap [ rr:template "http://example.com/adventureworks/card/{CreditCardID}" ] ] .
 
 map:OrderLine
     rr:logicalTable [ rr:tableName "Sales.SalesOrderDetail" ] ;
@@ -55,13 +66,15 @@ map:OrderLine
         [ rr:predicate aw:lineTotal ; rr:objectMap [ rr:column "LineTotal" ] ] ,
         [ rr:predicate aw:partOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/order/{SalesOrderID}" ] ] ,
         [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
-        [ rr:predicate aw:offer ; rr:objectMap [ rr:template "http://example.com/adventureworks/offer/{SpecialOfferID}" ] ] .
+        [ rr:predicate aw:offer ; rr:objectMap [ rr:template "http://example.com/adventureworks/offer/{SpecialOfferID}" ] ] ,
+        [ rr:predicate aw:trackingNumber ; rr:objectMap [ rr:column "CarrierTrackingNumber" ] ] .
 
 map:SalesReason
     rr:logicalTable [ rr:tableName "Sales.SalesReason" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/reason/{SalesReasonID}" ] ;
     rr:predicateObjectMap
-        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:reasonType ; rr:objectMap [ rr:column "ReasonType" ] ] .
 
 map:OrderReason
     rr:logicalTable [ rr:tableName "Sales.SalesOrderHeaderSalesReason" ] ;
@@ -76,7 +89,8 @@ map:Rate
         [ rr:predicate aw:fromCurrency ; rr:objectMap [ rr:column "FromCurrencyCode" ] ] ,
         [ rr:predicate aw:toCurrency ; rr:objectMap [ rr:column "ToCurrencyCode" ] ] ,
         [ rr:predicate aw:averageRate ; rr:objectMap [ rr:column "AverageRate" ] ] ,
-        [ rr:predicate aw:rateDate ; rr:objectMap [ rr:column "CurrencyRateDate" ] ] .
+        [ rr:predicate aw:rateDate ; rr:objectMap [ rr:column "CurrencyRateDate" ] ] ,
+        [ rr:predicate aw:endOfDayRate ; rr:objectMap [ rr:column "EndOfDayRate" ] ] .
 
 map:CountryCurrency
     rr:logicalTable [ rr:tableName "Sales.CountryRegionCurrency" ] ;
@@ -96,7 +110,8 @@ map:TaxRate
     rr:predicateObjectMap
         [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
         [ rr:predicate aw:taxPercent ; rr:objectMap [ rr:column "TaxRate" ] ] ,
-        [ rr:predicate aw:taxedIn ; rr:objectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ] ] .
+        [ rr:predicate aw:taxedIn ; rr:objectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ] ] ,
+        [ rr:predicate aw:taxType ; rr:objectMap [ rr:column "TaxType" ] ] .
 
 map:Product
     rr:logicalTable [ rr:tableName "Production.Product" ] ;
@@ -115,7 +130,14 @@ map:Product
         [ rr:predicate aw:weight ; rr:objectMap [ rr:column "Weight" ] ] ,
         [ rr:predicate aw:weightUnit ; rr:objectMap [ rr:column "WeightUnitMeasureCode" ] ] ,
         [ rr:predicate aw:inSubcategory ; rr:objectMap [ rr:template "http://example.com/adventureworks/subcategory/{ProductSubcategoryID}" ] ] ,
-        [ rr:predicate aw:model ; rr:objectMap [ rr:template "http://example.com/adventureworks/model/{ProductModelID}" ] ] .
+        [ rr:predicate aw:model ; rr:objectMap [ rr:template "http://example.com/adventureworks/model/{ProductModelID}" ] ] ,
+        [ rr:predicate aw:safetyStockLevel ; rr:objectMap [ rr:column "SafetyStockLevel" ] ] ,
+        [ rr:predicate aw:reorderPoint ; rr:objectMap [ rr:column "ReorderPoint" ] ] ,
+        [ rr:predicate aw:daysToManufacture ; rr:objectMap [ rr:column "DaysToManufacture" ] ] ,
+        [ rr:predicate aw:productLine ; rr:objectMap [ rr:column "ProductLine" ] ] ,
+        [ rr:predicate aw:productClass ; rr:objectMap [ rr:column "Class" ] ] ,
+        [ rr:predicate aw:style ; rr:objectMap [ rr:column "Style" ] ] ,
+        [ rr:predicate aw:sizeUnit ; rr:objectMap [ rr:column "SizeUnitMeasureCode" ] ] .
 
 map:Subcategory
     rr:logicalTable [ rr:tableName "Production.ProductSubcategory" ] ;
@@ -174,7 +196,9 @@ map:Review
         [ rr:predicate aw:rating ; rr:objectMap [ rr:column "Rating" ] ] ,
         [ rr:predicate aw:reviewerName ; rr:objectMap [ rr:column "ReviewerName" ] ] ,
         [ rr:predicate aw:reviewDate ; rr:objectMap [ rr:column "ReviewDate" ] ] ,
-        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:comments ; rr:objectMap [ rr:column "Comments" ] ] ,
+        [ rr:predicate aw:reviewerEmail ; rr:objectMap [ rr:column "EmailAddress" ] ] .
 
 map:Offer
     rr:logicalTable [ rr:tableName "Sales.SpecialOffer" ] ;
@@ -184,7 +208,10 @@ map:Offer
         [ rr:predicate aw:discountPercent ; rr:objectMap [ rr:column "DiscountPct" ] ] ,
         [ rr:predicate aw:offerType ; rr:objectMap [ rr:column "Type" ] ] ,
         [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
-        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] .
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:offerGroup ; rr:objectMap [ rr:column "Category" ] ] ,
+        [ rr:predicate aw:minimumQuantity ; rr:objectMap [ rr:column "MinQty" ] ] ,
+        [ rr:predicate aw:maximumQuantity ; rr:objectMap [ rr:column "MaxQty" ] ] .
 
 map:OfferProduct
     rr:logicalTable [ rr:tableName "Sales.SpecialOfferProduct" ] ;
@@ -214,7 +241,9 @@ map:Location
     rr:logicalTable [ rr:tableName "Production.Location" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ; rr:class aw:Location ] ;
     rr:predicateObjectMap
-        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:costRate ; rr:objectMap [ rr:column "CostRate" ] ] ,
+        [ rr:predicate aw:availability ; rr:objectMap [ rr:column "Availability" ] ] .
 
 map:Stock
     rr:logicalTable [ rr:tableName "Production.ProductInventory" ] ;
@@ -222,7 +251,9 @@ map:Stock
     rr:predicateObjectMap
         [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
         [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
-        [ rr:predicate aw:at ; rr:objectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ] ] .
+        [ rr:predicate aw:at ; rr:objectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ] ] ,
+        [ rr:predicate aw:shelf ; rr:objectMap [ rr:column "Shelf" ] ] ,
+        [ rr:predicate aw:bin ; rr:objectMap [ rr:column "Bin" ] ] .
 
 map:Component
     rr:logicalTable [ rr:tableName "Production.BillOfMaterials" ] ;
@@ -232,7 +263,9 @@ map:Component
         [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
         [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
         [ rr:predicate aw:assembly ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductAssemblyID}" ] ] ,
-        [ rr:predicate aw:part ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ComponentID}" ] ] .
+        [ rr:predicate aw:part ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ComponentID}" ] ] ,
+        [ rr:predicate aw:level ; rr:objectMap [ rr:column "BOMLevel" ] ] ,
+        [ rr:predicate aw:unit ; rr:objectMap [ rr:template "http://example.com/adventureworks/unit/{UnitMeasureCode}" ] ] .
 
 map:WorkOrder
     rr:logicalTable [ rr:tableName "Production.WorkOrder" ] ;
@@ -243,7 +276,9 @@ map:WorkOrder
         [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
         [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
         [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
-        [ rr:predicate aw:scrappedFor ; rr:objectMap [ rr:template "http://example.com/adventureworks/scrap/{ScrapReasonID}" ] ] .
+        [ rr:predicate aw:scrappedFor ; rr:objectMap [ rr:template "http://example.com/adventureworks/scrap/{ScrapReasonID}" ] ] ,
+        [ rr:predicate aw:stockedQuantity ; rr:objectMap [ rr:column "StockedQty" ] ] ,
+        [ rr:predicate aw:dueDate ; rr:objectMap [ rr:column "DueDate" ] ] .
 
 map:ScrapReason
     rr:logicalTable [ rr:tableName "Production.ScrapReason" ] ;
@@ -258,7 +293,12 @@ map:Operation
         [ rr:predicate aw:plannedCost ; rr:objectMap [ rr:column "PlannedCost" ] ] ,
         [ rr:predicate aw:actualCost ; rr:objectMap [ rr:column "ActualCost" ] ] ,
         [ rr:predicate aw:stepOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/work/{WorkOrderID}" ] ] ,
-        [ rr:predicate aw:at ; rr:objectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ] ] .
+        [ rr:predicate aw:at ; rr:objectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ] ] ,
+        [ rr:predicate aw:scheduledStartDate ; rr:objectMap [ rr:column "ScheduledStartDate" ] ] ,
+        [ rr:predicate aw:scheduledEndDate ; rr:objectMap [ rr:column "ScheduledEndDate" ] ] ,
+        [ rr:predicate aw:actualStartDate ; rr:objectMap [ rr:column "ActualStartDate" ] ] ,
+        [ rr:predicate aw:actualEndDate ; rr:objectMap [ rr:column "ActualEndDate" ] ] ,
+        [ rr:predicate aw:resourceHours ; rr:objectMap [ rr:column "ActualResourceHrs" ] ] .
 
 map:Transaction
     rr:logicalTable [ rr:tableName "Production.TransactionHistory" ] ;
@@ -268,7 +308,9 @@ map:Transaction
         [ rr:predicate aw:transactionDate ; rr:objectMap [ rr:column "TransactionDate" ] ] ,
         [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
         [ rr:predicate aw:actualCost ; rr:objectMap [ rr:column "ActualCost" ] ] ,
-        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:referenceNumber ; rr:objectMap [ rr:column "ReferenceOrderID" ] ] ,
+        [ rr:predicate aw:referenceLineNumber ; rr:objectMap [ rr:column "ReferenceOrderLineID" ] ] .
 
 map:ArchivedTransaction
     rr:logicalTable [ rr:tableName "Production.TransactionHistoryArchive" ] ;
@@ -278,14 +320,18 @@ map:ArchivedTransaction
         [ rr:predicate aw:transactionDate ; rr:objectMap [ rr:column "TransactionDate" ] ] ,
         [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
         [ rr:predicate aw:actualCost ; rr:objectMap [ rr:column "ActualCost" ] ] ,
-        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:referenceNumber ; rr:objectMap [ rr:column "ReferenceOrderID" ] ] ,
+        [ rr:predicate aw:referenceLineNumber ; rr:objectMap [ rr:column "ReferenceOrderLineID" ] ] .
 
 map:CartItem
     rr:logicalTable [ rr:tableName "Sales.ShoppingCartItem" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/cart/{ShoppingCartItemID}" ; rr:class aw:CartItem ] ;
     rr:predicateObjectMap
         [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
-        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:cartNumber ; rr:objectMap [ rr:column "ShoppingCartID" ] ] ,
+        [ rr:predicate aw:addedDate ; rr:objectMap [ rr:column "DateCreated" ] ] .
 
 map:Vendor
     rr:logicalTable [ rr:tableName "Purchasing.Vendor" ] ;
@@ -294,7 +340,9 @@ map:Vendor
         [ rr:predicate aw:name ; rr:objectMap [ rr:column "Name" ] ] ,
         [ rr:predicate aw:creditRating ; rr:objectMap [ rr:column "CreditRating" ] ] ,
         [ rr:predicate aw:preferred ; rr:objectMap [ rr:column "PreferredVendorStatus" ] ] ,
-        [ rr:predicate aw:active ; rr:objectMap [ rr:column "ActiveFlag" ] ] .
+        [ rr:predicate aw:active ; rr:objectMap [ rr:column "ActiveFlag" ] ] ,
+        [ rr:predicate aw:accountNumber ; rr:objectMap [ rr:column "AccountNumber" ] ] ,
+        [ rr:predicate aw:webService ; rr:objectMap [ rr:column "PurchasingWebServiceURL" ] ] .
 
 map:PurchaseOrder
     rr:logicalTable [ rr:tableName "Purchasing.PurchaseOrderHeader" ] ;
@@ -306,7 +354,10 @@ map:PurchaseOrder
         [ rr:predicate aw:shipDate ; rr:objectMap [ rr:column "ShipDate" ] ] ,
         [ rr:predicate aw:orderedFrom ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{VendorID}" ] ] ,
         [ rr:predicate aw:orderedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{EmployeeID}" ] ] ,
-        [ rr:predicate aw:shippedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/carrier/{ShipMethodID}" ] ] .
+        [ rr:predicate aw:shippedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/carrier/{ShipMethodID}" ] ] ,
+        [ rr:predicate aw:purchaseSubTotal ; rr:objectMap [ rr:column "SubTotal" ] ] ,
+        [ rr:predicate aw:purchaseTax ; rr:objectMap [ rr:column "TaxAmt" ] ] ,
+        [ rr:predicate aw:purchaseFreight ; rr:objectMap [ rr:column "Freight" ] ] .
 
 map:PurchaseLine
     rr:logicalTable [ rr:tableName "Purchasing.PurchaseOrderDetail" ] ;
@@ -318,13 +369,17 @@ map:PurchaseLine
         [ rr:predicate aw:receivedQuantity ; rr:objectMap [ rr:column "ReceivedQty" ] ] ,
         [ rr:predicate aw:rejectedQuantity ; rr:objectMap [ rr:column "RejectedQty" ] ] ,
         [ rr:predicate aw:lineOfPurchase ; rr:objectMap [ rr:template "http://example.com/adventureworks/purchase/{PurchaseOrderID}" ] ] ,
-        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:dueDate ; rr:objectMap [ rr:column "DueDate" ] ] ,
+        [ rr:predicate aw:stockedQuantity ; rr:objectMap [ rr:column "StockedQty" ] ] .
 
 map:Carrier
     rr:logicalTable [ rr:tableName "Purchasing.ShipMethod" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/carrier/{ShipMethodID}" ] ;
     rr:predicateObjectMap
-        [ rr:predicate aw:shipMethod ; rr:objectMap [ rr:column "Name" ] ] .
+        [ rr:predicate aw:shipMethod ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:shipBase ; rr:objectMap [ rr:column "ShipBase" ] ] ,
+        [ rr:predicate aw:shipRate ; rr:objectMap [ rr:column "ShipRate" ] ] .
 
 map:OrderCarrier
     rr:logicalTable [ rr:tableName "Sales.SalesOrderHeader" ] ;
@@ -339,7 +394,13 @@ map:Supply
         [ rr:predicate aw:unitPrice ; rr:objectMap [ rr:column "StandardPrice" ] ] ,
         [ rr:predicate aw:leadTimeDays ; rr:objectMap [ rr:column "AverageLeadTime" ] ] ,
         [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
-        [ rr:predicate aw:suppliedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+        [ rr:predicate aw:suppliedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:lastReceiptCost ; rr:objectMap [ rr:column "LastReceiptCost" ] ] ,
+        [ rr:predicate aw:lastReceiptDate ; rr:objectMap [ rr:column "LastReceiptDate" ] ] ,
+        [ rr:predicate aw:minimumQuantity ; rr:objectMap [ rr:column "MinOrderQty" ] ] ,
+        [ rr:predicate aw:maximumQuantity ; rr:objectMap [ rr:column "MaxOrderQty" ] ] ,
+        [ rr:predicate aw:onOrderQuantity ; rr:objectMap [ rr:column "OnOrderQty" ] ] ,
+        [ rr:predicate aw:unit ; rr:objectMap [ rr:template "http://example.com/adventureworks/unit/{UnitMeasureCode}" ] ] .
 
 map:Employee
     rr:logicalTable [ rr:tableName "HumanResources.Employee" ] ;
@@ -351,7 +412,10 @@ map:Employee
         [ rr:predicate aw:gender ; rr:objectMap [ rr:column "Gender" ] ] ,
         [ rr:predicate aw:salaried ; rr:objectMap [ rr:column "SalariedFlag" ] ] ,
         [ rr:predicate aw:vacationHours ; rr:objectMap [ rr:column "VacationHours" ] ] ,
-        [ rr:predicate aw:sickLeaveHours ; rr:objectMap [ rr:column "SickLeaveHours" ] ] .
+        [ rr:predicate aw:sickLeaveHours ; rr:objectMap [ rr:column "SickLeaveHours" ] ] ,
+        [ rr:predicate aw:maritalStatus ; rr:objectMap [ rr:column "MaritalStatus" ] ] ,
+        [ rr:predicate aw:current ; rr:objectMap [ rr:column "CurrentFlag" ] ] ,
+        [ rr:predicate aw:organizationLevel ; rr:objectMap [ rr:column "OrganizationLevel" ] ] .
 
 map:SalesPerson
     rr:logicalTable [ rr:tableName "Sales.SalesPerson" ] ;
@@ -359,7 +423,10 @@ map:SalesPerson
     rr:predicateObjectMap
         [ rr:predicate aw:salesYearToDate ; rr:objectMap [ rr:column "SalesYTD" ] ] ,
         [ rr:predicate aw:commission ; rr:objectMap [ rr:column "CommissionPct" ] ] ,
-        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] ,
+        [ rr:predicate aw:currentQuota ; rr:objectMap [ rr:column "SalesQuota" ] ] ,
+        [ rr:predicate aw:bonus ; rr:objectMap [ rr:column "Bonus" ] ] ,
+        [ rr:predicate aw:salesLastYear ; rr:objectMap [ rr:column "SalesLastYear" ] ] .
 
 map:Department
     rr:logicalTable [ rr:tableName "HumanResources.Department" ] ;
@@ -382,7 +449,9 @@ map:Shift
     rr:logicalTable [ rr:tableName "HumanResources.Shift" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/shift/{ShiftID}" ] ;
     rr:predicateObjectMap
-        [ rr:predicate aw:shift ; rr:objectMap [ rr:column "Name" ] ] .
+        [ rr:predicate aw:shift ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:startTime ; rr:objectMap [ rr:column "StartTime" ] ] ,
+        [ rr:predicate aw:endTime ; rr:objectMap [ rr:column "EndTime" ] ] .
 
 map:PayRate
     rr:logicalTable [ rr:tableName "HumanResources.EmployeePayHistory" ] ;
@@ -390,7 +459,8 @@ map:PayRate
     rr:predicateObjectMap
         [ rr:predicate aw:hourlyRate ; rr:objectMap [ rr:column "Rate" ] ] ,
         [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "RateChangeDate" ] ] ,
-        [ rr:predicate aw:employee ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+        [ rr:predicate aw:employee ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:payFrequency ; rr:objectMap [ rr:column "PayFrequency" ] ] .
 
 map:Candidate
     rr:logicalTable [ rr:tableName "HumanResources.JobCandidate" ] ;
@@ -423,7 +493,8 @@ map:Address
         [ rr:predicate aw:street ; rr:objectMap [ rr:column "AddressLine1" ] ] ,
         [ rr:predicate aw:city ; rr:objectMap [ rr:column "City" ] ] ,
         [ rr:predicate aw:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
-        [ rr:predicate aw:inState ; rr:objectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ] ] .
+        [ rr:predicate aw:inState ; rr:objectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ] ] ,
+        [ rr:predicate aw:street2 ; rr:objectMap [ rr:column "AddressLine2" ] ] .
 
 map:PartyAddress
     rr:logicalTable [ rr:tableName "Person.BusinessEntityAddress" ] ;
@@ -443,7 +514,9 @@ map:State
     rr:predicateObjectMap
         [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
         [ rr:predicate aw:inCountry ; rr:objectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ] ] ,
-        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] ,
+        [ rr:predicate aw:stateCode ; rr:objectMap [ rr:column "StateProvinceCode" ] ] ,
+        [ rr:predicate aw:onlyStateOfCountry ; rr:objectMap [ rr:column "IsOnlyStateProvinceFlag" ] ] .
 
 map:Country
     rr:logicalTable [ rr:tableName "Person.CountryRegion" ] ;
@@ -458,7 +531,8 @@ map:Territory
         [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
         [ rr:predicate aw:territoryGroup ; rr:objectMap [ rr:column "Group" ] ] ,
         [ rr:predicate aw:salesYearToDate ; rr:objectMap [ rr:column "SalesYTD" ] ] ,
-        [ rr:predicate aw:inCountry ; rr:objectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ] ] .
+        [ rr:predicate aw:inCountry ; rr:objectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ] ] ,
+        [ rr:predicate aw:salesLastYear ; rr:objectMap [ rr:column "SalesLastYear" ] ] .
 
 map:Contact
     rr:logicalTable [ rr:tableName "Person.BusinessEntityContact" ] ;
@@ -507,3 +581,19 @@ map:CardOwner
     rr:subjectMap [ rr:template "http://example.com/adventureworks/card/{CreditCardID}" ] ;
     rr:predicateObjectMap
         [ rr:predicate aw:cardOwner ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+
+map:AddressUse
+    rr:logicalTable [ rr:tableName "Person.BusinessEntityAddress" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/addressuse/{BusinessEntityID}/{AddressID}/{AddressTypeID}" ; rr:class aw:AddressUse ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:addressOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:usedAddress ; rr:objectMap [ rr:template "http://example.com/adventureworks/address/{AddressID}" ] ] ,
+        [ rr:predicate aw:addressType ; rr:objectMap [ rr:template "http://example.com/adventureworks/addresstype/{AddressTypeID}" ] ] .
+
+map:PhoneEntry
+    rr:logicalTable [ rr:tableName "Person.PersonPhone" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/phoneentry/{BusinessEntityID}/{PhoneNumber}/{PhoneNumberTypeID}" ; rr:class aw:PhoneEntry ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:phoneOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:phoneNumber ; rr:objectMap [ rr:column "PhoneNumber" ] ] ,
+        [ rr:predicate aw:phoneType ; rr:objectMap [ rr:template "http://example.com/adventureworks/phonetype/{PhoneNumberTypeID}" ] ] .

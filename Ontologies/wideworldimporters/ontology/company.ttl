@@ -164,3 +164,65 @@ wwi:inCountry a owl:ObjectProperty ;
 
 wwi:deliveryMethod a owl:ObjectProperty ;
     rdfs:label "delivery method"@en .
+
+wwi:preferredName a owl:DatatypeProperty ;
+    rdfs:label "preferred name"@en ;
+    rdfs:comment "What the person likes to be called."@en ;
+    rdfs:domain wwi:Person ;
+    rdfs:range xsd:string .
+
+wwi:fax a owl:DatatypeProperty ;
+    rdfs:label "fax"@en ;
+    rdfs:range xsd:string .
+
+wwi:formalName a owl:DatatypeProperty ;
+    rdfs:label "formal name"@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:isoCode a owl:DatatypeProperty ;
+    rdfs:label "ISO code"@en ;
+    rdfs:comment "Three letters."@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:isoNumber a owl:DatatypeProperty ;
+    rdfs:label "ISO number"@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:integer .
+
+wwi:subregion a owl:DatatypeProperty ;
+    rdfs:label "subregion"@en ;
+    rdfs:comment "Narrower than wwi:region."@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:unit a owl:DatatypeProperty ;
+    rdfs:label "shop or unit"@en ;
+    rdfs:comment "The first line of the delivery address, such as Shop 10. wwi:street is the second."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalBox a owl:DatatypeProperty ;
+    rdfs:label "postal address line 1"@en ;
+    rdfs:comment "Where letters go, such as a PO box."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalTown a owl:DatatypeProperty ;
+    rdfs:label "postal address line 2"@en ;
+    rdfs:comment "The town written on letters."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalBoxCode a owl:DatatypeProperty ;
+    rdfs:label "postal address code"@en ;
+    rdfs:comment "wwi:postalCode is that of the delivery address."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalCity a owl:ObjectProperty ;
+    rdfs:label "postal city"@en ;
+    rdfs:comment "wwi:city is where goods are delivered."@en ;
+    rdfs:range wwi:City .
+
+wwi:alternateContact a owl:ObjectProperty ;
+    rdfs:label "alternate contact"@en ;
+    rdfs:comment "Many customers have none."@en ;
+    rdfs:range wwi:Person .

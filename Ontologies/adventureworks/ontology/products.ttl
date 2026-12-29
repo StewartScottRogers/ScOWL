@@ -279,3 +279,160 @@ aw:scrappedFor a owl:ObjectProperty ;
 aw:text a owl:ObjectProperty ;
     rdfs:label "text"@en ;
     rdfs:domain aw:Translation .
+
+aw:safetyStockLevel a owl:DatatypeProperty ;
+    rdfs:label "safety stock level"@en ;
+    rdfs:comment "The least that should be in stock."@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:integer .
+
+aw:reorderPoint a owl:DatatypeProperty ;
+    rdfs:label "reorder point"@en ;
+    rdfs:comment "More is ordered or made when stock falls to this."@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:integer .
+
+aw:daysToManufacture a owl:DatatypeProperty ;
+    rdfs:label "days to manufacture"@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:integer .
+
+aw:productLine a owl:DatatypeProperty ;
+    rdfs:label "product line"@en ;
+    rdfs:comment "R road, M mountain, T touring, S standard. Padded with a space."@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:string .
+
+aw:productClass a owl:DatatypeProperty ;
+    rdfs:label "product class"@en ;
+    rdfs:comment "H high, M medium, L low. Padded with a space."@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:string .
+
+aw:style a owl:DatatypeProperty ;
+    rdfs:label "style"@en ;
+    rdfs:comment "W womens, M mens, U universal. Padded with a space."@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:string .
+
+aw:sizeUnit a owl:DatatypeProperty ;
+    rdfs:label "size unit"@en ;
+    rdfs:comment "Sizes without one are not lengths."@en ;
+    rdfs:domain aw:Product ;
+    rdfs:range xsd:string .
+
+aw:comments a owl:DatatypeProperty ;
+    rdfs:label "comments"@en ;
+    rdfs:comment "What the reviewer wrote."@en ;
+    rdfs:domain aw:Review ;
+    rdfs:range xsd:string .
+
+aw:reviewerEmail a owl:DatatypeProperty ;
+    rdfs:label "reviewer e-mail"@en ;
+    rdfs:domain aw:Review ;
+    rdfs:range xsd:string .
+
+aw:offerGroup a owl:DatatypeProperty ;
+    rdfs:label "offer group"@en ;
+    rdfs:comment "Who it is for: Customer, Reseller or No Discount."@en ;
+    rdfs:domain aw:Offer ;
+    rdfs:range xsd:string .
+
+aw:minimumQuantity a owl:DatatypeProperty ;
+    rdfs:label "minimum quantity"@en ;
+    rdfs:comment "The least for an offer to apply, or that a vendor sells at once."@en ;
+    rdfs:range xsd:integer .
+
+aw:maximumQuantity a owl:DatatypeProperty ;
+    rdfs:label "maximum quantity"@en ;
+    rdfs:comment "The most for an offer to apply, or that a vendor sells at once."@en ;
+    rdfs:range xsd:integer .
+
+aw:costRate a owl:DatatypeProperty ;
+    rdfs:label "hourly cost"@en ;
+    rdfs:comment "The standard cost of an hour of work there."@en ;
+    rdfs:domain aw:Location ;
+    rdfs:range xsd:decimal .
+
+aw:availability a owl:DatatypeProperty ;
+    rdfs:label "capacity in hours"@en ;
+    rdfs:comment "The work hours the location can take."@en ;
+    rdfs:domain aw:Location ;
+    rdfs:range xsd:decimal .
+
+aw:shelf a owl:DatatypeProperty ;
+    rdfs:label "shelf"@en ;
+    rdfs:domain aw:Stock ;
+    rdfs:range xsd:string .
+
+aw:bin a owl:DatatypeProperty ;
+    rdfs:label "bin"@en ;
+    rdfs:comment "The container on the shelf."@en ;
+    rdfs:domain aw:Stock ;
+    rdfs:range xsd:integer .
+
+aw:level a owl:DatatypeProperty ;
+    rdfs:label "depth"@en ;
+    rdfs:comment "How far below the finished product the part is."@en ;
+    rdfs:domain aw:Component ;
+    rdfs:range xsd:integer .
+
+aw:unit a owl:ObjectProperty ;
+    rdfs:label "unit"@en ;
+    rdfs:comment "What a quantity is counted in. Its aw:thingName names it."@en .
+
+aw:stockedQuantity a owl:DatatypeProperty ;
+    rdfs:label "stocked quantity"@en ;
+    rdfs:comment "What reached stock, of a work order or purchase line."@en ;
+    rdfs:range xsd:decimal .
+
+aw:scheduledStartDate a owl:DatatypeProperty ;
+    rdfs:label "scheduled start date"@en ;
+    rdfs:comment "The plan. aw:actualStartDate is what happened."@en ;
+    rdfs:domain aw:Operation ;
+    rdfs:range xsd:dateTime .
+
+aw:scheduledEndDate a owl:DatatypeProperty ;
+    rdfs:label "scheduled end date"@en ;
+    rdfs:comment "The plan. aw:actualEndDate is what happened."@en ;
+    rdfs:domain aw:Operation ;
+    rdfs:range xsd:dateTime .
+
+aw:actualStartDate a owl:DatatypeProperty ;
+    rdfs:label "actual start date"@en ;
+    rdfs:comment "When the step really began. A work order has aw:startDate."@en ;
+    rdfs:domain aw:Operation ;
+    rdfs:range xsd:dateTime .
+
+aw:actualEndDate a owl:DatatypeProperty ;
+    rdfs:label "actual end date"@en ;
+    rdfs:comment "When the step really ended. A work order has aw:endDate."@en ;
+    rdfs:domain aw:Operation ;
+    rdfs:range xsd:dateTime .
+
+aw:resourceHours a owl:DatatypeProperty ;
+    rdfs:label "hours spent"@en ;
+    rdfs:domain aw:Operation ;
+    rdfs:range xsd:decimal .
+
+aw:referenceNumber a owl:DatatypeProperty ;
+    rdfs:label "reference number"@en ;
+    rdfs:comment "The number of the sales order, purchase order or work order behind it. aw:transactionType says which."@en ;
+    rdfs:domain aw:Transaction ;
+    rdfs:range xsd:integer .
+
+aw:referenceLineNumber a owl:DatatypeProperty ;
+    rdfs:label "reference line number"@en ;
+    rdfs:comment "The line of that order. 0 for a work order."@en ;
+    rdfs:domain aw:Transaction ;
+    rdfs:range xsd:integer .
+
+aw:cartNumber a owl:DatatypeProperty ;
+    rdfs:label "shopping cart number"@en ;
+    rdfs:domain aw:CartItem ;
+    rdfs:range xsd:string .
+
+aw:addedDate a owl:DatatypeProperty ;
+    rdfs:label "date added"@en ;
+    rdfs:domain aw:CartItem ;
+    rdfs:range xsd:dateTime .

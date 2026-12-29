@@ -158,3 +158,91 @@ wwi:forStockGroup a owl:ObjectProperty ;
     rdfs:label "for stock group"@en ;
     rdfs:domain wwi:SpecialDeal ;
     rdfs:range wwi:StockGroup .
+
+wwi:contactPerson a owl:ObjectProperty ;
+    rdfs:label "contact person"@en ;
+    rdfs:comment "Whom to talk to about an order, invoice or purchase order."@en ;
+    rdfs:range wwi:Person .
+
+wwi:accountsPerson a owl:ObjectProperty ;
+    rdfs:label "accounts person"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range wwi:Person .
+
+wwi:pickedBy a owl:ObjectProperty ;
+    rdfs:label "picked by"@en ;
+    rdfs:domain wwi:Order ;
+    rdfs:range wwi:Person .
+
+wwi:packedBy a owl:ObjectProperty ;
+    rdfs:label "packed by"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range wwi:Person .
+
+wwi:customerOrderNumber a owl:DatatypeProperty ;
+    rdfs:label "customer order number"@en ;
+    rdfs:comment "The number the customer gave it. Not unique."@en ;
+    rdfs:range xsd:string .
+
+wwi:backorderUndersupply a owl:DatatypeProperty ;
+    rdfs:label "backorder what is short"@en ;
+    rdfs:comment "True for every order."@en ;
+    rdfs:domain wwi:Order ;
+    rdfs:range xsd:boolean .
+
+wwi:pickedAt a owl:DatatypeProperty ;
+    rdfs:label "picked at"@en ;
+    rdfs:comment "When an order or line was picked. Missing until then."@en ;
+    rdfs:range xsd:dateTime .
+
+wwi:pickedQuantity a owl:DatatypeProperty ;
+    rdfs:label "picked quantity"@en ;
+    rdfs:domain wwi:OrderLine ;
+    rdfs:range xsd:integer .
+
+wwi:lineDescription a owl:DatatypeProperty ;
+    rdfs:label "line description"@en ;
+    rdfs:comment "What the line says the product is."@en ;
+    rdfs:range xsd:string .
+
+wwi:packageType a owl:ObjectProperty ;
+    rdfs:label "package type"@en ;
+    rdfs:comment "Its wwi:name is such as Each or Packet."@en .
+
+wwi:creditNote a owl:DatatypeProperty ;
+    rdfs:label "credit note"@en ;
+    rdfs:comment "False for every invoice."@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:boolean .
+
+wwi:dryItems a owl:DatatypeProperty ;
+    rdfs:label "dry items"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:integer .
+
+wwi:chillerItems a owl:DatatypeProperty ;
+    rdfs:label "chiller items"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:integer .
+
+wwi:deliveredAt a owl:DatatypeProperty ;
+    rdfs:label "delivered at"@en ;
+    rdfs:comment "Missing until the delivery is confirmed."@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:dateTime .
+
+wwi:receivedBy a owl:DatatypeProperty ;
+    rdfs:label "received by"@en ;
+    rdfs:comment "The name of who signed for it."@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:string .
+
+wwi:amountWithoutTax a owl:DatatypeProperty ;
+    rdfs:label "amount without tax"@en ;
+    rdfs:comment "Of a transaction. 0 for a payment."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:finalizationDate a owl:DatatypeProperty ;
+    rdfs:label "finalization date"@en ;
+    rdfs:comment "When a transaction was settled. Missing while open."@en ;
+    rdfs:range xsd:date .

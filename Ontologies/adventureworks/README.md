@@ -23,6 +23,8 @@ The main things:
 | `aw:PurchaseOrder` | What the company buys | `aw:orderedFrom`: a vendor. `aw:purchaseTotal` |
 | `aw:WorkOrder` | What the factory makes | `aw:about`, `aw:quantity`, `aw:scrapped` |
 | `aw:Assignment` | An employee in a department for a time | `aw:employee`, `aw:department`, `aw:startDate`, `aw:endDate` |
+| `aw:PhoneEntry` | One phone number with its type | `aw:phoneOf`, `aw:phoneNumber`, `aw:phoneType` |
+| `aw:AddressUse` | An address used for one purpose | `aw:addressOf`, `aw:usedAddress`, `aw:addressType` |
 
 ## What surprises people
 
@@ -32,11 +34,15 @@ The main things:
 - **`aw:Order` is only sales.** Purchases are `aw:PurchaseOrder`.
 - **`aw:about` leads to a product** from many kinds of record, and several share `aw:quantity` and `aw:listPrice`. Say the class, such as `a aw:OrderLine`.
 - **The department now** is the assignment without an `aw:endDate`.
+- **`aw:phone` and `aw:address` do not say which kind.** For a mobile or home one, go through `aw:PhoneEntry` or `aw:AddressUse`.
+- **A step of a work order** has its plan at `aw:scheduledStartDate` and what happened at `aw:actualStartDate`. A work order has `aw:startDate`. The product of a step is `aw:stepOf`, then `aw:about`.
+- **Every sales order is shipped:** `aw:orderStatus` is always 5.
+- `aw:productLine`, `aw:productClass`, `aw:style` and `aw:stateCode` are padded with spaces, like `aw:language`.
 - `aw:total` includes tax and freight.
 - A translation's words are at `aw:text`, then `aw:description`. Its `aw:language` is padded with spaces: ask with `STRSTARTS(?language, "fr")`.
 
 ## Not covered
 
-System logs, password hashes, and the tables of documents, pictures and drawings. Also login names, national ID numbers, card numbers, and XML, geography and tree columns.
+System logs, password hashes, and the tables of documents, pictures and drawings. Also login names, national ID numbers, card numbers, expiry dates and approval codes, XML, geography and tree columns, columns that are empty or zero in every row, and bookkeeping such as `ModifiedDate`.
 
 ScOWL-Nest has the licence of the data.
