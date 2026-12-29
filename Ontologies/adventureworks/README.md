@@ -1,21 +1,42 @@
 # AdventureWorks
 
-Microsoft's sample bicycle maker, in the edition of 2022. The ontology covers who buys: 4 of its 71 tables. The words start with `aw:`, which is `http://example.com/adventureworks/`.
+Microsoft's sample bicycle maker, in the edition of 2022: who buys, what is made and bought, and who works there. The ontology covers 60 of its 71 tables. The words start with `aw:`, which is `http://example.com/adventureworks/`.
 
-| Class | What it is | Table | Properties |
-|---|---|---|---|
-| `aw:Party` | A person or an organisation. `aw:Person` and `aw:Store` are kinds of it | | `aw:name` |
-| `aw:Person` | A human being | `Person.Person` | `aw:lastName`, which is also an `aw:name` |
-| `aw:Store` | A shop that buys to sell again | `Sales.Store` | `aw:name` |
-| `aw:Customer` | Someone who buys | `Sales.Customer` | `aw:buyer`: a party |
-| `aw:Order` | One purchase | `Sales.SalesOrderHeader` | `aw:placedBy`: a customer. `aw:orderDate`, `aw:total` |
+| File in `ontology/` | What it covers |
+|---|---|
+| `meaning.ttl`, `sales.ttl` | Parties, customers and sales orders |
+| `trade.ttl` | Order lines, sales reasons, carriers, exchange rates and tax |
+| `products.ttl` | Products, offers, stock, work orders and transactions |
+| `purchasing.ttl` | Vendors and purchase orders |
+| `people.ttl` | Employees, addresses, contacts, territories and cards |
+
+The main things:
+
+| Class | What it is | Main properties |
+|---|---|---|
+| `aw:Party` | A person or an organisation. `aw:Person`, `aw:Store` and `aw:Vendor` are kinds of it | `aw:name`, `aw:address` |
+| `aw:Employee` | A person who works there. `aw:SalesPerson` is a kind of it | `aw:jobTitle`, `aw:hireDate` |
+| `aw:Customer` | Someone who buys | `aw:buyer`: a party |
+| `aw:Order` | A sale | `aw:placedBy`, `aw:orderDate`, `aw:total`, `aw:salesPerson`, `aw:inTerritory` |
+| `aw:OrderLine` | A product on a sale | `aw:partOf`, `aw:about`: a product. `aw:quantity`, `aw:lineTotal` |
+| `aw:Product` | A bicycle or a part | `aw:thingName`, `aw:inSubcategory`, `aw:listPrice` |
+| `aw:PurchaseOrder` | What the company buys | `aw:orderedFrom`: a vendor. `aw:purchaseTotal` |
+| `aw:WorkOrder` | What the factory makes | `aw:about`, `aw:quantity`, `aw:scrapped` |
+| `aw:Assignment` | An employee in a department for a time | `aw:employee`, `aw:department`, `aw:startDate`, `aw:endDate` |
 
 ## What surprises people
 
-- **A customer can have two buyers.** 635 customers are a person who buys for a store, so asking for the buyer's name gives two rows for each of their orders. Add `?buyer a aw:Store` for one.
-- **A customer is not a person.** It is the role of buying. The names are on the buyer.
-- A person's `aw:name` is only the last name, and many people share one.
+- **Parties have `aw:name`, everything else has `aw:thingName`.** A person's `aw:name` is only the last name, and many people share one.
+- **A customer can have two buyers.** 635 customers are a person who buys for a store. Add `?buyer a aw:Store` for one.
+- **A customer is not a person.** It is the role of buying.
+- **`aw:Order` is only sales.** Purchases are `aw:PurchaseOrder`.
+- **`aw:about` leads to a product** from many kinds of record, and several share `aw:quantity` and `aw:listPrice`. Say the class, such as `a aw:OrderLine`.
+- **The department now** is the assignment without an `aw:endDate`.
 - `aw:total` includes tax and freight.
-- Products, employees and purchases are not covered yet. `scowl-nest describe sqlserver/adventureworks` lists every table.
+- A translation's words are at `aw:text`, then `aw:description`. Its `aw:language` is padded with spaces: ask with `STRSTARTS(?language, "fr")`.
+
+## Not covered
+
+System logs, password hashes, and the tables of documents, pictures and drawings. Also login names, national ID numbers, card numbers, and XML, geography and tree columns.
 
 ScOWL-Nest has the licence of the data.

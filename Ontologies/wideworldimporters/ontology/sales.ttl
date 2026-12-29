@@ -1,0 +1,160 @@
+# What is sold: orders, invoices and payments. It builds on company.ttl.
+@prefix wwi: <http://example.com/wideworldimporters/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+wwi:Order a owl:Class ;
+    rdfs:label "Order"@en ;
+    rdfs:comment "What a customer asks for."@en .
+
+wwi:OrderLine a owl:Class ;
+    rdfs:label "Order Line"@en ;
+    rdfs:comment "One product on an order."@en .
+
+wwi:Invoice a owl:Class ;
+    rdfs:label "Invoice"@en ;
+    rdfs:comment "What a customer is charged for. Each comes from one order."@en .
+
+wwi:InvoiceLine a owl:Class ;
+    rdfs:label "Invoice Line"@en ;
+    rdfs:comment "One product on an invoice."@en .
+
+wwi:CustomerTransaction a owl:Class ;
+    rdfs:label "Customer Transaction"@en ;
+    rdfs:comment "A charge to a customer, or a payment by one."@en .
+
+wwi:SpecialDeal a owl:Class ;
+    rdfs:label "Special Deal"@en ;
+    rdfs:comment "A discount for a time. There are 2."@en .
+
+wwi:placedBy a owl:ObjectProperty ;
+    rdfs:label "placed by"@en ;
+    rdfs:domain wwi:Order ;
+    rdfs:range wwi:Customer .
+
+wwi:salesPerson a owl:ObjectProperty ;
+    rdfs:label "sales person"@en ;
+    rdfs:range wwi:Person .
+
+wwi:orderDate a owl:DatatypeProperty ;
+    rdfs:label "order date"@en ;
+    rdfs:comment "The day of a sales order or purchase order."@en ;
+    rdfs:range xsd:date .
+
+wwi:expectedDelivery a owl:DatatypeProperty ;
+    rdfs:label "expected delivery"@en ;
+    rdfs:range xsd:date .
+
+wwi:backorder a owl:ObjectProperty ;
+    rdfs:label "backorder"@en ;
+    rdfs:comment "The later order for what could not be picked."@en ;
+    rdfs:domain wwi:Order ;
+    rdfs:range wwi:Order .
+
+wwi:partOf a owl:ObjectProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:comment "The order or invoice that a line is on."@en .
+
+wwi:item a owl:ObjectProperty ;
+    rdfs:label "item"@en ;
+    rdfs:comment "The product that a line, stock movement or deal is about."@en ;
+    rdfs:range wwi:StockItem .
+
+wwi:quantity a owl:DatatypeProperty ;
+    rdfs:label "quantity"@en ;
+    rdfs:comment "How many, on a line or a stock movement. Negative when goods leave the warehouse."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:unitPrice a owl:DatatypeProperty ;
+    rdfs:label "unit price"@en ;
+    rdfs:comment "The price of one, without tax."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:taxRate a owl:DatatypeProperty ;
+    rdfs:label "tax rate"@en ;
+    rdfs:comment "In percent."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:taxAmount a owl:DatatypeProperty ;
+    rdfs:label "tax amount"@en ;
+    rdfs:range xsd:decimal .
+
+wwi:lineProfit a owl:DatatypeProperty ;
+    rdfs:label "line profit"@en ;
+    rdfs:domain wwi:InvoiceLine ;
+    rdfs:range xsd:decimal .
+
+wwi:amount a owl:DatatypeProperty ;
+    rdfs:label "amount with tax"@en ;
+    rdfs:comment "What an invoice line or a transaction comes to, with tax."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:invoiceFor a owl:ObjectProperty ;
+    rdfs:label "invoice for"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range wwi:Order .
+
+wwi:invoicedTo a owl:ObjectProperty ;
+    rdfs:label "invoiced to"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range wwi:Customer .
+
+wwi:invoiceDate a owl:DatatypeProperty ;
+    rdfs:label "invoice date"@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:date .
+
+wwi:ofCustomer a owl:ObjectProperty ;
+    rdfs:label "of customer"@en ;
+    rdfs:comment "Whose transaction, deal or stock movement it is."@en ;
+    rdfs:range wwi:Customer .
+
+wwi:invoice a owl:ObjectProperty ;
+    rdfs:label "invoice"@en ;
+    rdfs:range wwi:Invoice .
+
+wwi:transactionType a owl:ObjectProperty ;
+    rdfs:label "transaction type"@en .
+
+wwi:paymentMethod a owl:ObjectProperty ;
+    rdfs:label "payment method"@en .
+
+wwi:transactionDate a owl:DatatypeProperty ;
+    rdfs:label "transaction date"@en ;
+    rdfs:range xsd:date .
+
+wwi:outstanding a owl:DatatypeProperty ;
+    rdfs:label "outstanding balance"@en ;
+    rdfs:comment "What is still to be paid."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:startDate a owl:DatatypeProperty ;
+    rdfs:label "start date"@en ;
+    rdfs:domain wwi:SpecialDeal ;
+    rdfs:range xsd:date .
+
+wwi:endDate a owl:DatatypeProperty ;
+    rdfs:label "end date"@en ;
+    rdfs:domain wwi:SpecialDeal ;
+    rdfs:range xsd:date .
+
+wwi:dealDescription a owl:DatatypeProperty ;
+    rdfs:label "deal description"@en ;
+    rdfs:domain wwi:SpecialDeal ;
+    rdfs:range xsd:string .
+
+wwi:discountPercent a owl:DatatypeProperty ;
+    rdfs:label "discount percent"@en ;
+    rdfs:domain wwi:SpecialDeal ;
+    rdfs:range xsd:decimal .
+
+wwi:forGroup a owl:ObjectProperty ;
+    rdfs:label "for group"@en ;
+    rdfs:domain wwi:SpecialDeal ;
+    rdfs:range wwi:BuyingGroup .
+
+wwi:forStockGroup a owl:ObjectProperty ;
+    rdfs:label "for stock group"@en ;
+    rdfs:domain wwi:SpecialDeal ;
+    rdfs:range wwi:StockGroup .

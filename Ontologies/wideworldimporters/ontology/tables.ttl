@@ -1,0 +1,300 @@
+# Where the things in the other files are in the Wide World Importers database.
+# Tables that end in _Archive hold old versions of rows, and are left out.
+@prefix wwi:  <http://example.com/wideworldimporters/> .
+@prefix map: <http://example.com/wideworldimporters/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Person
+    rr:logicalTable [ rr:tableName "Application.People" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/person/{PersonID}" ; rr:class wwi:Person ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "FullName" ] ] ,
+        [ rr:predicate wwi:employee ; rr:objectMap [ rr:column "IsEmployee" ] ] ,
+        [ rr:predicate wwi:isSalesperson ; rr:objectMap [ rr:column "IsSalesperson" ] ] ,
+        [ rr:predicate wwi:email ; rr:objectMap [ rr:column "EmailAddress" ] ] ,
+        [ rr:predicate wwi:phone ; rr:objectMap [ rr:column "PhoneNumber" ] ] .
+
+map:Country
+    rr:logicalTable [ rr:tableName "Application.Countries" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/country/{CountryID}" ; rr:class wwi:Country ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "CountryName" ] ] ,
+        [ rr:predicate wwi:population ; rr:objectMap [ rr:column "LatestRecordedPopulation" ] ] ,
+        [ rr:predicate wwi:continent ; rr:objectMap [ rr:column "Continent" ] ] ,
+        [ rr:predicate wwi:region ; rr:objectMap [ rr:column "Region" ] ] .
+
+map:State
+    rr:logicalTable [ rr:tableName "Application.StateProvinces" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/state/{StateProvinceID}" ; rr:class wwi:StateProvince ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "StateProvinceName" ] ] ,
+        [ rr:predicate wwi:code ; rr:objectMap [ rr:column "StateProvinceCode" ] ] ,
+        [ rr:predicate wwi:salesTerritory ; rr:objectMap [ rr:column "SalesTerritory" ] ] ,
+        [ rr:predicate wwi:population ; rr:objectMap [ rr:column "LatestRecordedPopulation" ] ] ,
+        [ rr:predicate wwi:inCountry ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/country/{CountryID}" ] ] .
+
+map:City
+    rr:logicalTable [ rr:tableName "Application.Cities" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/city/{CityID}" ; rr:class wwi:City ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "CityName" ] ] ,
+        [ rr:predicate wwi:population ; rr:objectMap [ rr:column "LatestRecordedPopulation" ] ] ,
+        [ rr:predicate wwi:inState ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/state/{StateProvinceID}" ] ] .
+
+map:DeliveryMethod
+    rr:logicalTable [ rr:tableName "Application.DeliveryMethods" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/delivery/{DeliveryMethodID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "DeliveryMethodName" ] ] .
+
+map:PaymentMethod
+    rr:logicalTable [ rr:tableName "Application.PaymentMethods" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/payment/{PaymentMethodID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "PaymentMethodName" ] ] .
+
+map:TransactionType
+    rr:logicalTable [ rr:tableName "Application.TransactionTypes" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/transactiontype/{TransactionTypeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "TransactionTypeName" ] ] .
+
+map:BuyingGroup
+    rr:logicalTable [ rr:tableName "Sales.BuyingGroups" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/buyinggroup/{BuyingGroupID}" ; rr:class wwi:BuyingGroup ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "BuyingGroupName" ] ] .
+
+map:CustomerCategory
+    rr:logicalTable [ rr:tableName "Sales.CustomerCategories" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/customercategory/{CustomerCategoryID}" ; rr:class wwi:CustomerCategory ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "CustomerCategoryName" ] ] .
+
+map:Customer
+    rr:logicalTable [ rr:tableName "Sales.Customers" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/customer/{CustomerID}" ; rr:class wwi:Customer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "CustomerName" ] ] ,
+        [ rr:predicate wwi:creditLimit ; rr:objectMap [ rr:column "CreditLimit" ] ] ,
+        [ rr:predicate wwi:accountOpened ; rr:objectMap [ rr:column "AccountOpenedDate" ] ] ,
+        [ rr:predicate wwi:standardDiscount ; rr:objectMap [ rr:column "StandardDiscountPercentage" ] ] ,
+        [ rr:predicate wwi:onCreditHold ; rr:objectMap [ rr:column "IsOnCreditHold" ] ] ,
+        [ rr:predicate wwi:paymentDays ; rr:objectMap [ rr:column "PaymentDays" ] ] ,
+        [ rr:predicate wwi:phone ; rr:objectMap [ rr:column "PhoneNumber" ] ] ,
+        [ rr:predicate wwi:website ; rr:objectMap [ rr:column "WebsiteURL" ] ] ,
+        [ rr:predicate wwi:street ; rr:objectMap [ rr:column "DeliveryAddressLine2" ] ] ,
+        [ rr:predicate wwi:postalCode ; rr:objectMap [ rr:column "DeliveryPostalCode" ] ] ,
+        [ rr:predicate wwi:category ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customercategory/{CustomerCategoryID}" ] ] ,
+        [ rr:predicate wwi:buyingGroup ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/buyinggroup/{BuyingGroupID}" ] ] ,
+        [ rr:predicate wwi:billedTo ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{BillToCustomerID}" ] ] ,
+        [ rr:predicate wwi:primaryContact ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/person/{PrimaryContactPersonID}" ] ] ,
+        [ rr:predicate wwi:city ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/city/{DeliveryCityID}" ] ] ,
+        [ rr:predicate wwi:deliveryMethod ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/delivery/{DeliveryMethodID}" ] ] .
+
+map:SupplierCategory
+    rr:logicalTable [ rr:tableName "Purchasing.SupplierCategories" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/suppliercategory/{SupplierCategoryID}" ; rr:class wwi:SupplierCategory ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "SupplierCategoryName" ] ] .
+
+map:Supplier
+    rr:logicalTable [ rr:tableName "Purchasing.Suppliers" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/supplier/{SupplierID}" ; rr:class wwi:Supplier ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "SupplierName" ] ] ,
+        [ rr:predicate wwi:paymentDays ; rr:objectMap [ rr:column "PaymentDays" ] ] ,
+        [ rr:predicate wwi:phone ; rr:objectMap [ rr:column "PhoneNumber" ] ] ,
+        [ rr:predicate wwi:website ; rr:objectMap [ rr:column "WebsiteURL" ] ] ,
+        [ rr:predicate wwi:category ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/suppliercategory/{SupplierCategoryID}" ] ] ,
+        [ rr:predicate wwi:primaryContact ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/person/{PrimaryContactPersonID}" ] ] ,
+        [ rr:predicate wwi:city ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/city/{DeliveryCityID}" ] ] ,
+        [ rr:predicate wwi:deliveryMethod ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/delivery/{DeliveryMethodID}" ] ] .
+
+map:Order
+    rr:logicalTable [ rr:tableName "Sales.Orders" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/order/{OrderID}" ; rr:class wwi:Order ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
+        [ rr:predicate wwi:expectedDelivery ; rr:objectMap [ rr:column "ExpectedDeliveryDate" ] ] ,
+        [ rr:predicate wwi:placedBy ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{CustomerID}" ] ] ,
+        [ rr:predicate wwi:salesPerson ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/person/{SalespersonPersonID}" ] ] ,
+        [ rr:predicate wwi:backorder ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/order/{BackorderOrderID}" ] ] .
+
+map:OrderLine
+    rr:logicalTable [ rr:tableName "Sales.OrderLines" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/orderline/{OrderLineID}" ; rr:class wwi:OrderLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate wwi:unitPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate wwi:taxRate ; rr:objectMap [ rr:column "TaxRate" ] ] ,
+        [ rr:predicate wwi:partOf ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/order/{OrderID}" ] ] ,
+        [ rr:predicate wwi:item ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ] .
+
+map:Invoice
+    rr:logicalTable [ rr:tableName "Sales.Invoices" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/invoice/{InvoiceID}" ; rr:class wwi:Invoice ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:invoiceDate ; rr:objectMap [ rr:column "InvoiceDate" ] ] ,
+        [ rr:predicate wwi:invoiceFor ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/order/{OrderID}" ] ] ,
+        [ rr:predicate wwi:invoicedTo ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{CustomerID}" ] ] ,
+        [ rr:predicate wwi:billedTo ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{BillToCustomerID}" ] ] ,
+        [ rr:predicate wwi:salesPerson ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/person/{SalespersonPersonID}" ] ] ,
+        [ rr:predicate wwi:deliveryMethod ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/delivery/{DeliveryMethodID}" ] ] .
+
+map:InvoiceLine
+    rr:logicalTable [ rr:tableName "Sales.InvoiceLines" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/invoiceline/{InvoiceLineID}" ; rr:class wwi:InvoiceLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate wwi:unitPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate wwi:taxRate ; rr:objectMap [ rr:column "TaxRate" ] ] ,
+        [ rr:predicate wwi:taxAmount ; rr:objectMap [ rr:column "TaxAmount" ] ] ,
+        [ rr:predicate wwi:lineProfit ; rr:objectMap [ rr:column "LineProfit" ] ] ,
+        [ rr:predicate wwi:amount ; rr:objectMap [ rr:column "ExtendedPrice" ] ] ,
+        [ rr:predicate wwi:partOf ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/invoice/{InvoiceID}" ] ] ,
+        [ rr:predicate wwi:item ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ] .
+
+map:CustomerTransaction
+    rr:logicalTable [ rr:tableName "Sales.CustomerTransactions" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/customertransaction/{CustomerTransactionID}" ; rr:class wwi:CustomerTransaction ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:transactionDate ; rr:objectMap [ rr:column "TransactionDate" ] ] ,
+        [ rr:predicate wwi:amount ; rr:objectMap [ rr:column "TransactionAmount" ] ] ,
+        [ rr:predicate wwi:taxAmount ; rr:objectMap [ rr:column "TaxAmount" ] ] ,
+        [ rr:predicate wwi:outstanding ; rr:objectMap [ rr:column "OutstandingBalance" ] ] ,
+        [ rr:predicate wwi:finalized ; rr:objectMap [ rr:column "IsFinalized" ] ] ,
+        [ rr:predicate wwi:ofCustomer ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{CustomerID}" ] ] ,
+        [ rr:predicate wwi:invoice ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/invoice/{InvoiceID}" ] ] ,
+        [ rr:predicate wwi:transactionType ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/transactiontype/{TransactionTypeID}" ] ] ,
+        [ rr:predicate wwi:paymentMethod ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/payment/{PaymentMethodID}" ] ] .
+
+map:SpecialDeal
+    rr:logicalTable [ rr:tableName "Sales.SpecialDeals" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/deal/{SpecialDealID}" ; rr:class wwi:SpecialDeal ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:dealDescription ; rr:objectMap [ rr:column "DealDescription" ] ] ,
+        [ rr:predicate wwi:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate wwi:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate wwi:discountPercent ; rr:objectMap [ rr:column "DiscountPercentage" ] ] ,
+        [ rr:predicate wwi:item ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ] ,
+        [ rr:predicate wwi:ofCustomer ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{CustomerID}" ] ] ,
+        [ rr:predicate wwi:forGroup ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/buyinggroup/{BuyingGroupID}" ] ] ,
+        [ rr:predicate wwi:forStockGroup ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/stockgroup/{StockGroupID}" ] ] .
+
+map:Color
+    rr:logicalTable [ rr:tableName "Warehouse.Colors" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/color/{ColorID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "ColorName" ] ] .
+
+map:PackageType
+    rr:logicalTable [ rr:tableName "Warehouse.PackageTypes" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/package/{PackageTypeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "PackageTypeName" ] ] .
+
+map:StockGroup
+    rr:logicalTable [ rr:tableName "Warehouse.StockGroups" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/stockgroup/{StockGroupID}" ; rr:class wwi:StockGroup ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "StockGroupName" ] ] .
+
+map:StockItem
+    rr:logicalTable [ rr:tableName "Warehouse.StockItems" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ; rr:class wwi:StockItem ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:name ; rr:objectMap [ rr:column "StockItemName" ] ] ,
+        [ rr:predicate wwi:brand ; rr:objectMap [ rr:column "Brand" ] ] ,
+        [ rr:predicate wwi:size ; rr:objectMap [ rr:column "Size" ] ] ,
+        [ rr:predicate wwi:unitPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate wwi:retailPrice ; rr:objectMap [ rr:column "RecommendedRetailPrice" ] ] ,
+        [ rr:predicate wwi:taxRate ; rr:objectMap [ rr:column "TaxRate" ] ] ,
+        [ rr:predicate wwi:chilled ; rr:objectMap [ rr:column "IsChillerStock" ] ] ,
+        [ rr:predicate wwi:leadTimeDays ; rr:objectMap [ rr:column "LeadTimeDays" ] ] ,
+        [ rr:predicate wwi:suppliedBy ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/supplier/{SupplierID}" ] ] .
+
+map:Holding
+    rr:logicalTable [ rr:tableName "Warehouse.StockItemHoldings" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:onHand ; rr:objectMap [ rr:column "QuantityOnHand" ] ] ,
+        [ rr:predicate wwi:reorderLevel ; rr:objectMap [ rr:column "ReorderLevel" ] ] ,
+        [ rr:predicate wwi:binLocation ; rr:objectMap [ rr:column "BinLocation" ] ] ,
+        [ rr:predicate wwi:lastCost ; rr:objectMap [ rr:column "LastCostPrice" ] ] .
+
+map:ItemGroup
+    rr:logicalTable [ rr:tableName "Warehouse.StockItemStockGroups" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:inGroup ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/stockgroup/{StockGroupID}" ] ] .
+
+map:Movement
+    rr:logicalTable [ rr:tableName "Warehouse.StockItemTransactions" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/movement/{StockItemTransactionID}" ; rr:class wwi:StockMovement ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:movedAt ; rr:objectMap [ rr:column "TransactionOccurredWhen" ] ] ,
+        [ rr:predicate wwi:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate wwi:item ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ] ,
+        [ rr:predicate wwi:transactionType ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/transactiontype/{TransactionTypeID}" ] ] ,
+        [ rr:predicate wwi:ofCustomer ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/customer/{CustomerID}" ] ] ,
+        [ rr:predicate wwi:ofSupplier ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/supplier/{SupplierID}" ] ] ,
+        [ rr:predicate wwi:invoice ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/invoice/{InvoiceID}" ] ] ,
+        [ rr:predicate wwi:ofPurchase ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/purchase/{PurchaseOrderID}" ] ] .
+
+map:PurchaseOrder
+    rr:logicalTable [ rr:tableName "Purchasing.PurchaseOrders" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/purchase/{PurchaseOrderID}" ; rr:class wwi:PurchaseOrder ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
+        [ rr:predicate wwi:expectedDelivery ; rr:objectMap [ rr:column "ExpectedDeliveryDate" ] ] ,
+        [ rr:predicate wwi:finalized ; rr:objectMap [ rr:column "IsOrderFinalized" ] ] ,
+        [ rr:predicate wwi:orderedFrom ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/supplier/{SupplierID}" ] ] ,
+        [ rr:predicate wwi:deliveryMethod ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/delivery/{DeliveryMethodID}" ] ] .
+
+map:PurchaseLine
+    rr:logicalTable [ rr:tableName "Purchasing.PurchaseOrderLines" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/purchaseline/{PurchaseOrderLineID}" ; rr:class wwi:PurchaseLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:orderedOuters ; rr:objectMap [ rr:column "OrderedOuters" ] ] ,
+        [ rr:predicate wwi:receivedOuters ; rr:objectMap [ rr:column "ReceivedOuters" ] ] ,
+        [ rr:predicate wwi:pricePerOuter ; rr:objectMap [ rr:column "ExpectedUnitPricePerOuter" ] ] ,
+        [ rr:predicate wwi:ofPurchase ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/purchase/{PurchaseOrderID}" ] ] ,
+        [ rr:predicate wwi:item ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ] .
+
+map:SupplierTransaction
+    rr:logicalTable [ rr:tableName "Purchasing.SupplierTransactions" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/suppliertransaction/{SupplierTransactionID}" ; rr:class wwi:SupplierTransaction ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:transactionDate ; rr:objectMap [ rr:column "TransactionDate" ] ] ,
+        [ rr:predicate wwi:amount ; rr:objectMap [ rr:column "TransactionAmount" ] ] ,
+        [ rr:predicate wwi:taxAmount ; rr:objectMap [ rr:column "TaxAmount" ] ] ,
+        [ rr:predicate wwi:outstanding ; rr:objectMap [ rr:column "OutstandingBalance" ] ] ,
+        [ rr:predicate wwi:finalized ; rr:objectMap [ rr:column "IsFinalized" ] ] ,
+        [ rr:predicate wwi:ofSupplier ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/supplier/{SupplierID}" ] ] ,
+        [ rr:predicate wwi:ofPurchase ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/purchase/{PurchaseOrderID}" ] ] ,
+        [ rr:predicate wwi:transactionType ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/transactiontype/{TransactionTypeID}" ] ] ,
+        [ rr:predicate wwi:paymentMethod ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/payment/{PaymentMethodID}" ] ] .
+
+map:RoomReading
+    rr:logicalTable [ rr:tableName "Warehouse.ColdRoomTemperatures" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/roomreading/{ColdRoomTemperatureID}" ; rr:class wwi:RoomReading ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:sensor ; rr:objectMap [ rr:column "ColdRoomSensorNumber" ] ] ,
+        [ rr:predicate wwi:recordedAt ; rr:objectMap [ rr:column "RecordedWhen" ] ] ,
+        [ rr:predicate wwi:temperature ; rr:objectMap [ rr:column "Temperature" ] ] .
+
+map:VehicleReading
+    rr:logicalTable [ rr:tableName "Warehouse.VehicleTemperatures" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/vehiclereading/{VehicleTemperatureID}" ; rr:class wwi:VehicleReading ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:vehicle ; rr:objectMap [ rr:column "VehicleRegistration" ] ] ,
+        [ rr:predicate wwi:sensor ; rr:objectMap [ rr:column "ChillerSensorNumber" ] ] ,
+        [ rr:predicate wwi:recordedAt ; rr:objectMap [ rr:column "RecordedWhen" ] ] ,
+        [ rr:predicate wwi:temperature ; rr:objectMap [ rr:column "Temperature" ] ] .
+
+map:ItemColor
+    rr:logicalTable [ rr:tableName "Warehouse.StockItems" ] ;
+    rr:subjectMap [ rr:template "http://example.com/wideworldimporters/item/{StockItemID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate wwi:hasColor ; rr:objectMap [ rr:template "http://example.com/wideworldimporters/color/{ColorID}" ] ] .

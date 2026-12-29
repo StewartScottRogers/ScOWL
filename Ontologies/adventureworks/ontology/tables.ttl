@@ -1,4 +1,4 @@
-# Where the things in meaning.ttl and sales.ttl are in the AdventureWorks database.
+# Where the things in the other files are in the AdventureWorks database.
 # The words that start with rr: are R2RML, the W3C's language for this.
 @prefix aw:  <http://example.com/adventureworks/> .
 @prefix map: <http://example.com/adventureworks/map/> .
@@ -7,19 +7,25 @@
 map:Person
     rr:logicalTable [ rr:tableName "Person.Person" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Person ] ;
-    rr:predicateObjectMap [ rr:predicate aw:lastName ; rr:objectMap [ rr:column "LastName" ] ] .
+    rr:predicateObjectMap
+        [ rr:predicate aw:lastName ; rr:objectMap [ rr:column "LastName" ] ] ,
+        [ rr:predicate aw:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
+        [ rr:predicate aw:personType ; rr:objectMap [ rr:column "PersonType" ] ] .
 
 map:Store
     rr:logicalTable [ rr:tableName "Sales.Store" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Store ] ;
-    rr:predicateObjectMap [ rr:predicate aw:name ; rr:objectMap [ rr:column "Name" ] ] .
+    rr:predicateObjectMap
+        [ rr:predicate aw:name ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:salesPerson ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{SalesPersonID}" ] ] .
 
 map:Customer
     rr:logicalTable [ rr:tableName "Sales.Customer" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/customer/{CustomerID}" ; rr:class aw:Customer ] ;
     rr:predicateObjectMap
         [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{PersonID}" ] ] ,
-        [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{StoreID}" ] ] .
+        [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{StoreID}" ] ] ,
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
 
 map:Order
     rr:logicalTable [ rr:tableName "Sales.SalesOrderHeader" ] ;
@@ -27,5 +33,477 @@ map:Order
     rr:predicateObjectMap
         [ rr:predicate aw:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
         [ rr:predicate aw:total ; rr:objectMap [ rr:column "TotalDue" ] ] ,
-        [ rr:predicate aw:placedBy ;
-          rr:objectMap [ rr:parentTriplesMap map:Customer ; rr:joinCondition [ rr:child "CustomerID" ; rr:parent "CustomerID" ] ] ] .
+        [ rr:predicate aw:subTotal ; rr:objectMap [ rr:column "SubTotal" ] ] ,
+        [ rr:predicate aw:tax ; rr:objectMap [ rr:column "TaxAmt" ] ] ,
+        [ rr:predicate aw:freight ; rr:objectMap [ rr:column "Freight" ] ] ,
+        [ rr:predicate aw:shipDate ; rr:objectMap [ rr:column "ShipDate" ] ] ,
+        [ rr:predicate aw:online ; rr:objectMap [ rr:column "OnlineOrderFlag" ] ] ,
+        [ rr:predicate aw:placedBy ; rr:objectMap [ rr:parentTriplesMap map:Customer ; rr:joinCondition [ rr:child "CustomerID" ; rr:parent "CustomerID" ] ] ] ,
+        [ rr:predicate aw:salesPerson ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{SalesPersonID}" ] ] ,
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] ,
+        [ rr:predicate aw:shipTo ; rr:objectMap [ rr:template "http://example.com/adventureworks/address/{ShipToAddressID}" ] ] ,
+        [ rr:predicate aw:billTo ; rr:objectMap [ rr:template "http://example.com/adventureworks/address/{BillToAddressID}" ] ] ,
+        [ rr:predicate aw:rate ; rr:objectMap [ rr:template "http://example.com/adventureworks/rate/{CurrencyRateID}" ] ] .
+
+map:OrderLine
+    rr:logicalTable [ rr:tableName "Sales.SalesOrderDetail" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/order/{SalesOrderID}/line/{SalesOrderDetailID}" ; rr:class aw:OrderLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "OrderQty" ] ] ,
+        [ rr:predicate aw:unitPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate aw:discount ; rr:objectMap [ rr:column "UnitPriceDiscount" ] ] ,
+        [ rr:predicate aw:lineTotal ; rr:objectMap [ rr:column "LineTotal" ] ] ,
+        [ rr:predicate aw:partOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/order/{SalesOrderID}" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:offer ; rr:objectMap [ rr:template "http://example.com/adventureworks/offer/{SpecialOfferID}" ] ] .
+
+map:SalesReason
+    rr:logicalTable [ rr:tableName "Sales.SalesReason" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/reason/{SalesReasonID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:OrderReason
+    rr:logicalTable [ rr:tableName "Sales.SalesOrderHeaderSalesReason" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/order/{SalesOrderID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:becauseOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/reason/{SalesReasonID}" ] ] .
+
+map:Rate
+    rr:logicalTable [ rr:tableName "Sales.CurrencyRate" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/rate/{CurrencyRateID}" ; rr:class aw:ExchangeRate ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:fromCurrency ; rr:objectMap [ rr:column "FromCurrencyCode" ] ] ,
+        [ rr:predicate aw:toCurrency ; rr:objectMap [ rr:column "ToCurrencyCode" ] ] ,
+        [ rr:predicate aw:averageRate ; rr:objectMap [ rr:column "AverageRate" ] ] ,
+        [ rr:predicate aw:rateDate ; rr:objectMap [ rr:column "CurrencyRateDate" ] ] .
+
+map:CountryCurrency
+    rr:logicalTable [ rr:tableName "Sales.CountryRegionCurrency" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:currency ; rr:objectMap [ rr:column "CurrencyCode" ] ] .
+
+map:Currency
+    rr:logicalTable [ rr:tableName "Sales.Currency" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/currency/{CurrencyCode}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:TaxRate
+    rr:logicalTable [ rr:tableName "Sales.SalesTaxRate" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/tax/{SalesTaxRateID}" ; rr:class aw:TaxRate ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:taxPercent ; rr:objectMap [ rr:column "TaxRate" ] ] ,
+        [ rr:predicate aw:taxedIn ; rr:objectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ] ] .
+
+map:Product
+    rr:logicalTable [ rr:tableName "Production.Product" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ; rr:class aw:Product ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:productNumber ; rr:objectMap [ rr:column "ProductNumber" ] ] ,
+        [ rr:predicate aw:color ; rr:objectMap [ rr:column "Color" ] ] ,
+        [ rr:predicate aw:listPrice ; rr:objectMap [ rr:column "ListPrice" ] ] ,
+        [ rr:predicate aw:standardCost ; rr:objectMap [ rr:column "StandardCost" ] ] ,
+        [ rr:predicate aw:madeHere ; rr:objectMap [ rr:column "MakeFlag" ] ] ,
+        [ rr:predicate aw:finishedGood ; rr:objectMap [ rr:column "FinishedGoodsFlag" ] ] ,
+        [ rr:predicate aw:sellStartDate ; rr:objectMap [ rr:column "SellStartDate" ] ] ,
+        [ rr:predicate aw:sellEndDate ; rr:objectMap [ rr:column "SellEndDate" ] ] ,
+        [ rr:predicate aw:size ; rr:objectMap [ rr:column "Size" ] ] ,
+        [ rr:predicate aw:weight ; rr:objectMap [ rr:column "Weight" ] ] ,
+        [ rr:predicate aw:weightUnit ; rr:objectMap [ rr:column "WeightUnitMeasureCode" ] ] ,
+        [ rr:predicate aw:inSubcategory ; rr:objectMap [ rr:template "http://example.com/adventureworks/subcategory/{ProductSubcategoryID}" ] ] ,
+        [ rr:predicate aw:model ; rr:objectMap [ rr:template "http://example.com/adventureworks/model/{ProductModelID}" ] ] .
+
+map:Subcategory
+    rr:logicalTable [ rr:tableName "Production.ProductSubcategory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/subcategory/{ProductSubcategoryID}" ; rr:class aw:Subcategory ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:inCategory ; rr:objectMap [ rr:template "http://example.com/adventureworks/category/{ProductCategoryID}" ] ] .
+
+map:Category
+    rr:logicalTable [ rr:tableName "Production.ProductCategory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/category/{ProductCategoryID}" ; rr:class aw:Category ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Model
+    rr:logicalTable [ rr:tableName "Production.ProductModel" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/model/{ProductModelID}" ; rr:class aw:ProductModel ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Translation
+    rr:logicalTable [ rr:tableName "Production.ProductModelProductDescriptionCulture" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/translation/{ProductModelID}/{ProductDescriptionID}" ; rr:class aw:Translation ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:language ; rr:objectMap [ rr:column "CultureID" ] ] ,
+        [ rr:predicate aw:translationOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/model/{ProductModelID}" ] ] .
+
+map:TranslationText
+    rr:logicalTable [ rr:tableName "Production.ProductDescription" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/description/{ProductDescriptionID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:description ; rr:objectMap [ rr:column "Description" ] ] .
+
+map:TranslationLink
+    rr:logicalTable [ rr:tableName "Production.ProductModelProductDescriptionCulture" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/translation/{ProductModelID}/{ProductDescriptionID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:text ; rr:objectMap [ rr:template "http://example.com/adventureworks/description/{ProductDescriptionID}" ] ] .
+
+map:Culture
+    rr:logicalTable [ rr:tableName "Production.Culture" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/culture/{CultureID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:UnitMeasure
+    rr:logicalTable [ rr:tableName "Production.UnitMeasure" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/unit/{UnitMeasureCode}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Review
+    rr:logicalTable [ rr:tableName "Production.ProductReview" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/review/{ProductReviewID}" ; rr:class aw:Review ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:rating ; rr:objectMap [ rr:column "Rating" ] ] ,
+        [ rr:predicate aw:reviewerName ; rr:objectMap [ rr:column "ReviewerName" ] ] ,
+        [ rr:predicate aw:reviewDate ; rr:objectMap [ rr:column "ReviewDate" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:Offer
+    rr:logicalTable [ rr:tableName "Sales.SpecialOffer" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/offer/{SpecialOfferID}" ; rr:class aw:Offer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:description ; rr:objectMap [ rr:column "Description" ] ] ,
+        [ rr:predicate aw:discountPercent ; rr:objectMap [ rr:column "DiscountPct" ] ] ,
+        [ rr:predicate aw:offerType ; rr:objectMap [ rr:column "Type" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] .
+
+map:OfferProduct
+    rr:logicalTable [ rr:tableName "Sales.SpecialOfferProduct" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/offer/{SpecialOfferID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:offeredOn ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:PriceRecord
+    rr:logicalTable [ rr:tableName "Production.ProductListPriceHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}/price/{StartDate}" ; rr:class aw:PriceRecord ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:listPrice ; rr:objectMap [ rr:column "ListPrice" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:CostRecord
+    rr:logicalTable [ rr:tableName "Production.ProductCostHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}/cost/{StartDate}" ; rr:class aw:CostRecord ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:standardCost ; rr:objectMap [ rr:column "StandardCost" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:Location
+    rr:logicalTable [ rr:tableName "Production.Location" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ; rr:class aw:Location ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Stock
+    rr:logicalTable [ rr:tableName "Production.ProductInventory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/stock/{ProductID}/{LocationID}" ; rr:class aw:Stock ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:at ; rr:objectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ] ] .
+
+map:Component
+    rr:logicalTable [ rr:tableName "Production.BillOfMaterials" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/component/{BillOfMaterialsID}" ; rr:class aw:Component ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:perAssembly ; rr:objectMap [ rr:column "PerAssemblyQty" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:assembly ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductAssemblyID}" ] ] ,
+        [ rr:predicate aw:part ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ComponentID}" ] ] .
+
+map:WorkOrder
+    rr:logicalTable [ rr:tableName "Production.WorkOrder" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/work/{WorkOrderID}" ; rr:class aw:WorkOrder ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "OrderQty" ] ] ,
+        [ rr:predicate aw:scrapped ; rr:objectMap [ rr:column "ScrappedQty" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:scrappedFor ; rr:objectMap [ rr:template "http://example.com/adventureworks/scrap/{ScrapReasonID}" ] ] .
+
+map:ScrapReason
+    rr:logicalTable [ rr:tableName "Production.ScrapReason" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/scrap/{ScrapReasonID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Operation
+    rr:logicalTable [ rr:tableName "Production.WorkOrderRouting" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/work/{WorkOrderID}/step/{OperationSequence}" ; rr:class aw:Operation ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:plannedCost ; rr:objectMap [ rr:column "PlannedCost" ] ] ,
+        [ rr:predicate aw:actualCost ; rr:objectMap [ rr:column "ActualCost" ] ] ,
+        [ rr:predicate aw:stepOf ; rr:objectMap [ rr:template "http://example.com/adventureworks/work/{WorkOrderID}" ] ] ,
+        [ rr:predicate aw:at ; rr:objectMap [ rr:template "http://example.com/adventureworks/location/{LocationID}" ] ] .
+
+map:Transaction
+    rr:logicalTable [ rr:tableName "Production.TransactionHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/transaction/{TransactionID}" ; rr:class aw:Transaction ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:transactionType ; rr:objectMap [ rr:column "TransactionType" ] ] ,
+        [ rr:predicate aw:transactionDate ; rr:objectMap [ rr:column "TransactionDate" ] ] ,
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate aw:actualCost ; rr:objectMap [ rr:column "ActualCost" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:ArchivedTransaction
+    rr:logicalTable [ rr:tableName "Production.TransactionHistoryArchive" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/transaction/{TransactionID}" ; rr:class aw:Transaction ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:transactionType ; rr:objectMap [ rr:column "TransactionType" ] ] ,
+        [ rr:predicate aw:transactionDate ; rr:objectMap [ rr:column "TransactionDate" ] ] ,
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate aw:actualCost ; rr:objectMap [ rr:column "ActualCost" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:CartItem
+    rr:logicalTable [ rr:tableName "Sales.ShoppingCartItem" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/cart/{ShoppingCartItemID}" ; rr:class aw:CartItem ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:Vendor
+    rr:logicalTable [ rr:tableName "Purchasing.Vendor" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Vendor ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:name ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:creditRating ; rr:objectMap [ rr:column "CreditRating" ] ] ,
+        [ rr:predicate aw:preferred ; rr:objectMap [ rr:column "PreferredVendorStatus" ] ] ,
+        [ rr:predicate aw:active ; rr:objectMap [ rr:column "ActiveFlag" ] ] .
+
+map:PurchaseOrder
+    rr:logicalTable [ rr:tableName "Purchasing.PurchaseOrderHeader" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/purchase/{PurchaseOrderID}" ; rr:class aw:PurchaseOrder ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:purchaseDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
+        [ rr:predicate aw:purchaseTotal ; rr:objectMap [ rr:column "TotalDue" ] ] ,
+        [ rr:predicate aw:purchaseStatus ; rr:objectMap [ rr:column "Status" ] ] ,
+        [ rr:predicate aw:shipDate ; rr:objectMap [ rr:column "ShipDate" ] ] ,
+        [ rr:predicate aw:orderedFrom ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{VendorID}" ] ] ,
+        [ rr:predicate aw:orderedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{EmployeeID}" ] ] ,
+        [ rr:predicate aw:shippedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/carrier/{ShipMethodID}" ] ] .
+
+map:PurchaseLine
+    rr:logicalTable [ rr:tableName "Purchasing.PurchaseOrderDetail" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/purchase/{PurchaseOrderID}/line/{PurchaseOrderDetailID}" ; rr:class aw:PurchaseLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:quantity ; rr:objectMap [ rr:column "OrderQty" ] ] ,
+        [ rr:predicate aw:unitPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate aw:lineTotal ; rr:objectMap [ rr:column "LineTotal" ] ] ,
+        [ rr:predicate aw:receivedQuantity ; rr:objectMap [ rr:column "ReceivedQty" ] ] ,
+        [ rr:predicate aw:rejectedQuantity ; rr:objectMap [ rr:column "RejectedQty" ] ] ,
+        [ rr:predicate aw:lineOfPurchase ; rr:objectMap [ rr:template "http://example.com/adventureworks/purchase/{PurchaseOrderID}" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] .
+
+map:Carrier
+    rr:logicalTable [ rr:tableName "Purchasing.ShipMethod" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/carrier/{ShipMethodID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:shipMethod ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:OrderCarrier
+    rr:logicalTable [ rr:tableName "Sales.SalesOrderHeader" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/order/{SalesOrderID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:shippedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/carrier/{ShipMethodID}" ] ] .
+
+map:Supply
+    rr:logicalTable [ rr:tableName "Purchasing.ProductVendor" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/supply/{ProductID}/{BusinessEntityID}" ; rr:class aw:Supply ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:unitPrice ; rr:objectMap [ rr:column "StandardPrice" ] ] ,
+        [ rr:predicate aw:leadTimeDays ; rr:objectMap [ rr:column "AverageLeadTime" ] ] ,
+        [ rr:predicate aw:about ; rr:objectMap [ rr:template "http://example.com/adventureworks/product/{ProductID}" ] ] ,
+        [ rr:predicate aw:suppliedBy ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+
+map:Employee
+    rr:logicalTable [ rr:tableName "HumanResources.Employee" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Employee ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:jobTitle ; rr:objectMap [ rr:column "JobTitle" ] ] ,
+        [ rr:predicate aw:hireDate ; rr:objectMap [ rr:column "HireDate" ] ] ,
+        [ rr:predicate aw:birthDate ; rr:objectMap [ rr:column "BirthDate" ] ] ,
+        [ rr:predicate aw:gender ; rr:objectMap [ rr:column "Gender" ] ] ,
+        [ rr:predicate aw:salaried ; rr:objectMap [ rr:column "SalariedFlag" ] ] ,
+        [ rr:predicate aw:vacationHours ; rr:objectMap [ rr:column "VacationHours" ] ] ,
+        [ rr:predicate aw:sickLeaveHours ; rr:objectMap [ rr:column "SickLeaveHours" ] ] .
+
+map:SalesPerson
+    rr:logicalTable [ rr:tableName "Sales.SalesPerson" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:SalesPerson ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:salesYearToDate ; rr:objectMap [ rr:column "SalesYTD" ] ] ,
+        [ rr:predicate aw:commission ; rr:objectMap [ rr:column "CommissionPct" ] ] ,
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
+
+map:Department
+    rr:logicalTable [ rr:tableName "HumanResources.Department" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/department/{DepartmentID}" ; rr:class aw:Department ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:departmentGroup ; rr:objectMap [ rr:column "GroupName" ] ] .
+
+map:Assignment
+    rr:logicalTable [ rr:tableName "HumanResources.EmployeeDepartmentHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/assignment/{BusinessEntityID}/{DepartmentID}/{ShiftID}/{StartDate}" ; rr:class aw:Assignment ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:employee ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:department ; rr:objectMap [ rr:template "http://example.com/adventureworks/department/{DepartmentID}" ] ] ,
+        [ rr:predicate aw:onShift ; rr:objectMap [ rr:template "http://example.com/adventureworks/shift/{ShiftID}" ] ] .
+
+map:Shift
+    rr:logicalTable [ rr:tableName "HumanResources.Shift" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/shift/{ShiftID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:shift ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:PayRate
+    rr:logicalTable [ rr:tableName "HumanResources.EmployeePayHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/pay/{BusinessEntityID}/{RateChangeDate}" ; rr:class aw:PayRate ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:hourlyRate ; rr:objectMap [ rr:column "Rate" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "RateChangeDate" ] ] ,
+        [ rr:predicate aw:employee ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+
+map:Candidate
+    rr:logicalTable [ rr:tableName "HumanResources.JobCandidate" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/candidate/{JobCandidateID}" ; rr:class aw:Candidate ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:employee ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+
+map:Email
+    rr:logicalTable [ rr:tableName "Person.EmailAddress" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:email ; rr:objectMap [ rr:column "EmailAddress" ] ] .
+
+map:Phone
+    rr:logicalTable [ rr:tableName "Person.PersonPhone" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:phone ; rr:objectMap [ rr:column "PhoneNumber" ] ] .
+
+map:PhoneType
+    rr:logicalTable [ rr:tableName "Person.PhoneNumberType" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/phonetype/{PhoneNumberTypeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Address
+    rr:logicalTable [ rr:tableName "Person.Address" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/address/{AddressID}" ; rr:class aw:Address ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:street ; rr:objectMap [ rr:column "AddressLine1" ] ] ,
+        [ rr:predicate aw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate aw:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
+        [ rr:predicate aw:inState ; rr:objectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ] ] .
+
+map:PartyAddress
+    rr:logicalTable [ rr:tableName "Person.BusinessEntityAddress" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:address ; rr:objectMap [ rr:template "http://example.com/adventureworks/address/{AddressID}" ] ] .
+
+map:AddressType
+    rr:logicalTable [ rr:tableName "Person.AddressType" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/addresstype/{AddressTypeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:State
+    rr:logicalTable [ rr:tableName "Person.StateProvince" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/state/{StateProvinceID}" ; rr:class aw:StateProvince ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:inCountry ; rr:objectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ] ] ,
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
+
+map:Country
+    rr:logicalTable [ rr:tableName "Person.CountryRegion" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ; rr:class aw:Country ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Territory
+    rr:logicalTable [ rr:tableName "Sales.SalesTerritory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ; rr:class aw:Territory ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:thingName ; rr:objectMap [ rr:column "Name" ] ] ,
+        [ rr:predicate aw:territoryGroup ; rr:objectMap [ rr:column "Group" ] ] ,
+        [ rr:predicate aw:salesYearToDate ; rr:objectMap [ rr:column "SalesYTD" ] ] ,
+        [ rr:predicate aw:inCountry ; rr:objectMap [ rr:template "http://example.com/adventureworks/country/{CountryRegionCode}" ] ] .
+
+map:Contact
+    rr:logicalTable [ rr:tableName "Person.BusinessEntityContact" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/contact/{BusinessEntityID}/{PersonID}/{ContactTypeID}" ; rr:class aw:Contact ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:contactFor ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:contactPerson ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{PersonID}" ] ] .
+
+map:ContactRole
+    rr:logicalTable [ rr:tableName "Person.BusinessEntityContact" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/contact/{BusinessEntityID}/{PersonID}/{ContactTypeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:roleType ; rr:objectMap [ rr:template "http://example.com/adventureworks/contacttype/{ContactTypeID}" ] ] .
+
+map:ContactType
+    rr:logicalTable [ rr:tableName "Person.ContactType" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/contacttype/{ContactTypeID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:contactRole ; rr:objectMap [ rr:column "Name" ] ] .
+
+map:Quota
+    rr:logicalTable [ rr:tableName "Sales.SalesPersonQuotaHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/quota/{BusinessEntityID}/{QuotaDate}" ; rr:class aw:Quota ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:quota ; rr:objectMap [ rr:column "SalesQuota" ] ] ,
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "QuotaDate" ] ] ,
+        [ rr:predicate aw:salesPerson ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .
+
+map:TerritoryAssignment
+    rr:logicalTable [ rr:tableName "Sales.SalesTerritoryHistory" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/territoryassignment/{BusinessEntityID}/{TerritoryID}/{StartDate}" ; rr:class aw:TerritoryAssignment ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:startDate ; rr:objectMap [ rr:column "StartDate" ] ] ,
+        [ rr:predicate aw:endDate ; rr:objectMap [ rr:column "EndDate" ] ] ,
+        [ rr:predicate aw:salesPerson ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] ,
+        [ rr:predicate aw:inTerritory ; rr:objectMap [ rr:template "http://example.com/adventureworks/territory/{TerritoryID}" ] ] .
+
+map:Card
+    rr:logicalTable [ rr:tableName "Sales.CreditCard" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/card/{CreditCardID}" ; rr:class aw:Card ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:cardType ; rr:objectMap [ rr:column "CardType" ] ] .
+
+map:CardOwner
+    rr:logicalTable [ rr:tableName "Sales.PersonCreditCard" ] ;
+    rr:subjectMap [ rr:template "http://example.com/adventureworks/card/{CreditCardID}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate aw:cardOwner ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ] ] .

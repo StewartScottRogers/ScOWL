@@ -9,6 +9,8 @@ What well-known databases mean, written down as ontologies (OWL, R2RML) that [Sc
 | [northwind](Ontologies/northwind) | Microsoft's small trading company |
 | [sakila](Ontologies/sakila) | A DVD rental shop |
 | [airline](Ontologies/airline) | Flights and bookings of an airline |
+| [contoso](Ontologies/contoso) | An electronics retailer |
+| [wideworldimporters](Ontologies/wideworldimporters) | Microsoft's sample wholesaler |
 
 The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest).
 

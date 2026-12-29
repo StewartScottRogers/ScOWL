@@ -1,0 +1,155 @@
+# What is stocked, bought and measured. It builds on company.ttl and sales.ttl.
+@prefix wwi: <http://example.com/wideworldimporters/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+wwi:StockItem a owl:Class ;
+    rdfs:label "Stock Item"@en ;
+    rdfs:comment "A product that is stocked and sold."@en .
+
+wwi:StockGroup a owl:Class ;
+    rdfs:label "Stock Group"@en ;
+    rdfs:comment "A group of products, such as Clothing. A product can be in several."@en .
+
+wwi:StockMovement a owl:Class ;
+    rdfs:label "Stock Movement"@en ;
+    rdfs:comment "Goods coming in or going out, or a count that corrects the stock."@en .
+
+wwi:PurchaseOrder a owl:Class ;
+    rdfs:label "Purchase Order"@en ;
+    rdfs:comment "What Wide World Importers orders from a supplier. wwi:Order is the other way round."@en .
+
+wwi:PurchaseLine a owl:Class ;
+    rdfs:label "Purchase Line"@en ;
+    rdfs:comment "One product on a purchase order."@en .
+
+wwi:SupplierTransaction a owl:Class ;
+    rdfs:label "Supplier Transaction"@en ;
+    rdfs:comment "A bill from a supplier, or a payment to one."@en .
+
+wwi:RoomReading a owl:Class ;
+    rdfs:label "Cold Room Reading"@en ;
+    rdfs:comment "The latest temperature of one sensor in the cold room."@en .
+
+wwi:VehicleReading a owl:Class ;
+    rdfs:label "Vehicle Reading"@en ;
+    rdfs:comment "The temperature of one sensor in a van at one time."@en .
+
+wwi:suppliedBy a owl:ObjectProperty ;
+    rdfs:label "supplied by"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range wwi:Supplier .
+
+wwi:inGroup a owl:ObjectProperty ;
+    rdfs:label "in group"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range wwi:StockGroup .
+
+wwi:brand a owl:DatatypeProperty ;
+    rdfs:label "brand"@en ;
+    rdfs:comment "Most have none."@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .
+
+wwi:hasColor a owl:ObjectProperty ;
+    rdfs:label "colour"@en ;
+    rdfs:comment "Many products have none."@en ;
+    rdfs:domain wwi:StockItem .
+
+wwi:size a owl:DatatypeProperty ;
+    rdfs:label "size"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .
+
+wwi:retailPrice a owl:DatatypeProperty ;
+    rdfs:label "recommended retail price"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:decimal .
+
+wwi:chilled a owl:DatatypeProperty ;
+    rdfs:label "chilled"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:boolean .
+
+wwi:leadTimeDays a owl:DatatypeProperty ;
+    rdfs:label "lead time in days"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:integer .
+
+wwi:onHand a owl:DatatypeProperty ;
+    rdfs:label "quantity on hand"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:integer .
+
+wwi:reorderLevel a owl:DatatypeProperty ;
+    rdfs:label "reorder level"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:integer .
+
+wwi:binLocation a owl:DatatypeProperty ;
+    rdfs:label "bin location"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .
+
+wwi:lastCost a owl:DatatypeProperty ;
+    rdfs:label "last cost price"@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:decimal .
+
+wwi:movedAt a owl:DatatypeProperty ;
+    rdfs:label "moved at"@en ;
+    rdfs:domain wwi:StockMovement ;
+    rdfs:range xsd:dateTime .
+
+wwi:orderedFrom a owl:ObjectProperty ;
+    rdfs:label "ordered from"@en ;
+    rdfs:domain wwi:PurchaseOrder ;
+    rdfs:range wwi:Supplier .
+
+wwi:ofPurchase a owl:ObjectProperty ;
+    rdfs:label "of purchase"@en ;
+    rdfs:range wwi:PurchaseOrder .
+
+wwi:orderedOuters a owl:DatatypeProperty ;
+    rdfs:label "ordered outers"@en ;
+    rdfs:comment "An outer is a box of several."@en ;
+    rdfs:domain wwi:PurchaseLine ;
+    rdfs:range xsd:integer .
+
+wwi:receivedOuters a owl:DatatypeProperty ;
+    rdfs:label "received outers"@en ;
+    rdfs:domain wwi:PurchaseLine ;
+    rdfs:range xsd:integer .
+
+wwi:pricePerOuter a owl:DatatypeProperty ;
+    rdfs:label "expected price per outer"@en ;
+    rdfs:domain wwi:PurchaseLine ;
+    rdfs:range xsd:decimal .
+
+wwi:finalized a owl:DatatypeProperty ;
+    rdfs:label "finalized"@en ;
+    rdfs:range xsd:boolean .
+
+wwi:ofSupplier a owl:ObjectProperty ;
+    rdfs:label "of supplier"@en ;
+    rdfs:comment "Whose transaction or stock movement it is."@en ;
+    rdfs:range wwi:Supplier .
+
+wwi:sensor a owl:DatatypeProperty ;
+    rdfs:label "sensor number"@en ;
+    rdfs:range xsd:integer .
+
+wwi:temperature a owl:DatatypeProperty ;
+    rdfs:label "temperature"@en ;
+    rdfs:comment "In degrees Celsius."@en ;
+    rdfs:range xsd:decimal .
+
+wwi:recordedAt a owl:DatatypeProperty ;
+    rdfs:label "recorded at"@en ;
+    rdfs:range xsd:dateTime .
+
+wwi:vehicle a owl:DatatypeProperty ;
+    rdfs:label "vehicle registration"@en ;
+    rdfs:domain wwi:VehicleReading ;
+    rdfs:range xsd:string .

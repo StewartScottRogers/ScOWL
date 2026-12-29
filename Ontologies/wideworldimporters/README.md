@@ -1,0 +1,36 @@
+# Wide World Importers
+
+Microsoft's sample wholesaler. The ontology covers 30 of its 48 tables. The words start with `wwi:`, which is `http://example.com/wideworldimporters/`.
+
+| File in `ontology/` | What it covers |
+|---|---|
+| `company.ttl` | People, customers, suppliers and places |
+| `sales.ttl` | Orders, invoices, payments and deals |
+| `warehouse.ttl` | Products, stock, purchases and temperatures |
+
+| Class | What it is | Main properties |
+|---|---|---|
+| `wwi:Customer` | A shop that buys | `wwi:name`, `wwi:category`, `wwi:buyingGroup`, `wwi:city` |
+| `wwi:Order` | What a customer asks for | `wwi:placedBy`, `wwi:orderDate`, `wwi:salesPerson` |
+| `wwi:Invoice` | What is charged | `wwi:invoiceFor`: an order. `wwi:invoicedTo`, `wwi:invoiceDate` |
+| `wwi:InvoiceLine` | A product on an invoice | `wwi:partOf`, `wwi:item`, `wwi:quantity`, `wwi:amount`, `wwi:lineProfit` |
+| `wwi:StockItem` | A product | `wwi:name`, `wwi:suppliedBy`, `wwi:inGroup`, `wwi:onHand`, `wwi:hasColor` |
+| `wwi:PurchaseOrder` | What is bought | `wwi:orderedFrom`: a supplier. `wwi:orderDate` |
+| `wwi:StockMovement` | Goods in or out | `wwi:item`, `wwi:quantity`, `wwi:movedAt`, `wwi:transactionType` |
+
+## What surprises people
+
+- **Everything is called `wwi:name`.** Say which you mean, with a class.
+- **An order has no total,** and neither has an invoice. Add up `wwi:amount` of the invoice lines.
+- **`wwi:Order` is only sales.** Purchases are `wwi:PurchaseOrder`.
+- **`wwi:item`, `wwi:quantity` and `wwi:partOf` are shared** by several kinds of line. Say the class.
+- **A stock movement's quantity is negative** when goods leave.
+- A transaction's `wwi:amount` is negative for a payment from a customer.
+- Who is invoiced and who pays can differ: `wwi:invoicedTo` and `wwi:billedTo`.
+- Many cities share a name.
+
+## Not covered
+
+The 17 `_Archive` tables, which hold old versions of rows, and `Application.SystemParameters`. Also bank details, passwords, logon names, pictures, map shapes and long notes.
+
+ScOWL-Nest has the licence of the data.

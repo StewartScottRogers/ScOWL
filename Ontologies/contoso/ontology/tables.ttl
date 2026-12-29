@@ -1,0 +1,92 @@
+# Where the things in company.ttl and sales.ttl are in the Contoso database.
+# The table sales repeats orders and orderrows. Only its exchange rate is taken from it.
+@prefix ct:  <http://example.com/contoso/> .
+@prefix map: <http://example.com/contoso/map/> .
+@prefix rr:  <http://www.w3.org/ns/r2rml#> .
+
+map:Customer
+    rr:logicalTable [ rr:tableName "customer" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/customer/{CustomerKey}" ; rr:class ct:Customer ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:givenName ; rr:objectMap [ rr:column "GivenName" ] ] ,
+        [ rr:predicate ct:surname ; rr:objectMap [ rr:column "Surname" ] ] ,
+        [ rr:predicate ct:gender ; rr:objectMap [ rr:column "Gender" ] ] ,
+        [ rr:predicate ct:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate ct:state ; rr:objectMap [ rr:column "StateFull" ] ] ,
+        [ rr:predicate ct:country ; rr:objectMap [ rr:column "CountryFull" ] ] ,
+        [ rr:predicate ct:continent ; rr:objectMap [ rr:column "Continent" ] ] ,
+        [ rr:predicate ct:birthday ; rr:objectMap [ rr:column "Birthday" ] ] ,
+        [ rr:predicate ct:occupation ; rr:objectMap [ rr:column "Occupation" ] ] ,
+        [ rr:predicate ct:company ; rr:objectMap [ rr:column "Company" ] ] .
+
+map:Store
+    rr:logicalTable [ rr:tableName "store" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/store/{StoreKey}" ; rr:class ct:Store ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:name ; rr:objectMap [ rr:column "Description" ] ] ,
+        [ rr:predicate ct:state ; rr:objectMap [ rr:column "State" ] ] ,
+        [ rr:predicate ct:country ; rr:objectMap [ rr:column "CountryName" ] ] ,
+        [ rr:predicate ct:openDate ; rr:objectMap [ rr:column "OpenDate" ] ] ,
+        [ rr:predicate ct:closeDate ; rr:objectMap [ rr:column "CloseDate" ] ] ,
+        [ rr:predicate ct:status ; rr:objectMap [ rr:column "Status" ] ] ,
+        [ rr:predicate ct:squareMeters ; rr:objectMap [ rr:column "SquareMeters" ] ] .
+
+map:Product
+    rr:logicalTable [ rr:tableName "product" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/product/{ProductKey}" ; rr:class ct:Product ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:name ; rr:objectMap [ rr:column "ProductName" ] ] ,
+        [ rr:predicate ct:brand ; rr:objectMap [ rr:column "Brand" ] ] ,
+        [ rr:predicate ct:manufacturer ; rr:objectMap [ rr:column "Manufacturer" ] ] ,
+        [ rr:predicate ct:color ; rr:objectMap [ rr:column "Color" ] ] ,
+        [ rr:predicate ct:category ; rr:objectMap [ rr:column "CategoryName" ] ] ,
+        [ rr:predicate ct:subcategory ; rr:objectMap [ rr:column "SubCategoryName" ] ] ,
+        [ rr:predicate ct:listPrice ; rr:objectMap [ rr:column "Price" ] ] ,
+        [ rr:predicate ct:listCost ; rr:objectMap [ rr:column "Cost" ] ] .
+
+map:Day
+    rr:logicalTable [ rr:tableName "date" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/day/{DateKey}" ; rr:class ct:Day ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:date ; rr:objectMap [ rr:column "Date" ] ] ,
+        [ rr:predicate ct:year ; rr:objectMap [ rr:column "Year" ] ] ,
+        [ rr:predicate ct:month ; rr:objectMap [ rr:column "Month" ] ] ,
+        [ rr:predicate ct:dayOfWeek ; rr:objectMap [ rr:column "DayofWeek" ] ] ,
+        [ rr:predicate ct:workingDay ; rr:objectMap [ rr:column "WorkingDay" ] ] .
+
+map:Order
+    rr:logicalTable [ rr:tableName "orders" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/order/{OrderKey}" ; rr:class ct:Order ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
+        [ rr:predicate ct:deliveryDate ; rr:objectMap [ rr:column "DeliveryDate" ] ] ,
+        [ rr:predicate ct:currency ; rr:objectMap [ rr:column "CurrencyCode" ] ] ,
+        [ rr:predicate ct:placedBy ; rr:objectMap [ rr:template "http://example.com/contoso/customer/{CustomerKey}" ] ] ,
+        [ rr:predicate ct:soldBy ; rr:objectMap [ rr:template "http://example.com/contoso/store/{StoreKey}" ] ] ,
+        [ rr:predicate ct:orderedOn ; rr:objectMap [ rr:parentTriplesMap map:Day ; rr:joinCondition [ rr:child "OrderDate" ; rr:parent "Date" ] ] ] .
+
+map:OrderLine
+    rr:logicalTable [ rr:tableName "orderrows" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/order/{OrderKey}/line/{LineNumber}" ; rr:class ct:OrderLine ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:quantity ; rr:objectMap [ rr:column "Quantity" ] ] ,
+        [ rr:predicate ct:unitPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
+        [ rr:predicate ct:netPrice ; rr:objectMap [ rr:column "NetPrice" ] ] ,
+        [ rr:predicate ct:unitCost ; rr:objectMap [ rr:column "UnitCost" ] ] ,
+        [ rr:predicate ct:partOf ; rr:objectMap [ rr:template "http://example.com/contoso/order/{OrderKey}" ] ] ,
+        [ rr:predicate ct:product ; rr:objectMap [ rr:template "http://example.com/contoso/product/{ProductKey}" ] ] .
+
+map:LineRate
+    rr:logicalTable [ rr:tableName "sales" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/order/{OrderKey}/line/{LineNumber}" ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:rateToOrderCurrency ; rr:objectMap [ rr:column "ExchangeRate" ] ] .
+
+map:ExchangeRate
+    rr:logicalTable [ rr:tableName "currencyexchange" ] ;
+    rr:subjectMap [ rr:template "http://example.com/contoso/rate/{FromCurrency}/{ToCurrency}/{Date}" ; rr:class ct:ExchangeRate ] ;
+    rr:predicateObjectMap
+        [ rr:predicate ct:fromCurrency ; rr:objectMap [ rr:column "FromCurrency" ] ] ,
+        [ rr:predicate ct:toCurrency ; rr:objectMap [ rr:column "ToCurrency" ] ] ,
+        [ rr:predicate ct:rateDate ; rr:objectMap [ rr:column "Date" ] ] ,
+        [ rr:predicate ct:rate ; rr:objectMap [ rr:column "Exchange" ] ] .

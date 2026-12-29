@@ -1,0 +1,6 @@
+# How many customers are there of each kind?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?category (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a wwi:Customer ; wwi:category ?c .
+  ?c wwi:name ?category
+} GROUP BY ?category ORDER BY DESC(?customers) ?category

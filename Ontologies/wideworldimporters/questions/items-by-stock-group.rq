@@ -1,0 +1,6 @@
+# How many products are in each group?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?group (COUNT(?item) AS ?items) WHERE {
+  ?item wwi:inGroup ?g .
+  ?g wwi:name ?group
+} GROUP BY ?group ORDER BY DESC(?items) ?group

@@ -1,0 +1,5 @@
+# How many orders were paid in each currency?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?currency (COUNT(?order) AS ?orders) WHERE {
+  ?order a ct:Order ; ct:currency ?currency
+} GROUP BY ?currency ORDER BY DESC(?orders) ?currency

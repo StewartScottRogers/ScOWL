@@ -1,0 +1,7 @@
+# How many employees work in each department now?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?department (COUNT(?assignment) AS ?employees) WHERE {
+  ?assignment aw:department ?d .
+  ?d aw:thingName ?department
+  FILTER NOT EXISTS { ?assignment aw:endDate ?end }
+} GROUP BY ?department ORDER BY DESC(?employees) ?department

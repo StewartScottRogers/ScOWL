@@ -1,0 +1,6 @@
+# How many purchase orders went to each supplier?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?supplier (COUNT(?purchase) AS ?orders) WHERE {
+  ?purchase wwi:orderedFrom ?s .
+  ?s wwi:name ?supplier
+} GROUP BY ?supplier ORDER BY DESC(?orders) ?supplier

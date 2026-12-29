@@ -1,0 +1,130 @@
+# More about sales orders: their lines, reasons, money and tax. It builds on sales.ttl.
+@prefix aw: <http://example.com/adventureworks/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+aw:OrderLine a owl:Class ;
+    rdfs:label "Sales Order Line"@en ;
+    rdfs:comment "One product on a sales order."@en .
+
+aw:ExchangeRate a owl:Class ;
+    rdfs:label "Exchange Rate"@en ;
+    rdfs:comment "What one US dollar was worth in another currency on one day."@en .
+
+aw:TaxRate a owl:Class ;
+    rdfs:label "Tax Rate"@en ;
+    rdfs:comment "The sales tax of a state or province."@en .
+
+aw:partOf a owl:ObjectProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:domain aw:OrderLine ;
+    rdfs:range aw:Order .
+
+aw:offer a owl:ObjectProperty ;
+    rdfs:label "offer"@en ;
+    rdfs:domain aw:OrderLine ;
+    rdfs:range aw:Offer .
+
+aw:unitPrice a owl:DatatypeProperty ;
+    rdfs:label "unit price"@en ;
+    rdfs:comment "The price of one on a sales or purchase line, or from a vendor."@en ;
+    rdfs:range xsd:decimal .
+
+aw:discount a owl:DatatypeProperty ;
+    rdfs:label "discount"@en ;
+    rdfs:comment "A part of 1."@en ;
+    rdfs:domain aw:OrderLine ;
+    rdfs:range xsd:decimal .
+
+aw:lineTotal a owl:DatatypeProperty ;
+    rdfs:label "line total"@en ;
+    rdfs:comment "What a sales or purchase line comes to, before tax and freight."@en ;
+    rdfs:range xsd:decimal .
+
+aw:shipDate a owl:DatatypeProperty ;
+    rdfs:label "ship date"@en ;
+    rdfs:range xsd:dateTime .
+
+aw:online a owl:DatatypeProperty ;
+    rdfs:label "online"@en ;
+    rdfs:comment "True for an order placed on the web."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:boolean .
+
+aw:subTotal a owl:DatatypeProperty ;
+    rdfs:label "sub total"@en ;
+    rdfs:comment "Without tax and freight."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:decimal .
+
+aw:tax a owl:DatatypeProperty ;
+    rdfs:label "tax"@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:decimal .
+
+aw:freight a owl:DatatypeProperty ;
+    rdfs:label "freight"@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range xsd:decimal .
+
+aw:shipTo a owl:ObjectProperty ;
+    rdfs:label "ship to"@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range aw:Address .
+
+aw:billTo a owl:ObjectProperty ;
+    rdfs:label "bill to"@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range aw:Address .
+
+aw:rate a owl:ObjectProperty ;
+    rdfs:label "rate"@en ;
+    rdfs:comment "Only orders in another currency than US dollars have one."@en ;
+    rdfs:domain aw:Order ;
+    rdfs:range aw:ExchangeRate .
+
+aw:fromCurrency a owl:DatatypeProperty ;
+    rdfs:label "from currency"@en ;
+    rdfs:domain aw:ExchangeRate ;
+    rdfs:range xsd:string .
+
+aw:toCurrency a owl:DatatypeProperty ;
+    rdfs:label "to currency"@en ;
+    rdfs:domain aw:ExchangeRate ;
+    rdfs:range xsd:string .
+
+aw:averageRate a owl:DatatypeProperty ;
+    rdfs:label "average rate"@en ;
+    rdfs:domain aw:ExchangeRate ;
+    rdfs:range xsd:decimal .
+
+aw:rateDate a owl:DatatypeProperty ;
+    rdfs:label "rate date"@en ;
+    rdfs:domain aw:ExchangeRate ;
+    rdfs:range xsd:dateTime .
+
+aw:currency a owl:DatatypeProperty ;
+    rdfs:label "currency"@en ;
+    rdfs:comment "A currency code used in the country."@en ;
+    rdfs:domain aw:Country ;
+    rdfs:range xsd:string .
+
+aw:taxPercent a owl:DatatypeProperty ;
+    rdfs:label "tax percent"@en ;
+    rdfs:domain aw:TaxRate ;
+    rdfs:range xsd:decimal .
+
+aw:taxedIn a owl:ObjectProperty ;
+    rdfs:label "taxed in"@en ;
+    rdfs:domain aw:TaxRate ;
+    rdfs:range aw:StateProvince .
+
+aw:becauseOf a owl:ObjectProperty ;
+    rdfs:label "because of"@en ;
+    rdfs:comment "Why the customer bought. An order can have several reasons or none."@en ;
+    rdfs:domain aw:Order .
+
+aw:shippedBy a owl:ObjectProperty ;
+    rdfs:label "shipped by"@en ;
+    rdfs:comment "The carrier of a sales or purchase order."@en .
