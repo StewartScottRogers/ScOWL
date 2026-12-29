@@ -30,7 +30,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 | Part | Works | Not yet |
 |---|---|---|
 | Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
-| Links to tables | R2RML with tables, templates, columns and joins | R2RML's SQL queries and constants |
+| Links to tables | R2RML with tables, views, templates, columns and joins | R2RML's constants. Its SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `BIND`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | `MINUS`, `VALUES`, other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
@@ -146,6 +146,12 @@ To calculate with a property, as in `SUM(?price * ?quantity)`, ScOWL must know t
 PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
 
 Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
+
+### No SQL in ontology files
+
+R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
+
+Create a view in the database instead, and name it with `rr:tableName`, as you would a table. Then the person who may change the database decides which SQL runs in it.
 
 ## Using ScOWL from C#
 
