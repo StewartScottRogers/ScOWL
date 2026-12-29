@@ -30,6 +30,32 @@ public sealed class PlugInCatalogueTests
     }
 
     [TestMethod]
+    public void Readers_TurtleAndOwlXml_BecomeOneOntology()
+    {
+        OntologySource turtle = new("a.ttl", "http://base.example/", () => new StringReader("""
+            @prefix ex: <http://example.com/> . @prefix owl: <http://www.w3.org/2002/07/owl#> .
+            @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+            ex:Party a owl:Class ; rdfs:label "Party" .
+            ex:Store a owl:Class ; rdfs:label "Shop" .
+            """));
+        OntologySource owlXml = new("b.owx", "http://base.example/", () => new StringReader("""
+            <Ontology xmlns="http://www.w3.org/2002/07/owl#" ontologyIRI="http://example.com/sales">
+              <Prefix name="ex" IRI="http://example.com/"/>
+              <Declaration><ObjectProperty abbreviatedIRI="ex:buyer"/></Declaration>
+              <SubClassOf><Class abbreviatedIRI="ex:Store"/><Class IRI="http://example.com/Party"/></SubClassOf>
+              <ObjectPropertyRange><ObjectProperty abbreviatedIRI="ex:buyer"/><Class abbreviatedIRI="ex:Party"/></ObjectPropertyRange>
+              <AnnotationAssertion><AnnotationProperty abbreviatedIRI="rdfs:comment"/><AbbreviatedIRI>ex:Store</AbbreviatedIRI><Literal>Sells.</Literal></AnnotationAssertion>
+            </Ontology>
+            """));
+
+        OntologyModel model = OntologyModel.Build(OntologyGraph.Load([owlXml, turtle], ReaderCatalogue.All));
+
+        OntologyClass store = model.Classes.Single(item => item.Iri == "http://example.com/Store");
+        Assert.AreEqual(("Shop", "Sells.", "http://example.com/Party"), (store.Label, store.Comment, store.Parents.Single()));
+        Assert.AreEqual("http://example.com/Party", model.Properties.Single().Ranges.Single());
+    }
+
+    [TestMethod]
     public void Databases_Names_AreUniqueAndDescribed()
     {
         Assert.IsNotEmpty(DatabaseCatalogue.All);

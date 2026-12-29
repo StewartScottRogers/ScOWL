@@ -1,3 +1,4 @@
+using ScOWL.Formats.OwlXml;
 using ScOWL.Formats.RdfXml;
 using ScOWL.Formats.Turtle;
 using ScOWL.Rdf;
@@ -12,5 +13,6 @@ public static class ReaderCatalogue
     [
         new TurtleReader(),
         new RdfXmlReader(),
+        new OwlXmlReader(),
     ];
 }

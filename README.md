@@ -18,18 +18,18 @@
 
 *What is planned, in progress and done. The [live task board](https://stewartscottrogers.github.io/ScOWL/board/) reads the files in [`Tasks/`](Tasks/README.md) and the open pull requests, and refreshes itself every two minutes.*
 
-## Status: early, and read-only (figures below dated 2026-12-28)
+## Status: early, and read-only (figures below dated 2026-12-29)
 
-ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
+ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
-- **Size.** `ScOWL.slnx` lists 22 production projects and 19 test projects.
-- **Tests.** 582 tests pass on Windows, 56 of them against a real SQL Server and 77 against a real PostgreSQL. All of them also pass on Linux. On macOS the 449 that need no database server pass, and the others have not been tried.
+- **Size.** `ScOWL.slnx` lists 23 production projects and 20 test projects.
+- **Tests.** 696 tests pass on Windows, 56 of them against a real SQL Server and 77 against a real PostgreSQL. All of them also pass on Linux. On macOS the 563 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It does this on Windows too, and on macOS without the two servers. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
 | Part | Works | Not yet |
 |---|---|---|
-| Ontology files | Turtle (`.ttl`) and RDF/XML (`.rdf`, `.owl`). Any number of files, mixed, in any order | OWL/XML and other formats |
+| Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order | Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL and SQLite | Every other database |
