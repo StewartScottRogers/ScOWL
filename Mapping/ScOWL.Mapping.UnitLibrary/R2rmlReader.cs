@@ -13,6 +13,7 @@ public static class R2rmlReader
     private const string R2rml = "http://www.w3.org/ns/r2rml#";
     private const string LogicalTable = R2rml + "logicalTable";
     private const string TableNameTerm = R2rml + "tableName";
+    private const string SqlQuery = R2rml + "sqlQuery";
     private const string SubjectMap = R2rml + "subjectMap";
     private const string Class = R2rml + "class";
     private const string PredicateObjectMap = R2rml + "predicateObjectMap";
@@ -59,6 +60,7 @@ public static class R2rmlReader
     {
         RefuseOthers(graph, id, LogicalTable, SubjectMap, PredicateObjectMap);
         SourcedTriple logicalTable = One(graph, id, LogicalTable);
+        RefuseSql(graph, logicalTable.Triple.Object);
         RefuseOthers(graph, logicalTable.Triple.Object, TableNameTerm);
         SourcedTriple tableName = One(graph, logicalTable.Triple.Object, TableNameTerm);
         TableName table = Parse(tableName, SqlIdentifier.ParseTable);
@@ -152,6 +154,15 @@ public static class R2rmlReader
         if (other is not null)
         {
             throw new MappingException($"{other.Origin}: ScOWL does not support rr:{OntologyModel.LastPartOf(other.Triple.Predicate.Value)} here yet.");
+        }
+    }
+
+    // Not "yet": ScOWL promises that a database gets no SQL but the SELECTs that ScOWL writes. The README says more.
+    private static void RefuseSql(OntologyGraph graph, RdfTerm logicalTable)
+    {
+        if (graph.About(logicalTable, SqlQuery).FirstOrDefault() is SourcedTriple query)
+        {
+            throw new MappingException($"{query.Origin}: ScOWL does not accept rr:sqlQuery, so that no SQL from a file can reach the database. Create a view with that query, and name the view with rr:tableName.");
         }
     }
 
