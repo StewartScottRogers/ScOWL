@@ -74,7 +74,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     {
         Candidate[] candidates = FindCandidates(pattern);
         return blocks
-            .SelectMany(block => candidates.Select(candidate => block.With(mapping, candidate.Map, candidate.Value, candidate.KnownDatatype, pattern)))
+            .SelectMany(block => candidates.Select((candidate, number) => block.With(mapping, candidate, candidates[..number], pattern)))
             .OfType<PlanBlock>();
     }
 
@@ -315,7 +315,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         SlotGroup slot = FindSlots(calculation, groups);
         if (slot.Shape is ChoiceShape)
         {
-            throw new QuestionException($"?{calculation.Variable} is a fixed value from the question. Only COUNT works on it.");
+            throw new QuestionException($"?{calculation.Variable} is a fixed value from the question or the ontology files. Only COUNT works on it.");
         }
 
         if (slot.Shape is not LiteralShape shape)
@@ -408,9 +408,6 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         NumberOperand number => new NumberSlot(number),
         _ => new TextSlot(value),
     };
-
-    /// <summary>A table that can answer a pattern, and the value that it gives with its datatype, when the ontology names one.</summary>
-    private sealed record Candidate(TableMap Map, ValueMap? Value, string? KnownDatatype);
 
     /// <summary>The slots of one shape of one variable, and what to put into them in a block without a value of that shape.</summary>
     private sealed record SlotGroup(string Variable, TermShape Shape, int FirstSlot, IReadOnlyList<Slot> Empty)

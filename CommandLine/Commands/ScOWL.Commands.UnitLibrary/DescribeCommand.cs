@@ -148,6 +148,7 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
         IEnumerable<string> columns = value switch
         {
             ColumnValue column => [column.Column],
+            ConstantValue constant => [$"always {constant.Term}"],
             TemplateValue template => template.Template.Columns,
             LinkValue { Joins.Count: 0 } => ["the same row"],
             LinkValue link => link.Joins.Select(join => join.Child),

@@ -21,7 +21,7 @@ public sealed class IriTemplate : IEquatable<IriTemplate>
     /// <summary>Gets the template as written.</summary>
     public string Text { get; }
 
-    /// <summary>Gets the columns, in order.</summary>
+    /// <summary>Gets the columns, in order. There are none when every row has the same IRI.</summary>
     public IReadOnlyList<string> Columns { get; }
 
     /// <summary>Reads a template.</summary>
@@ -68,6 +68,15 @@ public sealed class IriTemplate : IEquatable<IriTemplate>
         }
 
         return new IriTemplate(text, [.. literals], [.. columns.Select(SqlIdentifier.Unquote)]);
+    }
+
+    /// <summary>Makes a template without columns, which gives every row the same IRI.</summary>
+    /// <param name="iri">The IRI. A brace in it is an ordinary character.</param>
+    /// <returns>The template.</returns>
+    public static IriTemplate Always(string iri)
+    {
+        ArgumentNullException.ThrowIfNull(iri);
+        return new IriTemplate(iri, [iri], []);
     }
 
     /// <summary>Makes an IRI.</summary>

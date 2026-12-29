@@ -23,10 +23,15 @@ public abstract class RandomQuestionContractTests
                 [ rr:predicate ex:owner ; rr:objectMap [ rr:template "x:/{Owner}" ] ] .
         ex:P rr:logicalTable [ rr:tableName "Person" ] ; rr:subjectMap [ rr:template "x:/{Id}" ; rr:class ex:Person ] ;
             rr:predicateObjectMap [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ; rr:datatype xsd:string ] ] ,
-                [ rr:predicate ex:size ; rr:objectMap [ rr:column "Age" ; rr:datatype xsd:integer ] ] .
+                [ rr:predicate ex:size ; rr:objectMap [ rr:column "Age" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:note ; rr:object "b" ] , [ rr:predicate ex:owner ; rr:object <x:/3> ] .
+        ex:C rr:logicalTable [ rr:tableName "Store" ] ; rr:subject <x:/3> ;
+            rr:predicateObjectMap [ rr:predicateMap [ rr:constant ex:size ] ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; rr:object ex:Person ] .
         """;
 
-    // Number 3 is both a store and a person, and some values are missing.
+    // Number 3 is both a store and a person, and some values are missing. The mapping also gives fixed values, and some of
+    // those say again what a column says.
     private static readonly (int Id, int? Size, string? Note, int? Owner, string? Opened)[] Stores =
         [(1, 1, "a", 4, "2024-02-29"), (2, 2, null, 3, "2025-01-02"), (3, null, "b", 3, null), (5, 2, "a", null, "2025-12-31")];
     private static readonly (int Id, string? Note, int? Age)[] People = [(3, "b", 1), (4, null, 2), (6, "Ab", null)];
@@ -125,7 +130,10 @@ public abstract class RandomQuestionContractTests
             .. People.SelectMany(row => new (int, string, RdfTerm?)[]
             {
                 (row.Id, Vocabulary.RdfType, new Iri(Example + "Person")), (row.Id, Example + "note", Text(row.Note)), (row.Id, Example + "size", Number(row.Age)),
+                (row.Id, Example + "note", Text("b")), (row.Id, Example + "owner", new Iri("x:/3")),
             }),
+            .. Stores.Select(row => (3, Example + "size", (RdfTerm?)Number(row.Size))),
+            (3, Vocabulary.RdfType, new Iri(Example + "Person")),
         ];
         return facts
             .Where(fact => fact.Value is not null)

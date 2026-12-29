@@ -15,9 +15,13 @@ public static class R2rmlReader
     private const string TableNameTerm = R2rml + "tableName";
     private const string SqlQuery = R2rml + "sqlQuery";
     private const string SubjectMap = R2rml + "subjectMap";
+    private const string Subject = R2rml + "subject";
+    private const string Constant = R2rml + "constant";
     private const string Class = R2rml + "class";
     private const string PredicateObjectMap = R2rml + "predicateObjectMap";
     private const string Predicate = R2rml + "predicate";
+    private const string PredicateMap = R2rml + "predicateMap";
+    private const string Object = R2rml + "object";
     private const string ObjectMap = R2rml + "objectMap";
     private const string Template = R2rml + "template";
     private const string Column = R2rml + "column";
@@ -38,6 +42,7 @@ public static class R2rmlReader
         ArgumentNullException.ThrowIfNull(graph);
         (TableMap Map, SourcedTriple[] ValueOrigins)[] maps = graph.With(LogicalTable)
             .Concat(graph.With(SubjectMap))
+            .Concat(graph.With(Subject))
             .Select(sourced => sourced.Triple.Subject)
             .Distinct()
             .Select(id => ReadTableMap(graph, id))
@@ -58,45 +63,96 @@ public static class R2rmlReader
 
     private static (TableMap Map, SourcedTriple[] ValueOrigins) ReadTableMap(OntologyGraph graph, RdfTerm id)
     {
-        RefuseOthers(graph, id, LogicalTable, SubjectMap, PredicateObjectMap);
+        RefuseOthers(graph, id, LogicalTable, SubjectMap, Subject, PredicateObjectMap);
         SourcedTriple logicalTable = One(graph, id, LogicalTable);
         RefuseSql(graph, logicalTable.Triple.Object);
         RefuseOthers(graph, logicalTable.Triple.Object, TableNameTerm);
         SourcedTriple tableName = One(graph, logicalTable.Triple.Object, TableNameTerm);
         TableName table = Parse(tableName, SqlIdentifier.ParseTable);
 
-        SourcedTriple subjectMap = One(graph, id, SubjectMap);
-        RefuseOthers(graph, subjectMap.Triple.Object, Template, Class);
-        IriTemplate subject = Parse(One(graph, subjectMap.Triple.Object, Template), IriTemplate.Parse);
-        string[] classes = graph.About(subjectMap.Triple.Object, Class)
-            .Select(IriOf)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-
-        (PropertyMap Property, SourcedTriple Origin)[] properties = graph.About(id, PredicateObjectMap)
+        (IriTemplate subject, IEnumerable<string> namedClasses) = ReadSubject(graph, id);
+        ILookup<bool, (PropertyMap Property, SourcedTriple Origin)> statements = graph.About(id, PredicateObjectMap)
             .SelectMany(sourced => ReadProperties(graph, sourced.Triple.Object, sourced))
+            .ToLookup(entry => entry.Property.Property == Vocabulary.RdfType);
+        (PropertyMap Property, SourcedTriple Origin)[] properties = [.. statements[false]];
+        string[] classes = namedClasses
+            .Concat(statements[true].Select(entry => ClassOf(entry.Property.Value, entry.Origin)))
+            .Distinct()
+            .Order(StringComparer.Ordinal)
             .ToArray();
         TableMap map = new(id.ToString(), table, subject, classes, [.. properties.Select(entry => entry.Property)]);
         return (map, [.. properties.Select(entry => entry.Origin)]);
     }
 
+    private static (IriTemplate Subject, IEnumerable<string> Classes) ReadSubject(OntologyGraph graph, RdfTerm id)
+    {
+        SourcedTriple? hasShortForm = graph.About(id, Subject).FirstOrDefault();
+        if (hasShortForm is not null)
+        {
+            return graph.About(id, SubjectMap).Any()
+                ? throw new MappingException($"{hasShortForm.Origin}: {id} needs only one of rr:subject and rr:subjectMap.")
+                : (IriTemplate.Always(IriOf(One(graph, id, Subject))), []);
+        }
+
+        SourcedTriple subjectMap = One(graph, id, SubjectMap);
+        RdfTerm node = subjectMap.Triple.Object;
+        RefuseOthers(graph, node, Template, Constant, Class);
+        IEnumerable<string> classes = graph.About(node, Class).Select(IriOf);
+        if (!graph.About(node, Constant).Any())
+        {
+            return (Parse(One(graph, node, Template), IriTemplate.Parse), classes);
+        }
+
+        return graph.About(node, Template).Any()
+            ? throw new MappingException($"{subjectMap.Origin}: a subjectMap needs exactly one of rr:template and rr:constant.")
+            : (IriTemplate.Always(IriOf(One(graph, node, Constant))), classes);
+    }
+
+    // R2RML has two ways to name a class: rr:class, and rdf:type as a property with a fixed value.
+    private static string ClassOf(ValueMap value, SourcedTriple origin) => value is ConstantValue { Term: Iri iri }
+        ? iri.Value
+        : throw new MappingException($"{origin.Origin}: ScOWL does not support a class that differs from row to row yet. Name one class with rr:class or rr:constant.");
+
     private static IEnumerable<(PropertyMap Property, SourcedTriple Origin)> ReadProperties(OntologyGraph graph, RdfTerm node, SourcedTriple owner)
     {
-        RefuseOthers(graph, node, Predicate, ObjectMap);
-        SourcedTriple[] predicates = graph.About(node, Predicate).ToArray();
-        SourcedTriple[] values = graph.About(node, ObjectMap).ToArray();
+        RefuseOthers(graph, node, Predicate, PredicateMap, Object, ObjectMap);
+        string[] predicates =
+        [
+            .. graph.About(node, Predicate).Select(IriOf),
+            .. graph.About(node, PredicateMap).Select(map => IriOf(ReadConstant(graph, map.Triple.Object))),
+        ];
+        (ValueMap Value, SourcedTriple Origin)[] values =
+        [
+            .. graph.About(node, Object).Select(value => (CreateConstant(value), value)),
+            .. graph.About(node, ObjectMap).Select(map => (ReadValue(graph, map), map)),
+        ];
         if (predicates.Length == 0 || values.Length == 0)
         {
-            throw new MappingException($"{owner.Origin}: a predicateObjectMap needs an rr:predicate and an rr:objectMap.");
+            throw new MappingException($"{owner.Origin}: a predicateObjectMap needs an rr:predicate and an rr:objectMap or rr:object.");
         }
 
         return predicates.SelectMany(predicate => values.Select(value =>
-            (new PropertyMap(IriOf(predicate), ReadValue(graph, value)), value)));
+            (new PropertyMap(predicate, value.Value), value.Origin)));
     }
+
+    private static SourcedTriple ReadConstant(OntologyGraph graph, RdfTerm node)
+    {
+        RefuseOthers(graph, node, Constant);
+        return One(graph, node, Constant);
+    }
+
+    private static ValueMap CreateConstant(SourcedTriple sourced) => sourced.Triple.Object is Iri or Literal
+        ? new ConstantValue(sourced.Triple.Object)
+        : throw new MappingException($"{sourced.Origin}: rr:{OntologyModel.LastPartOf(sourced.Triple.Predicate.Value)} needs an IRI, a text or a number.");
 
     private static ValueMap ReadValue(OntologyGraph graph, SourcedTriple objectMap)
     {
         RdfTerm node = objectMap.Triple.Object;
+        if (graph.About(node, Constant).Any())
+        {
+            return CreateConstant(ReadConstant(graph, node));
+        }
+
         RefuseOthers(graph, node, Column, Datatype, Language, Template, ParentTriplesMap, JoinCondition);
         string[] kinds = new[] { Column, Template, ParentTriplesMap }.Where(kind => graph.About(node, kind).Any()).ToArray();
         return kinds switch
@@ -109,7 +165,7 @@ public static class R2rmlReader
             [ParentTriplesMap] => new LinkValue(
                 One(graph, node, ParentTriplesMap).Triple.Object.ToString()!,
                 [.. graph.About(node, JoinCondition).Select(join => ReadJoin(graph, join.Triple.Object))]),
-            _ => throw new MappingException($"{objectMap.Origin}: an objectMap needs exactly one of rr:column, rr:template and rr:parentTriplesMap."),
+            _ => throw new MappingException($"{objectMap.Origin}: an objectMap needs exactly one of rr:column, rr:template, rr:constant and rr:parentTriplesMap."),
         };
     }
 
