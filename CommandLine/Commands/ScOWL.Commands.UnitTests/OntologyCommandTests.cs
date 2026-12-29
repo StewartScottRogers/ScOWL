@@ -231,6 +231,31 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow("Truck", new[] { "2 of 2 linked columns are in the database." })]
+    [DataRow("Van", new[] { "Missing: Truck", "2 of 2 linked columns are in the database." })]
+    public void Check_TableOfWhichNoColumnIsLinked_MustBeThereToo(string existing, string[] expected)
+    {
+        _files.Add("shop/fixed.ttl", Prefixes + """ex:T rr:logicalTable [ rr:tableName "Truck" ] ; rr:subject ex:Fleet ; rr:predicateObjectMap [ rr:predicate ex:kind ; rr:object "road" ] .""");
+        TableName store = new("Sales", "Store");
+        _database.Columns = [new DatabaseColumn(store, "ID", "int"), new DatabaseColumn(store, "Name", "text"), new DatabaseColumn(new TableName(null, existing), "Id", "int")];
+
+        Assert.AreEqual(expected.Length == 1 ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure, Check("--connection", "x"));
+
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_PropertyWithAFixedValue_ShowsTheValue()
+    {
+        _files.Add("fixed.ttl", Prefixes + """ex:T rr:logicalTable [ rr:tableName "Truck" ] ; rr:subject ex:Fleet ; rr:predicateObjectMap [ rr:predicate ex:kind ; rr:object "road" ] .""");
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("kind", "--ontology", "fixed.ttl"), _error.ToString());
+
+        Assert.Contains("In the database: Truck (always ", _output.ToString());
+        Assert.Contains("road", _output.ToString());
+    }
+
+    [TestMethod]
     public void Check_UnexpectedArgument_IsAUsageError()
     {
         Assert.AreEqual(ScOWLExitCodes.UsageError, Check("extra"));

@@ -85,13 +85,53 @@ internal sealed class PlanBlock
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
 
     /// <summary>Makes a row of a table describe a subject and, when there is one, the value of a property.</summary>
-    internal PlanBlock? With(DatabaseMapping mapping, TableMap map, ValueMap? value, string? knownDatatype, Pattern pattern)
+    /// <param name="mapping">Every link to the tables.</param>
+    /// <param name="candidate">The table and the value.</param>
+    /// <param name="others">What other blocks use for the same pattern. A statement that one of them makes too is left to it.</param>
+    /// <param name="pattern">The pattern.</param>
+    internal PlanBlock? With(DatabaseMapping mapping, Candidate candidate, IReadOnlyList<Candidate> others, Pattern pattern)
     {
         PlanBlock next = new(_tables, _conditions, _variables, Branch);
-        string row = next.AddTable(map.Table);
-        bool isPossible = next.Bind(pattern.Subject, IriOf(map.Subject, row))
-            && (value is null || next.Bind(pattern.Object, next.ReadValue(mapping, value, row) with { KnownDatatype = knownDatatype }));
-        return isPossible ? next : null;
+        (BoundTerm subject, BoundTerm? value) = next.AddRow(mapping, candidate);
+        bool isPossible = next.Bind(pattern.Subject, subject) && (value is null || next.Bind(pattern.Object, value));
+        return isPossible
+            ? next.WithoutAny(others.Select(other => next.WithSameStatement(mapping, other, subject, value)).OfType<PlanBlock>())
+            : null;
+    }
+
+    /// <summary>
+    /// Adds a row that makes the same statement in another way: with a fixed term where this block has columns, or the
+    /// other way round. The two are in different slots, so the database cannot see that they are the same, and SPARQL
+    /// counts a statement once. It gives null where the database can see it, or where no row makes the same statement.
+    /// </summary>
+    private PlanBlock? WithSameStatement(DatabaseMapping mapping, Candidate other, BoundTerm subject, BoundTerm? value)
+    {
+        PlanBlock next = new(_tables, _conditions, _variables, Branch);
+        (BoundTerm otherSubject, BoundTerm? otherValue) = next.AddRow(mapping, other);
+        bool isInOtherSlots = IsFixed(subject) != IsFixed(otherSubject) || IsFixed(value) != IsFixed(otherValue);
+        if (!isInOtherSlots)
+        {
+            return null;
+        }
+
+        next.AddHasValues(otherSubject);
+        bool canBeSame = next.RequireSame(otherSubject, subject);
+        if (canBeSame && value is not null && otherValue is not null)
+        {
+            next.AddHasValues(otherValue);
+            canBeSame = next.RequireSame(otherValue, value);
+        }
+
+        return canBeSame ? next : null;
+    }
+
+    private static bool IsFixed(BoundTerm? term) => term?.Shape is FixedShape;
+
+    private (BoundTerm Subject, BoundTerm? Value) AddRow(DatabaseMapping mapping, Candidate candidate)
+    {
+        string row = AddTable(candidate.Map.Table);
+        BoundTerm subject = IriOf(candidate.Map.Subject, row);
+        return (subject, candidate.Value is null ? null : ReadValue(mapping, candidate.Value, row) with { KnownDatatype = candidate.KnownDatatype });
     }
 
     /// <summary>Gives variables the values of one row of a list. A variable that has a value already must have the same one.</summary>
@@ -154,8 +194,9 @@ internal sealed class PlanBlock
         }
     }
 
-    private static BoundTerm IriOf(IriTemplate template, string row) =>
-        new(new IriShape(template), [.. template.Columns.Select(column => new ColumnOperand(new ColumnReference(row, column)))]);
+    private static BoundTerm IriOf(IriTemplate template, string row) => template.Columns.Count == 0
+        ? BoundTerm.Of(new Iri(template.Text))
+        : new(new IriShape(template), [.. template.Columns.Select(column => new ColumnOperand(new ColumnReference(row, column)))]);
 
     private string AddTable(TableName table)
     {
@@ -170,6 +211,8 @@ internal sealed class PlanBlock
         {
             case ColumnValue column:
                 return new BoundTerm(new LiteralShape(column.Datatype, column.Language), [new ColumnOperand(new ColumnReference(row, column.Column))]);
+            case ConstantValue constant:
+                return BoundTerm.Of(constant.Term);
             case TemplateValue template:
                 return IriOf(template.Template, row);
             case LinkValue link:
@@ -193,18 +236,22 @@ internal sealed class PlanBlock
 
     private bool Bind(QuestionTerm wanted, BoundTerm found)
     {
-        // Where a column is NULL, the row says nothing.
-        foreach (ColumnOperand value in found.Values.Cast<ColumnOperand>())
-        {
-            Add(new HasValue(value.Column));
-        }
-
+        AddHasValues(found);
         if (wanted is Known known)
         {
             return Require(TermComparison.Compare(found, ComparisonOperator.Equal, BoundTerm.Of(known.Term)));
         }
 
         return Give(((Variable)wanted).Name, found);
+    }
+
+    // Where a column is NULL, the row says nothing.
+    private void AddHasValues(BoundTerm found)
+    {
+        foreach (ColumnOperand value in found.Values.Cast<ColumnOperand>())
+        {
+            Add(new HasValue(value.Column));
+        }
     }
 
     private bool Give(string name, BoundTerm value) =>

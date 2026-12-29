@@ -21,11 +21,17 @@ public sealed class DatabaseMapping(IReadOnlyList<TableMap> tables)
     public IEnumerable<(TableName Table, string Column)> UsedColumns() =>
         Tables.SelectMany(UsedColumnsOf).Distinct();
 
+    /// <summary>Lists every table that the maps use without any of its columns, because all they say of its rows is fixed.</summary>
+    /// <returns>The tables.</returns>
+    public IEnumerable<TableName> TablesWithoutUsedColumns() =>
+        Tables.Select(map => map.Table).Except(UsedColumns().Select(used => used.Table));
+
     private IEnumerable<(TableName Table, string Column)> UsedColumnsOf(TableMap map)
     {
         IEnumerable<(TableName, string)> ofValues = map.Properties.SelectMany(property => property.Value switch
         {
             ColumnValue column => [(map.Table, column.Column)],
+            ConstantValue => [],
             TemplateValue template => template.Template.Columns.Select(column => (map.Table, column)),
             LinkValue link => link.Joins.SelectMany(join => new[] { (map.Table, join.Child), (Find(link.ParentId).Table, join.Parent) }),
             _ => throw new NotSupportedException($"Unknown value map {property.Value.GetType().Name}."),

@@ -20,6 +20,10 @@ public sealed class QuestionPlannerTests
                 [ rr:predicate ex:self ; rr:objectMap [ rr:parentTriplesMap ex:S ] ] .
         ex:P rr:logicalTable [ rr:tableName "Person" ] ; rr:subjectMap [ rr:template "x:/party/{PID}" ; rr:class ex:Person ] ;
             rr:predicateObjectMap [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ; rr:datatype xsd:date ] ] .
+        ex:K rr:logicalTable [ rr:tableName "Kiosk" ] ; rr:subjectMap [ rr:template "x:/kiosk/{KID}" ; rr:class ex:Kiosk ] ;
+            rr:predicateObjectMap [ rr:predicate ex:kind ; rr:object "small"@en , 5 , ex:Retail ] , [ rr:predicate ex:ware ; rr:objectMap [ rr:column "Ware" ; rr:datatype xsd:string ] , [ rr:constant "tea" ] ] .
+        ex:C rr:logicalTable [ rr:tableName "Setting" ] ; rr:subject <x:/company> ;
+            rr:predicateObjectMap [ rr:predicateMap [ rr:constant ex:slogan ] ; rr:objectMap [ rr:column "Slogan" ; rr:language "en" ] ] .
         ex:L rr:logicalTable [ rr:tableName "Line" ] ; rr:subjectMap [ rr:template "x:/line/{A}/{B}" ; rr:class ex:Line ] .
         """;
 
@@ -225,6 +229,46 @@ public sealed class QuestionPlannerTests
         QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m BIND({value} AS ?v) }}"));
 
         Assert.Contains(expected, exception.Message);
+    }
+
+    [TestMethod]
+    [DataRow("?s ex:kind 'small'@en", true)]
+    [DataRow("?s ex:kind 5", true)]
+    [DataRow("?s ex:kind ex:Retail", true)]
+    [DataRow("?s ex:kind 'small'", false)]
+    [DataRow("?s ex:kind 6", false)]
+    [DataRow("?s ex:kind ex:Wholesale", false)]
+    [DataRow("?s ex:kind ?k FILTER(?k > 5)", false)]
+    [DataRow("?s ex:kind ?k FILTER(?k > 4)", true)]
+    [DataRow("<x:/company> ex:slogan ?t", true)]
+    [DataRow("<x:/other> ex:slogan ?t", false)]
+    public void Plan_ConstantInTheMapping_IsDecidedBeforeTheDatabase(string where, bool canMatch)
+    {
+        QuestionPlan plan = Plan($"SELECT * {{ {where} }}");
+
+        Assert.AreEqual(canMatch, plan.Query is not null);
+        Assert.IsTrue(plan.Query is null || plan.Query.Blocks.SelectMany(block => block.Conditions).All(condition => condition is HasValue));
+    }
+
+    [TestMethod]
+    public void Answer_Constants_AreTheTermsOfTheMapping()
+    {
+        QuestionPlan plan = Plan("SELECT ?s ?t { ?s ex:slogan ?t }");
+
+        IReadOnlyList<RdfTerm?> answer = QuestionAnswerer.Answer(plan, new FakeSession([0L, "Hi"]), CancellationToken.None).Single();
+
+        CollectionAssert.AreEqual(new RdfTerm[] { new Iri("x:/company"), new Literal("Hi", Vocabulary.RdfLangString, "en") }, answer.ToArray());
+    }
+
+    // A kiosk whose column says "tea" would otherwise have that ware twice.
+    [TestMethod]
+    public void Plan_ConstantThatAColumnCanRepeat_CountsOnce()
+    {
+        SelectBlock[] blocks = [.. Plan("SELECT (COUNT(?w) AS ?n) { ?s ex:ware ?w }").Query!.Blocks];
+
+        Assert.HasCount(2, blocks);
+        NoneExist absent = blocks.SelectMany(block => block.Conditions).OfType<NoneExist>().Single();
+        Assert.IsTrue(absent.Conditions.OfType<Comparison>().Any(comparison => comparison is { Left: ColumnOperand { Column.Column: "KID" }, Right: ColumnOperand { Column.Column: "KID" } }));
     }
 
     [TestMethod]

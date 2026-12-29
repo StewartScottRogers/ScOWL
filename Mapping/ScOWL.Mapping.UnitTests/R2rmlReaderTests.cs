@@ -1,5 +1,6 @@
 using ScOWL.Databases.Abstractions;
 using ScOWL.Ontology;
+using ScOWL.Rdf;
 
 namespace ScOWL.Mapping;
 
@@ -35,6 +36,37 @@ public sealed class R2rmlReaderTests
             mapping.UsedColumns().Select(used => $"{used.Table}.{used.Column}").ToArray());
     }
 
+    // Each pair is the long and the short way to say the same.
+    [TestMethod]
+    [DataRow("rr:subjectMap [ rr:constant ex:Shop ]", "rr:predicateMap [ rr:constant ex:kind ]", "rr:objectMap [ rr:constant 'retail'@EN ] , [ rr:constant ex:Retail ]")]
+    [DataRow("rr:subject ex:Shop", "rr:predicate ex:kind", "rr:object 'retail'@EN , ex:Retail")]
+    public void Read_Constants_AreTheSameInBothForms(string subject, string predicate, string value)
+    {
+        DatabaseMapping mapping = Read($"ex:T rr:logicalTable [ rr:tableName \"T\" ] ; {subject} ; rr:predicateObjectMap [ {predicate} ; {value} ] .");
+
+        TableMap map = mapping.Tables.Single();
+        Assert.IsEmpty(map.Subject.Columns);
+        Assert.AreEqual("http://example.com/Shop", map.Subject.Format([]));
+        CollectionAssert.AreEquivalent(
+            new[]
+            {
+                new PropertyMap("http://example.com/kind", new ConstantValue(new Literal("retail", Vocabulary.RdfLangString, "en"))),
+                new PropertyMap("http://example.com/kind", new ConstantValue(new Iri("http://example.com/Retail"))),
+            },
+            map.Properties.ToArray());
+        Assert.IsEmpty(mapping.UsedColumns());
+        Assert.AreEqual(new TableName(null, "T"), mapping.TablesWithoutUsedColumns().Single());
+    }
+
+    [TestMethod]
+    public void Read_TypeAsAPropertyWithAFixedValue_IsAClass()
+    {
+        TableMap map = Read(Store, "ex:S rr:predicateObjectMap [ rr:predicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; rr:object ex:Shop , ex:Store ] .").Tables.Single();
+
+        CollectionAssert.AreEqual(new[] { "http://example.com/Shop", "http://example.com/Store" }, map.Classes.ToArray());
+        Assert.IsEmpty(map.Properties);
+    }
+
     [TestMethod]
     public void Read_NoLinks_IsEmpty()
     {
@@ -67,7 +99,14 @@ public sealed class R2rmlReaderTests
     [TestMethod]
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ] .", "needs an rr:predicate and an rr:objectMap")]
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:language \"en\" ] ] .", "needs exactly one of")]
-    [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:constant 5 ] ] .", "does not support rr:constant")]
+    [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:constant 5 ; rr:column \"A\" ] ] .", "does not support rr:column here")]
+    [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:object [ ] ] .", "needs an IRI, a text or a number")]
+    [DataRow("ex:S rr:predicateObjectMap [ rr:predicateMap [ rr:template \"x:/{A}\" ] ; rr:object 5 ] .", "does not support rr:template here")]
+    [DataRow("ex:S rr:predicateObjectMap [ rr:predicateMap [ rr:constant \"a\" ] ; rr:object 5 ] .", "needs an IRI")]
+    [DataRow("ex:S rr:predicateObjectMap [ rr:predicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; rr:objectMap [ rr:template \"x:/{Kind}\" ] ] .", "class that differs from row to row")]
+    [DataRow("ex:S rr:subject ex:Shop .", "only one of rr:subject and rr:subjectMap")]
+    [DataRow("ex:T rr:logicalTable [ rr:tableName \"T\" ] ; rr:subject \"Shop\" .", "needs an IRI")]
+    [DataRow("ex:T rr:logicalTable [ rr:tableName \"T\" ] ; rr:subjectMap [ rr:template \"x:/{A}\" ; rr:constant ex:Shop ] .", "exactly one of rr:template and rr:constant")]
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate \"a\" ; rr:objectMap [ rr:column \"A\" ] ] .", "needs an IRI")]
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:column ex:A ] ] .", "needs a text in quotes")]
     [DataRow("ex:S rr:predicateObjectMap [ rr:predicate ex:a ; rr:objectMap [ rr:template \"x:/a\" ] ] .", "needs a column in braces")]

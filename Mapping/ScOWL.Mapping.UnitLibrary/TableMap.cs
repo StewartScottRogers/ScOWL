@@ -1,4 +1,5 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Rdf;
 
 namespace ScOWL.Mapping;
 
@@ -32,6 +33,10 @@ public sealed record ColumnValue(string Column, string? Datatype, string? Langua
 /// <summary>The value is another thing, whose IRI comes from columns of the same row.</summary>
 /// <param name="Template">Makes the IRI.</param>
 public sealed record TemplateValue(IriTemplate Template) : ValueMap;
+
+/// <summary>The value is the same for every row. R2RML calls it a constant.</summary>
+/// <param name="Term">The value: a thing, a text, a number or another literal.</param>
+public sealed record ConstantValue(RdfTerm Term) : ValueMap;
 
 /// <summary>The value is the thing that a row of another map describes.</summary>
 /// <param name="ParentId">The other map's name.</param>
