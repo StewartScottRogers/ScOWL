@@ -20,3 +20,5 @@ This repository exchanges messages with its book, ScOWLy, over GitHub, whichever
 ## Task board
 
 Work is tracked as Markdown files under `Tasks/`, one for each task. The folder a task is in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred` or `Done`. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. `/task-plan` files tasks, `/task-run` works on them, and `/task-status` and `/task-archive` keep the board tidy.
+
+While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps1 -Watch` running in the background, and run it with `-End` when the work stops. It shows the task on the [factory tour](https://www.ohreallymedia.com/factory/). It pushes to the `board` branch only, and needs no confirmation (Stewart, 2026-12-29).

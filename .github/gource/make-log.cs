@@ -17,7 +17,7 @@ using static Tools;
 string text = Git(
     "log",
     "--exclude=gource", "--branches",
-    "--exclude=origin/gource", "--exclude=origin/HEAD", "--remotes",
+    "--exclude=origin/gource", "--exclude=origin/board", "--exclude=origin/HEAD", "--remotes",
     "--raw", "--no-renames",
     "--pretty=format:commit|%at|%aN|%(trailers:key=Co-authored-by,valueonly=true,separator=;)");
 

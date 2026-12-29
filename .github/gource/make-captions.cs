@@ -13,7 +13,7 @@ using static Tools;
 var captions = new SortedDictionary<long, string>();
 string merges = Git(
     "log", "--merges", "--exclude=gource", "--branches",
-    "--exclude=origin/gource", "--exclude=origin/HEAD", "--remotes",
+    "--exclude=origin/gource", "--exclude=origin/board", "--exclude=origin/HEAD", "--remotes",
     "--pretty=format:%at%x1f%s%x1f%b%x1e");
 foreach (string record in merges.Split('\x1e'))
 {
