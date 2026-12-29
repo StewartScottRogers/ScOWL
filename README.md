@@ -14,6 +14,10 @@
 
 *How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server or a PostgreSQL do not run there, so most of the code that talks to one counts as not covered.*
 
+### [▦ Live task board](https://stewartscottrogers.github.io/ScOWL/board/)
+
+*What is planned, in progress and done. The [live task board](https://stewartscottrogers.github.io/ScOWL/board/) reads the files in [`Tasks/`](Tasks/README.md) and the open pull requests, and refreshes itself every two minutes.*
+
 ## Status: early, and read-only (figures below dated 2026-12-28)
 
 ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands two ontology formats and a small part of SPARQL so far.
@@ -209,7 +213,9 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `Query/` | Reads SPARQL and plans a query that belongs to no one database |
 | `Databases/` | `Abstractions` has the `IDatabaseProvider` that every database implements. `Sql` and `Odbc` are shared help for providers. Each other folder is one database |
 | `Samples/` | Ontologies to try |
-| `.github/` | The workflow that makes the video and the coverage report, and its tools |
+| `Tasks/` | The [task board](Tasks/README.md): one file for each task |
+| `.claude/` | The rules, commands and script of the task board, for Claude Code |
+| `.github/` | The workflows that check, release and make the pages, the live task board's page, and their tools |
 
 ## Add a format, a database or a command
 
