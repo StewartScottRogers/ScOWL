@@ -143,6 +143,8 @@ public abstract class RandomQuestionContractTests
     {
         Pattern pattern => $"{Write(pattern.Subject)} {OntologyModel.LastPartOf(pattern.Predicate)} {Write(pattern.Object)}",
         Optional optional => $"OPTIONAL {Write(optional.Group)}",
+        Minus minus => $"MINUS {Write(minus.Group)}",
+        ValueList values => $"VALUES ({string.Join(' ', values.Names.Select(name => $"?{name}"))}) {{ {string.Join(' ', values.Rows.Select(row => $"({string.Join(' ', row.Select(term => term is null ? "UNDEF" : Write(new Known(term))))})"))} }}",
         Alternatives alternatives => string.Join(" UNION ", alternatives.Branches.Select(Write)),
         NotExists absent => $"FILTER NOT EXISTS {Write(absent.Group)}",
         Assignment assignment => $"BIND({Write(assignment.Value)} AS ?{assignment.Variable})",
@@ -181,6 +183,16 @@ public abstract class RandomQuestionContractTests
             elements = [.. elements.Skip(1), elements[0]];
         }
 
+        if (depth < 2 && _random.Next(5) == 0)
+        {
+            elements.Insert(_random.Next(elements.Count + 1), new Minus(CreateGroup(depth + 1)));
+        }
+
+        if (_random.Next(6) == 0)
+        {
+            elements.Insert(_random.Next(elements.Count + 1), CreateValueList());
+        }
+
         if (_random.Next(4) == 0)
         {
             int place = _random.Next(1, elements.Count + 1);
@@ -200,6 +212,13 @@ public abstract class RandomQuestionContractTests
         }
 
         return new Group(elements, filters);
+    }
+
+    // Few values, so that a row is often there twice.
+    private ValueList CreateValueList()
+    {
+        string[] names = [.. Enumerable.Range(0, _random.Next(1, 3)).Select(_ => CreateVariable().Name).Distinct()];
+        return new ValueList(names, [.. Enumerable.Range(0, _random.Next(1, 6)).Select(_ => names.Select(_ => _random.Next(4) == 0 ? null : CreateKnown().Term).ToArray())]);
     }
 
     private Pattern CreatePattern()

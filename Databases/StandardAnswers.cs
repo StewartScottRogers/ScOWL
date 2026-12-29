@@ -27,7 +27,9 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                 Pattern pattern => Join(matches, Find(pattern, @fixed)),
                 Alternatives alternatives => Join(matches, [.. alternatives.Branches.SelectMany(branch => AnswerWithFilters(branch, @fixed))]),
                 Assignment assignment => [.. matches.Select(match => ValueOf(assignment.Value, match.SetItems(@fixed)) is RdfTerm value ? match.SetItem(assignment.Variable, value) : match)],
+                Minus minus => TakeAway(matches, [.. AnswerWithFilters(minus.Group, @fixed)]),
                 Optional optional => AddWhereItFits(matches, optional.Group, @fixed),
+                ValueList values => Join(matches, RowsOf(values, @fixed)),
                 _ => throw new NotSupportedException(),
             };
         }
@@ -51,6 +53,19 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             })
             .ToList();
     }
+
+    // Section 18.5: a match stays unless another one shares a variable with it and has the same value for all they share.
+    private static List<Match> TakeAway(List<Match> matches, List<Match> others) =>
+        [.. matches.Where(match => !others.Any(other => other.Keys.Any(match.ContainsKey) && Join([match], [other]).Count > 0))];
+
+    // Section 10.2: UNDEF gives no value. Repeated rows stay.
+    private static List<Match> RowsOf(ValueList values, Match @fixed) =>
+    [
+        .. values.Rows
+            .Select(row => values.Names.Zip(row).Where(cell => cell.Second is not null).ToArray())
+            .Where(cells => cells.All(cell => !@fixed.TryGetValue(cell.First, out RdfTerm? other) || other == cell.Second))
+            .Select(cells => cells.Where(cell => !@fixed.ContainsKey(cell.First)).Aggregate(Nothing, (match, cell) => match.SetItem(cell.First, cell.Second!))),
+    ];
 
     private static List<Match> Join(List<Match> left, List<Match> right) =>
     [

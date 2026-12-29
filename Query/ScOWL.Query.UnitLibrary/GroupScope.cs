@@ -11,6 +11,9 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
 {
     private static readonly IReadOnlySet<string> None = new HashSet<string>();
 
+    /// <summary>Gets the variables outside the MINUS that this group stands in. Nothing in the group can see them.</summary>
+    private IReadOnlySet<string> Hidden { get; init; } = None;
+
     internal static void Check(Group group) => new GroupScope(None, None, None).Visit(group);
 
     /// <summary>Checks a group, and returns the variables that have a value in every match of it.</summary>
@@ -24,12 +27,19 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
             {
                 case Optional optional:
                     ThrowIfHidden(optional.Group, certain);
-                    new GroupScope(Union(Outer, possible), possible.ToHashSet(), Fixed).Visit(optional.Group);
+                    new GroupScope(Union(Outer, possible), possible.ToHashSet(), Fixed) { Hidden = Hidden }.Visit(optional.Group);
+                    break;
+                case Minus minus:
+                    ThrowIfMinusIsWrong(minus.Group, possible, certain);
+                    new GroupScope(None, None, None) { Hidden = Union(Union(Outer, possible), Hidden) }.Visit(minus.Group);
                     break;
                 case Alternatives alternatives:
-                    GroupScope inner = new(Union(Outer, possible), None, Fixed);
+                    GroupScope inner = new(Union(Outer, possible), None, Fixed) { Hidden = Hidden };
                     HashSet<string>[] branches = alternatives.Branches.Select(inner.Visit).ToArray();
                     certain.UnionWith(branches.Aggregate((first, second) => [.. first.Intersect(second)]));
+                    break;
+                case ValueList values:
+                    certain.UnionWith(values.CertainVariables());
                     break;
                 case Assignment assignment:
                     ThrowIfAssignmentIsWrong(assignment, possible, certain);
@@ -55,11 +65,42 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         foreach (NotExists filter in group.Filters.OfType<NotExists>())
         {
             ThrowIfHidden(filter.Group, visible);
-            new GroupScope(None, None, visible).Visit(filter.Group);
+            new GroupScope(None, None, visible) { Hidden = Hidden }.Visit(filter.Group);
         }
 
         return certain;
     }
+
+    private void ThrowIfMinusIsWrong(Group group, HashSet<string> before, HashSet<string> certain)
+    {
+        string? replaced = MentionedIn(group).FirstOrDefault(Fixed.Contains);
+        if (replaced is not null)
+        {
+            throw new QuestionException($"MINUS inside NOT EXISTS cannot use ?{replaced} from outside the NOT EXISTS: by the SPARQL standard it would leave nothing out. Use NOT EXISTS instead of the MINUS.");
+        }
+
+        foreach (string name in group.Variables().Where(before.Contains))
+        {
+            ThrowIfUncertainHere(name, certain);
+        }
+    }
+
+    // Every variable, also those that cannot get a value from the group.
+    private static IEnumerable<string> MentionedIn(Group group) => group.Elements
+        .SelectMany(element => element switch
+        {
+            Optional optional => MentionedIn(optional.Group),
+            Minus minus => MentionedIn(minus.Group),
+            Alternatives alternatives => alternatives.Branches.SelectMany(MentionedIn),
+            Assignment assignment => assignment.Value.Variables().Append(assignment.Variable),
+            _ => element.Variables(),
+        })
+        .Concat(group.Filters.SelectMany(filter => filter switch
+        {
+            NotExists absent => MentionedIn(absent.Group),
+            Filter expression => expression.Expression.Variables(),
+            _ => [],
+        }));
 
     private static HashSet<string> Union(IEnumerable<string> first, IEnumerable<string> second) => [.. first, .. second];
 
@@ -96,7 +137,7 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
     {
         if (Outer.Contains(name) && !certain.Contains(name) && !Fixed.Contains(name))
         {
-            throw new QuestionException($"?{name} has a value outside these braces, but may have none inside them, where FILTER or BIND uses it. Move the FILTER or BIND out, or add a statement with ?{name} inside.");
+            throw new QuestionException($"?{name} has a value outside these braces, but may have none inside them, where FILTER, BIND or MINUS uses it. Move that part out, or add a statement with ?{name} inside.");
         }
     }
 
@@ -105,6 +146,11 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         if (visible.Contains(name))
         {
             return;
+        }
+
+        if (Hidden.Contains(name))
+        {
+            throw new QuestionException($"The FILTER inside MINUS cannot see ?{name}, which stands outside its braces. Use FILTER NOT EXISTS instead of MINUS, or mention ?{name} in a statement inside too.");
         }
 
         throw new QuestionException(Outer.Contains(name)
