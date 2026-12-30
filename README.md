@@ -33,7 +33,17 @@ Oracle cannot store an empty text or put a double quote in a name. So in `oracle
 <a href="https://stewartscottrogers.github.io/ScOWL-Nest/"><img src="https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/gource.gif" alt="Gource animation of ScOWL-Nest's commit history - click to watch in 4K" width="800"></a>
 </p>
 
-[Watch the history in 4K](https://stewartscottrogers.github.io/ScOWL-Nest/) · [Live task board](https://stewartscottrogers.github.io/ScOWL-Nest/board/) · [![Code coverage](https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL-Nest/coverage/) · [Downloads](https://github.com/StewartScottRogers/ScOWL-Nest/releases) · [Image package](https://github.com/StewartScottRogers/ScOWL-Nest/pkgs/container/scowl-nest)
+### [▶ Watch the history in 4K](https://stewartscottrogers.github.io/ScOWL-Nest/)
+
+### [▦ Live task board](https://stewartscottrogers.github.io/ScOWL-Nest/board/)
+
+What is planned, in progress and done, with charts of tasks completed, NuGet packages shipped and Docker images released. The [live task board](https://stewartscottrogers.github.io/ScOWL-Nest/board/) reads the files in [`Tasks/`](Tasks/README.md) and the open pull requests, and refreshes itself.
+
+### Code coverage
+
+[![Code coverage](https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL-Nest/coverage/)
+
+[Downloads](https://github.com/StewartScottRogers/ScOWL-Nest/releases) · [Image package](https://github.com/StewartScottRogers/ScOWL-Nest/pkgs/container/scowl-nest)
 
 ## Docker images
 

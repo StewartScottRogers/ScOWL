@@ -29,3 +29,4 @@ Stewart approved on 2026-12-30: one crate for one new image of one database (x64
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: 70e076af 19fd9106 3bc91646.
