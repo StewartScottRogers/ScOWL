@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [.github]
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-008: Chart on the task board: Docker images released per day
 
@@ -20,9 +20,9 @@ Stewart approved on 2026-12-30: one crate for one new image of one database (x64
 
 ## Acceptance criteria
 
-- [ ] The board page shows the chart, with the same days as the other two.
-- [ ] The data comes from GitHub's container registry, and the first day each image was seen is kept.
-- [ ] Private images are counted and drawn in their own colour.
+- [x] The board page shows the chart, with the same days as the other two.
+- [x] The data comes from GitHub's container registry, and the first day each image was seen is kept.
+- [x] Private images are counted and drawn in their own colour.
 
 ## Notes
 
@@ -30,3 +30,4 @@ Stewart approved on 2026-12-30: one crate for one new image of one database (x64
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing. Criteria at claim: 70e076af 19fd9106 3bc91646.
+- 2026-12-30: Doing -> Done. The chart is live; the workflow reads 25 public and 14 private images.
