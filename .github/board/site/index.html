@@ -13,11 +13,18 @@
   The two charts come from completed.json and packages.json beside this page, which
   .github/workflows/gource.yml writes. They come from Curl's page.
 
+  The tabs: #tasks (also without a hash) shows the tasks, #audit the findings in Audit/Findings
+  and #gaps those in Gap/Findings, with the table of the README that says what ScOWL does not do
+  yet. They come from Curl's page. An accepted finding whose tasks are all done waits for a new
+  check. The files are listed with the tasks, and their texts come from raw.githubusercontent.com,
+  so the tabs cost no API calls. A text is read again only when it has changed.
+
   Query overrides, all optional:
     ?branch=name       the branch to read (default master)
     ?refresh=seconds   the time between refreshes, at least 60 s for each API call
     ?tree=url&pulls=url&status=url  read these files instead, for trying the page without GitHub
     ?completed=url&packages=url     the same for the two charts
+    ?raw=url           read the README and the findings from this folder instead
 
   Local preview: open this file in a browser. It reads GitHub from there too. The charts need a
   web server, or the two overrides above.
@@ -85,6 +92,23 @@
   .chart td { padding: 1px 12px 1px 0; }
   .chart td + td { text-align: right; font-variant-numeric: tabular-nums; }
   footer { margin-top: 16px; font-size: 12px; }
+  nav.tabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+  nav.tabs a { padding: 6px 12px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: inherit; text-decoration: none; margin-bottom: -1px; }
+  nav.tabs a[aria-selected="true"] { border-color: var(--line); background: Canvas; font-weight: 600; }
+  [hidden] { display: none !important; }
+  .findings { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+  .folded { margin-top: 12px; }
+  .folded > details { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; }
+  details.finding { border-top: none; padding: 0; margin-bottom: 6px; border-radius: 4px; background: var(--card); }
+  details.finding > summary { padding: 6px 8px; }
+  details.finding .id { font-weight: 600; margin-right: 6px; }
+  details.finding .facts { display: block; font-size: 12px; }
+  details.finding .body { padding: 0 8px 8px; }
+  details.finding .body a { color: inherit; overflow-wrap: anywhere; }
+  details.finding pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.4 ui-monospace, monospace; margin: 8px 0 0; }
+  #parts { border-collapse: collapse; margin-top: 12px; }
+  #parts th, #parts td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  @media (max-width: 700px) { .findings { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -93,11 +117,29 @@
   <span id="source" class="muted"></span>
   <span id="refreshed" class="muted">Loading…</span>
 </header>
+<nav class="tabs" role="tablist">
+  <a id="tab-tasks" href="#tasks" role="tab" aria-controls="panel-tasks">Tasks</a>
+  <a id="tab-audit" href="#audit" role="tab" aria-controls="panel-audit">Audit</a>
+  <a id="tab-gaps" href="#gaps" role="tab" aria-controls="panel-gaps">Gaps</a>
+</nav>
 <div id="messages"></div>
+<div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks">
 <section id="lanes" aria-label="Lanes"></section>
 <section id="completed" class="chart" aria-label="Tasks completed per day" hidden></section>
 <section id="shipped" class="chart" aria-label="NuGet packages shipped per day" hidden></section>
 <main id="board"></main>
+</div>
+<div id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+<p class="note muted"></p>
+<div class="findings"></div>
+<div class="folded"></div>
+</div>
+<div id="panel-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden>
+<table id="parts" hidden></table>
+<p class="note muted"></p>
+<div class="findings"></div>
+<div class="folded"></div>
+</div>
 <footer class="muted"><span id="cadence"></span></footer>
 <script>
 'use strict';
@@ -358,7 +400,7 @@ const sources = [
     url: resolveOverride('tree',
       `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`),
     fetch: source => fetchJson(source.url),
-    render: tree => { latestTree = tree; renderBoard(); warnIfTruncated(tree); },
+    render: tree => { latestTree = tree; renderBoard(); warnIfTruncated(tree); return refreshFindings(); },
   },
   {
     name: 'open pull requests',
@@ -545,6 +587,143 @@ function renderLanes(status) {
   section.append(cards);
 }
 
+const findingKinds = [
+  { tab: 'audit', label: 'Audit', folder: 'Audit/Findings', file: /^Audit\/Findings\/(AF-\d+)(?:-(.*))?\.md$/ },
+  { tab: 'gaps', label: 'Gaps', folder: 'Gap/Findings', file: /^Gap\/Findings\/(GF-\d+)(?:-(.*))?\.md$/ },
+];
+// 'recheck' is not written in a finding: it is an accepted one whose tasks are all done.
+const findingColumns = [['proposed', 'Waiting for Stewart'], ['accepted', 'Approved'], ['recheck', 'Fixed, awaiting a new check'], ['deferred', 'Deferred'], ['blocked', 'Blocked']];
+const findingFolds = [['rejected', 'Rejected'], ['closed', 'Closed'], ['other', 'Unreadable or unknown status']];
+const rawBase = resolveOverride('raw', `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/`);
+// The texts already read, by the hash of the file, so that only a changed one is read again.
+const findingTexts = new Map();
+// What the viewer has opened stays open when the page refreshes.
+const opened = new Set();
+
+function rawUrl(path) {
+  return new URL(path.split('/').map(encodeURIComponent).join('/'), rawBase).href;
+}
+
+async function fetchText(path) {
+  const response = await fetch(rawUrl(path), { cache: 'no-store' });
+  if (!response.ok) throw new Error(`${path} answered ${response.status} ${response.statusText}`);
+  return (await response.text()).replace(/\r\n/g, '\n');
+}
+
+// The lines between the two --- at the top, as a map.
+function frontMatter(text) {
+  const block = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  const lines = block ? block[1].split('\n') : [];
+  return Object.fromEntries(lines.map(line => /^([\w-]+):\s*(.*)$/.exec(line)).filter(Boolean).map(match => [match[1].toLowerCase(), match[2].trim()]));
+}
+
+function doneTasks() {
+  const { columns, archives } = readBoard(latestTree);
+  return new Set([...columns.Done, ...archives.flatMap(([, cards]) => cards)].map(card => card.id));
+}
+
+function findingStatus(fields, done) {
+  const status = (fields.status || '').toLowerCase();
+  const tasks = (fields.tasks || '').match(/BL-\d+/g) || [];
+  if (status === 'accepted' && tasks.length && tasks.every(id => done.has(id))) return 'recheck';
+  return [...findingColumns, ...findingFolds].some(([known]) => known === status && known !== 'recheck') ? status : 'other';
+}
+
+async function readFinding(entry, match, done) {
+  const finding = { id: match[1], title: titleFromSlug(match[2]), path: entry.path, status: 'other', facts: '', text: '' };
+  try {
+    if (!findingTexts.has(entry.sha)) findingTexts.set(entry.sha, await fetchText(entry.path));
+    finding.text = findingTexts.get(entry.sha);
+    const fields = frontMatter(finding.text);
+    finding.title = fields.title || finding.title;
+    finding.facts = [fields.area, fields.severity, fields.tasks].filter(Boolean).join(' · ');
+    finding.status = findingStatus(fields, done);
+  } catch (error) {
+    finding.text = `Could not read it: ${error.message}`;
+  }
+  return finding;
+}
+
+function keepOpen(details, key) {
+  details.open = opened.has(key);
+  details.addEventListener('toggle', () => { if (details.open) opened.add(key); else opened.delete(key); });
+}
+
+function findingElement(finding) {
+  const details = element('details', 'finding');
+  keepOpen(details, finding.id);
+  const summary = element('summary');
+  summary.append(element('span', 'id', finding.id), element('span', 'title', finding.title), element('span', 'facts muted', finding.facts));
+  const link = element('a', null, finding.path);
+  link.href = `https://github.com/${repo}/blob/${branch}/${finding.path.split('/').map(encodeURIComponent).join('/')}`;
+  const body = element('div', 'body');
+  body.append(link, element('pre', null, finding.text));
+  details.append(summary, body);
+  return details;
+}
+
+function renderFindings(kind, findings) {
+  const panel = document.getElementById(`panel-${kind.tab}`);
+  const withStatus = status => findings.filter(finding => finding.status === status);
+  document.getElementById(`tab-${kind.tab}`).textContent = findings.length ? `${kind.label} (${withStatus('proposed').length})` : kind.label;
+  panel.querySelector('.note').textContent = findings.length
+    ? `${findings.length} ${findings.length === 1 ? 'finding' : 'findings'} from ${kind.folder}. The number on the tab counts those that wait for Stewart.`
+    : `No findings yet. Each file in ${kind.folder} becomes a card here.`;
+  panel.querySelector('.findings').replaceChildren(...findingColumns.map(([status, label]) => {
+    const cards = withStatus(status);
+    const column = element('section', 'column');
+    const heading = element('h2');
+    heading.append(element('span', 'name', label), element('span', 'count muted', String(cards.length)));
+    column.append(heading, ...cards.map(findingElement));
+    return column;
+  }));
+  panel.querySelector('.folded').replaceChildren(...findingFolds.filter(([status]) => withStatus(status).length).map(([status, label]) => {
+    const details = element('details');
+    keepOpen(details, `${kind.tab}:${status}`);
+    details.append(element('summary', null, `${label} · ${withStatus(status).length}`), ...withStatus(status).map(findingElement));
+    return details;
+  }));
+}
+
+async function refreshFindings() {
+  const done = doneTasks();
+  for (const kind of findingKinds) {
+    const files = (latestTree.tree || []).filter(entry => entry.type === 'blob').map(entry => [entry, kind.file.exec(entry.path)]).filter(([, match]) => match);
+    const findings = await Promise.all(files.map(([entry, match]) => readFinding(entry, match, done)));
+    renderFindings(kind, findings.sort((a, b) => parseInt(a.id.slice(3), 10) - parseInt(b.id.slice(3), 10)));
+  }
+}
+
+// The README's table of what works and what does not yet. A missing one keeps what is already drawn.
+async function refreshParts() {
+  try {
+    const lines = (await fetchText('README.md')).split('\n');
+    const start = lines.findIndex(line => /^\| *Part *\| *Works *\| *Not yet *\|/.test(line));
+    if (start < 0) return;
+    const length = lines.slice(start).findIndex(line => !line.startsWith('|'));
+    const rows = lines.slice(start, length < 0 ? undefined : start + length).filter((_, index) => index !== 1);
+    const plain = cell => cell.replace(/\\\|/g, '|').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/`/g, '').trim();
+    const table = document.getElementById('parts');
+    table.replaceChildren(...rows.map((line, index) => {
+      const row = element('tr');
+      row.append(...line.split(/(?<!\\)\|/).slice(1, -1).map(cell => element(index ? 'td' : 'th', null, plain(cell))));
+      return row;
+    }));
+    table.hidden = false;
+  } catch {
+    // The next refresh tries again.
+  }
+}
+
+function showTab() {
+  const wanted = location.hash.slice(1);
+  const shown = findingKinds.some(kind => kind.tab === wanted) ? wanted : 'tasks';
+  for (const name of ['tasks', ...findingKinds.map(kind => kind.tab)]) {
+    document.getElementById(`panel-${name}`).hidden = name !== shown;
+    document.getElementById(`tab-${name}`).setAttribute('aria-selected', String(name === shown));
+  }
+}
+
 function warnIfTruncated(tree) {
   if (tree.truncated) showMessage('warning', 'GitHub returned only a part of the files, so this board is missing tasks.');
 }
@@ -565,7 +744,7 @@ async function refresh() {
   let allSucceeded = true;
   for (const source of sources) {
     try {
-      source.render(await source.fetch(source));
+      await source.render(await source.fetch(source));
       source.rendered = true;
     } catch (error) {
       allSucceeded = false;
@@ -578,6 +757,7 @@ async function refresh() {
   if (allSucceeded) {
     document.getElementById('refreshed').textContent = `Last refreshed ${clockTime(new Date(), true)}`;
   }
+  await refreshParts();
   await refreshCompleted();
   await refreshShipped();
   let delayMs = refreshSeconds * 1000;
@@ -598,6 +778,8 @@ document.getElementById('source').textContent = `${repo} · ${branch}`;
 document.getElementById('cadence').textContent =
   `Refreshes every ${refreshSeconds} s (minimum ${minimumSeconds} s: ${secondsPerCall} s per API call, ` +
   `${apiCalls} calls per refresh; set ?refresh= to slow it down).`;
+window.addEventListener('hashchange', showTab);
+showTab();
 refresh();
 </script>
 </body>
