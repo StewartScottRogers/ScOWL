@@ -39,9 +39,23 @@ internal sealed class ColumnKinds
         (ColumnKind.Exact, long number) => (decimal)number,
         (ColumnKind.Exact, double number) when Math.Abs(number) < (double)decimal.MaxValue => (decimal)number,
         (ColumnKind.Date, string text) when DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date) => date,
-        (ColumnKind.Moment, string text) when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime moment) => moment,
+        (ColumnKind.Moment, string text) => ReadMoment(text),
         _ => stored,
     };
+
+    // For a text with an offset, DateTime would give the local time of this computer. Only DateTimeOffset keeps the offset.
+    private static object ReadMoment(string text)
+    {
+        CultureInfo culture = CultureInfo.InvariantCulture;
+        if (!DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out DateTime moment))
+        {
+            return text;
+        }
+
+        bool hasOffset = moment.Kind != DateTimeKind.Unspecified;
+        // Without the cast, C# would turn the other one into a DateTimeOffset too.
+        return hasOffset && DateTimeOffset.TryParse(text, culture, DateTimeStyles.None, out DateTimeOffset exact) ? (object)exact : moment;
+    }
 
     private static (string, string) KeyOf(TableName table, string column) =>
         (table.Name.ToUpperInvariant(), column.ToUpperInvariant());

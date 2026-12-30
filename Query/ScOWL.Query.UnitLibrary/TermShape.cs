@@ -23,7 +23,9 @@ public abstract record TermShape
         decimal exact => (exact.ToString("0.############################", CultureInfo.InvariantCulture), Vocabulary.XsdDecimal),
         double real => (WriteReal(real), Vocabulary.XsdDouble),
         DateOnly date => (date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Vocabulary.XsdDate),
-        DateTime moment => (moment.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture), Vocabulary.XsdDateTime),
+        DateTime moment => (moment.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFFK", CultureInfo.InvariantCulture), Vocabulary.XsdDateTime),
+        DateTimeOffset { Offset.Ticks: 0 } moment => Write(moment.UtcDateTime),
+        DateTimeOffset moment => (moment.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture), Vocabulary.XsdDateTime),
         byte[] bytes => (Convert.ToHexString(bytes), Vocabulary.XsdHexBinary),
         _ => throw new NotSupportedException($"A database value of type {value.GetType().Name} is not expected."),
     };

@@ -57,6 +57,45 @@ public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
     }
 
     [TestMethod]
+    [DataRow("2026-01-31 23:30:00+02:00", 120)]
+    [DataRow("2026-01-31T23:30:00-09:30", -570)]
+    [DataRow("2026-01-31T23:30:00Z", 0)]
+    [DataRow("2026-01-31 23:30:00", null)]
+    public void Convert_Moment_KeepsItsOffsetOnEveryComputer(string stored, int? minutes)
+    {
+        DateTime written = new(2026, 1, 31, 23, 30, 0);
+
+        object? moment = ColumnKinds.Convert(stored, ColumnKinds.KindOf("TIMESTAMP"));
+
+        if (minutes is null)
+        {
+            Assert.AreEqual(written, moment);
+            Assert.AreEqual(DateTimeKind.Unspecified, ((DateTime)moment!).Kind);
+            return;
+        }
+
+        // Two of these are equal when they are the same moment, so the offset needs a look of its own.
+        Assert.AreEqual((written, TimeSpan.FromMinutes(minutes.Value)), (((DateTimeOffset)moment!).DateTime, ((DateTimeOffset)moment).Offset));
+    }
+
+    [TestMethod]
+    public void Run_MomentsWithOffsets_AreComparedAsMoments()
+    {
+        using TestFile visits = new(
+            "CREATE TABLE Visit (Id INTEGER PRIMARY KEY, At TIMESTAMP)",
+            "INSERT INTO Visit VALUES (1, '2026-01-31 23:30:00+02:00'), (2, '2026-01-31T21:30:00Z'), (3, '2026-01-31 21:30:00'), (4, '2026-01-31 21:30:00-02:00')");
+        TableUse visit = new(new TableName(null, "Visit"), "t0");
+        Comparison isSame = new(new ColumnOperand(new ColumnReference("t0", "At")), ComparisonOperator.Equal, new ValueOperand("2026-01-31T21:30:00Z"));
+        using IDatabaseSession session = Provider.Open(visits.Path);
+
+        object?[] found = session.Run(
+            new RelationalQuery([new SelectBlock([visit], [isSame], [new ColumnSlot(new ColumnReference("t0", "Id"))])], [new SlotOutput(0)], null, [], false, [new OutputOrder(new SlotOutput(0), false)], 0, null),
+            CancellationToken.None).Select(row => row[0]).ToArray();
+
+        CollectionAssert.AreEqual(new object[] { 1L, 2L, 3L }, found);
+    }
+
+    [TestMethod]
     public void Run_ValuesThatDoNotFitTheirColumn_StayAsTheyAre()
     {
         TableUse loose = new(new TableName(null, "Loose"), "t0");

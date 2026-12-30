@@ -12,7 +12,8 @@ public interface IDatabaseSession : IDisposable
     /// <param name="cancellationToken">Stops between rows.</param>
     /// <returns>
     /// The rows. A value is null, <see cref="string"/>, <see cref="long"/>, <see cref="decimal"/>, <see cref="double"/>,
-    /// <see cref="bool"/>, <see cref="DateOnly"/>, <see cref="DateTime"/> or an array of <see cref="byte"/>.
+    /// <see cref="bool"/>, <see cref="DateOnly"/>, <see cref="DateTime"/>, <see cref="DateTimeOffset"/> or an array of
+    /// <see cref="byte"/>. A moment in UTC can be a <see cref="DateTime"/> of that kind. One of no known zone has no kind.
     /// </returns>
     /// <exception cref="DatabaseException">The database refused the query.</exception>
     IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken);
