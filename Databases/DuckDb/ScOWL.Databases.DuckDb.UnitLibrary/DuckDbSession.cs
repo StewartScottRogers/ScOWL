@@ -1,0 +1,67 @@
+using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Sql;
+
+namespace ScOWL.Databases.DuckDb;
+
+/// <summary>An open DuckDB file that DuckDB itself keeps from being changed.</summary>
+internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSession
+{
+    private const string ColumnsQuery = """
+        SELECT schema_name, table_name, column_name, data_type
+        FROM duckdb_columns()
+        WHERE NOT internal AND database_name = current_database()
+        ORDER BY schema_name, table_name, column_index
+        """;
+
+    private DatabaseColumn[]? _columns;
+    private ColumnTypes? _types;
+
+    public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns ??= connection.Query(ColumnsQuery, [], CancellationToken.None)
+        .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
+        .ToArray();
+
+    public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
+    {
+        _types ??= new ColumnTypes(ReadColumns());
+        SqlStatement statement = SqlQueryWriter.Write(query, new DuckDbDialect(_types));
+        bool[] areExact = [.. query.Projection.Select(output => IsExact(output, query, _types))];
+        return connection.Query(statement.Text, statement.Parameters, cancellationToken)
+            .Select(row => row.Zip(areExact, (value, isExact) => isExact ? MakeExact(value) : value).ToArray());
+    }
+
+    public void Dispose() => connection.Dispose();
+
+    // DuckDB divides exact numbers, and takes their average, as real numbers. The question knows better.
+    private static bool IsExact(Output output, RelationalQuery query, ColumnTypes types)
+    {
+        int? slot = output switch
+        {
+            SlotOutput plain => plain.Slot,
+            AggregateOutput { Function: not AggregateFunction.Count } aggregate => aggregate.Slot,
+            _ => null,
+        };
+        if (slot is null)
+        {
+            return false;
+        }
+
+        bool isAverage = output is AggregateOutput { Function: AggregateFunction.Average };
+        return query.Blocks[0].Slots[slot.Value] switch
+        {
+            NumberSlot { Number.Kind: NumberKind kind } => IsExact(kind, isAverage),
+            EmptyNumberSlot { Kind: NumberKind kind } => IsExact(kind, isAverage),
+            _ when query.ColumnOf(slot.Value) is (TableName table, string column) => types.Find(table, column) is ColumnType type
+                && (type == ColumnType.ExactNumber || (isAverage && type == ColumnType.WholeNumber)),
+            _ => false,
+        };
+    }
+
+    private static bool IsExact(NumberKind kind, bool isAverage) => kind == NumberKind.Exact || (isAverage && kind == NumberKind.Whole);
+
+    private static object? MakeExact(object? value) => value switch
+    {
+        long whole => (decimal)whole,
+        double real when Math.Abs(real) < (double)decimal.MaxValue => (decimal)real,
+        _ => value,
+    };
+}
