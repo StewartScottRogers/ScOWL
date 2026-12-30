@@ -32,3 +32,4 @@ Stewart asked for it on 2026-12-29. It replaces part of [issue 6](https://github
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: d28b4f35 c72822cc 7455c839 8ba1e313 b9e577c3 25f625ea.
