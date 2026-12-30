@@ -358,6 +358,42 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    [DataRow("integer", "integer", "decimal")]
+    [DataRow("long", "integer", "decimal")]
+    [DataRow("int", "integer", "decimal")]
+    [DataRow("short", "integer", "decimal")]
+    [DataRow("byte", "integer", "decimal")]
+    [DataRow("nonNegativeInteger", "integer", "decimal")]
+    [DataRow("positiveInteger", "integer", "decimal")]
+    [DataRow("nonPositiveInteger", "integer", "decimal")]
+    [DataRow("negativeInteger", "integer", "decimal")]
+    [DataRow("unsignedLong", "integer", "decimal")]
+    [DataRow("unsignedInt", "integer", "decimal")]
+    [DataRow("unsignedShort", "integer", "decimal")]
+    [DataRow("unsignedByte", "integer", "decimal")]
+    [DataRow("decimal", "decimal", "decimal")]
+    [DataRow("float", "double", "double")]
+    [DataRow("double", "double", "double")]
+    public void Plan_EveryNumberDatatype_CountsAsANumber(string datatype, string ofTotal, string ofAverage)
+    {
+        const string Xsd = "http://www.w3.org/2001/XMLSchema#";
+        QuestionPlanner planner = CreatePlanner(Tables.Replace("\"Size\" ; rr:datatype xsd:integer", $"\"Size\" ; rr:datatype xsd:{datatype}", StringComparison.Ordinal));
+        ColumnOperand size = new(new("t0", "Size"));
+
+        Condition[] above = [.. Plan("SELECT ?s { ?s ex:size ?n FILTER(?n > 100) }", planner).Query!.Blocks.Single().Conditions];
+        Condition[] same = [.. Plan($"SELECT ?s {{ ?s ex:size \"5\"^^<{Xsd}{datatype}> }}", planner).Query!.Blocks.Single().Conditions];
+        QuestionPlan product = Plan("SELECT ?t { ?s ex:size ?n BIND(?n * ?n AS ?t) }", planner);
+        QuestionPlan totals = Plan("SELECT (SUM(?n) AS ?t) (AVG(?n) AS ?a) (SUM(?n * ?n) AS ?p) { ?s ex:size ?n }", planner);
+
+        Assert.Contains(new Comparison(size, ComparisonOperator.Greater, new ValueOperand(100L)), above);
+        Assert.IsTrue(same.OfType<Comparison>().Any(comparison => comparison.Left == size && comparison.Right is ValueOperand { Value: not string }));
+        Assert.AreEqual(Xsd + ofTotal, ((LiteralShape)product.Variables.Single().Sources.Single().Shape).Datatype);
+        CollectionAssert.AreEqual(
+            new[] { Xsd + ofTotal, Xsd + ofAverage, Xsd + ofTotal },
+            totals.Variables.Select(variable => ((LiteralShape)variable.Sources.Single().Shape).Datatype).ToArray());
+    }
+
+    [TestMethod]
     [DataRow("", 1)]
     [DataRow("GROUP BY ?x", 0)]
     [DataRow("LIMIT 0", 0)]
@@ -511,14 +547,16 @@ public sealed class QuestionPlannerTests
         Assert.IsTrue(isRight.All(right => right));
     }
 
-    private static QuestionPlanner CreatePlanner()
+    private static QuestionPlanner CreatePlanner(string tables = Tables)
     {
-        OntologyGraph graph = OntologyText.Merge(Meaning, Tables);
+        OntologyGraph graph = OntologyText.Merge(Meaning, tables);
         return new QuestionPlanner(OntologyModel.Build(graph), R2rmlReader.Read(graph));
     }
 
-    private QuestionPlan Plan(string query) =>
-        _planner.Plan(SparqlParser.Parse("PREFIX ex: <http://example.com/> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> " + query));
+    private QuestionPlan Plan(string query) => Plan(query, _planner);
+
+    private static QuestionPlan Plan(string query, QuestionPlanner planner) =>
+        planner.Plan(SparqlParser.Parse("PREFIX ex: <http://example.com/> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> " + query));
 
     private sealed class FakeSession(params object?[][] rows) : IDatabaseSession
     {

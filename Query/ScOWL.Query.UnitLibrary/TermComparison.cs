@@ -7,9 +7,7 @@ namespace ScOWL.Query;
 /// <summary>Works out when two terms of a block compare as asked.</summary>
 internal static class TermComparison
 {
-    private static readonly string[] NumericDatatypes = [Vocabulary.XsdInteger, Vocabulary.XsdDecimal, Vocabulary.XsdDouble];
-
-    internal static bool IsNumeric(string? datatype) => NumericDatatypes.Contains(datatype);
+    internal static bool IsNumeric(string? datatype) => NumberDatatypes.GeneralOf(datatype) is not null;
 
     internal static Truth Compare(BoundTerm left, ComparisonOperator comparison, BoundTerm right) => (left.Shape, right.Shape) switch
     {
@@ -54,7 +52,7 @@ internal static class TermComparison
     {
         const NumberStyles Style = NumberStyles.Float;
         CultureInfo culture = CultureInfo.InvariantCulture;
-        return literal.Datatype switch
+        return (NumberDatatypes.GeneralOf(literal.Datatype) ?? literal.Datatype) switch
         {
             Vocabulary.XsdInteger when long.TryParse(literal.Text, Style, culture, out long whole) => whole,
             Vocabulary.XsdInteger or Vocabulary.XsdDecimal when decimal.TryParse(literal.Text, Style, culture, out decimal exact) => exact,

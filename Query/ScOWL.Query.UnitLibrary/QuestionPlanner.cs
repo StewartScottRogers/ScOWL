@@ -334,8 +334,10 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             throw new QuestionException($"?{calculation.Variable} does not hold numbers, so it has no total or average.");
         }
 
-        bool isAverageOfWholeNumbers = calculation.Function == AggregateFunction.Average && shape.Datatype == Vocabulary.XsdInteger;
-        return isAverageOfWholeNumbers ? shape with { Datatype = Vocabulary.XsdDecimal } : shape;
+        // A total of xsd:byte values can be too large for an xsd:byte, so it gets the general datatype.
+        string? general = NumberDatatypes.GeneralOf(shape.Datatype);
+        bool isAverageOfWholeNumbers = calculation.Function == AggregateFunction.Average && general == Vocabulary.XsdInteger;
+        return shape with { Datatype = isAverageOfWholeNumbers ? Vocabulary.XsdDecimal : general };
     }
 
     private static SlotGroup FindSlots(Calculation calculation, SlotGroup[] groups)
