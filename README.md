@@ -37,6 +37,8 @@ You need the .NET 10 SDK, and Docker for the server databases. The engines are S
 
 `prepare` makes these on your computer. A running container is named `scowl-nest-<engine>-<dataset>-<id>-<number>`.
 
+SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
+
 | Image | Server | What it holds | Tables | Rows | Published |
 |---|---|---|---|---|---|
 | `scowl-nest/testdb-postgres-gaps` | PostgreSQL 18 | Our own: missing values | 3 | 9 | yes |
@@ -85,7 +87,7 @@ The code and our own datasets have the [MIT licence](LICENSE.txt). Each `dataset
 
 ### Image URLs
 
-Pull any of these with `docker pull <URL>`; no sign-in is needed. SQL Server and Oracle images are not published: `scowl-nest prepare` builds them. The end of each tag changes when the data or the build changes; `scowl-nest prepare` always finds the right one.
+Pull any of these with `docker pull <URL>`; no sign-in is needed. **SQL Server and Oracle images are not public.** The project's owner may keep private copies for their own use; everyone else builds their own with [the tested instructions](Docs/BuildYourOwn.md), which an AI agent can follow. The end of each tag changes when the data or the build changes; `scowl-nest prepare` always finds the right one.
 
 ```
 ghcr.io/stewartscottrogers/scowl-nest:postgres-airline-041c4f16d9b6

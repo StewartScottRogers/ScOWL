@@ -42,6 +42,7 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 - The version is `<Version>` in `Directory.Build.props`. A tag `v<version>` makes `release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks.
 - `gource.yml` makes the history video, the coverage report and the board page, and puts them on the `gource` branch, which GitHub Pages serves. Do not edit that branch.
 - `weekly.yml` publishes the server images that it verified (decision 25).
+- SQL Server and Oracle images are never public; Stewart may keep private copies. Wherever images are listed or described, say so and link `Docs/BuildYourOwn.md` (decision 27). After changing those instructions or the build, test them again.
 
 ## What does not belong here
 
@@ -50,7 +51,7 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 | Ontology files and questions about the well-known databases | [ScOWL-Wisdom](https://github.com/StewartScottRogers/ScOWL-Wisdom), in the folder with the same dataset name |
 | Ontology files for ScOWL's own tests | ScOWL, beside the test |
 | Recipes | ScOWLy |
-| Built images | GitHub's container registry, where the check on GitHub puts them. Never SQL Server's: see decision 8 |
+| Built images | GitHub's container registry, where the check on GitHub puts them. Never publicly SQL Server's or Oracle's: see decision 27 |
 | Database files, downloads, any file over 1 MB | Nowhere in git. `prepare` makes them |
 
 `RepositoryTests` fails when something is in the wrong place.
