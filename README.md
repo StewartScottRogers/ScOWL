@@ -147,6 +147,8 @@ The owner signs in first: `gh auth token | docker login ghcr.io -u StewartScottR
 | `ScOWLy.Nest.Sqlite` | Windows, Linux (also Alpine) and macOS, on x64 and ARM64; .NET and .NET Framework |
 | `ScOWLy.Nest.DuckDb` | Windows, Linux (not Alpine) and macOS, on x64 and ARM64; .NET 8 or later |
 
+On .NET Framework, set `<PlatformTarget>x64</PlatformTarget>` (or `x86` or `ARM64`) in your project; without it the SQLite library is not found.
+
 Both are on nuget.org as pre-releases:
 
 ```

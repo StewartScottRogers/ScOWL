@@ -7,6 +7,8 @@ Installing this package also installs the engine for .NET: `Microsoft.Data.Sqlit
 | `ScOWLy.Nest.Sqlite` | Windows, Linux (also Alpine) and macOS, on x64 and ARM64; .NET and .NET Framework |
 | `ScOWLy.Nest.DuckDb` | Windows, Linux (not Alpine) and macOS, on x64 and ARM64; .NET 8 or later |
 
+On .NET Framework, set `<PlatformTarget>x64</PlatformTarget>` (or `x86` or `ARM64`) in your project; without it the SQLite library is not found.
+
 The files are in your build output, under `nest-databases/`, one for each dataset:
 
 | File | What it holds |
