@@ -2,12 +2,15 @@
   "about": "A small shop whose names are hard to quote: spaces, reserved words, quotes, brackets and accents. It has a key of two columns and a table that refers to itself.",
   "tests": "Is every name quoted, and is every part of a key used in a join?",
   "licence": "MIT, made for this repository",
+  "differences": {
+    "oracle": "Oracle allows no double quote in a name, so the column Say \"What\"] is called Say 'What'] there."
+  },
   "facts": [
     { "about": "Orders, from a table named with a reserved word", "sql": "SELECT COUNT(*) FROM \"Order\"", "answer": "3" },
     { "about": "Lines that belong to a real order, joined on both columns of the key", "sql": "SELECT COUNT(*) FROM \"Order Line\" l JOIN \"Order\" o ON o.\"Shop\" = l.\"Shop\" AND o.\"Number\" = l.\"Number\"", "answer": "4" },
     { "about": "What joining on only one of the two columns wrongly gives", "sql": "SELECT COUNT(*) FROM \"Order Line\" l JOIN \"Order\" o ON o.\"Number\" = l.\"Number\"", "answer": "7" },
     { "about": "The manager of Zoë", "sql": "SELECT m.\"Full Name\" FROM \"Employé\" e JOIN \"Employé\" m ON m.\"Id\" = e.\"Reports To\" WHERE e.\"Id\" = 2", "answer": "Seán O'Hara" },
     { "about": "Employees who report to nobody", "sql": "SELECT COUNT(*) FROM \"Employé\" WHERE \"Reports To\" IS NULL", "answer": "1" },
-    { "about": "The line with quotes and a bracket in its text", "sql": "SELECT \"Say \"\"What\"\"]\" FROM \"Order Line\" WHERE \"Shop\" = 'B' AND \"Line\" = 1", "answer": "3\" bolt [zinc]" }
+    { "about": "The line with quotes and a bracket in its text", "sql": "SELECT \"Say \"\"What\"\"]\" FROM \"Order Line\" WHERE \"Shop\" = 'B' AND \"Line\" = 1", "answer": "3\" bolt [zinc]", "engines": { "oracle": { "sql": "SELECT \"Say 'What']\" FROM \"Order Line\" WHERE \"Shop\" = 'B' AND \"Line\" = 1" } } }
   ]
 }

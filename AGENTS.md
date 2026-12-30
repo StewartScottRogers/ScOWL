@@ -20,7 +20,7 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 
 - A database is `<engine>/<dataset>`, such as `postgres/chinook`. Name several, or the same one twice, in one `up`. The engines are `sqlserver`, `postgres`, `mariadb`, `mysql`, `firebird` and `oracle`, which run in Docker, and `sqlite` and `duckdb`, which are files and need none.
 - In Firebird and Oracle, put every table and column name in double quotes, also small ones: `"film"`. MariaDB and MySQL take double quotes too, and compare text without regard to case or accents.
-- Oracle has no `gaps` and no `names`: it takes empty text for a missing value and has no names with quotes in them.
+- `oracle/gaps` and `oracle/names` differ from the other engines: Oracle takes empty text for a missing value, and the column `Say "What"]` is `Say 'What']` there. `describe` says so and gives Oracle's known answers.
 - A dataset has the same tables, names and rows in every engine. Three come as a backup or dump and work in one engine only: `sqlserver/adventureworks`, `sqlserver/wideworldimporters` and `postgres/airline`.
 - The first `prepare` of `airline` or `contoso` takes about 5 minutes, and the airline image needs 4 GB of disk. In PostgreSQL, put names with capitals in double quotes: `"Invoice"`.
 - Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do. The very first run also prints build text on stderr, so do not mix the two streams.

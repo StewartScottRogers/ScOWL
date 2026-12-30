@@ -2,6 +2,5 @@
   "about": "Oracle Database Free, in a Linux container",
   "version": "26ai",
   "kind": "container",
-  "memoryMb": 3072,
-  "skips": ["gaps", "names"]
+  "memoryMb": 3072
 }

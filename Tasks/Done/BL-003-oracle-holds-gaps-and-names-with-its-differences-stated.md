@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Engines/oracle, Tool]
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-003: Oracle holds gaps and names, with its differences stated
 
@@ -20,11 +20,13 @@ Stewart asked on 2026-12-30 for every dataset in every engine. Oracle stores emp
 
 ## Acceptance criteria
 
-- [ ] `scowl-nest verify oracle/gaps` and `verify oracle/names` pass.
-- [ ] README.md and `describe` say how these two differ from the other engines.
+- [x] `scowl-nest verify oracle/gaps` and `verify oracle/names` pass.
+- [x] README.md and `describe` say how these two differ from the other engines.
 
 ## Notes
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: 88a34c43 7c7800e0.
+- 2026-12-30: Doing -> Done. oracle/gaps and oracle/names prepare and verify, and say how they differ.

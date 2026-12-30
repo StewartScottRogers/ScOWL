@@ -6,7 +6,13 @@ namespace ScOWL.Nest;
 /// <param name="About">What is asked, in words.</param>
 /// <param name="Sql">A query that returns one value.</param>
 /// <param name="Answer">The value, as text.</param>
-public sealed record KnownAnswer(string About, string Sql, string Answer);
+/// <param name="Engines">Where an engine needs another query or gives another value.</param>
+public sealed record KnownAnswer(string About, string Sql, string Answer, IReadOnlyDictionary<string, EngineAnswer>? Engines = null);
+
+/// <summary>What one engine is asked, or answers, where it cannot hold the data as it is.</summary>
+/// <param name="Sql">The query, when the engine needs another one.</param>
+/// <param name="Answer">The value, when the engine gives another one.</param>
+public sealed record EngineAnswer(string? Sql = null, string? Answer = null);
 
 /// <summary>A database backup that is downloaded instead of being kept in git.</summary>
 /// <param name="Engine">The one engine that can load it.</param>
@@ -58,13 +64,15 @@ public sealed record DatasetTable(
 /// <param name="Facts">Questions with known answers.</param>
 /// <param name="Backup">The backup that holds the data, when it is not in rows/.</param>
 /// <param name="Download">The file that holds the rows, when they are not in rows/.</param>
+/// <param name="Differences">For an engine that cannot hold the data as it is: how it differs there, in words.</param>
 public sealed record DatasetDescription(
     string About,
     string Tests,
     string Licence,
     IReadOnlyList<KnownAnswer> Facts,
     DatasetBackup? Backup = null,
-    DatasetDownload? Download = null);
+    DatasetDownload? Download = null,
+    IReadOnlyDictionary<string, string>? Differences = null);
 
 /// <summary>A dataset: one folder in Datasets/.</summary>
 /// <param name="Name">The folder's name.</param>
@@ -80,6 +88,30 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <param name="engine">The engine's name.</param>
     /// <returns>True for every engine, or only for its own when the data is a backup.</returns>
     public bool FitsEngine(string engine) => Description.Backup is null || Description.Backup.Engine == engine;
+
+    /// <summary>Gives the dataset as one engine holds it. Oracle allows no double quote in a name.</summary>
+    /// <param name="engine">The engine's name.</param>
+    /// <returns>The dataset with the engine's names and known answers.</returns>
+    public Dataset For(string engine)
+    {
+        static string Name(string name) => name.Replace('"', '\'');
+        IReadOnlyList<DatasetTable> tables = engine != "oracle" ? Tables :
+        [
+            .. Tables.Select(table => table with
+            {
+                Columns = [.. table.Columns.Select(column => column with { Name = Name(column.Name) })],
+                PrimaryKey = table.PrimaryKey is { } key ? [.. key.Select(Name)] : null,
+                ForeignKeys = table.ForeignKeys is { } links ? [.. links.Select(link => link with { Columns = [.. link.Columns.Select(Name)], References = [.. link.References.Select(Name)] })] : null,
+            }),
+        ];
+        IReadOnlyList<KnownAnswer> facts =
+        [
+            .. Description.Facts.Select(fact => fact.Engines?.GetValueOrDefault(engine) is { } own
+                ? new KnownAnswer(fact.About, own.Sql ?? fact.Sql, own.Answer ?? fact.Answer)
+                : fact with { Engines = null }),
+        ];
+        return this with { Tables = tables, Description = Description with { Facts = facts } };
+    }
 
     /// <summary>Reads the rows of every table.</summary>
     /// <param name="download">The downloaded file, for a dataset that has one.</param>

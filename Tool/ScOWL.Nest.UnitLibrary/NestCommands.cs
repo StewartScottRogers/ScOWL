@@ -99,7 +99,7 @@ public sealed class NestCommands
                 bool? isPrepared = null;
                 try
                 {
-                    isPrepared = await engine.IsPreparedAsync(dataset).ConfigureAwait(false);
+                    isPrepared = await engine.IsPreparedAsync(dataset.For(engine.Name)).ConfigureAwait(false);
                 }
                 catch (NestException exception) when (exception.ExitCode == NestExitCode.NoDocker)
                 {
@@ -142,6 +142,7 @@ public sealed class NestCommands
             goodFor = dataset.Description.Tests,
             dataset.Description.Licence,
             tables = dataset.Tables.ToDictionary(table => table.Name, table => table.Rows),
+            differs = dataset.Description.Differences?.GetValueOrDefault(engine.Name),
             knownAnswers = dataset.Description.Facts,
             next = $"scowl-nest describe {name} <table>",
         };
@@ -173,7 +174,8 @@ public sealed class NestCommands
             foreach (Dataset dataset in _datasets.Where(dataset => _engines[engine.Name].Description.Offers(engine.Name, dataset)))
             {
                 // Only what the tests prepared: they leave out the databases that are too large to build on GitHub.
-                if (await engine.IsPreparedAsync(dataset).ConfigureAwait(false) && await engine.PublishAsync(dataset).ConfigureAwait(false) is { } name)
+                Dataset held = dataset.For(engine.Name);
+                if (await engine.IsPreparedAsync(held).ConfigureAwait(false) && await engine.PublishAsync(held).ConfigureAwait(false) is { } name)
                 {
                     published.Add(name);
                 }
@@ -370,7 +372,7 @@ public sealed class NestCommands
         return parts.Length == 2
             && _engines.TryGetValue(parts[0], out (IDatabaseEngine Engine, EngineDescription Description) entry)
             && _datasets.FirstOrDefault(dataset => dataset.Name == parts[1] && entry.Description.Offers(parts[0], dataset)) is { } found
-                ? (entry.Engine, found)
+                ? (entry.Engine, found.For(parts[0]))
                 : throw new NestException(NestExitCode.NotUnderstood, $"There is no database {name}.", "scowl-nest list");
     }
 

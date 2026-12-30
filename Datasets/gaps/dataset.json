@@ -2,6 +2,9 @@
   "about": "A small library with things missing: NULL values, empty text that is not NULL, optional links, and a table without rows.",
   "tests": "Does a missing value stay missing? NULL must not become empty text, zero, or a row that disappears.",
   "licence": "MIT, made for this repository",
+  "differences": {
+    "oracle": "Oracle takes an empty text for a missing value, so the one empty subtitle is NULL there: no book has an empty subtitle, and 3 have none."
+  },
   "facts": [
     {
       "about": "Books without a price",
@@ -11,12 +14,14 @@
     {
       "about": "Books whose subtitle is empty but not missing",
       "sql": "SELECT COUNT(*) FROM \"book\" WHERE \"subtitle\" = ''",
-      "answer": "1"
+      "answer": "1",
+      "engines": { "oracle": { "answer": "0" } }
     },
     {
       "about": "Books whose subtitle is missing",
       "sql": "SELECT COUNT(*) FROM \"book\" WHERE \"subtitle\" IS NULL",
-      "answer": "2"
+      "answer": "2",
+      "engines": { "oracle": { "answer": "3" } }
     },
     {
       "about": "Books by nobody known",
