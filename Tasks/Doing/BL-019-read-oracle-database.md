@@ -33,3 +33,4 @@ Stewart asked for it on 2026-12-29. It replaces part of [issue 6](https://github
 
 - 2026-12-29: Created.
 - 2026-12-30: Backlog -> Blocked. Waits for Stewart to accept Oracle's terms, or not: those of Oracle Database Free, for the tests on Stewart's computer and on GitHub, and those of the Instant Client with its ODBC driver.
+- 2026-12-30: Blocked -> Doing. Stewart accepted Oracle's free licence terms on 2026-12-30: for Oracle Database Free in the tests and for the Instant Client with its ODBC driver, on Stewart's computer and in GitHub's checks. Firebird is merged. Criteria at claim: ae2a7a91 a1b38302 57d3ce0b 8ba1e313 f6f30e64 28bcff62.
