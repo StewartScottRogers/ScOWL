@@ -1,6 +1,6 @@
 # scowl
 
-Teach your database what its data means. `scowl` answers SPARQL questions from SQL Server, PostgreSQL, MySQL, MariaDB, DuckDB and SQLite through your own ontology files.
+Teach your database what its data means. `scowl` answers SPARQL questions from SQL Server, PostgreSQL, MySQL, MariaDB, Firebird, DuckDB and SQLite through your own ontology files.
 
 You need the .NET 10 SDK:
 

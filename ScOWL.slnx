@@ -39,6 +39,9 @@
     <Project Path="Databases/DuckDb/ScOWL.Databases.DuckDb.IntegrationTests/ScOWL.Databases.DuckDb.IntegrationTests.csproj" />
     <Project Path="Databases/DuckDb/ScOWL.Databases.DuckDb.UnitLibrary/ScOWL.Databases.DuckDb.UnitLibrary.csproj" />
     <Project Path="Databases/DuckDb/ScOWL.Databases.DuckDb.UnitTests/ScOWL.Databases.DuckDb.UnitTests.csproj" />
+    <Project Path="Databases/Firebird/ScOWL.Databases.Firebird.IntegrationTests/ScOWL.Databases.Firebird.IntegrationTests.csproj" />
+    <Project Path="Databases/Firebird/ScOWL.Databases.Firebird.UnitLibrary/ScOWL.Databases.Firebird.UnitLibrary.csproj" />
+    <Project Path="Databases/Firebird/ScOWL.Databases.Firebird.UnitTests/ScOWL.Databases.Firebird.UnitTests.csproj" />
     <Project Path="Databases/MySql/ScOWL.Databases.MySql.IntegrationTests/ScOWL.Databases.MySql.IntegrationTests.csproj" />
     <Project Path="Databases/MySql/ScOWL.Databases.MySql.UnitLibrary/ScOWL.Databases.MySql.UnitLibrary.csproj" />
     <Project Path="Databases/MySql/ScOWL.Databases.MySql.UnitTests/ScOWL.Databases.MySql.UnitTests.csproj" />

@@ -18,6 +18,7 @@ What the databases need:
   PostgreSQL   on Linux, OpenSSL (libssl), which most systems have
   MySQL        the same as PostgreSQL
   MariaDB      the same as PostgreSQL
+  Firebird     the same as PostgreSQL
   DuckDB       DuckDB's library, from https://duckdb.org/install, in this folder
   SQLite       on Linux, the SQLite library (libsqlite3)
 

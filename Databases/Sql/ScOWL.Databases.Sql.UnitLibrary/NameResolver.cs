@@ -1,10 +1,10 @@
 using ScOWL.Databases.Abstractions;
 
-namespace ScOWL.Databases.PostgreSql;
+namespace ScOWL.Databases.Sql;
 
 /// <summary>
-/// Finds the real names of tables and columns. To PostgreSQL, a quoted <c>"Customer"</c> and <c>"customer"</c> are two
-/// tables, and names made without quotes are in small letters. So an ontology that names <c>Sales.Customer</c> would
+/// Finds the real names of tables and columns. To PostgreSQL and Firebird, a quoted <c>"Customer"</c> and <c>"customer"</c>
+/// are two tables. Names made without quotes are in small letters in the first, and in capitals in the second. So an ontology that names <c>Sales.Customer</c> would
 /// find nothing. A name that is there exactly is always taken. Otherwise, one that differs only in capitals is taken,
 /// if there is only one.
 /// </summary>

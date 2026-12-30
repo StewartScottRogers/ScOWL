@@ -56,7 +56,7 @@ public static class SqlQueryWriter
 
     private static string WriteBlock(SelectBlock block, SqlDialect dialect, List<object> parameters)
     {
-        string slots = string.Join(", ", block.Slots.Select((slot, number) => $"{WriteSlot(slot, dialect, parameters)} AS s{number}"));
+        string slots = string.Join(", ", block.Slots.Select((slot, number) => $"{WriteSlot(slot, block.Tables, dialect, parameters)} AS s{number}"));
         return $"SELECT DISTINCT {slots}\n{WriteTablesAndConditions(block.Tables, block.Conditions, [], dialect, parameters)}";
     }
 
@@ -70,18 +70,16 @@ public static class SqlQueryWriter
             : $"{from}\nWHERE {string.Join("\n  AND ", conditions.Select(condition => WriteCondition(condition, visible, dialect, parameters)))}";
     }
 
-    // An empty slot reads no row of a column of the right type. A plain NULL has no type, and in a
-    // UNION of three or more blocks some databases then guess wrong.
-    private static string WriteSlot(Slot slot, SqlDialect dialect, List<object> parameters) => slot switch
+    private static string WriteSlot(Slot slot, IReadOnlyList<TableUse> tables, SqlDialect dialect, List<object> parameters) => slot switch
     {
-        ColumnSlot filled => WriteColumn(filled.Column, dialect),
+        ColumnSlot filled => dialect.WriteColumnSlot(WriteColumn(filled.Column, dialect), tables.First(use => use.Alias == filled.Column.Alias).Table, filled.Column.Column),
         ConstantSlot { Number: int number } => number.ToString(CultureInfo.InvariantCulture),
         ConstantSlot => "CASE WHEN 1 = 0 THEN 0 END",
-        TextSlot made => WriteText(made.Text, dialect, parameters),
-        EmptyTextSlot => dialect.WriteText("NULL"),
+        TextSlot made => dialect.WriteTextSlot(WriteText(made.Text, dialect, parameters)),
+        EmptyTextSlot => dialect.WriteTextSlot(dialect.WriteText("NULL")),
         NumberSlot made => WriteOperand(made.Number, dialect, parameters),
         EmptyNumberSlot empty => dialect.WriteNumber("NULL", empty.Kind),
-        EmptySlot empty => $"(SELECT e.{dialect.QuoteIdentifier(empty.Column)} FROM {WriteTable(empty.Table, dialect)} AS e WHERE 1 = 0)",
+        EmptySlot empty => dialect.WriteColumnSlot(dialect.WriteEmptyColumn(WriteTable(empty.Table, dialect), dialect.QuoteIdentifier(empty.Column)), empty.Table, empty.Column),
         _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
 
