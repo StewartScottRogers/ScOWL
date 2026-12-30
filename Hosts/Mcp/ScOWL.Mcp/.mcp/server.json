@@ -30,6 +30,7 @@
             "postgresql",
             "mysql",
             "mariadb",
+            "oracle",
             "firebird",
             "duckdb",
             "sqlite"

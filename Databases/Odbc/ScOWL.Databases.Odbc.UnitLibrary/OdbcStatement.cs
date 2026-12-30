@@ -11,7 +11,6 @@ internal sealed class OdbcStatement : IDisposable
     private const nint IsNull = -1;
     private const nint TotalUnknown = -4;
 
-    private const short CharactersAsBytes = 1;
     private const short CharactersAsUtf16 = -8;
     private const short SignedBigInteger = -25;
     private const short DoubleNumber = 8;
@@ -21,7 +20,6 @@ internal sealed class OdbcStatement : IDisposable
     private readonly nint _statement;
     private readonly nint _buffer = Marshal.AllocHGlobal(BufferBytes);
     private short[] _columnTypes = [];
-    private bool _hasTextsInUtf8;
 
     private OdbcStatement(nint statement) => _statement = statement;
 
@@ -32,9 +30,8 @@ internal sealed class OdbcStatement : IDisposable
         return new OdbcStatement(statement);
     }
 
-    internal void Execute(string sql, IReadOnlyList<object> parameters, OdbcDriverWays ways)
+    internal void Execute(string sql, IReadOnlyList<object> parameters, bool hasLongRealNumbers)
     {
-        _hasTextsInUtf8 = ways.HasTextsInUtf8;
         List<nint> memory = [];
         try
         {
@@ -51,7 +48,7 @@ internal sealed class OdbcStatement : IDisposable
         }
 
         Check(NativeOdbc.SQLNumResultCols(_statement, out short count));
-        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, ways.HasLongRealNumbers)).ToArray();
+        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, hasLongRealNumbers)).ToArray();
     }
 
     /// <summary>Reads the next row, or returns null after the last one.</summary>
@@ -147,9 +144,8 @@ internal sealed class OdbcStatement : IDisposable
             return length == IsNull ? null : BitConverter.Int64BitsToDouble(Marshal.ReadInt64(_buffer));
         }
 
-        byte[]? characters = _hasTextsInUtf8 ? ReadBytes(number, CharactersAsBytes, sizeof(byte)) : ReadBytes(number, CharactersAsUtf16, sizeof(char));
-        Encoding encoding = _hasTextsInUtf8 ? Encoding.UTF8 : Encoding.Unicode;
-        return characters is null ? null : OdbcTypes.Convert(encoding.GetString(characters), dataType);
+        byte[]? characters = ReadBytes(number, CharactersAsUtf16, sizeof(char));
+        return characters is null ? null : OdbcTypes.Convert(Encoding.Unicode.GetString(characters), dataType);
     }
 
     // A long value comes in pieces, each as large as the buffer, which ends in a terminator for text.

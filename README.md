@@ -20,11 +20,11 @@
 
 ## Status: early, and read-only (figures below dated 2026-12-30)
 
-ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
+ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
-- **Size.** `ScOWL.slnx` lists 27 production projects and 26 test projects.
-- **Tests.** 1,229 tests pass on Windows, 74 of them against a real SQL Server, 95 against a real PostgreSQL, 84 against a real MySQL, 84 against a real MariaDB, 92 against a real Firebird and 85 against a real DuckDB. All of them also pass on Linux. On macOS the 800 that need no database server pass, and the others have not been tried.
-- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB and Firebird, and checks its formatting. It does this on Windows too, without the last three, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
+- **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
+- **Tests.** 1,239 tests pass on Windows, 74 of them against a real SQL Server, 95 against a real PostgreSQL, 84 against a real MySQL, 84 against a real MariaDB, 92 against a real Firebird and 85 against a real DuckDB. All of them also pass on Linux, and there 96 more against a real Oracle Database. On macOS the 810 that need no database server pass, and the others have not been tried.
+- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
 | Part | Works | Not yet |
@@ -32,7 +32,7 @@ ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Firebird, D
 | Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order | Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
-| Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Firebird, DuckDB and SQLite | Every other database |
+| Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
 Anything not supported is refused with a message that names it. ScOWL never skips it silently.
@@ -119,8 +119,8 @@ The question does not say that some buyers are people and others are stores, or 
 | Option | Meaning |
 |---|---|
 | `--ontology <file or folder>` | Give it once for each file or folder. All files become one ontology, and a contradiction between two files is an error that names both |
-| `--database <kind>` | `sqlserver`, `postgresql`, `mysql`, `mariadb`, `firebird`, `duckdb` or `sqlite` |
-| `--connection <information>` | For SQL Server, an ODBC connection string. For PostgreSQL, `Host=myserver;Database=mydatabase;Username=me;Password=secret` or a `postgresql://` address. For MySQL, the same settings or a `mysql://` address. For MariaDB, the same settings or a `mariadb://` address. For Firebird, the same settings, with the path or the alias that the database has on the server. For DuckDB and SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
+| `--database <kind>` | `sqlserver`, `postgresql`, `mysql`, `mariadb`, `oracle`, `firebird`, `duckdb` or `sqlite` |
+| `--connection <information>` | For SQL Server, an ODBC connection string. For PostgreSQL, `Host=myserver;Database=mydatabase;Username=me;Password=secret` or a `postgresql://` address. For MySQL, the same settings or a `mysql://` address. For MariaDB, the same settings or a `mariadb://` address. For Oracle, the same settings, with the name of the service as the `Database`, or an ODBC connection string with `DBQ=`. For Firebird, the same settings, with the path or the alias that the database has on the server. For DuckDB and SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
 | `--query <SPARQL>` or `--query-file <file>` | The question |
 | `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
 | `--most-answers <number>` | Stops after that many answers, and says so |
@@ -133,7 +133,7 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | 1 | The work could not be done, or `check` found a missing column |
 | 2 | The command line was not understood |
 
-SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. MySQL needs nothing either, and was tested with versions 8.0, 8.4 and 9.7. MariaDB needs nothing, and was tested with versions 10.6, 11.8 and 12.3. ScOWL cannot sign in to MariaDB as a user whose sign-in is `ed25519` or `parsec`. Firebird needs nothing, and was tested with versions 4 and 5. ScOWL signs in with Firebird's Srp, not with the older `Legacy_Auth`. DuckDB needs [its own library](https://duckdb.org/install), the one for C and C++: `duckdb.dll`, `libduckdb.so` or `libduckdb.dylib`. Put it beside `scowl`, or in a folder of the `PATH` on Windows and in `/usr/local/lib` elsewhere. It was tested with versions 1.5 and 2.0. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
+SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. MySQL needs nothing either, and was tested with versions 8.0, 8.4 and 9.7. MariaDB needs nothing, and was tested with versions 10.6, 11.8 and 12.3. ScOWL cannot sign in to MariaDB as a user whose sign-in is `ed25519` or `parsec`. Oracle needs Oracle Database 23ai or later, and [Oracle's Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html): the Basic Light package and the ODBC package of the same version. On Windows, run `odbc_install.exe` from its folder as an administrator. Elsewhere it also needs unixODBC, and `odbc_update_ini.sh` from its folder registers the driver. It was tested on Linux with Oracle Database Free 26ai and driver 23.26, and has not been tried on Windows and macOS. Firebird needs nothing, and was tested with versions 4 and 5. ScOWL signs in with Firebird's Srp, not with the older `Legacy_Auth`. DuckDB needs [its own library](https://duckdb.org/install), the one for C and C++: `duckdb.dll`, `libduckdb.so` or `libduckdb.dylib`. Put it beside `scowl`, or in a folder of the `PATH` on Windows and in `/usr/local/lib` elsewhere. It was tested with versions 1.5 and 2.0. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
 
 > **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
 
@@ -151,15 +151,21 @@ PostgreSQL compares keys of different types, such as a number with a text, only 
 
 ScOWL opens a DuckDB file so that DuckDB refuses every change, and reads no other file, although DuckDB itself would read one that has the name of a table. DuckDB lets nobody read a file while another program has it open for changes.
 
+Oracle refuses every change to a row on ScOWL's connection. It would still let a login that may do so create or drop a table, but ScOWL sends nothing but a `SELECT`.
+
+**Empty texts in Oracle.** Oracle stores an empty text in a `VARCHAR2` or `CHAR` column as `NULL`, so it cannot be told from a missing value. ScOWL treats it as missing: the row has no such property, and a question that needs it leaves the row out. An empty `CLOB` that was written with `EMPTY_CLOB()` stays an empty text. A `CHAR` is answered without the spaces that Oracle fills it up with, a `DATE` with a time as a date and time, and a time with an offset in UTC.
+
+Oracle's driver takes at most 64 KB of SQL for one question, and Oracle cannot compare texts of more than about 32 KB, which ScOWL needs for an answer. ScOWL stops with an error at both limits, and never leaves part of an answer out.
+
 Firebird refuses every change too. It allows 256 tables in one question, and ScOWL can need more than one for each part of a large question. A text in an answer can have up to 32,765 bytes. ScOWL stops with an error at both limits, and never leaves part of an answer out.
 
 From MySQL and MariaDB, ScOWL reads only the tables of the database in `--connection`. A `TINYINT(1)`, which is also what they make of `BOOLEAN`, is answered as true or false.
 
-Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
+Names are different: PostgreSQL usually keeps them in small letters, and Oracle and Firebird in capitals, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
 ### No SQL in ontology files
 
-R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL, MySQL, MariaDB, Firebird, DuckDB and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
+R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
 
 Create a view in the database instead, and name it with `rr:tableName`, as you would a table. Then the person who may change the database decides which SQL runs in it.
 
@@ -195,7 +201,7 @@ dotnet build ScOWL.slnx
 dotnet test ScOWL.slnx
 ```
 
-The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Those in `ScOWL.Databases.PostgreSql.IntegrationTests` do the same on the server in `SCOWL_TEST_POSTGRESQL`, such as `Host=localhost;Username=postgres;Password=secret`. Those in `ScOWL.Databases.MySql.IntegrationTests` use `SCOWL_TEST_MYSQL` and `SCOWL_TEST_MARIADB`, both such as `Host=localhost;Username=root;Password=secret`. Those in `ScOWL.Databases.Firebird.IntegrationTests` use `SCOWL_TEST_FIREBIRD`, such as `Host=localhost;Username=SYSDBA;Password=secret`, on a server that runs on Linux. Without a server they are skipped. Those in `ScOWL.Databases.DuckDb.IntegrationTests` make a file of their own, and are skipped without DuckDB's library.
+The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Those in `ScOWL.Databases.PostgreSql.IntegrationTests` do the same on the server in `SCOWL_TEST_POSTGRESQL`, such as `Host=localhost;Username=postgres;Password=secret`. Those in `ScOWL.Databases.MySql.IntegrationTests` use `SCOWL_TEST_MYSQL` and `SCOWL_TEST_MARIADB`, both such as `Host=localhost;Username=root;Password=secret`. Those in `ScOWL.Databases.Oracle.IntegrationTests` use `SCOWL_TEST_ORACLE`, such as `Host=localhost;Database=FREEPDB1;Username=system;Password=secret`, and make users of their own. Those in `ScOWL.Databases.Firebird.IntegrationTests` use `SCOWL_TEST_FIREBIRD`, such as `Host=localhost;Username=SYSDBA;Password=secret`, on a server that runs on Linux. Without a server they are skipped. Those in `ScOWL.Databases.DuckDb.IntegrationTests` make a file of their own, and are skipped without DuckDB's library.
 
 To check that answers are right, `RandomQuestionTests` asks thousands of random questions of each database. It compares each answer with that of a small evaluator that follows the SPARQL standard word for word and shares no code with the planner.
 

@@ -58,12 +58,13 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
 
     public void Dispose() => connection.Dispose();
 
-    // Oracle's driver cannot hand over a large JSON value, only the text of one. Making the text comes last, because Oracle
-    // compares and sorts JSON but no long texts. The numbers of the rows keep them in order.
+    // Oracle's driver cannot hand over a large JSON value, only the text of one. It cuts or damages a long text that has emoji,
+    // so all but the plainest letters are written as numbers. Making the text comes last, because Oracle compares and sorts
+    // JSON but no long texts. The numbers of the rows keep them in order.
     private static string WriteLongTexts(string query, ColumnType[] types)
     {
         string columns = string.Join(", ", types.Select((_, number) => $"c{number}"));
-        string texts = string.Join(", ", types.Select((type, number) => IsText(type) ? $"JSON_SERIALIZE(b.c{number} RETURNING CLOB)" : $"b.c{number}"));
+        string texts = string.Join(", ", types.Select((type, number) => IsText(type) ? $"JSON_SERIALIZE(b.c{number} RETURNING CLOB ASCII)" : $"b.c{number}"));
         return $"WITH a ({columns}) AS (\n{query}\n), b AS (SELECT a.*, ROWNUM AS n FROM a)\nSELECT {texts} FROM b ORDER BY b.n";
     }
 

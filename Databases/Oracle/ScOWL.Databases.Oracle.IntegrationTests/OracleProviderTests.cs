@@ -80,6 +80,18 @@ public sealed class OracleProviderTests : ProviderContractTests
     }
 
     [TestMethod]
+    [DataRow(1)]
+    [DataRow(500)]
+    public void Query_ShortTextWithEmoji_ArrivesWhole(int times)
+    {
+        using OdbcConnection connection = OracleProvider.Connect(ConnectionInformation, isReadOnly: true);
+
+        object? text = connection.Query("SELECT SUBSTR(RPAD('aä😀', 4000, 'aä😀'), 1, 3 * ?) FROM DUAL", [(decimal)times], CancellationToken.None).Single()[0];
+
+        Assert.AreEqual(string.Concat(Enumerable.Repeat("aä😀", times)), text);
+    }
+
+    [TestMethod]
     public void Run_StatementThatTheDriverWouldCut_IsRefused()
     {
         Condition[] conditions = [.. Enumerable.Repeat(Compare("Id", 1L), 3_000)];

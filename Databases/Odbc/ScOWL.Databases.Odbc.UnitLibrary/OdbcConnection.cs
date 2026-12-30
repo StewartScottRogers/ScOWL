@@ -26,6 +26,7 @@ public sealed class OdbcConnection : IDisposable
     private nint _connection;
     private bool _isConnected;
     private bool _hasTransaction;
+    private bool _hasLongRealNumbers;
 
     private OdbcConnection()
     {
@@ -36,19 +37,21 @@ public sealed class OdbcConnection : IDisposable
     /// <param name="isReadOnly">Whether to tell the driver that nothing will be written. Not every driver enforces it.</param>
     /// <returns>The open connection.</returns>
     /// <exception cref="DatabaseException">The connection failed.</exception>
-    public static OdbcConnection Open(string connectionString, bool isReadOnly) => Open(connectionString, isReadOnly, new OdbcDriverWays());
+    public static OdbcConnection Open(string connectionString, bool isReadOnly) => Open(connectionString, isReadOnly, hasLongRealNumbers: false);
 
     /// <summary>Connects.</summary>
     /// <param name="connectionString">An ODBC connection string that names a driver.</param>
     /// <param name="isReadOnly">Whether to tell the driver that nothing will be written. Not every driver enforces it.</param>
-    /// <param name="ways">What is special about the driver.</param>
+    /// <param name="hasLongRealNumbers">
+    /// Whether real numbers with more digits than a double are decimals. Oracle's driver calls every calculated number real,
+    /// and a double would cut most of them short.
+    /// </param>
     /// <returns>The open connection.</returns>
     /// <exception cref="DatabaseException">The connection failed.</exception>
-    public static OdbcConnection Open(string connectionString, bool isReadOnly, OdbcDriverWays ways)
+    public static OdbcConnection Open(string connectionString, bool isReadOnly, bool hasLongRealNumbers)
     {
-        ArgumentNullException.ThrowIfNull(ways);
         ArgumentNullException.ThrowIfNull(connectionString);
-        OdbcConnection connection = new() { Ways = ways };
+        OdbcConnection connection = new() { _hasLongRealNumbers = hasLongRealNumbers };
         try
         {
             connection.Connect(connectionString, isReadOnly);
@@ -86,8 +89,6 @@ public sealed class OdbcConnection : IDisposable
         }
     }
 
-    private OdbcDriverWays Ways { get; init; } = new();
-
     /// <summary>Starts a transaction, which ends without any change when the connection closes.</summary>
     public void StartTransaction()
     {
@@ -113,7 +114,7 @@ public sealed class OdbcConnection : IDisposable
     {
         ArgumentNullException.ThrowIfNull(sql);
         using OdbcStatement statement = OdbcStatement.Create(_connection);
-        statement.Execute(sql, [], Ways);
+        statement.Execute(sql, [], _hasLongRealNumbers);
     }
 
     /// <inheritdoc/>
@@ -207,7 +208,7 @@ public sealed class OdbcConnection : IDisposable
         ObjectDisposedException.ThrowIf(!_isConnected, this);
         cancellationToken.ThrowIfCancellationRequested();
         using OdbcStatement statement = OdbcStatement.Create(_connection);
-        statement.Execute(sql, parameters, Ways);
+        statement.Execute(sql, parameters, _hasLongRealNumbers);
         while (statement.ReadRow() is object?[] row)
         {
             yield return row;

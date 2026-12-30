@@ -1,5 +1,5 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL, SQL Server and, on Linux, MySQL, MariaDB and Firebird. GitHub's Windows machines
+# also ask a real PostgreSQL, SQL Server and, on Linux, MySQL, MariaDB, Oracle and Firebird. GitHub's Windows machines
 # include the first two. Its Macs have none, so the tests that need one are skipped there. DuckDB needs
 # no server, so all three ask it.
 name: Check
@@ -71,6 +71,18 @@ jobs:
           --health-retries 30
         ports:
           - 3050
+      oracle:
+        # The owner of this repository accepted Oracle's licence terms for this server and for the driver below.
+        image: gvenzl/oracle-free:slim-faststart@sha256:cebd977833411a42170777d8e9ccf616a028a2bb137ae96498354ab6c7510268
+        env:
+          ORACLE_PASSWORD: ScOWL-test-1
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 60
+        ports:
+          - 1521
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
@@ -117,6 +129,22 @@ jobs:
           sudo apt-get update -q
           sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18
 
+      - name: Install Oracle's ODBC driver
+        run: |
+          from=https://download.oracle.com/otn_software/linux/instantclient/2326400
+          curl -fsSL "$from/instantclient-basiclite-linux.x64-23.26.4.0.0.zip" -o "$RUNNER_TEMP/oracle-client.zip"
+          curl -fsSL "$from/instantclient-odbc-linux.x64-23.26.4.0.0.zip" -o "$RUNNER_TEMP/oracle-odbc.zip"
+          echo "d049e593bba0041feb15c14ea894e2f1a437377462b99d9bdb6b7ab30b2dd660  $RUNNER_TEMP/oracle-client.zip" | sha256sum --check
+          echo "766527c4af446862986297e3aa169ed42582b8ab55a17d4b901280e814f70d8a  $RUNNER_TEMP/oracle-odbc.zip" | sha256sum --check
+          sudo unzip -q -o "$RUNNER_TEMP/oracle-client.zip" -d /opt/oracle
+          sudo unzip -q -o "$RUNNER_TEMP/oracle-odbc.zip" -d /opt/oracle
+          # The driver asks for a library by the name that it had before Ubuntu 24.04.
+          sudo apt-get install -y -q libaio1t64
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+          echo /opt/oracle/instantclient_23_26 | sudo tee /etc/ld.so.conf.d/oracle.conf
+          sudo ldconfig
+          printf '[Oracle ODBC Driver]\nDriver=/opt/oracle/instantclient_23_26/libsqora.so.23.1\n' | sudo tee -a /etc/odbcinst.ini
+
       - name: Get DuckDB's library
         run: |
           curl -fsSL https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-shared-libs-linux-amd64.tar.gz -o "$RUNNER_TEMP/duckdb.tar.gz"
@@ -133,6 +161,7 @@ jobs:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
           SCOWL_TEST_MYSQL: Host=localhost;Port=${{ job.services.mysql.ports[3306] }};Username=root;Password=scowl-test
           SCOWL_TEST_MARIADB: Host=localhost;Port=${{ job.services.mariadb.ports[3306] }};Username=root;Password=scowl-test
+          SCOWL_TEST_ORACLE: Host=localhost;Port=${{ job.services.oracle.ports[1521] }};Database=FREEPDB1;Username=system;Password=ScOWL-test-1
           SCOWL_TEST_FIREBIRD: Host=localhost;Port=${{ job.services.firebird.ports[3050] }};Username=SYSDBA;Password=scowl-test
           SCOWL_TEST_SQLSERVER: Server=localhost,${{ job.services.sqlserver.ports[1433] }};UID=sa;PWD=ScOWL-test-1;TrustServerCertificate=yes
         # This shell notices a failure on the left of a pipe. The usual one does not.
@@ -143,7 +172,7 @@ jobs:
       # MySQL and MariaDB share their tests, so either one missing shows there.
       - name: Make sure that every database was asked
         run: |
-          for database in PostgreSql SqlServer MySql Firebird DuckDb; do
+          for database in PostgreSql SqlServer MySql Oracle Firebird DuckDb; do
             grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
           done
 
