@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Query, Databases/RandomQuestionContractTests.cs, Databases/StandardAnswers.cs]
 created: 2026-12-29
-completed:
+completed: 2026-12-29
 ---
 # BL-015: Calculate with every XSD number type
 
@@ -20,11 +20,11 @@ Calculations, totals and filters give right answers for a value with any of XSD'
 
 ## Acceptance criteria
 
-- [ ] Tests show that `?p * ?q`, `SUM(?p * ?q)`, `SUM(?p)`, `AVG(?p)` and `FILTER(?p > 100)` work for `xsd:float`, `xsd:int` and `xsd:long` columns.
-- [ ] A test covers each number type that XSD derives from `xsd:integer`.
-- [ ] A total of `xsd:int` values is an `xsd:integer`, and their average an `xsd:decimal`, with a test.
-- [ ] The four questions in issue 13, asked of a SQLite file with the `scowl` program, give 500 and 25.5, 525.5, line 1, and 258.5 with `xsd:float` prices.
-- [ ] The README names the number types that ScOWL calculates with.
+- [x] Tests show that `?p * ?q`, `SUM(?p * ?q)`, `SUM(?p)`, `AVG(?p)` and `FILTER(?p > 100)` work for `xsd:float`, `xsd:int` and `xsd:long` columns.
+- [x] A test covers each number type that XSD derives from `xsd:integer`.
+- [x] A total of `xsd:int` values is an `xsd:integer`, and their average an `xsd:decimal`, with a test.
+- [x] The four questions in issue 13, asked of a SQLite file with the `scowl` program, give 500 and 25.5, 525.5, line 1, and 258.5 with `xsd:float` prices.
+- [x] The README names the number types that ScOWL calculates with.
 
 ## Notes
 
@@ -32,3 +32,4 @@ Calculations, totals and filters give right answers for a value with any of XSD'
 
 - 2026-12-29: Created.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: 1ee422c4 2e8967f3 7f0596b6 168c7335 49481d93.
+- 2026-12-29: Doing -> Done. Filters, calculations and totals work for every number type of XSD, such as xsd:float, xsd:int and xsd:long. The questions of issue 13 give the right answers on SQLite.

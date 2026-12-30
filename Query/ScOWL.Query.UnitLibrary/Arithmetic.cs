@@ -85,19 +85,13 @@ internal static class Arithmetic
     /// <summary>Finds a datatype that ScOWL can work with among the ranges of a property, or null when none is a number or a date.</summary>
     internal static string? DatatypeAmong(IEnumerable<string> ranges)
     {
-        const string Xsd = "http://www.w3.org/2001/XMLSchema#";
+        const string DateTimeStamp = "http://www.w3.org/2001/XMLSchema#dateTimeStamp";
         return ranges
-            .Where(range => range.StartsWith(Xsd, StringComparison.Ordinal))
-            .Select(range => range[Xsd.Length..] switch
+            .Select(range => range switch
             {
-                "integer" or "long" or "int" or "short" or "byte" => Vocabulary.XsdInteger,
-                "nonNegativeInteger" or "positiveInteger" or "nonPositiveInteger" or "negativeInteger" => Vocabulary.XsdInteger,
-                "unsignedLong" or "unsignedInt" or "unsignedShort" or "unsignedByte" => Vocabulary.XsdInteger,
-                "decimal" => Vocabulary.XsdDecimal,
-                "double" or "float" => Vocabulary.XsdDouble,
-                "date" => Vocabulary.XsdDate,
-                "dateTime" or "dateTimeStamp" => Vocabulary.XsdDateTime,
-                _ => null,
+                Vocabulary.XsdDate => Vocabulary.XsdDate,
+                Vocabulary.XsdDateTime or DateTimeStamp => Vocabulary.XsdDateTime,
+                _ => NumberDatatypes.GeneralOf(range),
             })
             .FirstOrDefault(datatype => datatype is not null);
     }
@@ -115,7 +109,7 @@ internal static class Arithmetic
             throw new QuestionException("ScOWL can calculate only with values that the ontology files call numbers. Give the property an rdfs:range, or its column an rr:datatype, of xsd:integer, xsd:decimal or xsd:double.");
         }
 
-        return datatype switch
+        return NumberDatatypes.GeneralOf(datatype) switch
         {
             Vocabulary.XsdInteger => NumberKind.Whole,
             Vocabulary.XsdDecimal => NumberKind.Exact,
