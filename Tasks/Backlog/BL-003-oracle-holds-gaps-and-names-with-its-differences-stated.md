@@ -1,0 +1,30 @@
+---
+id: BL-003
+title: Oracle holds gaps and names, with its differences stated
+priority: High
+assignee: Claude
+depends-on: []
+touches: [Engines/oracle, Tool]
+created: 2026-12-30
+completed:
+---
+# BL-003: Oracle holds gaps and names, with its differences stated
+
+## Goal
+
+`oracle/gaps` and `oracle/names` prepare and verify.
+
+## Context
+
+Stewart asked on 2026-12-30 for every dataset in every engine. Oracle stores empty text as a missing value and allows no double quote inside a name. Stewart decided to fill the cells and state the differences.
+
+## Acceptance criteria
+
+- [ ] `scowl-nest verify oracle/gaps` and `verify oracle/names` pass.
+- [ ] README.md and `describe` say how these two differ from the other engines.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
