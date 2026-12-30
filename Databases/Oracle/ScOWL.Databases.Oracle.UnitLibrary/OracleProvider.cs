@@ -37,7 +37,7 @@ public sealed class OracleProvider : IDatabaseProvider
 
         // Told that nothing will be written, Oracle's driver starts a transaction of its own, and the one below is then refused.
         string connectionString = CompleteConnectionString(connectionInformation, OdbcConnection.ReadDriverNames);
-        OdbcConnection connection = OdbcConnection.Open(connectionString, isReadOnly: false, hasLongRealNumbers: true);
+        OdbcConnection connection = OdbcConnection.Open(connectionString, isReadOnly: false, new OdbcDriverWays(HasLongRealNumbers: true, HasTextsInUtf8: true));
         try
         {
             connection.Execute(Setup);

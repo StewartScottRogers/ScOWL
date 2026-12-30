@@ -79,7 +79,7 @@ public static class SqlQueryWriter
         EmptyTextSlot => dialect.WriteTextSlot(dialect.WriteText("NULL")),
         NumberSlot made => WriteOperand(made.Number, dialect, parameters),
         EmptyNumberSlot empty => dialect.WriteNumber("NULL", empty.Kind),
-        EmptySlot empty => dialect.WriteColumnSlot(dialect.WriteEmptyColumn(WriteTable(empty.Table, dialect), dialect.QuoteIdentifier(empty.Column)), empty.Table, empty.Column),
+        EmptySlot empty => dialect.WriteEmptySlot(WriteTable(empty.Table, dialect), empty.Table, empty.Column),
         _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
 

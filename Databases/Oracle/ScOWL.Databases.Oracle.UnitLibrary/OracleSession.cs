@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Databases.Odbc;
@@ -18,6 +19,9 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
         ORDER BY c.OWNER, c.TABLE_NAME, c.COLUMN_ID
         """;
 
+    // Oracle's driver leaves out what comes after 64 KB of SQL, without a word.
+    private const int LongestStatement = 65_000;
+
     private TableColumn[]? _columns;
     private NameResolver? _names;
     private ColumnTypes? _types;
@@ -35,6 +39,12 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
         SqlStatement statement = SqlQueryWriter.Write(resolved, new OracleDialect(_types, hasLongTexts));
         ColumnType[] wanted = [.. resolved.Projection.Select(output => TypeOf(output, resolved, _types))];
 
+        string text = hasLongTexts ? WriteLongTexts(statement.Text, wanted) : statement.Text;
+        if (Encoding.UTF8.GetByteCount(text) > LongestStatement)
+        {
+            throw new DatabaseException("The question is too large for Oracle's ODBC driver, which takes at most 64 KB of SQL. Ask a smaller one.");
+        }
+
         // Oracle's driver takes neither long whole numbers nor truths.
         object[] parameters = [.. statement.Parameters.Select(value => value switch
         {
@@ -42,11 +52,22 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
             bool truth => truth ? 1m : 0m,
             _ => value,
         })];
-        return connection.Query(statement.Text, parameters, cancellationToken)
+        return connection.Query(text, parameters, cancellationToken)
             .Select(row => row.Zip(wanted, (value, type) => Convert(value, type, hasLongTexts)).ToArray());
     }
 
     public void Dispose() => connection.Dispose();
+
+    // Oracle's driver cannot hand over a large JSON value, only the text of one. Making the text comes last, because Oracle
+    // compares and sorts JSON but no long texts. The numbers of the rows keep them in order.
+    private static string WriteLongTexts(string query, ColumnType[] types)
+    {
+        string columns = string.Join(", ", types.Select((_, number) => $"c{number}"));
+        string texts = string.Join(", ", types.Select((type, number) => IsText(type) ? $"JSON_SERIALIZE(b.c{number} RETURNING CLOB)" : $"b.c{number}"));
+        return $"WITH a ({columns}) AS (\n{query}\n), b AS (SELECT a.*, ROWNUM AS n FROM a)\nSELECT {texts} FROM b ORDER BY b.n";
+    }
+
+    private static bool IsText(ColumnType type) => type is ColumnType.Text or ColumnType.PaddedText or ColumnType.LongText;
 
     private static bool IsLongText(Slot slot, SelectBlock block, ColumnTypes types) => slot switch
     {
@@ -92,7 +113,7 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
 
     private static object? Convert(object? value, ColumnType wanted, bool hasLongTexts) => (wanted, value) switch
     {
-        (ColumnType.Text or ColumnType.PaddedText or ColumnType.LongText, string json) when hasLongTexts => ReadJson(json),
+        (_, string json) when hasLongTexts && IsText(wanted) => ReadJson(json),
         (ColumnType.WholeNumber, decimal number) when decimal.Truncate(number) == number && number is >= long.MinValue and <= long.MaxValue => (long)number,
         (ColumnType.RealNumber, decimal number) => (double)number,
         (ColumnType.WholeNumber or ColumnType.ExactNumber or ColumnType.RealNumber, string number) => double.Parse(number, CultureInfo.InvariantCulture),

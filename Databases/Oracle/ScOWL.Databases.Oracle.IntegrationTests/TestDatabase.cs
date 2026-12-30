@@ -59,7 +59,11 @@ internal static class TestDatabase
             Execute(Server, [$"""
                 BEGIN
                     FOR s IN (SELECT sid, serial# AS num FROM v$session WHERE username IN ('{Name}', '{NameForRandomQuestions}')) LOOP
-                        EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.num || ''' IMMEDIATE';
+                        BEGIN
+                            EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.num || ''' IMMEDIATE';
+                        EXCEPTION
+                            WHEN OTHERS THEN NULL; -- It has gone by itself. If not, the user cannot be dropped below.
+                        END;
                     END LOOP;
                 END;
                 """]);

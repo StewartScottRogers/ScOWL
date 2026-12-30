@@ -53,6 +53,14 @@ public abstract class SqlDialect
     /// <returns>The SQL.</returns>
     public virtual string WriteEmptyColumn(string table, string column) => $"(SELECT e.{column} FROM {table}{BeforeTableAlias}e WHERE 1 = 0)";
 
+    /// <summary>Writes a slot that this block leaves empty, but another one fills from a column.</summary>
+    /// <param name="tableSql">The table, as SQL.</param>
+    /// <param name="table">The column's table.</param>
+    /// <param name="column">The column's name.</param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteEmptySlot(string tableSql, TableName table, string column) =>
+        WriteColumnSlot(WriteEmptyColumn(tableSql, QuoteIdentifier(column)), table, column);
+
     /// <summary>Writes a made text of the answer. The database must tell equal texts by themselves.</summary>
     /// <param name="text">The text, already written as SQL.</param>
     /// <returns>The SQL.</returns>

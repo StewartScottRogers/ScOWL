@@ -46,6 +46,17 @@ internal sealed class OracleDialect(ColumnTypes types, bool hasLongTexts) : SqlD
         _ => sql,
     };
 
+    // Oracle's driver takes no long statements, so an empty slot is as short as it can be.
+    public override string WriteEmptySlot(string tableSql, TableName table, string column) => types.Find(table, column) switch
+    {
+        ColumnType.WholeNumber or ColumnType.ExactNumber or ColumnType.Truth => "CAST(NULL AS NUMBER)",
+        ColumnType.RealNumber => "CAST(NULL AS BINARY_DOUBLE)",
+        ColumnType.Day => "CAST(NULL AS DATE)",
+        ColumnType.LongText => WriteTextSlot("NULL"),
+        ColumnType.Text or ColumnType.PaddedText => hasLongTexts ? WriteTextSlot("NULL") : "CAST(NULL AS VARCHAR2(1))",
+        _ => base.WriteEmptySlot(tableSql, table, column),
+    };
+
     public override string WriteTextSlot(string text) => $"JSON_SCALAR({text})";
 
     public override string WriteText(string sql) => $"TO_CLOB({sql})";

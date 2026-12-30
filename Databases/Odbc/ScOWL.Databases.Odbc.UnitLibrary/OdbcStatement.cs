@@ -11,6 +11,7 @@ internal sealed class OdbcStatement : IDisposable
     private const nint IsNull = -1;
     private const nint TotalUnknown = -4;
 
+    private const short CharactersAsBytes = 1;
     private const short CharactersAsUtf16 = -8;
     private const short SignedBigInteger = -25;
     private const short DoubleNumber = 8;
@@ -20,6 +21,7 @@ internal sealed class OdbcStatement : IDisposable
     private readonly nint _statement;
     private readonly nint _buffer = Marshal.AllocHGlobal(BufferBytes);
     private short[] _columnTypes = [];
+    private bool _hasTextsInUtf8;
 
     private OdbcStatement(nint statement) => _statement = statement;
 
@@ -30,8 +32,9 @@ internal sealed class OdbcStatement : IDisposable
         return new OdbcStatement(statement);
     }
 
-    internal void Execute(string sql, IReadOnlyList<object> parameters, bool hasLongRealNumbers)
+    internal void Execute(string sql, IReadOnlyList<object> parameters, OdbcDriverWays ways)
     {
+        _hasTextsInUtf8 = ways.HasTextsInUtf8;
         List<nint> memory = [];
         try
         {
@@ -48,7 +51,7 @@ internal sealed class OdbcStatement : IDisposable
         }
 
         Check(NativeOdbc.SQLNumResultCols(_statement, out short count));
-        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, hasLongRealNumbers)).ToArray();
+        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, ways.HasLongRealNumbers)).ToArray();
     }
 
     /// <summary>Reads the next row, or returns null after the last one.</summary>
@@ -144,20 +147,9 @@ internal sealed class OdbcStatement : IDisposable
             return length == IsNull ? null : BitConverter.Int64BitsToDouble(Marshal.ReadInt64(_buffer));
         }
 
-        byte[]? characters = ReadBytes(number, CharactersAsUtf16, sizeof(char));
-        return characters is null ? null : OdbcTypes.Convert(Encoding.Unicode.GetString(characters), dataType);
-    }
-
-    // Oracle's driver counts a letter such as an emoji as one place, though it takes two. The terminator shows the real end.
-    private int FindTerminator(int start, int end)
-    {
-        int place = start;
-        while (place < end && Marshal.ReadInt16(_buffer, place) != 0)
-        {
-            place += sizeof(char);
-        }
-
-        return place;
+        byte[]? characters = _hasTextsInUtf8 ? ReadBytes(number, CharactersAsBytes, sizeof(byte)) : ReadBytes(number, CharactersAsUtf16, sizeof(char));
+        Encoding encoding = _hasTextsInUtf8 ? Encoding.UTF8 : Encoding.Unicode;
+        return characters is null ? null : OdbcTypes.Convert(encoding.GetString(characters), dataType);
     }
 
     // A long value comes in pieces, each as large as the buffer, which ends in a terminator for text.
@@ -181,14 +173,7 @@ internal sealed class OdbcStatement : IDisposable
 
             int mostInOnePiece = PieceBytes - terminatorBytes;
             bool hasMore = available == TotalUnknown || available > mostInOnePiece;
-            int length = hasMore ? mostInOnePiece : (int)available;
-            if (!hasMore && terminatorBytes > 0)
-            {
-                length = FindTerminator(length, mostInOnePiece);
-                hasMore = length == mostInOnePiece && result == NativeOdbc.SuccessWithInformation;
-            }
-
-            byte[] piece = new byte[length];
+            byte[] piece = new byte[hasMore ? mostInOnePiece : (int)available];
             Marshal.Copy(_buffer, piece, 0, piece.Length);
             whole.Write(piece);
             if (!hasMore)

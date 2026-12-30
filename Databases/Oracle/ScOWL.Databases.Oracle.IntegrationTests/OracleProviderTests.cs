@@ -63,26 +63,28 @@ public sealed class OracleProviderTests : ProviderContractTests
         Assert.AreEqual(1L, Run(Select("Blank", "Id", Compare("Story", ""))).Single()[0]);
     }
 
-    // Oracle's driver tells too short a length for such a text, and hands a long one over in pieces.
+    // Oracle's driver has several ways to cut such a text short: it counts emoji wrong, and takes it apart into pieces.
     [TestMethod]
     [DataRow(1)]
-    [DataRow(1364)]
-    [DataRow(1365)]
-    [DataRow(1366)]
-    [DataRow(20_000)]
-    public void Query_TextWithEmoji_ArrivesWhole(int times)
+    [DataRow(1_169)]
+    [DataRow(1_170)]
+    [DataRow(1_171)]
+    [DataRow(4_600)]
+    public void Run_TextWithEmoji_GoesThereAndBackWhole(int times)
     {
-        using OdbcConnection connection = OracleProvider.Connect(ConnectionInformation, isReadOnly: true);
-        string sql = $"""
-            WITH e AS (SELECT (SELECT JSON_ARRAYAGG('a😀' RETURNING CLOB) FROM DUAL CONNECT BY LEVEL <= {times}) AS j FROM DUAL)
-            SELECT REPLACE(TRANSLATE(e.j, 'a[]",', 'a'), 'a', 'a'), JSON_SCALAR(TO_CLOB(TRANSLATE(e.j, 'a[]",', 'a'))) FROM e
-            """;
-        string expected = string.Concat(Enumerable.Repeat("a😀", times));
+        string text = string.Concat(Enumerable.Repeat("aä😀", times));
+        RelationalQuery query = Select("Blank", "Id", Compare("Id", 1L));
+        SelectBlock block = query.Blocks[0] with { Slots = [new TextSlot(new JoinedTextOperand([.. text.Chunk(4_000).Select(part => new ValueOperand(new string(part)))]))] };
 
-        IReadOnlyList<object?> row = connection.Query(sql, [], CancellationToken.None).Single();
+        Assert.AreEqual(text, Run(query with { Blocks = [block] }).Single()[0]);
+    }
 
-        Assert.AreEqual(expected, row[0]);
-        Assert.AreEqual($"\"{expected}\"", row[1]);
+    [TestMethod]
+    public void Run_StatementThatTheDriverWouldCut_IsRefused()
+    {
+        Condition[] conditions = [.. Enumerable.Repeat(Compare("Id", 1L), 3_000)];
+
+        Assert.Contains("too large", Assert.ThrowsExactly<DatabaseException>(() => Run(Select("Blank", "Id", conditions))).Message);
     }
 
     [TestMethod]
