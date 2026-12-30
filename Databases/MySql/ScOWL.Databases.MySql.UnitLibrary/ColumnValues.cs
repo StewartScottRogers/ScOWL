@@ -22,6 +22,7 @@ internal static class ColumnValues
     private const byte DateAndTime = 12;
     private const byte Year = 13;
     private const byte Bit = 16;
+    private const byte Json = 245;
     private const byte OldDecimal = 0;
     private const byte NewDecimal = 246;
 
@@ -48,11 +49,13 @@ internal static class ColumnValues
         Timestamp => ReadMoment(reader.ReadLengthAndBytes(), isDate: false, DateTimeKind.Utc),
         Time => ReadTime(reader.ReadLengthAndBytes()),
         Bit => ReadBits(reader.ReadLengthAndBytes(), column.Length),
+        // JSON is text, but MySQL says that it is bytes.
+        Json => Encoding.UTF8.GetString(reader.ReadLengthAndBytes()),
         _ when column.IsBinary => reader.ReadLengthAndBytes().ToArray(),
         _ => Encoding.UTF8.GetString(reader.ReadLengthAndBytes()),
     };
 
-    private static object ReadLong(long number, bool isUnsigned) => isUnsigned && number < 0 ? (decimal)(ulong)number : number;
+    private static object ReadLong(long number, bool isUnsigned) => isUnsigned && number < 0 ? (object)(decimal)(ulong)number : number;
 
     private static object ReadDecimal(string text) =>
         decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal exact) ? exact : double.Parse(text, CultureInfo.InvariantCulture);

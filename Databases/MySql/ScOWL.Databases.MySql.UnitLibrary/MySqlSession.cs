@@ -6,11 +6,12 @@ namespace ScOWL.Databases.MySql;
 /// <summary>An open connection that MySQL itself keeps from changing anything.</summary>
 internal sealed class MySqlSession(MySqlConnection connection, string database) : IDatabaseSession
 {
+    // To MySQL, a schema is a database. Another one on the same server can hold tables with the same names.
     private const string ColumnsQuery = """
         SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, CAST(COLUMN_TYPE AS CHAR)
         FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys')
-        ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION
+        WHERE TABLE_SCHEMA = DATABASE()
+        ORDER BY TABLE_NAME, ORDINAL_POSITION
         """;
 
     private DatabaseColumn[]? _columns;

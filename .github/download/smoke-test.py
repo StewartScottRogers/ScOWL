@@ -23,6 +23,7 @@ QUESTION = "PREFIX ex: <http://example.com/> SELECT ?name WHERE { ?thing ex:name
 LISTS = {
     "sqlite": ("sqlite_master", "name"),
     "postgresql": ("pg_catalog.pg_database", "datname"),
+    "mysql": ("user", "User"),
     "sqlserver": ("sys.databases", "name"),
 }
 

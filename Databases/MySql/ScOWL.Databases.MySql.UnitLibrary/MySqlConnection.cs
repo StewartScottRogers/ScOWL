@@ -82,8 +82,8 @@ internal sealed class MySqlConnection : IDisposable
         uint statement = 0;
         try
         {
-            statement = PrepareStatement(sql);
-            _packets.SendCommand(WriteExecute(statement, parameters));
+            (statement, bool hasRows) = PrepareStatement(sql);
+            _packets.SendCommand(WriteExecute(statement, hasRows, parameters));
             PacketReader start = new(ReceiveOrThrow());
             int count = start.ReadLength();
             if (count == 0)
@@ -281,6 +281,9 @@ internal sealed class MySqlConnection : IDisposable
         RunOnly("SET NAMES utf8mb4");
         RunOnly("SET collation_connection = IF(@@character_set_database = 'utf8mb4', @@collation_database, @@collation_connection)");
         RunOnly($"SET SESSION time_zone = '+00:00', sql_mode = 'NO_ENGINE_SUBSTITUTION', div_precision_increment = {Digits}");
+
+        // MySQL 8.4 can turn NOT EXISTS into a join that gives rows which should not be there. This keeps it from trying.
+        RunOnly("SET SESSION optimizer_switch = 'semijoin=off'");
         if (isReadOnly)
         {
             RunOnly("SET SESSION TRANSACTION READ ONLY");
@@ -293,7 +296,7 @@ internal sealed class MySqlConnection : IDisposable
         _ = ReceiveOrThrow();
     }
 
-    private uint PrepareStatement(string sql)
+    private (uint Statement, bool HasRows) PrepareStatement(string sql)
     {
         _packets.SendCommand(new PacketWriter().Byte(Prepare).Bytes(Encoding.UTF8.GetBytes(sql)).ToArray());
         PacketReader reader = new(ReceiveOrThrow());
@@ -302,7 +305,7 @@ internal sealed class MySqlConnection : IDisposable
         int columns = reader.ReadShortNumber();
         int parameters = reader.ReadShortNumber();
 
-        // What is known now can still change, so only the answer's own description counts.
+        // What is known of the columns can still change, so only the answer's own description of them counts.
         foreach (int count in new[] { parameters, columns }.Where(count => count > 0))
         {
             for (int number = 0; number <= count; number++)
@@ -311,14 +314,16 @@ internal sealed class MySqlConnection : IDisposable
             }
         }
 
-        return statement;
+        return (statement, columns > 0);
     }
 
-    private static byte[] WriteExecute(uint statement, IReadOnlyList<object> parameters)
+    private static byte[] WriteExecute(uint statement, bool hasRows, IReadOnlyList<object> parameters)
     {
         const int ReadOnlyCursor = 1;
         const int BitsInAByte = 8;
-        PacketWriter packet = new PacketWriter().Byte(Execute).Number(statement).Byte(ReadOnlyCursor).Number(1);
+
+        // MySQL refuses a cursor for a statement without rows.
+        PacketWriter packet = new PacketWriter().Byte(Execute).Number(statement).Byte(hasRows ? ReadOnlyCursor : 0).Number(1);
         if (parameters.Count == 0)
         {
             return packet.ToArray();
