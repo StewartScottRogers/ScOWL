@@ -29,3 +29,4 @@ A SQLite `TIMESTAMP` that is stored with an offset is answered with that offset,
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: a66da295 540d09fe ac6ec5b0.
