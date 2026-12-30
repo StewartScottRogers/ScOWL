@@ -179,7 +179,8 @@ jobs:
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
       - name: Make sure that DuckDB was asked
-        run: grep -E "Skipped: +0, .*ScOWL\.Databases\.DuckDb\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
+        run: |
+          grep -E "Skipped: +0, .*ScOWL\.Databases\.DuckDb\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
 
   windows:
     name: Build and test on Windows
