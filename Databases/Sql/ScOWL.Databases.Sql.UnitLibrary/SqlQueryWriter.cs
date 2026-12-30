@@ -165,9 +165,9 @@ public static class SqlQueryWriter
                 return dialect.WriteNumber(dialect.WriteDatePart(WriteOperand(part.Date, dialect, parameters), part.Part), part.Kind);
             case SubstringOperand part:
                 return dialect.WriteSubstring(
-                    WriteText(part.Text, dialect, parameters),
-                    WriteNumber(part.Start, NumberKind.Whole, dialect, parameters),
-                    part.Length is null ? null : WriteNumber(part.Length, NumberKind.Whole, dialect, parameters));
+                    () => WriteText(part.Text, dialect, parameters),
+                    () => WriteNumber(part.Start, NumberKind.Whole, dialect, parameters),
+                    part.Length is null ? null : () => WriteNumber(part.Length, NumberKind.Whole, dialect, parameters));
             case JoinedTextOperand joined:
                 return dialect.WriteJoinedText([.. joined.Parts.Select(part => WriteText(part, dialect, parameters))]);
             default:

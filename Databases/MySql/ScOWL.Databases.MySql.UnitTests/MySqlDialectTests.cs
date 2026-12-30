@@ -8,7 +8,7 @@ public sealed class MySqlDialectTests
 {
     private static readonly TableName Shop = new(null, "Shop");
     private static readonly MySqlDialect Dialect = new(new ColumnTypes(
-        [new DatabaseColumn(new TableName("town", "shop"), "Number", "int"), new DatabaseColumn(new TableName("town", "shop"), "Name", "varchar(20)")],
+        [new DatabaseColumn(new TableName("town", "shop"), "Number", "int"), new DatabaseColumn(new TableName("town", "shop"), "Name", "varchar(20)"), new DatabaseColumn(new TableName("town", "shop"), "Moment", "timestamp(6)")],
         "town"));
 
     [TestMethod]
@@ -21,6 +21,17 @@ public sealed class MySqlDialectTests
 
         Assert.Contains("t0.`a``b` AS s0\nFROM `Shop` AS t0", text);
         Assert.EndsWith("LIMIT 18446744073709551615 OFFSET 3", text);
+    }
+
+    [TestMethod]
+    [DataRow("2025-01-02T03:04:05Z", "CAST(LEFT(?, 19) AS DATETIME(6))")]
+    [DataRow("2025-01-02T03:04:05.5+02:30", "(CAST(LEFT(?, 21) AS DATETIME(6)) - INTERVAL 150 MINUTE)")]
+    [DataRow("2025-01-02T03:04:05-05:00", "(CAST(LEFT(?, 19) AS DATETIME(6)) + INTERVAL 300 MINUTE)")]
+    [DataRow("2025-01-02T03:04:05", "?")]
+    [DataRow("2025-01-02", "?")]
+    public void WriteSides_TimeWithAnOffset_IsMovedToUtc(string text, string expected)
+    {
+        Assert.AreEqual(expected, Dialect.WriteSides(new ComparedSide("m", (Shop, "Moment"), null), ComparisonOperator.Less, new ComparedSide("?", null, text)).Right);
     }
 
     [TestMethod]

@@ -22,7 +22,7 @@ public sealed class MySqlProvider : IDatabaseProvider
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
         ConnectionSettings settings = ReadSettings(connectionInformation);
-        return new MySqlSession(MySqlConnection.Open(settings, isReadOnly: true), settings.Database);
+        return new MySqlSession(MySqlConnection.Open(settings, isMariaDb: false, isReadOnly: true), settings.Database, types => new MySqlDialect(types));
     }
 
     internal static ConnectionSettings ReadSettings(string connectionInformation) => ConnectionSettings.Parse(connectionInformation, Kind);

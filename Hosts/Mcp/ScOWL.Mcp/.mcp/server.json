@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.StewartScottRogers/ScOWL",
-  "description": "Asks questions of SQL Server, PostgreSQL, MySQL and SQLite through your ontology files. Read-only.",
+  "description": "Read-only questions to SQL Server, PostgreSQL, MySQL, MariaDB and SQLite through your ontology.",
   "version": "0.4.0-preview.1",
   "packages": [
     {
@@ -29,6 +29,7 @@
             "sqlserver",
             "postgresql",
             "mysql",
+            "mariadb",
             "sqlite"
           ]
         }

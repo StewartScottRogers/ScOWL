@@ -7,5 +7,5 @@ public sealed class RandomQuestionTests : RandomQuestionContractTests
 {
     internal static IReadOnlyList<string> TableStatements => Statements;
 
-    protected override IDatabaseSession Open() => new MySqlProvider().Open(TestDatabase.ConnectionInformationForRandomQuestions);
+    protected override IDatabaseSession Open() => new MySqlProvider().Open(TestDatabase.OnMySql.ConnectionInformationForRandomQuestions);
 }

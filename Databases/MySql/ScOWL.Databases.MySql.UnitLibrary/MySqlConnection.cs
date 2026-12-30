@@ -48,14 +48,14 @@ internal sealed class MySqlConnection : IDisposable
 
     private MySqlConnection(PacketStream packets) => _packets = packets;
 
-    internal static MySqlConnection Open(ConnectionSettings settings, bool isReadOnly)
+    internal static MySqlConnection Open(ConnectionSettings settings, bool isMariaDb, bool isReadOnly)
     {
-        Socket socket = ServerSocket.Connect(settings, "MySQL");
+        Socket socket = ServerSocket.Connect(settings, isMariaDb ? "MariaDB" : "MySQL");
         try
         {
             socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
             MySqlConnection connection = new(new PacketStream(new NetworkStream(socket, ownsSocket: true)));
-            connection.SignIn(settings, socket);
+            connection.SignIn(settings, socket, isMariaDb);
             connection.SetUp(isReadOnly);
 
             // From here on, a slow answer is only a slow question.
@@ -144,7 +144,7 @@ internal sealed class MySqlConnection : IDisposable
         _packets.Dispose();
     }
 
-    private void SignIn(ConnectionSettings settings, Socket socket)
+    private void SignIn(ConnectionSettings settings, Socket socket, bool isMariaDb)
     {
         PacketReader hello = new(ReceiveOrThrow());
         const int KnownProtocol = 10;
@@ -153,9 +153,9 @@ internal sealed class MySqlConnection : IDisposable
             throw new DatabaseException("The server does not answer as MySQL does.");
         }
 
-        if (hello.ReadText().Contains("MariaDB", StringComparison.OrdinalIgnoreCase))
+        if (hello.ReadText().Contains("MariaDB", StringComparison.OrdinalIgnoreCase) != isMariaDb)
         {
-            throw new DatabaseException("This server is MariaDB. ScOWL cannot read MariaDB yet, only MySQL.");
+            throw new DatabaseException(isMariaDb ? "This server is MySQL, not MariaDB. Use --database mysql." : "This server is MariaDB, not MySQL. Use --database mariadb.");
         }
 
         (byte[] challenge, uint serverAbilities, string kind) = ReadHello(hello);

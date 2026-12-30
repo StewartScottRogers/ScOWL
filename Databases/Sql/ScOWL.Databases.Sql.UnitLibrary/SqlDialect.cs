@@ -73,17 +73,22 @@ public abstract class SqlDialect
     /// so the SQL here gives <see cref="WriteTextPart"/> neither. The inner SELECT names each value, which keeps it from
     /// being written twice.
     /// </summary>
-    /// <param name="text">The text, already written as SQL.</param>
-    /// <param name="start">The first place to take, from 1, already written as a whole number in SQL.</param>
-    /// <param name="length">How many places to take, already written as a whole number in SQL, or null for all that follow.</param>
+    /// <param name="writeText">Writes the text.</param>
+    /// <param name="writeStart">
+    /// Writes the first place to take, from 1, as a whole number. Each call can add a parameter, so call these in the order
+    /// of the SQL, once for each time it is there.
+    /// </param>
+    /// <param name="writeLength">Writes how many places to take, as a whole number. It is null for all that follow.</param>
     /// <returns>The SQL.</returns>
-    public string WriteSubstring(string text, string start, string? length)
+    public virtual string WriteSubstring(Func<string> writeText, Func<string> writeStart, Func<string>? writeLength)
     {
         const string Start = "CASE WHEN r.b < 1 THEN 1 ELSE r.b END";
         const string Length = "CASE WHEN r.n < 1 THEN 0 WHEN r.b >= 1 THEN r.n WHEN r.n + r.b > 1 THEN r.n + r.b - 1 ELSE 0 END";
-        return length is null
-            ? $"(SELECT {WriteTextPart("r.t", Start, null)} FROM (SELECT {text} AS t, {start} AS b) AS r)"
-            : $"(SELECT {WriteTextPart("r.t", Start, Length)} FROM (SELECT {text} AS t, {start} AS b, {length} AS n) AS r)";
+        ArgumentNullException.ThrowIfNull(writeText);
+        ArgumentNullException.ThrowIfNull(writeStart);
+        return writeLength is null
+            ? $"(SELECT {WriteTextPart("r.t", Start, null)} FROM (SELECT {writeText()} AS t, {writeStart()} AS b) AS r)"
+            : $"(SELECT {WriteTextPart("r.t", Start, Length)} FROM (SELECT {writeText()} AS t, {writeStart()} AS b, {writeLength()} AS n) AS r)";
     }
 
     /// <summary>Writes a part of a text that starts at 1 or later, and is not shorter than nothing.</summary>
