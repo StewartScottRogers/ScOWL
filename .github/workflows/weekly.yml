@@ -5,6 +5,8 @@ on:
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
+    inputs:
+      publish: { description: Publish the verified images, type: boolean, default: true }
 permissions:
   contents: read
 jobs:
@@ -20,18 +22,20 @@ jobs:
       - id: list
         run: |
           ./scowl-nest list > list.json
-          echo "databases=$(jq -c '[.databases[].database]' list.json)" >> "$GITHUB_OUTPUT"
+          # Every database on both processors. SQL Server exists for x64 only.
+          echo "databases=$(jq -c '[.databases[].database as $database | ("ubuntu-latest", "ubuntu-24.04-arm") as $machine
+            | select(($machine == "ubuntu-latest") or ($database | startswith("sqlserver/") | not)) | {database: $database, machine: $machine}]' list.json)" >> "$GITHUB_OUTPUT"
   verify:
     permissions:
       contents: read
       packages: write
     needs: list
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        database: ${{ fromJSON(needs.list.outputs.databases) }}
+        include: ${{ fromJSON(needs.list.outputs.databases) }}
     env: { SCOWL_NEST_MEMORY_GB: 12, SCOWL_NEST_BUILD: 1 }
     steps:
       - uses: actions/checkout@v5
@@ -40,7 +44,7 @@ jobs:
       - run: ./scowl-nest prepare ${{ matrix.database }}
       - run: ./scowl-nest verify ${{ matrix.database }}
       - name: Publish the image, now that it is verified
-        if: github.ref == 'refs/heads/master'
+        if: github.ref == 'refs/heads/master' && inputs.publish != false && matrix.machine == 'ubuntu-latest'
         env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: |
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
