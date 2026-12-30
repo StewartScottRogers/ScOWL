@@ -320,6 +320,9 @@ public sealed class QuestionPlannerTests
             (double.NegativeInfinity, new Literal("-INF", Vocabulary.XsdDouble)),
             (true, new Literal("true", Vocabulary.XsdBoolean)),
             (new DateTime(2025, 1, 2, 3, 4, 5), new Literal("2025-01-02T03:04:05", Vocabulary.XsdDateTime)),
+            (new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Utc), new Literal("2025-01-02T03:04:05Z", Vocabulary.XsdDateTime)),
+            (new DateTimeOffset(2025, 1, 2, 3, 4, 5, TimeSpan.Zero), new Literal("2025-01-02T03:04:05Z", Vocabulary.XsdDateTime)),
+            (new DateTimeOffset(2025, 1, 2, 3, 4, 5, 250, new TimeSpan(-9, -30, 0)), new Literal("2025-01-02T03:04:05.25-09:30", Vocabulary.XsdDateTime)),
             (new byte[] { 1, 255 }, new Literal("01FF", Vocabulary.XsdHexBinary)),
         ];
 

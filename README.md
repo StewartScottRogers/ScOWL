@@ -145,6 +145,8 @@ To calculate with a property, as in `SUM(?price * ?quantity)`, ScOWL must know t
 
 `ROUND` takes the larger of two whole numbers that are equally near, as the SPARQL standard says: 2.5 becomes 3, and -2.5 becomes -2. `YEAR`, `MONTH` and `DAY` need a property that the ontology files call an `xsd:date` or an `xsd:dateTime`. The standard has them only for the second. To count a missing number as zero, write `SUM(COALESCE(?price, 0))`.
 
+A time is answered with the offset that it is stored with, such as `2026-01-31T23:30:00+02:00`. PostgreSQL's `timestamptz` keeps no offset, so it is answered in UTC, with a `Z`. In SQLite, `FILTER` compares a `TIMESTAMP` or `DATETIME` as a moment, and takes one without an offset for UTC. `ORDER BY`, `MIN` and `MAX` compare the stored texts there, so they are only right when all times of a column have the same offset and are written in one way.
+
 PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
 
 Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
