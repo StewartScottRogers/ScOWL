@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Databases/MySql, Databases/Sql, .github/workflows/check.yml]
 created: 2026-12-29
-completed:
+completed: 2026-12-30
 ---
 # BL-017: Read MySQL
 
@@ -20,11 +20,11 @@ Stewart asked for it on 2026-12-29. It replaces part of [issue 6](https://github
 
 ## Acceptance criteria
 
-- [ ] `scowl check` and `scowl ask` work with `--database mysql`.
-- [ ] A test class for MySQL 8.4 derives from `ProviderContractTests` and one from `RandomQuestionContractTests`, and both pass against a real database.
-- [ ] The check on GitHub runs those tests on Linux against a real MySQL 8.4, and fails when they are skipped.
-- [ ] ScOWL can only read through its connection: a test shows that the database, or ScOWL before it, refuses a change.
-- [ ] The README names `mysql`, what `--connection` takes for it, and what somebody has to install.
+- [x] `scowl check` and `scowl ask` work with `--database mysql`.
+- [x] A test class for MySQL 8.4 derives from `ProviderContractTests` and one from `RandomQuestionContractTests`, and both pass against a real database.
+- [x] The check on GitHub runs those tests on Linux against a real MySQL 8.4, and fails when they are skipped.
+- [x] ScOWL can only read through its connection: a test shows that the database, or ScOWL before it, refuses a change.
+- [x] The README names `mysql`, what `--connection` takes for it, and what somebody has to install.
 
 ## Notes
 
@@ -32,3 +32,4 @@ Stewart asked for it on 2026-12-29. It replaces part of [issue 6](https://github
 
 - 2026-12-29: Created.
 - 2026-12-29: Backlog -> Doing. Criteria at claim: e634172e 0f02386a 19d8e2f3 8ba1e313 93d9f8fc.
+- 2026-12-30: Doing -> Done. ScOWL answers questions from MySQL with --database mysql. All 80 of its tests pass on 8.0, 8.4 and 9.7, and on GitHub against 8.4 with none skipped.
