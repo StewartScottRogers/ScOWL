@@ -31,6 +31,9 @@ public abstract class SqlDialect
     /// <returns>The SQL.</returns>
     public virtual string WriteParameter(int number, object value) => "?";
 
+    /// <summary>Gets what stands between a table and the name that the question gives it.</summary>
+    public virtual string BeforeTableAlias => " AS ";
+
     /// <summary>Gets what follows a SELECT that reads no table, starting with a space. Most databases need nothing.</summary>
     protected virtual string OneRow => string.Empty;
 
@@ -48,7 +51,7 @@ public abstract class SqlDialect
     /// <param name="table">The table, already written as SQL.</param>
     /// <param name="column">The column, already written as SQL.</param>
     /// <returns>The SQL.</returns>
-    public virtual string WriteEmptyColumn(string table, string column) => $"(SELECT e.{column} FROM {table} AS e WHERE 1 = 0)";
+    public virtual string WriteEmptyColumn(string table, string column) => $"(SELECT e.{column} FROM {table}{BeforeTableAlias}e WHERE 1 = 0)";
 
     /// <summary>Writes a made text of the answer. The database must tell equal texts by themselves.</summary>
     /// <param name="text">The text, already written as SQL.</param>
@@ -111,8 +114,8 @@ public abstract class SqlDialect
         ArgumentNullException.ThrowIfNull(writeText);
         ArgumentNullException.ThrowIfNull(writeStart);
         return writeLength is null
-            ? $"(SELECT {WriteTextPart("r.t", Start, null)} FROM (SELECT {writeText()} AS t, {writeStart()} AS b{OneRow}) AS r)"
-            : $"(SELECT {WriteTextPart("r.t", Start, Length)} FROM (SELECT {writeText()} AS t, {writeStart()} AS b, {writeLength()} AS n{OneRow}) AS r)";
+            ? $"(SELECT {WriteTextPart("r.t", Start, null)} FROM (SELECT {writeText()} AS t, {writeStart()} AS b{OneRow}){BeforeTableAlias}r)"
+            : $"(SELECT {WriteTextPart("r.t", Start, Length)} FROM (SELECT {writeText()} AS t, {writeStart()} AS b, {writeLength()} AS n{OneRow}){BeforeTableAlias}r)";
     }
 
     /// <summary>Writes a part of a text that starts at 1 or later, and is not shorter than nothing.</summary>
@@ -135,7 +138,7 @@ public abstract class SqlDialect
     /// <param name="number">The number, already written as SQL.</param>
     /// <returns>The SQL.</returns>
     public virtual string WriteRounded(string number) =>
-        $"(SELECT FLOOR(r.v) + CASE WHEN r.v - FLOOR(r.v) >= 0.5 THEN 1 ELSE 0 END FROM (SELECT {number} AS v{OneRow}) AS r)";
+        $"(SELECT FLOOR(r.v) + CASE WHEN r.v - FLOOR(r.v) >= 0.5 THEN 1 ELSE 0 END FROM (SELECT {number} AS v{OneRow}){BeforeTableAlias}r)";
 
     /// <summary>Writes the year, month or day of a date, as any kind of number.</summary>
     /// <param name="date">The date, already written as SQL. It can have a time, and it can be a text.</param>

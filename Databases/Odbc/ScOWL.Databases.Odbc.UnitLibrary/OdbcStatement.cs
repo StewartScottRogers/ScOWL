@@ -30,7 +30,7 @@ internal sealed class OdbcStatement : IDisposable
         return new OdbcStatement(statement);
     }
 
-    internal void Execute(string sql, IReadOnlyList<object> parameters)
+    internal void Execute(string sql, IReadOnlyList<object> parameters, bool hasLongRealNumbers)
     {
         List<nint> memory = [];
         try
@@ -48,7 +48,7 @@ internal sealed class OdbcStatement : IDisposable
         }
 
         Check(NativeOdbc.SQLNumResultCols(_statement, out short count));
-        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number)).ToArray();
+        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, hasLongRealNumbers)).ToArray();
     }
 
     /// <summary>Reads the next row, or returns null after the last one.</summary>
@@ -78,10 +78,11 @@ internal sealed class OdbcStatement : IDisposable
 
     private void Check(short result) => OdbcConnection.ThrowIfFailed(result, NativeOdbc.StatementHandle, _statement);
 
-    private short ReadColumnType(ushort number)
+    private short ReadColumnType(ushort number, bool hasLongRealNumbers)
     {
-        Check(NativeOdbc.SQLDescribeColW(_statement, number, nint.Zero, 0, nint.Zero, out short dataType, out _, out _, out _));
-        return dataType;
+        Check(NativeOdbc.SQLDescribeColW(_statement, number, nint.Zero, 0, nint.Zero, out short dataType, out nuint size, out _, out _));
+        const int DigitsOfADouble = 17;
+        return hasLongRealNumbers && OdbcTypes.IsRealNumber(dataType) && size > DigitsOfADouble ? OdbcTypes.Decimal : dataType;
     }
 
     private void Bind(ushort number, object value, List<nint> memory)
@@ -147,6 +148,18 @@ internal sealed class OdbcStatement : IDisposable
         return characters is null ? null : OdbcTypes.Convert(Encoding.Unicode.GetString(characters), dataType);
     }
 
+    // Oracle's driver counts a letter such as an emoji as one place, though it takes two. The terminator shows the real end.
+    private int FindTerminator(int start, int end)
+    {
+        int place = start;
+        while (place < end && Marshal.ReadInt16(_buffer, place) != 0)
+        {
+            place += sizeof(char);
+        }
+
+        return place;
+    }
+
     // A long value comes in pieces, each as large as the buffer, which ends in a terminator for text.
     private byte[]? ReadBytes(ushort number, short targetType, int terminatorBytes)
     {
@@ -168,7 +181,14 @@ internal sealed class OdbcStatement : IDisposable
 
             int mostInOnePiece = PieceBytes - terminatorBytes;
             bool hasMore = available == TotalUnknown || available > mostInOnePiece;
-            byte[] piece = new byte[hasMore ? mostInOnePiece : (int)available];
+            int length = hasMore ? mostInOnePiece : (int)available;
+            if (!hasMore && terminatorBytes > 0)
+            {
+                length = FindTerminator(length, mostInOnePiece);
+                hasMore = length == mostInOnePiece && result == NativeOdbc.SuccessWithInformation;
+            }
+
+            byte[] piece = new byte[length];
             Marshal.Copy(_buffer, piece, 0, piece.Length);
             whole.Write(piece);
             if (!hasMore)

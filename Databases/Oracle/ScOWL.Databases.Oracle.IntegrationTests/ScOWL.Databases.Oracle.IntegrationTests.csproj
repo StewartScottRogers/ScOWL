@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Every provider passes the same tests. -->
+    <Compile Include="..\..\ProviderContractTests.cs" Link="ProviderContractTests.cs" />
+    <Compile Include="..\..\RandomQuestionContractTests.cs" Link="RandomQuestionContractTests.cs" />
+    <Compile Include="..\..\StandardAnswers.cs" Link="StandardAnswers.cs" />
+    <Compile Include="..\..\..\Ontology\OntologyText.cs" Link="OntologyText.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Databases.Oracle.UnitLibrary\ScOWL.Databases.Oracle.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Commands\ScOWL.Commands.UnitLibrary\ScOWL.Commands.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Formats\Turtle\ScOWL.Formats.Turtle.UnitLibrary\ScOWL.Formats.Turtle.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -19,7 +19,7 @@ public static class SqlQueryWriter
         string distinct = query.IsDistinct ? "DISTINCT " : string.Empty;
         string projection = string.Join(", ", query.Projection.Select(output => WriteOutput(output, dialect)));
         string blocks = string.Join("\nUNION\n", query.Blocks.Select(block => WriteBlock(block, dialect, parameters)));
-        string text = $"SELECT {distinct}{projection}\nFROM (\n{blocks}\n) AS q";
+        string text = $"SELECT {distinct}{projection}\nFROM (\n{blocks}\n){dialect.BeforeTableAlias}q";
 
         if (query.Grouping is { Count: > 0 })
         {
@@ -64,7 +64,7 @@ public static class SqlQueryWriter
     {
         // The inner tables come first, because their aliases hide the outer ones.
         TableUse[] visible = [.. tables, .. outerTables];
-        string from = "FROM " + string.Join(", ", tables.Select(use => $"{WriteTable(use.Table, dialect)} AS {use.Alias}"));
+        string from = "FROM " + string.Join(", ", tables.Select(use => $"{WriteTable(use.Table, dialect)}{dialect.BeforeTableAlias}{use.Alias}"));
         return conditions.Count == 0
             ? from
             : $"{from}\nWHERE {string.Join("\n  AND ", conditions.Select(condition => WriteCondition(condition, visible, dialect, parameters)))}";
@@ -115,7 +115,7 @@ public static class SqlQueryWriter
         (TableName Table, string Column)? column = condition.Output is AggregateOutput { Function: AggregateFunction.Minimum or AggregateFunction.Maximum } aggregate
             ? query.ColumnOf(aggregate.Slot)
             : null;
-        ComparedSide left = new(WriteOutput(condition.Output, dialect), column, null);
+        ComparedSide left = new(WriteOutput(condition.Output, dialect), column, null, IsOutput: true);
         ComparedSide right = WriteSide(condition.Value, [], dialect, parameters);
         return WriteSides(left, condition.Operator, right, dialect);
     }
@@ -131,7 +131,7 @@ public static class SqlQueryWriter
         string sql = WriteOperand(operand, dialect, parameters);
         return operand is ColumnOperand { Column: ColumnReference column }
             ? new ComparedSide(sql, (visible.First(use => use.Alias == column.Alias).Table, column.Column), null)
-            : new ComparedSide(sql, null, (operand as ValueOperand)?.Value);
+            : new ComparedSide(sql, null, (operand as ValueOperand)?.Value, IsMadeText: operand is LetterCaseOperand or JoinedTextOperand or SubstringOperand);
     }
 
     private static string WriteOperand(Operand operand, SqlDialect dialect, List<object> parameters)

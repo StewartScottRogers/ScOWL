@@ -2,6 +2,7 @@ using ScOWL.Databases.Abstractions;
 using ScOWL.Databases.DuckDb;
 using ScOWL.Databases.Firebird;
 using ScOWL.Databases.MySql;
+using ScOWL.Databases.Oracle;
 using ScOWL.Databases.PostgreSql;
 using ScOWL.Databases.Sqlite;
 using ScOWL.Databases.SqlServer;
@@ -19,6 +20,7 @@ public static class DatabaseCatalogue
         new PostgreSqlProvider(),
         new MySqlProvider(),
         new MariaDbProvider(),
+        new OracleProvider(),
         new FirebirdProvider(),
         new DuckDbProvider(),
     ];

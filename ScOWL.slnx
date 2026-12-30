@@ -48,6 +48,9 @@
     <Project Path="Databases/Network/ScOWL.Databases.Network.UnitLibrary/ScOWL.Databases.Network.UnitLibrary.csproj" />
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitLibrary/ScOWL.Databases.Odbc.UnitLibrary.csproj" />
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitTests/ScOWL.Databases.Odbc.UnitTests.csproj" />
+    <Project Path="Databases/Oracle/ScOWL.Databases.Oracle.IntegrationTests/ScOWL.Databases.Oracle.IntegrationTests.csproj" />
+    <Project Path="Databases/Oracle/ScOWL.Databases.Oracle.UnitLibrary/ScOWL.Databases.Oracle.UnitLibrary.csproj" />
+    <Project Path="Databases/Oracle/ScOWL.Databases.Oracle.UnitTests/ScOWL.Databases.Oracle.UnitTests.csproj" />
     <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.IntegrationTests/ScOWL.Databases.PostgreSql.IntegrationTests.csproj" />
     <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.UnitLibrary/ScOWL.Databases.PostgreSql.UnitLibrary.csproj" />
     <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.UnitTests/ScOWL.Databases.PostgreSql.UnitTests.csproj" />
