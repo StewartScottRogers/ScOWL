@@ -69,7 +69,7 @@ internal static class Container
         }
 
         (int code, _, string error) = await TryDockerAsync(["pull", "--quiet", image]);
-        if (code != 0 && image.Contains("-private:", StringComparison.Ordinal) && (error.Contains("denied") || error.Contains("unauthorized")))
+        if (code != 0 && image.Contains("-private:", StringComparison.Ordinal) && (error.Contains("denied") || error.Contains("unauthorized") || error.Contains("403 Forbidden")))
         {
             Assert.Inconclusive($"{image} is private. Sign in to ghcr.io as its owner to run this.");
         }
