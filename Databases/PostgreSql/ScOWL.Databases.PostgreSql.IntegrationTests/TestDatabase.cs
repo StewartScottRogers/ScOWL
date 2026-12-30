@@ -90,7 +90,7 @@ public static class TestDatabase
 
     private static void Execute(string connectionInformation, params string[] statements)
     {
-        using PostgreSqlConnection connection = PostgreSqlConnection.Open(ConnectionSettings.Parse(connectionInformation), isReadOnly: false);
+        using PostgreSqlConnection connection = PostgreSqlConnection.Open(PostgreSqlProvider.ReadSettings(connectionInformation), isReadOnly: false);
         foreach (string statement in statements)
         {
             _ = connection.Query(statement, [], CancellationToken.None).Count();

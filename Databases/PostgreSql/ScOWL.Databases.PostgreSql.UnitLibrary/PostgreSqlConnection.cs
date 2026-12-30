@@ -1,11 +1,9 @@
 using System.Globalization;
-using System.Net;
-using System.Net.Security;
 using System.Net.Sockets;
-using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Network;
 
 namespace ScOWL.Databases.PostgreSql;
 
@@ -14,7 +12,6 @@ internal sealed class PostgreSqlConnection : IDisposable
 {
     private const int ProtocolVersion = 3 << 16;
     private const int EncryptionRequest = 80_877_103;
-    private const int SecondsToConnect = 15;
 
     // The server sends this many rows and then waits, so a question that stops early leaves few rows to throw away.
     private const int RowsAtOnce = 500;
@@ -26,16 +23,14 @@ internal sealed class PostgreSqlConnection : IDisposable
 
     internal static PostgreSqlConnection Open(ConnectionSettings settings, bool isReadOnly)
     {
-        Socket socket = Connect(settings);
+        Socket socket = ServerSocket.Connect(settings, "PostgreSQL");
         try
         {
-            socket.ReceiveTimeout = SecondsToConnect * 1_000;
+            socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
             (Stream stream, bool isEncrypted) = Encrypt(new NetworkStream(socket, ownsSocket: true), settings);
             PostgreSqlConnection connection = new(new MessageStream(stream));
 
-            bool isThisComputer = IPAddress.IsLoopback(((IPEndPoint)socket.RemoteEndPoint!).Address);
-            bool isServerKnown = isThisComputer || (isEncrypted && settings.Encryption == Encryption.VerifyFull);
-            connection.SignIn(settings, isReadOnly, isServerKnown);
+            connection.SignIn(settings, isReadOnly, ServerSocket.IsServerKnown(socket, isEncrypted, settings));
 
             // From here on, a slow answer is only a slow question.
             socket.ReceiveTimeout = 0;
@@ -110,79 +105,6 @@ internal sealed class PostgreSqlConnection : IDisposable
         _messages.Dispose();
     }
 
-    private static Socket Connect(ConnectionSettings settings)
-    {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(SecondsToConnect));
-        try
-        {
-            Socket socket = ConnectToFirstAsync(settings, timeout.Token).GetAwaiter().GetResult();
-            socket.NoDelay = true;
-            socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-            return socket;
-        }
-        catch (SocketException exception)
-        {
-            // The exception's own message can name the server. This one says only what went wrong.
-            throw new DatabaseException($"Cannot reach the PostgreSQL server: {new SocketException(exception.ErrorCode).Message}");
-        }
-        catch (OperationCanceledException)
-        {
-            throw new DatabaseException($"The PostgreSQL server did not answer within {SecondsToConnect} seconds.");
-        }
-    }
-
-    // Tries every address at once. One after another, "localhost" takes Windows two seconds when only its second address answers.
-    private static async Task<Socket> ConnectToFirstAsync(ConnectionSettings settings, CancellationToken cancellationToken)
-    {
-        IPAddress[] addresses = await Dns.GetHostAddressesAsync(settings.Host, cancellationToken).ConfigureAwait(false);
-        using CancellationTokenSource others = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        List<Task<Socket>> attempts = [.. addresses.Select(address => ConnectToAsync(address, settings.Port, others.Token))];
-        while (attempts.Count > 1)
-        {
-            Task<Socket> finished = await Task.WhenAny(attempts).ConfigureAwait(false);
-            attempts.Remove(finished);
-            if (finished.IsCompletedSuccessfully)
-            {
-                await others.CancelAsync().ConfigureAwait(false);
-                await CloseAsync(attempts).ConfigureAwait(false);
-                return await finished.ConfigureAwait(false);
-            }
-        }
-
-        return await attempts.Single().ConfigureAwait(false);
-    }
-
-    private static async Task<Socket> ConnectToAsync(IPAddress address, int port, CancellationToken cancellationToken)
-    {
-        Socket socket = new(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
-        try
-        {
-            await socket.ConnectAsync(new IPEndPoint(address, port), cancellationToken).ConfigureAwait(false);
-            return socket;
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
-    }
-
-    // An attempt can succeed just before it is cancelled.
-    private static async Task CloseAsync(IEnumerable<Task<Socket>> attempts)
-    {
-        foreach (Task<Socket> attempt in attempts)
-        {
-            try
-            {
-                (await attempt.ConfigureAwait(false)).Dispose();
-            }
-            catch (Exception exception) when (exception is SocketException or OperationCanceledException)
-            {
-                // It did not connect, so there is nothing to close.
-            }
-        }
-    }
-
     private static (Stream Stream, bool IsEncrypted) Encrypt(NetworkStream stream, ConnectionSettings settings)
     {
         if (settings.Encryption == Encryption.Disable)
@@ -209,22 +131,7 @@ internal sealed class PostgreSqlConnection : IDisposable
                 : throw new DatabaseException("The server does not encrypt connections, and SslMode asks for it.");
         }
 
-        bool mustBeValid = settings.Encryption == Encryption.VerifyFull;
-        SslStream encrypted = new(stream, leaveInnerStreamOpen: false, (_, _, _, errors) => !mustBeValid || errors == SslPolicyErrors.None);
-        try
-        {
-            encrypted.AuthenticateAsClient(settings.Host);
-            return (encrypted, true);
-        }
-        catch (Exception exception) when (exception is AuthenticationException or IOException)
-        {
-            encrypted.Dispose();
-            throw new DatabaseException(
-                mustBeValid
-                    ? "The server's certificate is not valid for this server, or not from an authority that this computer trusts."
-                    : "The server and this computer could not agree on how to encrypt.",
-                exception);
-        }
+        return (ServerSocket.Encrypt(stream, settings), true);
     }
 
     private void SignIn(ConnectionSettings settings, bool isReadOnly, bool isServerKnown)

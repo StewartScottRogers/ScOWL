@@ -3,8 +3,8 @@
   <!--
     The walls that let many people and agents work side by side. A format (Formats/<Name>) and a
     database (Databases/<Name>) are plug-ins: only the composition and tests may reference one. So a
-    plug-in never depends on another, and the engine never depends on any. Databases/Abstractions, Sql
-    and Odbc are shared, not plug-ins.
+    plug-in never depends on another, and the engine never depends on any. Databases/Abstractions, Sql,
+    Odbc and Network are shared, not plug-ins.
   -->
   <Target Name="KeepPlugInsApart" BeforeTargets="BeforeBuild"
           Condition="'@(ProjectReference)' != '' And !$(MSBuildProjectName.EndsWith('Tests')) And '$(MSBuildProjectName)' != 'ScOWL.Composition.UnitLibrary'">
@@ -18,7 +18,7 @@
     </ItemGroup>
     <ItemGroup>
       <_PlugIn Include="@(_ReferencedProject)"
-               Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ReferencedProject.FromRoot)', '^(Formats/|Databases/(?!Abstractions/|Sql/|Odbc/))'))" />
+               Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ReferencedProject.FromRoot)', '^(Formats/|Databases/(?!Abstractions/|Network/|Odbc/|Sql/))'))" />
     </ItemGroup>
     <Error Condition="'@(_PlugIn)' != ''"
            Text="$(MSBuildProjectName) references the plug-in @(_PlugIn->'%(Filename)'). Only ScOWL.Composition.UnitLibrary and tests may. Move what both need to a shared library." />

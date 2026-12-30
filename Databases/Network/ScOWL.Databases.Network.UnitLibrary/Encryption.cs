@@ -1,4 +1,4 @@
-namespace ScOWL.Databases.PostgreSql;
+namespace ScOWL.Databases.Network;
 
 /// <summary>How a connection is encrypted. The names are PostgreSQL's own.</summary>
 internal enum Encryption

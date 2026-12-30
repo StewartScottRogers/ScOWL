@@ -12,19 +12,19 @@
 
 [![Code coverage: lines and branches covered by the tests - click for the full report](https://github.com/StewartScottRogers/ScOWL/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL/coverage/)
 
-*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server or a PostgreSQL do not run there, so most of the code that talks to one counts as not covered.*
+*How much of the code the tests run, measured on the same schedule as the video. The [full report](https://stewartscottrogers.github.io/ScOWL/coverage/) shows each project. The tests that need a SQL Server, a PostgreSQL or a MySQL do not run there, so most of the code that talks to one counts as not covered.*
 
 ### [▦ Live task board](https://stewartscottrogers.github.io/ScOWL/board/)
 
 *What is planned, in progress and done. The [live task board](https://stewartscottrogers.github.io/ScOWL/board/) reads the files in [`Tasks/`](Tasks/README.md) and the open pull requests, and refreshes itself every two minutes.*
 
-## Status: early, and read-only (figures below dated 2026-12-29)
+## Status: early, and read-only (figures below dated 2026-12-30)
 
-ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
+ScOWL answers questions from SQL Server, PostgreSQL, MySQL and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
-- **Size.** `ScOWL.slnx` lists 23 production projects and 20 test projects.
-- **Tests.** 696 tests pass on Windows, 56 of them against a real SQL Server and 77 against a real PostgreSQL. All of them also pass on Linux. On macOS the 563 that need no database server pass, and the others have not been tried.
-- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL and a real SQL Server, and checks its formatting. It does this on Windows too, and on macOS without the two servers. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
+- **Size.** `ScOWL.slnx` lists 25 production projects and 22 test projects.
+- **Tests.** 946 tests pass on Windows, 74 of them against a real SQL Server, 95 against a real PostgreSQL and 80 against a real MySQL. All of them also pass on Linux. On macOS the 697 that need no database server pass, and the others have not been tried.
+- **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server and MySQL, and checks its formatting. It does this on Windows too, without MySQL, and on macOS without any server. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
 | Part | Works | Not yet |
@@ -32,7 +32,7 @@ ScOWL answers questions from SQL Server, PostgreSQL and SQLite through an ontolo
 | Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order | Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
-| Databases | SQL Server, PostgreSQL and SQLite | Every other database |
+| Databases | SQL Server, PostgreSQL, MySQL and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
 Anything not supported is refused with a message that names it. ScOWL never skips it silently.
@@ -119,8 +119,8 @@ The question does not say that some buyers are people and others are stores, or 
 | Option | Meaning |
 |---|---|
 | `--ontology <file or folder>` | Give it once for each file or folder. All files become one ontology, and a contradiction between two files is an error that names both |
-| `--database <kind>` | `sqlserver`, `postgresql` or `sqlite` |
-| `--connection <information>` | For SQL Server, an ODBC connection string. For PostgreSQL, `Host=myserver;Database=mydatabase;Username=me;Password=secret` or a `postgresql://` address. For SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
+| `--database <kind>` | `sqlserver`, `postgresql`, `mysql` or `sqlite` |
+| `--connection <information>` | For SQL Server, an ODBC connection string. For PostgreSQL, `Host=myserver;Database=mydatabase;Username=me;Password=secret` or a `postgresql://` address. For MySQL, the same settings or a `mysql://` address. For SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
 | `--query <SPARQL>` or `--query-file <file>` | The question |
 | `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
 | `--most-answers <number>` | Stops after that many answers, and says so |
@@ -133,27 +133,29 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | 1 | The work could not be done, or `check` found a missing column |
 | 2 | The command line was not understood |
 
-SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
+SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. MySQL needs nothing either, and was tested with versions 8.0, 8.4 and 9.7. ScOWL cannot read MariaDB yet. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
 
 > **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
 
-ScOWL encrypts a PostgreSQL connection when the server can, but then trusts any certificate. Over a network, add `SslMode=verify-full`, which also makes sure that it is the right server. ScOWL asks PostgreSQL itself to refuse every change on the connection.
+ScOWL encrypts a PostgreSQL or MySQL connection when the server can, but then trusts any certificate. Over a network, add `SslMode=verify-full`, which also makes sure that it is the right server. ScOWL asks both databases themselves to refuse every change on the connection. MySQL sometimes needs the password itself to sign in. ScOWL then sends it only to a server on the same computer, or with `SslMode=verify-full`.
 
-Values are compared and sorted by the database's own rules. In most SQL Server databases `"smith"` therefore also finds `Smith`, and many databases sort `Ab` after `ab`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers.
+Values are compared and sorted by the database's own rules. In most SQL Server and MySQL databases `"smith"` therefore also finds `Smith`, and many databases sort `Ab` after `ab`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers.
 
 To calculate with a property, as in `SUM(?price * ?quantity)`, ScOWL must know that it is a number. Give the property an `rdfs:range`, or its column an `rr:datatype`, of `xsd:integer`, `xsd:decimal` or `xsd:double`. The narrower types of `xsd:integer`, such as `xsd:int`, `xsd:long` and `xsd:positiveInteger`, work too, and a result is then an `xsd:integer`. An `xsd:float` is calculated with as an `xsd:double`. Dividing by zero gives no value. Each database keeps its own number of digits of a result such as 1/3, and SQLite keeps at most ten after the point.
 
 `ROUND` takes the larger of two whole numbers that are equally near, as the SPARQL standard says: 2.5 becomes 3, and -2.5 becomes -2. `YEAR`, `MONTH` and `DAY` need a property that the ontology files call an `xsd:date` or an `xsd:dateTime`. The standard has them only for the second. To count a missing number as zero, write `SUM(COALESCE(?price, 0))`.
 
-A time is answered with the offset that it is stored with, such as `2026-01-31T23:30:00+02:00`. PostgreSQL's `timestamptz` keeps no offset, so it is answered in UTC, with a `Z`. In SQLite, `FILTER` compares a `TIMESTAMP` or `DATETIME` as a moment, and takes one without an offset for UTC. `ORDER BY`, `MIN` and `MAX` compare the stored texts there, so they are only right when all times of a column have the same offset and are written in one way.
+A time is answered with the offset that it is stored with, such as `2026-01-31T23:30:00+02:00`. PostgreSQL's `timestamptz` and MySQL's `TIMESTAMP` keep no offset, so they are answered in UTC, with a `Z`. In SQLite, `FILTER` compares a `TIMESTAMP` or `DATETIME` as a moment, and takes one without an offset for UTC. `ORDER BY`, `MIN` and `MAX` compare the stored texts there, so they are only right when all times of a column have the same offset and are written in one way.
 
 PostgreSQL compares keys of different types, such as a number with a text, only for equality. It answers with an error when one property is a number in one table and a text in another.
+
+From MySQL, ScOWL reads only the tables of the database in `--connection`. A `TINYINT(1)`, which is also what MySQL makes of `BOOLEAN`, is answered as true or false.
 
 Names are different: PostgreSQL usually keeps them in small letters, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
 ### No SQL in ontology files
 
-R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
+R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL, MySQL and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
 
 Create a view in the database instead, and name it with `rr:tableName`, as you would a table. Then the person who may change the database decides which SQL runs in it.
 
@@ -189,7 +191,7 @@ dotnet build ScOWL.slnx
 dotnet test ScOWL.slnx
 ```
 
-The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Those in `ScOWL.Databases.PostgreSql.IntegrationTests` do the same on the server in `SCOWL_TEST_POSTGRESQL`, such as `Host=localhost;Username=postgres;Password=secret`. Without a server they are skipped.
+The tests in `ScOWL.Databases.SqlServer.IntegrationTests` create a database of their own and drop it at the end. They use LocalDB on Windows, or the server in the variable `SCOWL_TEST_SQLSERVER`, such as `Server=myserver;UID=me;PWD=secret`. Those in `ScOWL.Databases.PostgreSql.IntegrationTests` do the same on the server in `SCOWL_TEST_POSTGRESQL`, such as `Host=localhost;Username=postgres;Password=secret`. Those in `ScOWL.Databases.MySql.IntegrationTests` use `SCOWL_TEST_MYSQL`, such as `Host=localhost;Username=root;Password=secret`. Without a server they are skipped.
 
 To check that answers are right, `RandomQuestionTests` asks thousands of random questions of each database. It compares each answer with that of a small evaluator that follows the SPARQL standard word for word and shares no code with the planner.
 

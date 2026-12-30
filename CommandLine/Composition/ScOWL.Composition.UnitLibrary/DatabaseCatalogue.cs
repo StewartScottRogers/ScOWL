@@ -1,4 +1,5 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.MySql;
 using ScOWL.Databases.PostgreSql;
 using ScOWL.Databases.Sqlite;
 using ScOWL.Databases.SqlServer;
@@ -14,5 +15,6 @@ public static class DatabaseCatalogue
         new SqlServerProvider(),
         new SqliteProvider(),
         new PostgreSqlProvider(),
+        new MySqlProvider(),
     ];
 }
