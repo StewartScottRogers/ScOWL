@@ -143,6 +143,7 @@
     <File Path=".claude/skills/task-board/task-board.ps1" />
   </Folder>
   <Folder Name="/Solution Items/.github/board/">
+    <File Path=".github/board/Export-DockerReleases.ps1" />
     <File Path=".github/board/Export-ShippedPackages.ps1" />
   </Folder>
   <Folder Name="/Solution Items/.github/board/site/">
