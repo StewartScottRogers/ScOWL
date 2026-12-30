@@ -220,10 +220,14 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     /// <returns>The published name, or null when the engine may not be published.</returns>
     public async Task<string?> PublishAsync(Dataset dataset)
     {
-        if (PublishedName(dataset) is not { } published)
+        if (PublishedName(dataset) is not { } shared)
         {
             return null;
         }
+
+        // One tag for each processor. .github/images/merge.sh joins them under the shared name, which is what is pulled.
+        string processor = (await Docker.RunAsync("image", "inspect", "--format", "{{.Architecture}}", ImageName(dataset)).ConfigureAwait(false)).Trim();
+        string published = $"{shared}-{processor}";
 
         await Docker.RunAsync("tag", ImageName(dataset), published).ConfigureAwait(false);
 

@@ -20,6 +20,9 @@
   <Folder Name="/Solution Items/.claude/skills/message/">
     <File Path=".claude/skills/message/SKILL.md" />
   </Folder>
+  <Folder Name="/Solution Items/.github/images/">
+    <File Path=".github/images/merge.sh" />
+  </Folder>
   <Folder Name="/Solution Items/.github/workflows/">
     <File Path=".github/workflows/gource.yml" />
     <File Path=".github/workflows/release.yml" />

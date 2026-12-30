@@ -43,3 +43,4 @@ jobs:
         run: |
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           ./scowl-nest publish
+          bash .github/images/merge.sh
