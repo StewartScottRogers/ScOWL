@@ -1,5 +1,5 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL, SQL Server and, on Linux, MySQL and MariaDB. GitHub's Windows machines
+# also ask a real PostgreSQL, SQL Server and, on Linux, MySQL, MariaDB and Firebird. GitHub's Windows machines
 # include the first two. Its Macs have none, so the tests that need one are skipped there. DuckDB needs
 # no server, so all three ask it.
 name: Check
@@ -60,6 +60,17 @@ jobs:
           --health-retries 40
         ports:
           - 3306
+      firebird:
+        image: firebirdsql/firebird:5
+        env:
+          FIREBIRD_ROOT_PASSWORD: scowl-test
+        options: >-
+          --health-cmd "bash -c '</dev/tcp/127.0.0.1/3050'"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+        ports:
+          - 3050
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
@@ -122,6 +133,7 @@ jobs:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
           SCOWL_TEST_MYSQL: Host=localhost;Port=${{ job.services.mysql.ports[3306] }};Username=root;Password=scowl-test
           SCOWL_TEST_MARIADB: Host=localhost;Port=${{ job.services.mariadb.ports[3306] }};Username=root;Password=scowl-test
+          SCOWL_TEST_FIREBIRD: Host=localhost;Port=${{ job.services.firebird.ports[3050] }};Username=SYSDBA;Password=scowl-test
           SCOWL_TEST_SQLSERVER: Server=localhost,${{ job.services.sqlserver.ports[1433] }};UID=sa;PWD=ScOWL-test-1;TrustServerCertificate=yes
         # This shell notices a failure on the left of a pipe. The usual one does not.
         shell: bash
@@ -131,7 +143,7 @@ jobs:
       # MySQL and MariaDB share their tests, so either one missing shows there.
       - name: Make sure that every database was asked
         run: |
-          for database in PostgreSql SqlServer MySql DuckDb; do
+          for database in PostgreSql SqlServer MySql Firebird DuckDb; do
             grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
           done
 

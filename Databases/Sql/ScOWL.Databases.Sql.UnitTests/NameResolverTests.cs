@@ -1,6 +1,6 @@
 using ScOWL.Databases.Abstractions;
 
-namespace ScOWL.Databases.PostgreSql;
+namespace ScOWL.Databases.Sql;
 
 [TestClass]
 public sealed class NameResolverTests

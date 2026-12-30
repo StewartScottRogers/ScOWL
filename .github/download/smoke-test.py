@@ -25,6 +25,7 @@ LISTS = {
     "postgresql": ("pg_catalog.pg_database", "datname"),
     "mysql": ("user", "User"),
     "mariadb": ("user", "User"),
+    "firebird": ("RDB$CHARACTER_SETS", "RDB$CHARACTER_SET_NAME"),
     "sqlserver": ("sys.databases", "name"),
 }
 

@@ -2,6 +2,9 @@
 
   <!-- Only the databases that ScOWL reaches over their own network protocol use this. -->
   <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Databases.Firebird.IntegrationTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Firebird.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Firebird.UnitTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.MySql.IntegrationTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitTests" />

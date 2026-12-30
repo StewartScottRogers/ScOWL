@@ -50,6 +50,11 @@ public abstract class RandomQuestionContractTests
     /// <summary>Gets how many questions to ask.</summary>
     protected virtual int Questions => 6_000;
 
+    /// <summary>Tells whether the database refused a question only because it is too large. Few may be.</summary>
+    /// <param name="exception">What the database said.</param>
+    /// <returns>Whether that is why.</returns>
+    protected virtual bool IsTooLarge(DatabaseException exception) => false;
+
     /// <summary>Connects to a database in which <see cref="Statements"/> have run.</summary>
     /// <returns>The session.</returns>
     protected abstract IDatabaseSession Open();
@@ -63,6 +68,7 @@ public abstract class RandomQuestionContractTests
         using IDatabaseSession session = Open();
         int answered = 0;
         int withMatches = 0;
+        int tooLarge = 0;
 
         for (int number = 0; number < Questions; number++)
         {
@@ -91,10 +97,19 @@ public abstract class RandomQuestionContractTests
                 continue;
             }
 
-            string[] actual = QuestionAnswerer.Answer(plan, session, CancellationToken.None)
-                .Select(answer => string.Join(' ', answer.Select(Show)))
-                .Order(StringComparer.Ordinal)
-                .ToArray();
+            string[] actual;
+            try
+            {
+                actual = QuestionAnswerer.Answer(plan, session, CancellationToken.None)
+                    .Select(answer => string.Join(' ', answer.Select(Show)))
+                    .Order(StringComparer.Ordinal)
+                    .ToArray();
+            }
+            catch (DatabaseException exception) when (IsTooLarge(exception))
+            {
+                tooLarge++;
+                continue;
+            }
 
             Assert.IsTrue(
                 expected.SequenceEqual(actual),
@@ -103,7 +118,8 @@ public abstract class RandomQuestionContractTests
             withMatches += expected.Length > 0 ? 1 : 0;
         }
 
-        Console.WriteLine($"{answered} of {Questions} questions were answered, {withMatches} of them with matches. The others were refused, or have endless digits.");
+        Console.WriteLine($"{answered} of {Questions} questions were answered, {withMatches} of them with matches. {tooLarge} were too large for the database. The others were refused, or have endless digits.");
+        Assert.IsLessThan(Questions / 100, tooLarge);
         Assert.IsGreaterThan(Questions / 2, answered);
         Assert.IsGreaterThan(Questions / 4, withMatches);
     }
