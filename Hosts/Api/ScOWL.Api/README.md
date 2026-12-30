@@ -1,6 +1,6 @@
 # ScOWL.Api
 
-Teach your database what its data means. `ScOWL.Api` asks SPARQL questions of SQL Server, PostgreSQL, MySQL, MariaDB and SQLite from C#, through your own ontology files.
+Teach your database what its data means. `ScOWL.Api` asks SPARQL questions of SQL Server, PostgreSQL, MySQL, MariaDB, DuckDB and SQLite from C#, through your own ontology files.
 
 ```
 dotnet add package ScOWLy.ScOWL.Api --prerelease

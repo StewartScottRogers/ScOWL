@@ -1,6 +1,7 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
 # also ask a real PostgreSQL, SQL Server and, on Linux, MySQL and MariaDB. GitHub's Windows machines
-# include the first two. Its Macs have none, so the tests that need one are skipped there.
+# include the first two. Its Macs have none, so the tests that need one are skipped there. DuckDB needs
+# no server, so all three ask it.
 name: Check
 
 on:
@@ -105,6 +106,14 @@ jobs:
           sudo apt-get update -q
           sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18
 
+      - name: Get DuckDB's library
+        run: |
+          curl -fsSL https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-shared-libs-linux-amd64.tar.gz -o "$RUNNER_TEMP/duckdb.tar.gz"
+          echo "e25502612fed533a243b61f23a2a574daad030e7e88906222a5f0ab30d06769e  $RUNNER_TEMP/duckdb.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/duckdb"
+          tar xzf "$RUNNER_TEMP/duckdb.tar.gz" -C "$RUNNER_TEMP/duckdb"
+          sudo cp "$RUNNER_TEMP/duckdb/libduckdb.so" /usr/local/lib/
+
       - name: Build
         run: dotnet build ScOWL.slnx
 
@@ -120,9 +129,9 @@ jobs:
 
       # Without a server these tests are skipped, and that would look like success.
       # MySQL and MariaDB share their tests, so either one missing shows there.
-      - name: Make sure that every server was asked
+      - name: Make sure that every database was asked
         run: |
-          for database in PostgreSql SqlServer MySql; do
+          for database in PostgreSql SqlServer MySql DuckDb; do
             grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
           done
 
@@ -153,11 +162,24 @@ jobs:
             echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           fi
 
+      - name: Get DuckDB's library
+        run: |
+          curl -fsSL https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-shared-libs-osx-universal.tar.gz -o "$RUNNER_TEMP/duckdb.tar.gz"
+          echo "9a4be5a2a31ad5bb8c92bf37f18d59b9c10a79b392d7848cabd6eb2e05837449  $RUNNER_TEMP/duckdb.tar.gz" | shasum -a 256 --check
+          mkdir "$RUNNER_TEMP/duckdb"
+          tar xzf "$RUNNER_TEMP/duckdb.tar.gz" -C "$RUNNER_TEMP/duckdb"
+          sudo mkdir -p /usr/local/lib
+          sudo cp "$RUNNER_TEMP/duckdb/libduckdb.dylib" /usr/local/lib/
+
       - name: Build
         run: dotnet build ScOWL.slnx
 
       - name: Test
-        run: dotnet test ScOWL.slnx --no-build
+        shell: bash
+        run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
+
+      - name: Make sure that DuckDB was asked
+        run: grep -E "Skipped: +0, .*ScOWL\.Databases\.DuckDb\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
 
   windows:
     name: Build and test on Windows
@@ -197,6 +219,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { & $tool start MSSQLLocalDB }
           & $tool info MSSQLLocalDB
 
+      - name: Get DuckDB's library
+        shell: bash
+        run: |
+          curl -fsSL https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-shared-libs-windows-amd64.tar.gz -o duckdb.tar.gz
+          echo "d51f23831423b82418ee1d5bae324484f9fbe4a2c2424fa5b6be3392453c62ce  duckdb.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/duckdb"
+          tar xzf duckdb.tar.gz -C "$(cygpath "$RUNNER_TEMP")/duckdb"
+          cygpath -w "$RUNNER_TEMP/duckdb" >> "$GITHUB_PATH"
+
       - name: Build
         run: dotnet build ScOWL.slnx
 
@@ -208,9 +239,9 @@ jobs:
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
       # The SQL Server is the LocalDB that these machines include, which the tests find by themselves.
-      - name: Make sure that both servers were asked
+      - name: Make sure that these databases were asked
         shell: bash
         run: |
-          for database in PostgreSql SqlServer; do
+          for database in PostgreSql SqlServer DuckDb; do
             grep -E "Skipped: +0, .*ScOWL\.Databases\.$database\.IntegrationTests\.dll" "$RUNNER_TEMP/tests.txt"
           done
