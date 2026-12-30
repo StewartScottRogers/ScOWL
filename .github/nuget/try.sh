@@ -7,12 +7,14 @@ version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
 work=$(mktemp -d)
 export NUGET_PACKAGES="$work/cache"
 cd "$work"
+# The native library of SQLite is found on .NET Framework only when the program names its processor.
+target=; case $framework in net4*) target='<PlatformTarget>x64</PlatformTarget>' ;; esac
 cat > NuGet.config <<CONFIG
 <configuration><packageSources><clear /><add key="local" value="$packages" /><add key="nuget" value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>
 CONFIG
 cat > try.csproj <<PROJECT
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>$framework</TargetFramework><LangVersion>latest</LangVersion></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>$framework</TargetFramework><LangVersion>latest</LangVersion>$target</PropertyGroup>
   <ItemGroup><PackageReference Include="ScOWLy.Nest.$engine" Version="$version" /></ItemGroup>
 </Project>
 PROJECT
