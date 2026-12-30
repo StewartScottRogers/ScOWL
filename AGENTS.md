@@ -1,6 +1,6 @@
 # ScOWL-Wisdom
 
-**Purpose: ScOWL-Wisdom says what the well-known databases in Nest mean, as ontology text files. It holds no data and starts no databases.**
+**Purpose: ScOWL-Wisdom says what the well-known databases in Nest mean, as ontology text files, and tests them on those databases. It holds no data.**
 
 Its users are AI programming agents that ask questions with [ScOWL](https://github.com/StewartScottRogers/ScOWL), above all those writing recipes in [ScOWLy](https://github.com/StewartScottRogers/ScOWLy). When a choice helps an agent and costs a person a little, choose the agent.
 
@@ -31,7 +31,7 @@ To ask a question:
 
 | Thing | Where it goes |
 |---|---|
-| Databases, data, SQL that makes them, Docker files | [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest), in the dataset with the same name |
+| Databases, data, SQL that makes them, Docker files, tests that they load | [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest), in the dataset with the same name |
 | Ontology files for ScOWL's own tests | ScOWL, beside the test |
 | An ontology that only one recipe uses, and recipes | ScOWLy |
 | A new feature of ScOWL that a question needs | A request to ScOWL. Do not work around it here |
@@ -40,15 +40,22 @@ To ask a question:
 
 | Command | What it does |
 |---|---|
-| `dotnet run check.cs rules` | The rules of this repository. Seconds, no Docker. Run it before every commit |
-| `dotnet run check.cs` | Also compares every ontology with its real database, asks every question and compares the answers. Needs Docker. Minutes the first time, then one or two |
-| `dotnet run check.cs <name>` | The same for one ontology |
+| `dotnet run check.cs` | The rules of this repository. Seconds, no Docker. Run it before every commit |
+| `dotnet test --solution Tests/Contracts.slnx` | Checks every ontology on SQLite and asks every question. No Docker; other databases are reported skipped |
+| The same, with `SCOWL_WISDOM_DOCKER=all` | Also on every other database, in Docker. Engine names instead of `all` pick some: `postgres,sqlserver` |
+| `dotnet test --project Tests/Chinook.Sqlite/Chinook.Sqlite.csproj` | One ontology on one database |
 
-Exit codes: 0 all right; 1 something is wrong, and it says what; 2 command line not understood. It uses its own clones of ScOWL and ScOWL-Nest in `.tools/`, so there is nothing to set up. `--scowl <folder>` and `--nest <folder>` use other checkouts, to try a change that is not on GitHub yet.
+Add `--max-parallel-test-modules 4` to a solution run. `check.cs` exits with 0 when all is right, 1 when something is wrong, and it says what, and 2 for a command line it does not understand.
+
+The tests use what is published: the ScOWL package and ScOWL-Nest's packages (versions in `Tests/Directory.Packages.props`) and its images (`Tests/images.txt`).
+
+- **A database the published ScOWL does not know yet is skipped,** before anything starts. With `0.4.0-preview.1` that is DuckDB, MariaDB, MySQL and Firebird.
+- **SQL Server images are private.** Sign in to `ghcr.io` as their owner, or those tests are skipped. They need Microsoft's ODBC Driver 17 or 18.
+- **Docker is spared:** at most 4 light containers or 1 SQL Server at once (`SCOWL_WISDOM_CONTAINERS` sets the 4), and each ends itself after 15 minutes even if the run is killed.
 
 ## Change it
 
-- `ScOWL-Wisdom.slnx` opens the repository in Visual Studio and builds nothing. New files in a folder show up by themselves. A new top-level folder needs its own shared project there, and a new root file its own line.
+- `ScOWL-Wisdom.slnx` opens the repository in Visual Studio. Only the projects in `Tests/` build. New files in a folder show up by themselves. A new top-level folder needs its own shared project there, and a new root file its own line.
 - Adding or extending an ontology: `Docs/Adding.md`.
 - An expected answer comes from plain SQL on the database, or from the raw data, never from ScOWL's own output, or the check proves nothing.
 - Before changing how something works, read `Docs/Decisions/`. Add to it when you decide something a later agent might undo.

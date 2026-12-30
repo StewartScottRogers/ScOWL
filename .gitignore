@@ -362,5 +362,5 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-# Clones of ScOWL and ScOWL-Nest that check.cs makes and uses.
+# Clones of ScOWL and ScOWL-Nest that check.cs made before it lost its database check.
 /.tools/

@@ -5,10 +5,13 @@ on:
   pull_request:
 permissions:
   contents: read
+  packages: read
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      SCOWL_WISDOM_DOCKER: postgres,sqlserver
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -22,5 +25,6 @@ jobs:
             sudo apt-get update -q
             sudo ACCEPT_EULA=Y apt-get install -yq msodbcsql18 unixodbc
           fi
-      # airline.yml checks the airline, only when it changes: building its database takes minutes.
-      - run: dotnet run check.cs $(ls Ontologies | grep -v -e '^airline$' -e '\.')
+      # The SQL Server images are private. They are skipped until this repository may read the package scowl-nest-private.
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: dotnet test --solution Tests/Contracts.slnx --max-parallel-test-modules 4

@@ -14,6 +14,6 @@ What well-known databases mean, written down as ontologies (OWL, R2RML) that [Sc
 
 The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRogers/ScOWL-Nest).
 
-**[AGENTS.md](AGENTS.md) has the commands and rules**, for people as well as agents. To check everything, with the .NET 10 SDK and Docker: `dotnet run check.cs`.
+**[AGENTS.md](AGENTS.md) has the commands and rules**, for people as well as agents. To check everything, with the .NET 10 SDK: `dotnet run check.cs`, then `dotnet test --solution Tests/Contracts.slnx`.
 
 [MIT licence](LICENSE.txt).
