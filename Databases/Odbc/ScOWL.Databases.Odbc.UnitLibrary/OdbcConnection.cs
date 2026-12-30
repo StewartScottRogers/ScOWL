@@ -15,6 +15,7 @@ public sealed class OdbcConnection : IDisposable
     private const nint OdbcVersion3 = 3;
     private const int AccessModeAttribute = 101;
     private const nint ReadOnlyAccess = 1;
+    private const int AutomaticCommitAttribute = 102;
     private const ushort NeverPrompt = 0;
     private const short NullTerminated = -3;
 
@@ -24,6 +25,8 @@ public sealed class OdbcConnection : IDisposable
 
     private nint _connection;
     private bool _isConnected;
+    private bool _hasTransaction;
+    private bool _hasLongRealNumbers;
 
     private OdbcConnection()
     {
@@ -34,10 +37,21 @@ public sealed class OdbcConnection : IDisposable
     /// <param name="isReadOnly">Whether to tell the driver that nothing will be written. Not every driver enforces it.</param>
     /// <returns>The open connection.</returns>
     /// <exception cref="DatabaseException">The connection failed.</exception>
-    public static OdbcConnection Open(string connectionString, bool isReadOnly)
+    public static OdbcConnection Open(string connectionString, bool isReadOnly) => Open(connectionString, isReadOnly, hasLongRealNumbers: false);
+
+    /// <summary>Connects.</summary>
+    /// <param name="connectionString">An ODBC connection string that names a driver.</param>
+    /// <param name="isReadOnly">Whether to tell the driver that nothing will be written. Not every driver enforces it.</param>
+    /// <param name="hasLongRealNumbers">
+    /// Whether real numbers with more digits than a double are decimals. Oracle's driver calls every calculated number real,
+    /// and a double would cut most of them short.
+    /// </param>
+    /// <returns>The open connection.</returns>
+    /// <exception cref="DatabaseException">The connection failed.</exception>
+    public static OdbcConnection Open(string connectionString, bool isReadOnly, bool hasLongRealNumbers)
     {
         ArgumentNullException.ThrowIfNull(connectionString);
-        OdbcConnection connection = new();
+        OdbcConnection connection = new() { _hasLongRealNumbers = hasLongRealNumbers };
         try
         {
             connection.Connect(connectionString, isReadOnly);
@@ -75,6 +89,13 @@ public sealed class OdbcConnection : IDisposable
         }
     }
 
+    /// <summary>Starts a transaction, which ends without any change when the connection closes.</summary>
+    public void StartTransaction()
+    {
+        ThrowIfFailed(NativeOdbc.SQLSetConnectAttrW(_connection, AutomaticCommitAttribute, 0, 0), NativeOdbc.ConnectionHandle, _connection);
+        _hasTransaction = true;
+    }
+
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
     /// <param name="sql">The statement, with a question mark for each value.</param>
     /// <param name="parameters">The values.</param>
@@ -93,12 +114,21 @@ public sealed class OdbcConnection : IDisposable
     {
         ArgumentNullException.ThrowIfNull(sql);
         using OdbcStatement statement = OdbcStatement.Create(_connection);
-        statement.Execute(sql, []);
+        statement.Execute(sql, [], _hasLongRealNumbers);
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (_hasTransaction)
+        {
+            // A closed connection can be handed out again, and must then be as it was.
+            const short Undo = 1;
+            _ = NativeOdbc.SQLEndTran(NativeOdbc.ConnectionHandle, _connection, Undo);
+            _ = NativeOdbc.SQLSetConnectAttrW(_connection, AutomaticCommitAttribute, 1, 0);
+            _hasTransaction = false;
+        }
+
         if (_isConnected)
         {
             _ = NativeOdbc.SQLDisconnect(_connection);
@@ -136,7 +166,7 @@ public sealed class OdbcConnection : IDisposable
             }
 
             int shownLength = Math.Min((int)length, message.Length - 1);
-            messages.Append(messages.Length > 0 ? " " : string.Empty).Append(message, 0, shownLength);
+            messages.Append(messages.Length > 0 ? " " : string.Empty).Append(new string(message, 0, shownLength).TrimEnd('\0', '\n'));
         }
 
         return messages.Length > 0 ? messages.ToString() : "The ODBC driver failed and gave no reason.";
@@ -178,7 +208,7 @@ public sealed class OdbcConnection : IDisposable
         ObjectDisposedException.ThrowIf(!_isConnected, this);
         cancellationToken.ThrowIfCancellationRequested();
         using OdbcStatement statement = OdbcStatement.Create(_connection);
-        statement.Execute(sql, parameters);
+        statement.Execute(sql, parameters, _hasLongRealNumbers);
         while (statement.ReadRow() is object?[] row)
         {
             yield return row;

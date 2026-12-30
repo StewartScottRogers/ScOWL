@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Only the databases that ScOWL reaches over their own network protocol use this. -->
+  <!-- Only the databases that ScOWL reaches by the name of a server use this. -->
   <ItemGroup>
     <InternalsVisibleTo Include="ScOWL.Databases.Firebird.IntegrationTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.Firebird.UnitLibrary" />
@@ -8,6 +8,7 @@
     <InternalsVisibleTo Include="ScOWL.Databases.MySql.IntegrationTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Oracle.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.IntegrationTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitTests" />

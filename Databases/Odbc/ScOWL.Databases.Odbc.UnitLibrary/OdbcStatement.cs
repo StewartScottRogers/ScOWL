@@ -30,7 +30,7 @@ internal sealed class OdbcStatement : IDisposable
         return new OdbcStatement(statement);
     }
 
-    internal void Execute(string sql, IReadOnlyList<object> parameters)
+    internal void Execute(string sql, IReadOnlyList<object> parameters, bool hasLongRealNumbers)
     {
         List<nint> memory = [];
         try
@@ -48,7 +48,7 @@ internal sealed class OdbcStatement : IDisposable
         }
 
         Check(NativeOdbc.SQLNumResultCols(_statement, out short count));
-        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number)).ToArray();
+        _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, hasLongRealNumbers)).ToArray();
     }
 
     /// <summary>Reads the next row, or returns null after the last one.</summary>
@@ -78,10 +78,11 @@ internal sealed class OdbcStatement : IDisposable
 
     private void Check(short result) => OdbcConnection.ThrowIfFailed(result, NativeOdbc.StatementHandle, _statement);
 
-    private short ReadColumnType(ushort number)
+    private short ReadColumnType(ushort number, bool hasLongRealNumbers)
     {
-        Check(NativeOdbc.SQLDescribeColW(_statement, number, nint.Zero, 0, nint.Zero, out short dataType, out _, out _, out _));
-        return dataType;
+        Check(NativeOdbc.SQLDescribeColW(_statement, number, nint.Zero, 0, nint.Zero, out short dataType, out nuint size, out _, out _));
+        const int DigitsOfADouble = 17;
+        return hasLongRealNumbers && OdbcTypes.IsRealNumber(dataType) && size > DigitsOfADouble ? OdbcTypes.Decimal : dataType;
     }
 
     private void Bind(ushort number, object value, List<nint> memory)

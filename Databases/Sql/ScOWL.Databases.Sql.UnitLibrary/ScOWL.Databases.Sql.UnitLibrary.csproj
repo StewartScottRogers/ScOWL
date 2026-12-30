@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ScOWL.Databases.Firebird.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Oracle.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.Sql.UnitTests" />

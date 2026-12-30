@@ -39,6 +39,9 @@ internal static partial class NativeOdbc
         nint connection, nint window, string connectionString, short length, nint completed, short completedCapacity, nint completedLength, ushort completion);
 
     [LibraryImport(Library)]
+    internal static partial short SQLEndTran(short handleType, nint handle, short completion);
+
+    [LibraryImport(Library)]
     internal static partial short SQLDisconnect(nint connection);
 
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf16)]

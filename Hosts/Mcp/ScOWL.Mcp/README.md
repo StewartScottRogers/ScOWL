@@ -1,6 +1,6 @@
 # scowl-mcp
 
-Teach your database what its data means. `scowl-mcp` is an MCP server that lets AI agents ask questions of SQL Server, PostgreSQL, MySQL, MariaDB, Firebird, DuckDB and SQLite through your own ontology files. Its two tools, `describe` and `ask`, only read.
+Teach your database what its data means. `scowl-mcp` is an MCP server that lets AI agents ask questions of SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through your own ontology files. Its two tools, `describe` and `ask`, only read.
 
 You need the .NET 10 SDK:
 
