@@ -79,10 +79,53 @@ jobs:
           path: packages/*.nupkg
           if-no-files-found: error
 
+  try:
+    name: Install ${{ matrix.engine }} on ${{ matrix.name }}
+    needs: nuget
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64, osx-x64]
+        engine: [Sqlite, DuckDb]
+        include:
+          - { name: win-x64, machine: windows-latest }
+          - { name: win-arm64, machine: windows-11-arm }
+          - { name: linux-x64, machine: ubuntu-latest }
+          - { name: linux-arm64, machine: ubuntu-24.04-arm }
+          - { name: osx-arm64, machine: macos-latest }
+          - { name: osx-x64, machine: macos-15-intel }
+          # Only SQLite ships for .NET Framework and for Alpine.
+          - { name: net48, machine: windows-latest, engine: Sqlite, framework: net48 }
+          - { name: alpine, machine: ubuntu-latest, engine: Sqlite, container: 'mcr.microsoft.com/dotnet/sdk:10.0-alpine' }
+    runs-on: ${{ matrix.machine }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 20
+    steps:
+      - name: Get bash
+        if: matrix.container != ''
+        run: apk add --no-cache bash
+
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        if: matrix.container == ''
+        with: { global-json-file: global.json }
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget
+          path: packages
+
+      - name: Install the package and read a database
+        shell: bash
+        run: bash .github/nuget/try.sh packages ${{ matrix.engine }} ${{ matrix.framework }}
+
   publish:
     name: Publish the release
     if: github.event_name == 'push'
-    needs: [pack, nuget]
+    needs: [pack, nuget, try]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

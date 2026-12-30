@@ -2,7 +2,9 @@
 
   <!-- A package of database files, one for each dataset. pack.sh says which engine. -->
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- DuckDB's .NET library needs .NET 8 or later. SQLite's also runs on .NET Framework. -->
+    <TargetFramework Condition="'$(Engine)' == 'DuckDb'">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(Engine)' != 'DuckDb'">netstandard2.0</TargetFramework>
     <PackageId>ScOWLy.Nest.$(Engine)</PackageId>
     <Title>ScOWL-Nest $(Engine) test databases</Title>
     <Description>Ready-made $(Engine) test databases: gaps, names, Chinook, Northwind, Sakila and Contoso. They are copied to the nest-databases folder of your build output. All people in them are made up.</Description>
@@ -13,9 +15,19 @@
     <PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <NoWarn>NU5128</NoWarn>
   </PropertyGroup>
+
+  <!-- The engine comes with the files. Versions are in Directory.Packages.props at the top. -->
+  <ItemGroup Condition="'$(Engine)' == 'Sqlite'">
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <!-- Named so that nobody gets the older library with the known flaw. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Engine)' == 'DuckDb'">
+    <PackageReference Include="DuckDB.NET.Data.Full" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="$(DataFolder)/*.$(Extension)" Pack="true" PackagePath="databases/" />

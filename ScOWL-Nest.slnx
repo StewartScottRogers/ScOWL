@@ -173,6 +173,7 @@
     <File Path=".github/nuget/Directory.Build.props" />
     <File Path=".github/nuget/README.md" />
     <File Path=".github/nuget/THIRD-PARTY-LICENSES.txt" />
+    <File Path=".github/nuget/try.sh" />
     <File Path=".github/nuget/pack.sh" />
   </Folder>
   <Project Path="Tool/ScOWL.Nest.Console/ScOWL.Nest.Console.csproj" />

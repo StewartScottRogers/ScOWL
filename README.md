@@ -140,7 +140,14 @@ The owner signs in first: `gh auth token | docker login ghcr.io -u StewartScottR
 
 ## SQLite and DuckDB packages
 
-`ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` hold the six database files of each engine. They are copied to `nest-databases/` in your build output. Both are on nuget.org as pre-releases:
+`ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` hold the six database files of each engine. They are copied to `nest-databases/` in your build output. Each also installs its engine for .NET, `Microsoft.Data.Sqlite` or `DuckDB.NET.Data.Full`.
+
+| Package | Runs on |
+|---|---|
+| `ScOWLy.Nest.Sqlite` | Windows, Linux (also Alpine) and macOS, on x64 and ARM64; .NET and .NET Framework |
+| `ScOWLy.Nest.DuckDb` | Windows, Linux (not Alpine) and macOS, on x64 and ARM64; .NET 8 or later |
+
+Both are on nuget.org as pre-releases:
 
 ```
 dotnet add package ScOWLy.Nest.Sqlite --prerelease

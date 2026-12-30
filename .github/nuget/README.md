@@ -1,5 +1,12 @@
 # ScOWL-Nest test databases
 
+Installing this package also installs the engine for .NET: `Microsoft.Data.Sqlite` or `DuckDB.NET.Data.Full`.
+
+| Package | Runs on |
+|---|---|
+| `ScOWLy.Nest.Sqlite` | Windows, Linux (also Alpine) and macOS, on x64 and ARM64; .NET and .NET Framework |
+| `ScOWLy.Nest.DuckDb` | Windows, Linux (not Alpine) and macOS, on x64 and ARM64; .NET 8 or later |
+
 The files are in your build output, under `nest-databases/`, one for each dataset:
 
 | File | What it holds |
