@@ -16,5 +16,6 @@ public static class DatabaseCatalogue
         new SqliteProvider(),
         new PostgreSqlProvider(),
         new MySqlProvider(),
+        new MariaDbProvider(),
     ];
 }

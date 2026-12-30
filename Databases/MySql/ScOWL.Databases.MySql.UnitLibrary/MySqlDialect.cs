@@ -5,7 +5,7 @@ using ScOWL.Databases.Sql;
 namespace ScOWL.Databases.MySql;
 
 /// <summary>What MySQL writes in its own way.</summary>
-internal sealed class MySqlDialect(ColumnTypes types) : SqlDialect
+internal class MySqlDialect(ColumnTypes types) : SqlDialect
 {
     public override string QuoteIdentifier(string identifier) =>
         $"`{identifier.Replace("`", "``", StringComparison.Ordinal)}`";
@@ -98,10 +98,26 @@ internal sealed class MySqlDialect(ColumnTypes types) : SqlDialect
         (string, ColumnType.WholeNumber) => WriteNumber(side.Sql, NumberKind.Whole),
         (string, ColumnType.Number) => WriteNumber(side.Sql, NumberKind.Exact),
 
-        // MySQL knows +00:00, but not that Z means the same.
-        (string text, ColumnType.Moment) when text.EndsWith('Z') => $"CAST(REPLACE({side.Sql}, 'Z', '+00:00') AS DATETIME(6))",
+        (string text, ColumnType.Moment) => WriteMoment(side.Sql, text),
         _ => side.Sql,
     };
+
+    // ScOWL asked for UTC. MySQL does not know what Z means, and MariaDB reads no offset at all.
+    private static string WriteMoment(string sql, string text)
+    {
+        const int OffsetLength = 6;
+        if (text.EndsWith('Z'))
+        {
+            return WriteStart(text.Length - 1);
+        }
+
+        int length = text.Length - OffsetLength;
+        return length > 0 && text[length] is ('+' or '-') && TimeSpan.TryParseExact(text[(length + 1)..], @"hh\:mm", CultureInfo.InvariantCulture, out TimeSpan offset)
+            ? $"({WriteStart(length)} {(text[length] == '+' ? '-' : '+')} INTERVAL {offset.TotalMinutes.ToString(CultureInfo.InvariantCulture)} MINUTE)"
+            : sql;
+
+        string WriteStart(int count) => $"CAST(LEFT({sql}, {count.ToString(CultureInfo.InvariantCulture)}) AS DATETIME(6))";
+    }
 
     // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
     private static bool IsWholeNumber(string text) =>

@@ -1,20 +1,14 @@
+using ScOWL.Databases.Abstractions;
 using ScOWL.Databases.Network;
 
 namespace ScOWL.Databases.MySql;
 
 /// <summary>
-/// Databases that these tests create for themselves and drop afterwards, on the server in the environment variable
-/// SCOWL_TEST_MYSQL, such as <c>Host=localhost;Username=root;Password=secret</c>.
+/// Databases that these tests create for themselves and drop afterwards, on the servers in the environment variables
+/// SCOWL_TEST_MYSQL and SCOWL_TEST_MARIADB, such as <c>Host=localhost;Username=root;Password=secret</c>.
 /// </summary>
-[TestClass]
-public static class TestDatabase
+internal sealed class TestDatabase
 {
-    private const string ServerVariable = "SCOWL_TEST_MYSQL";
-
-    private static readonly string? Server = Environment.GetEnvironmentVariable(ServerVariable);
-    private static readonly string Name = $"scowl_tests_{Guid.NewGuid():N}";
-    private static readonly string NameForRandomQuestions = $"{Name}_random";
-
     private static readonly string[] Statements =
     [
         "CREATE TABLE `ScOWL Thing` (Id int PRIMARY KEY, Name text, Price decimal(9,2), Size double, IsOpen boolean, Day date, At datetime)",
@@ -24,57 +18,76 @@ public static class TestDatabase
             (2, NULL, 20, 2, false, '2025-02-03', '2025-02-03'),
             (3, REPEAT('x', 10000), 300.25, -1, true, '2025-03-04', '2025-03-04')
         """,
-        "CREATE TABLE Link (Whole bigint, Words varchar(40), Portion decimal(5,2), Moment timestamp(6))",
+        "CREATE TABLE Link (Whole bigint, Words varchar(40), `Portion` decimal(5,2), Moment timestamp(6))",
         "INSERT INTO Link VALUES (0, 'x', 0, '2025-01-02 03:04:05.25'), (9007199254740993, '7b', 1.5, '2025-01-02 03:04:06')",
     ];
 
+    private readonly string _variable;
+    private readonly bool _isMariaDb;
+    private readonly string _binaryCollation;
+    private readonly string? _server;
+    private readonly string _name = $"scowl_tests_{Guid.NewGuid():N}";
+
+    private TestDatabase(string variable, bool isMariaDb, string binaryCollation)
+    {
+        _variable = variable;
+        _isMariaDb = isMariaDb;
+        _binaryCollation = binaryCollation;
+        _server = Environment.GetEnvironmentVariable(variable);
+    }
+
+    internal static TestDatabase OnMySql { get; } = new("SCOWL_TEST_MYSQL", isMariaDb: false, "utf8mb4_0900_bin");
+
+    internal static TestDatabase OnMariaDb { get; } = new("SCOWL_TEST_MARIADB", isMariaDb: true, "utf8mb4_nopad_bin");
+
     /// <summary>Gets what is needed to connect. Without a server, the test is reported as skipped.</summary>
-    internal static string ConnectionInformation => ConnectTo(Name);
+    internal string ConnectionInformation => ConnectTo(_name);
 
     /// <summary>Gets what is needed to connect to the database for random questions.</summary>
-    internal static string ConnectionInformationForRandomQuestions => ConnectTo(NameForRandomQuestions);
+    internal string ConnectionInformationForRandomQuestions => ConnectTo($"{_name}_random");
 
-    [AssemblyInitialize]
-    public static void Create(TestContext context)
+    internal MySqlConnection Open(bool isReadOnly = true) => Open(ConnectionInformation, isReadOnly);
+
+    // SPARQL compares and sorts texts by the code of their letters. These servers do so only in a database that asks for it.
+    internal void Create()
     {
-        if (Server is null)
+        if (_server is null)
         {
             return;
         }
 
-        // SPARQL compares and sorts texts by the code of their letters. MySQL does so only in a database that asks for it.
         Execute(
-            $"{Server};Database=mysql",
-            $"CREATE DATABASE {Name} CHARACTER SET utf8mb4",
-            $"CREATE DATABASE {NameForRandomQuestions} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin");
+            ConnectTo("mysql"),
+            $"CREATE DATABASE {_name} CHARACTER SET utf8mb4",
+            $"CREATE DATABASE {_name}_random CHARACTER SET utf8mb4 COLLATE {_binaryCollation}");
         Execute(ConnectionInformation, Statements);
         Execute(ConnectionInformationForRandomQuestions, [.. RandomQuestionTests.TableStatements]);
     }
 
-    [AssemblyCleanup]
-    public static void Drop()
+    internal void Drop()
     {
-        if (Server is not null)
+        if (_server is not null)
         {
-            Execute($"{Server};Database=mysql", $"DROP DATABASE {Name}", $"DROP DATABASE {NameForRandomQuestions}");
+            Execute(ConnectTo("mysql"), $"DROP DATABASE {_name}", $"DROP DATABASE {_name}_random");
         }
     }
 
-    internal static MySqlConnection Open(bool isReadOnly = true) => MySqlConnection.Open(MySqlProvider.ReadSettings(ConnectionInformation), isReadOnly);
-
-    private static string ConnectTo(string database)
+    private string ConnectTo(string database)
     {
-        if (Server is null)
+        if (_server is null)
         {
-            Assert.Inconclusive($"No MySQL to test with. Set {ServerVariable}.");
+            Assert.Inconclusive($"No server to test with. Set {_variable}.");
         }
 
-        return $"{Server};Database={database}";
+        return $"{_server};Database={database}";
     }
 
-    private static void Execute(string connectionInformation, params string[] statements)
+    private MySqlConnection Open(string connectionInformation, bool isReadOnly) =>
+        MySqlConnection.Open(MySqlProvider.ReadSettings(connectionInformation), _isMariaDb, isReadOnly);
+
+    private void Execute(string connectionInformation, params string[] statements)
     {
-        using MySqlConnection connection = MySqlConnection.Open(MySqlProvider.ReadSettings(connectionInformation), isReadOnly: false);
+        using MySqlConnection connection = Open(connectionInformation, isReadOnly: false);
         foreach (string statement in statements)
         {
             _ = connection.Query(statement, [], CancellationToken.None).Count();

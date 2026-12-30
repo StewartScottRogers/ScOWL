@@ -24,6 +24,7 @@ LISTS = {
     "sqlite": ("sqlite_master", "name"),
     "postgresql": ("pg_catalog.pg_database", "datname"),
     "mysql": ("user", "User"),
+    "mariadb": ("user", "User"),
     "sqlserver": ("sys.databases", "name"),
 }
 

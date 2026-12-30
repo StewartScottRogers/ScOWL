@@ -17,6 +17,7 @@ What the databases need:
   SQL Server   Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC
   PostgreSQL   on Linux, OpenSSL (libssl), which most systems have
   MySQL        the same as PostgreSQL
+  MariaDB      the same as PostgreSQL
   SQLite       on Linux, the SQLite library (libsqlite3)
 
 Manual and source: https://github.com/StewartScottRogers/ScOWL

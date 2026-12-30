@@ -1,6 +1,6 @@
 # Builds and tests every pull request before it is merged, and master after every push. The tests
-# also ask a real PostgreSQL, SQL Server and, on Linux, MySQL. GitHub's Windows machines include
-# the first two. Its Macs have none, so the tests that need one are skipped there.
+# also ask a real PostgreSQL, SQL Server and, on Linux, MySQL and MariaDB. GitHub's Windows machines
+# include the first two. Its Macs have none, so the tests that need one are skipped there.
 name: Check
 
 on:
@@ -43,6 +43,17 @@ jobs:
         # While MySQL sets itself up, it does not listen on the network yet.
         options: >-
           --health-cmd "mysqladmin ping --host 127.0.0.1 --user root --password=scowl-test"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 40
+        ports:
+          - 3306
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: scowl-test
+        options: >-
+          --health-cmd "mariadb-admin ping --host 127.0.0.1 --user root --password=scowl-test"
           --health-interval 3s
           --health-timeout 5s
           --health-retries 40
@@ -101,12 +112,14 @@ jobs:
         env:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Port=${{ job.services.postgres.ports[5432] }};Username=postgres;Password=scowl-test
           SCOWL_TEST_MYSQL: Host=localhost;Port=${{ job.services.mysql.ports[3306] }};Username=root;Password=scowl-test
+          SCOWL_TEST_MARIADB: Host=localhost;Port=${{ job.services.mariadb.ports[3306] }};Username=root;Password=scowl-test
           SCOWL_TEST_SQLSERVER: Server=localhost,${{ job.services.sqlserver.ports[1433] }};UID=sa;PWD=ScOWL-test-1;TrustServerCertificate=yes
         # This shell notices a failure on the left of a pipe. The usual one does not.
         shell: bash
         run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
 
       # Without a server these tests are skipped, and that would look like success.
+      # MySQL and MariaDB share their tests, so either one missing shows there.
       - name: Make sure that every server was asked
         run: |
           for database in PostgreSql SqlServer MySql; do

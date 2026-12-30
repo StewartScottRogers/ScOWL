@@ -3,8 +3,8 @@ using ScOWL.Databases.Sql;
 
 namespace ScOWL.Databases.MySql;
 
-/// <summary>An open connection that MySQL itself keeps from changing anything.</summary>
-internal sealed class MySqlSession(MySqlConnection connection, string database) : IDatabaseSession
+/// <summary>An open connection that the server itself keeps from changing anything.</summary>
+internal sealed class MySqlSession(MySqlConnection connection, string database, Func<ColumnTypes, SqlDialect> createDialect) : IDatabaseSession
 {
     // To MySQL, a schema is a database. Another one on the same server can hold tables with the same names.
     private const string ColumnsQuery = """
@@ -24,7 +24,7 @@ internal sealed class MySqlSession(MySqlConnection connection, string database) 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
         _types ??= new ColumnTypes(ReadColumns(), database);
-        SqlStatement statement = SqlQueryWriter.Write(query, new MySqlDialect(_types));
+        SqlStatement statement = SqlQueryWriter.Write(query, createDialect(_types));
         ColumnType[] wanted = [.. query.Projection.Select(output => TypeOf(output, query, _types))];
         return connection.Query(statement.Text, statement.Parameters, cancellationToken)
             .Select(row => row.Zip(wanted, Convert).ToArray());
