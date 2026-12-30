@@ -122,7 +122,8 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
             Dictionary<string, int> left = [];
             foreach (IReadOnlyList<System.Text.Json.JsonElement> row in expected[table.Name])
             {
-                string text = Join(table.Columns.Select((column, number) => CellText.Of(row[number], column.Type, approximate)));
+                // Oracle takes an empty text for a missing value.
+                string text = Join(table.Columns.Select((column, number) => CellText.Of(row[number], column.Type, approximate)).Select(cell => engine.Name == "oracle" && cell?.Length == 0 ? null : cell));
                 left[text] = left.GetValueOrDefault(text) + 1;
             }
 

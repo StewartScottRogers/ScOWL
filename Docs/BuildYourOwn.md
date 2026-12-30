@@ -30,7 +30,7 @@ Run every later command in this folder. In PowerShell or cmd, write `.\scowl-nes
 | Engine | Datasets |
 |---|---|
 | `sqlserver` | `gaps`, `names`, `chinook`, `northwind`, `sakila`, `contoso`, `adventureworks`, `wideworldimporters` |
-| `oracle` | `chinook`, `northwind`, `sakila`, `contoso` |
+| `oracle` | `gaps`, `names`, `chinook`, `northwind`, `sakila`, `contoso` |
 
 A database is written `<engine>/<dataset>`, such as `sqlserver/chinook`.
 
@@ -69,7 +69,7 @@ The JSON has an `id`, and for each database a `connection` (read only), an `admi
 ./scowl-nest down <id>
 ```
 
-In Oracle, put every table and column name in double quotes, such as `"film"`.
+In Oracle, put every table and column name in double quotes, such as `"film"`. Its `gaps` and `names` differ a little from the other engines: `./scowl-nest describe oracle/gaps` says how.
 
 ## When a command fails
 

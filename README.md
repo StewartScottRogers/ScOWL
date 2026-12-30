@@ -23,7 +23,9 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
 | `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL |
 
-You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; Oracle leaves out `gaps` and `names`. SQLite and DuckDB are files and need no Docker.
+You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; In Oracle, `gaps` and `names` differ a little: see below. SQLite and DuckDB are files and need no Docker.
+
+Oracle cannot store an empty text or put a double quote in a name. So in `oracle/gaps` the one empty subtitle is NULL, and in `oracle/names` the column `Say "What"]` is called `Say 'What']`. `scowl-nest describe` says so, and gives Oracle's own known answers.
 
 **[AGENTS.md](AGENTS.md) has every command and rule**, for people as well as agents. [Docs/Adding.md](Docs/Adding.md) says how to add a dataset or an engine.
 
@@ -74,6 +76,8 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-firebird-northwind` | Firebird 5 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-firebird-sakila` | Firebird 5 | A DVD rental shop | 15 | 46,273 | yes |
 | `scowl-nest/testdb-firebird-contoso` | Firebird 5 | An electronics retailer | 8 | 685,435 | yes |
+| `scowl-nest/testdb-oracle-gaps` | Oracle Database Free 26ai | Our own: missing values | 3 | 9 | no |
+| `scowl-nest/testdb-oracle-names` | Oracle Database Free 26ai | Our own: names that are hard to quote | 3 | 10 | no |
 | `scowl-nest/testdb-oracle-chinook` | Oracle Database Free 26ai | A music store | 11 | 15,607 | no |
 | `scowl-nest/testdb-oracle-northwind` | Oracle Database Free 26ai | Microsoft's small trading company | 13 | 3,308 | no |
 | `scowl-nest/testdb-oracle-sakila` | Oracle Database Free 26ai | A DVD rental shop | 15 | 46,273 | no |
@@ -131,6 +135,8 @@ ghcr.io/stewartscottrogers/scowl-nest:firebird-sakila-843f0d94388d
 | `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-contoso-9acd83562ec0` | `./scowl-nest prepare sqlserver/contoso` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-adventureworks-38ae0140009d` | `./scowl-nest prepare sqlserver/adventureworks` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-wideworldimporters-7b19b6322cc4` | `./scowl-nest prepare sqlserver/wideworldimporters` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-gaps-d67f277b0d2b` | `./scowl-nest prepare oracle/gaps` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-names-f0b23e44695a` | `./scowl-nest prepare oracle/names` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-chinook-f404f3c0acba` | `./scowl-nest prepare oracle/chinook` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-northwind-0445e56e641d` | `./scowl-nest prepare oracle/northwind` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-sakila-afd3c28aa835` | `./scowl-nest prepare oracle/sakila` |
