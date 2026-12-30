@@ -42,5 +42,5 @@ The data is downloaded, never kept in git. Prefer rows as JSON, because one file
 2. A class in `Tool/ScOWL.Nest.UnitLibrary`, and its line in `NestCommands`. For a server, derive from `ContainerEngine`, as `PostgresEngine` does. For a file, implement `IDatabaseEngine`, as `SqliteEngine` and `DuckDbEngine` do, through `FileEngine`.
 3. Its words for the column types in `SqlDialect`, and in `CatalogType` what its catalog calls them. `Catalog` gives its queries for columns and keys, and `CreateConnection` its .NET driver.
 4. The data must be in the image, so not in a folder that the base image declares as a volume. The image needs `timeout`. `ContainerEngine` does the rest: the port, the labels and stopping.
-5. When the engine's licence allows publishing, set `registry` in `engine.json` as PostgreSQL does, and say so in decision 8.
+5. When the engine's licence allows publishing, set `registry` in `engine.json` as PostgreSQL does, and say so in a new decision, as 25 does.
 6. The datasets that are not backups must give the same known answers on it. Add it to the integration tests.

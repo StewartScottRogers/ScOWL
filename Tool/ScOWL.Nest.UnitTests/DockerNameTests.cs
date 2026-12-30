@@ -62,13 +62,13 @@ public sealed class DockerNameTests
             {
                 images.AddRange(repository.ReadDatasets()
                     .Where(dataset => engine.Offers(name, dataset))
-                    .Select(dataset => $"| `scowl-nest/{name}-{dataset.Name}` | {engine.Version} | {dataset.Tables.Count} | {dataset.Tables.Sum(table => table.Rows).ToString("N0", CultureInfo.InvariantCulture)} |"));
+                    .Select(dataset => $"| `scowl-nest/testdb-{name}-{dataset.Name}` | {engine.Version} | {dataset.Tables.Count} | {dataset.Tables.Sum(table => table.Rows).ToString("N0", CultureInfo.InvariantCulture)} |"));
             }
         }
 
         // The server's title and the words about the data are free; the name, version and counts are not.
         string[] listed = [.. File.ReadLines(Path.Combine(repository.Root, "README.md"))
-            .Where(line => line.StartsWith("| `scowl-nest/", StringComparison.Ordinal))
+            .Where(line => line.StartsWith("| `scowl-nest/testdb-", StringComparison.Ordinal))
             .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
             .Select(cell => $"| {cell[1]} | {cell[2].Split(' ')[^1]} | {cell[4]} | {cell[5]} |")];
 

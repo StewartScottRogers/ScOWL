@@ -33,43 +33,43 @@ You need the .NET 10 SDK, and Docker for the server databases. The engines are S
 
 | Image | Server | What it holds | Tables | Rows | Published |
 |---|---|---|---|---|---|
-| `scowl-nest/postgres-gaps` | PostgreSQL 18 | Our own: missing values | 3 | 9 | yes |
-| `scowl-nest/postgres-names` | PostgreSQL 18 | Our own: names that are hard to quote | 3 | 10 | yes |
-| `scowl-nest/postgres-chinook` | PostgreSQL 18 | A music store | 11 | 15,607 | yes |
-| `scowl-nest/postgres-northwind` | PostgreSQL 18 | Microsoft's small trading company | 13 | 3,308 | yes |
-| `scowl-nest/postgres-sakila` | PostgreSQL 18 | A DVD rental shop | 15 | 46,273 | yes |
-| `scowl-nest/postgres-contoso` | PostgreSQL 18 | An electronics retailer | 8 | 685,435 | yes |
-| `scowl-nest/postgres-airline` | PostgreSQL 18 | Flight bookings | 9 | 10,702,083 | yes |
-| `scowl-nest/sqlserver-gaps` | SQL Server 2022 | Our own: missing values | 3 | 9 | no |
-| `scowl-nest/sqlserver-names` | SQL Server 2022 | Our own: names that are hard to quote | 3 | 10 | no |
-| `scowl-nest/sqlserver-chinook` | SQL Server 2022 | A music store | 11 | 15,607 | no |
-| `scowl-nest/sqlserver-northwind` | SQL Server 2022 | Microsoft's small trading company | 13 | 3,308 | no |
-| `scowl-nest/sqlserver-sakila` | SQL Server 2022 | A DVD rental shop | 15 | 46,273 | no |
-| `scowl-nest/sqlserver-contoso` | SQL Server 2022 | An electronics retailer | 8 | 685,435 | no |
-| `scowl-nest/sqlserver-adventureworks` | SQL Server 2022 | Microsoft's bicycle maker | 71 | 760,837 | no |
-| `scowl-nest/sqlserver-wideworldimporters` | SQL Server 2022 | Microsoft's wholesaler | 48 | 4,713,833 | no |
-| `scowl-nest/mariadb-gaps` | MariaDB 12.3 | Our own: missing values | 3 | 9 | no |
-| `scowl-nest/mariadb-names` | MariaDB 12.3 | Our own: names that are hard to quote | 3 | 10 | no |
-| `scowl-nest/mariadb-chinook` | MariaDB 12.3 | A music store | 11 | 15,607 | no |
-| `scowl-nest/mariadb-northwind` | MariaDB 12.3 | Microsoft's small trading company | 13 | 3,308 | no |
-| `scowl-nest/mariadb-sakila` | MariaDB 12.3 | A DVD rental shop | 15 | 46,273 | no |
-| `scowl-nest/mariadb-contoso` | MariaDB 12.3 | An electronics retailer | 8 | 685,435 | no |
-| `scowl-nest/mysql-gaps` | MySQL 8.4 | Our own: missing values | 3 | 9 | no |
-| `scowl-nest/mysql-names` | MySQL 8.4 | Our own: names that are hard to quote | 3 | 10 | no |
-| `scowl-nest/mysql-chinook` | MySQL 8.4 | A music store | 11 | 15,607 | no |
-| `scowl-nest/mysql-northwind` | MySQL 8.4 | Microsoft's small trading company | 13 | 3,308 | no |
-| `scowl-nest/mysql-sakila` | MySQL 8.4 | A DVD rental shop | 15 | 46,273 | no |
-| `scowl-nest/mysql-contoso` | MySQL 8.4 | An electronics retailer | 8 | 685,435 | no |
-| `scowl-nest/firebird-gaps` | Firebird 5 | Our own: missing values | 3 | 9 | no |
-| `scowl-nest/firebird-names` | Firebird 5 | Our own: names that are hard to quote | 3 | 10 | no |
-| `scowl-nest/firebird-chinook` | Firebird 5 | A music store | 11 | 15,607 | no |
-| `scowl-nest/firebird-northwind` | Firebird 5 | Microsoft's small trading company | 13 | 3,308 | no |
-| `scowl-nest/firebird-sakila` | Firebird 5 | A DVD rental shop | 15 | 46,273 | no |
-| `scowl-nest/firebird-contoso` | Firebird 5 | An electronics retailer | 8 | 685,435 | no |
-| `scowl-nest/oracle-chinook` | Oracle Database Free 26ai | A music store | 11 | 15,607 | no |
-| `scowl-nest/oracle-northwind` | Oracle Database Free 26ai | Microsoft's small trading company | 13 | 3,308 | no |
-| `scowl-nest/oracle-sakila` | Oracle Database Free 26ai | A DVD rental shop | 15 | 46,273 | no |
-| `scowl-nest/oracle-contoso` | Oracle Database Free 26ai | An electronics retailer | 8 | 685,435 | no |
+| `scowl-nest/testdb-postgres-gaps` | PostgreSQL 18 | Our own: missing values | 3 | 9 | yes |
+| `scowl-nest/testdb-postgres-names` | PostgreSQL 18 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-postgres-chinook` | PostgreSQL 18 | A music store | 11 | 15,607 | yes |
+| `scowl-nest/testdb-postgres-northwind` | PostgreSQL 18 | Microsoft's small trading company | 13 | 3,308 | yes |
+| `scowl-nest/testdb-postgres-sakila` | PostgreSQL 18 | A DVD rental shop | 15 | 46,273 | yes |
+| `scowl-nest/testdb-postgres-contoso` | PostgreSQL 18 | An electronics retailer | 8 | 685,435 | yes |
+| `scowl-nest/testdb-postgres-airline` | PostgreSQL 18 | Flight bookings | 9 | 10,702,083 | yes |
+| `scowl-nest/testdb-sqlserver-gaps` | SQL Server 2022 | Our own: missing values | 3 | 9 | no |
+| `scowl-nest/testdb-sqlserver-names` | SQL Server 2022 | Our own: names that are hard to quote | 3 | 10 | no |
+| `scowl-nest/testdb-sqlserver-chinook` | SQL Server 2022 | A music store | 11 | 15,607 | no |
+| `scowl-nest/testdb-sqlserver-northwind` | SQL Server 2022 | Microsoft's small trading company | 13 | 3,308 | no |
+| `scowl-nest/testdb-sqlserver-sakila` | SQL Server 2022 | A DVD rental shop | 15 | 46,273 | no |
+| `scowl-nest/testdb-sqlserver-contoso` | SQL Server 2022 | An electronics retailer | 8 | 685,435 | no |
+| `scowl-nest/testdb-sqlserver-adventureworks` | SQL Server 2022 | Microsoft's bicycle maker | 71 | 760,837 | no |
+| `scowl-nest/testdb-sqlserver-wideworldimporters` | SQL Server 2022 | Microsoft's wholesaler | 48 | 4,713,833 | no |
+| `scowl-nest/testdb-mariadb-gaps` | MariaDB 12.3 | Our own: missing values | 3 | 9 | yes |
+| `scowl-nest/testdb-mariadb-names` | MariaDB 12.3 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-mariadb-chinook` | MariaDB 12.3 | A music store | 11 | 15,607 | yes |
+| `scowl-nest/testdb-mariadb-northwind` | MariaDB 12.3 | Microsoft's small trading company | 13 | 3,308 | yes |
+| `scowl-nest/testdb-mariadb-sakila` | MariaDB 12.3 | A DVD rental shop | 15 | 46,273 | yes |
+| `scowl-nest/testdb-mariadb-contoso` | MariaDB 12.3 | An electronics retailer | 8 | 685,435 | yes |
+| `scowl-nest/testdb-mysql-gaps` | MySQL 8.4 | Our own: missing values | 3 | 9 | yes |
+| `scowl-nest/testdb-mysql-names` | MySQL 8.4 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-mysql-chinook` | MySQL 8.4 | A music store | 11 | 15,607 | yes |
+| `scowl-nest/testdb-mysql-northwind` | MySQL 8.4 | Microsoft's small trading company | 13 | 3,308 | yes |
+| `scowl-nest/testdb-mysql-sakila` | MySQL 8.4 | A DVD rental shop | 15 | 46,273 | yes |
+| `scowl-nest/testdb-mysql-contoso` | MySQL 8.4 | An electronics retailer | 8 | 685,435 | yes |
+| `scowl-nest/testdb-firebird-gaps` | Firebird 5 | Our own: missing values | 3 | 9 | yes |
+| `scowl-nest/testdb-firebird-names` | Firebird 5 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-firebird-chinook` | Firebird 5 | A music store | 11 | 15,607 | yes |
+| `scowl-nest/testdb-firebird-northwind` | Firebird 5 | Microsoft's small trading company | 13 | 3,308 | yes |
+| `scowl-nest/testdb-firebird-sakila` | Firebird 5 | A DVD rental shop | 15 | 46,273 | yes |
+| `scowl-nest/testdb-firebird-contoso` | Firebird 5 | An electronics retailer | 8 | 685,435 | yes |
+| `scowl-nest/testdb-oracle-chinook` | Oracle Database Free 26ai | A music store | 11 | 15,607 | no |
+| `scowl-nest/testdb-oracle-northwind` | Oracle Database Free 26ai | Microsoft's small trading company | 13 | 3,308 | no |
+| `scowl-nest/testdb-oracle-sakila` | Oracle Database Free 26ai | A DVD rental shop | 15 | 46,273 | no |
+| `scowl-nest/testdb-oracle-contoso` | Oracle Database Free 26ai | An electronics retailer | 8 | 685,435 | no |
 
 Each image has three tags: a fingerprint of what went into it, the server's version, and `latest`. Its labels (`docker image inspect`) give the engine, version, dataset, tables, rows, licence, build date and git commit. A published image is `ghcr.io/stewartscottrogers/scowl-nest:<engine>-<dataset>-<fingerprint>`. SQLite and DuckDB are files, so they have no images.
 

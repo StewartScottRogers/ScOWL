@@ -25,3 +25,5 @@ Each one says what was decided and why. Do not undo one without a new decision t
 21. **A backup is compared with recorded hashes** (2026-12-29). It has no rows to compare with, so `hashes.json` only shows that a table changed, not that it was ever right.
 22. **Everything is verified weekly, not on every push** (2026-12-29): the large ones take too long. The weekly run builds every image itself.
 23. **Docker names say what they hold** (Stewart, 2026-12-29). A container is `scowl-nest-<engine>-<dataset>-<id>-<number>`. An image keeps its fingerprint tag, and gets `latest`, the server's version, and labels for the engine, version, dataset, tables, rows, licence, date and commit.
+24. **A local image is `scowl-nest/testdb-<engine>-<dataset>`** (Stewart, 2026-12-30). Container names and the tags of the published package are unchanged.
+25. **MariaDB, MySQL and Firebird images are published, and the weekly run publishes every image it verified** (Stewart, 2026-12-30). This replaces decisions 15 and 19. The three servers are open source. SQL Server (decision 8) and Oracle stay unpublished: nothing found allows republishing them.
