@@ -87,7 +87,7 @@ The code and our own datasets have the [MIT licence](LICENSE.txt). Each `dataset
 
 ### Image URLs
 
-Pull any of these with `docker pull <URL>`; no sign-in is needed. **SQL Server and Oracle images are not public.** The project's owner may keep private copies for their own use; everyone else builds their own with [the tested instructions](Docs/BuildYourOwn.md), which an AI agent can follow. The end of each tag changes when the data or the build changes; `scowl-nest prepare` always finds the right one.
+Pull any of these with `docker pull <URL>`; no sign-in is needed. **SQL Server and Oracle images are not public.** The project's owner keeps private copies, listed below; everyone else builds their own with [the tested instructions](Docs/BuildYourOwn.md), which an AI agent can follow. The end of each tag changes when the data or the build changes; `scowl-nest prepare` always finds the right one.
 
 ```
 ghcr.io/stewartscottrogers/scowl-nest:postgres-airline-041c4f16d9b6
@@ -116,6 +116,27 @@ ghcr.io/stewartscottrogers/scowl-nest:firebird-names-c61a9293281a
 ghcr.io/stewartscottrogers/scowl-nest:firebird-northwind-8d5cac989bee
 ghcr.io/stewartscottrogers/scowl-nest:firebird-sakila-843f0d94388d
 ```
+
+### Private images: SQL Server and Oracle
+
+**These are private. Only the project's owner can pull them.** For anyone else, including an AI agent, `docker pull` fails: do not try it. **Build your own instead** with [the tested instructions](Docs/BuildYourOwn.md), or the command beside each image.
+
+| Private image (owner only) | Build your own |
+|---|---|
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-gaps-9679f7cb59ae` | `./scowl-nest prepare sqlserver/gaps` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-names-b94c16c0e8ae` | `./scowl-nest prepare sqlserver/names` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-chinook-928255e67b40` | `./scowl-nest prepare sqlserver/chinook` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-northwind-3d599342b5c9` | `./scowl-nest prepare sqlserver/northwind` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-sakila-ae2991315078` | `./scowl-nest prepare sqlserver/sakila` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-contoso-9acd83562ec0` | `./scowl-nest prepare sqlserver/contoso` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-adventureworks-38ae0140009d` | `./scowl-nest prepare sqlserver/adventureworks` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-wideworldimporters-7b19b6322cc4` | `./scowl-nest prepare sqlserver/wideworldimporters` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-chinook-f404f3c0acba` | `./scowl-nest prepare oracle/chinook` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-northwind-0445e56e641d` | `./scowl-nest prepare oracle/northwind` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-sakila-afd3c28aa835` | `./scowl-nest prepare oracle/sakila` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-contoso-69d9e26a35f7` | `./scowl-nest prepare oracle/contoso` |
+
+The owner signs in first: `gh auth token | docker login ghcr.io -u StewartScottRogers --password-stdin`, with the `read:packages` permission.
 
 ## SQLite and DuckDB packages
 

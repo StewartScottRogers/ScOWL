@@ -1,6 +1,6 @@
 # Build your own SQL Server and Oracle images
 
-The SQL Server and Oracle images are **not public**, so `docker pull` cannot get them. The project's owner may keep private copies for their own use, and nobody else can pull those. Build your own with the steps below. You get the same database under the same local name: `scowl-nest/testdb-<engine>-<dataset>`.
+The SQL Server and Oracle images are **not public**, so `docker pull` cannot get them. The project's owner keeps private copies for their own use, and nobody else can pull those. Build your own with the steps below. You get the same database under the same local name: `scowl-nest/testdb-<engine>-<dataset>`.
 
 The steps are written for an AI agent: run each command as it is. Nothing asks a question or opens a browser.
 
