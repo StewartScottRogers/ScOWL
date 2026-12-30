@@ -31,3 +31,4 @@ Calculations, totals and filters give right answers for a value with any of XSD'
 ## Log
 
 - 2026-12-29: Created.
+- 2026-12-29: Backlog -> Doing. Criteria at claim: 1ee422c4 2e8967f3 7f0596b6 168c7335 49481d93.
