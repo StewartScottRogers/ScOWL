@@ -27,6 +27,12 @@ You need the .NET 10 SDK, and Docker for the server databases. The engines are S
 
 **[AGENTS.md](AGENTS.md) has every command and rule**, for people as well as agents. [Docs/Adding.md](Docs/Adding.md) says how to add a dataset or an engine.
 
+<p align="center">
+<a href="https://stewartscottrogers.github.io/ScOWL-Nest/"><img src="https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/gource.gif" alt="Gource animation of ScOWL-Nest's commit history - click to watch in 4K" width="800"></a>
+</p>
+
+[Watch the history in 4K](https://stewartscottrogers.github.io/ScOWL-Nest/) · [Live task board](https://stewartscottrogers.github.io/ScOWL-Nest/board/) · [![Code coverage](https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL-Nest/coverage/) · [Downloads](https://github.com/StewartScottRogers/ScOWL-Nest/releases) · [Image package](https://github.com/StewartScottRogers/ScOWL-Nest/pkgs/container/scowl-nest)
+
 ## Docker images
 
 `prepare` makes these on your computer. A running container is named `scowl-nest-<engine>-<dataset>-<id>-<number>`.
@@ -76,3 +82,40 @@ Each image has three tags: a fingerprint of what went into it, the server's vers
 The databases are for tests only. Their passwords are public, and they listen on your own computer only. Preparing an Oracle database downloads an image with Oracle Database Free and accepts its [licence terms](https://www.oracle.com/downloads/licenses/oracle-free-license.html). Preparing a SQL Server database downloads Microsoft's image and accepts its [licence terms](https://go.microsoft.com/fwlink/?linkid=857698) for the free Developer edition.
 
 The code and our own datasets have the [MIT licence](LICENSE.txt). Each `dataset.json` names the licence of its data.
+
+### Image URLs
+
+Pull any of these with `docker pull <URL>`; no sign-in is needed. SQL Server and Oracle images are not published: `scowl-nest prepare` builds them. The end of each tag changes when the data or the build changes; `scowl-nest prepare` always finds the right one.
+
+```
+ghcr.io/stewartscottrogers/scowl-nest:postgres-airline-041c4f16d9b6
+ghcr.io/stewartscottrogers/scowl-nest:postgres-chinook-7948d9a64b4c
+ghcr.io/stewartscottrogers/scowl-nest:postgres-contoso-29110457efcc
+ghcr.io/stewartscottrogers/scowl-nest:postgres-gaps-2a624736ed00
+ghcr.io/stewartscottrogers/scowl-nest:postgres-names-9abb6c396872
+ghcr.io/stewartscottrogers/scowl-nest:postgres-northwind-26d430efbc35
+ghcr.io/stewartscottrogers/scowl-nest:postgres-sakila-12157cee7a08
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-chinook-dcad1cccaebe
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-contoso-3a144bebdf30
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-gaps-936dd9189e8f
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-names-50e2243b1d47
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-northwind-08a51d57070c
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-sakila-f1fd250388b8
+ghcr.io/stewartscottrogers/scowl-nest:mysql-chinook-86388aaf4374
+ghcr.io/stewartscottrogers/scowl-nest:mysql-contoso-10dee8bd3f67
+ghcr.io/stewartscottrogers/scowl-nest:mysql-gaps-a0324a2d7d1b
+ghcr.io/stewartscottrogers/scowl-nest:mysql-names-a344c73ad76a
+ghcr.io/stewartscottrogers/scowl-nest:mysql-northwind-2dfbbad2679f
+ghcr.io/stewartscottrogers/scowl-nest:mysql-sakila-afbcd0fd2aa2
+ghcr.io/stewartscottrogers/scowl-nest:firebird-chinook-055adff44ca7
+ghcr.io/stewartscottrogers/scowl-nest:firebird-contoso-343b27c09111
+ghcr.io/stewartscottrogers/scowl-nest:firebird-gaps-2f4c67604ffa
+ghcr.io/stewartscottrogers/scowl-nest:firebird-names-c61a9293281a
+ghcr.io/stewartscottrogers/scowl-nest:firebird-northwind-8d5cac989bee
+ghcr.io/stewartscottrogers/scowl-nest:firebird-sakila-843f0d94388d
+```
+
+## SQLite and DuckDB packages
+
+`ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` hold the six database files of each engine. They are copied to `nest-databases/` in your build output. They are on nuget.org from the first release on.
+

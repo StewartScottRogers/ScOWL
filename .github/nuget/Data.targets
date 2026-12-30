@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- Copies the database files of this package to the build output. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../databases/*" Link="nest-databases/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

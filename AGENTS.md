@@ -31,6 +31,18 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 - A set stops itself after its minutes. Call `down` anyway when you finish: other agents share the memory.
 - All sets together get 16 GB. `SCOWL_NEST_MEMORY_GB` changes that.
 
+## Task board
+
+Work is tracked as Markdown files under `Tasks/`, one for each task. The folder a task is in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred` or `Done`. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. `/task-plan` files tasks, `/task-run` works on them, and `/task-status` and `/task-archive` keep the board tidy. A task is not listed in `ScOWL-Nest.slnx`: `Tasks/Tasks.shproj` shows them.
+
+While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps1 -Watch` running in the background, and run it with `-End` when the work stops. It shows the task on the [factory tour](https://www.ohreallymedia.com/factory/). It pushes to the `board` branch only, and needs no confirmation.
+
+## Releases and pages
+
+- The version is `<Version>` in `Directory.Build.props`. A tag `v<version>` makes `release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks.
+- `gource.yml` makes the history video, the coverage report and the board page, and puts them on the `gource` branch, which GitHub Pages serves. Do not edit that branch.
+- `weekly.yml` publishes the server images that it verified (decision 25).
+
 ## What does not belong here
 
 | Thing | Where it goes |

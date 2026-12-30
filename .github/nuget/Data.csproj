@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A package of database files, one for each dataset. pack.sh says which engine. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>ScOWLy.Nest.$(Engine)</PackageId>
+    <Title>ScOWL-Nest $(Engine) test databases</Title>
+    <Description>Ready-made $(Engine) test databases: gaps, names, Chinook, Northwind, Sakila and Contoso. They are copied to the nest-databases folder of your build output. All people in them are made up.</Description>
+    <Authors>Stewart Scott Rogers</Authors>
+    <PackageTags>$(Engine); sample; database; test; chinook; northwind; sakila; contoso</PackageTags>
+    <RepositoryUrl>https://github.com/StewartScottRogers/ScOWL-Nest</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/StewartScottRogers/ScOWL-Nest</PackageProjectUrl>
+    <PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(DataFolder)/*.$(Extension)" Pack="true" PackagePath="databases/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="THIRD-PARTY-LICENSES.txt" Pack="true" PackagePath="/" />
+    <None Include="Data.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
+  </ItemGroup>
+
+</Project>

@@ -8,3 +8,4 @@ Dockerfile text eol=lf
 
 # cmd.exe misreads a script with Unix line ends.
 *.cmd text eol=crlf
+ScOWL-Nest.slnx merge=union

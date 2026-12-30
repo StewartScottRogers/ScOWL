@@ -1,0 +1,134 @@
+# Makes the video, the viewer page and the code coverage report that the README shows, and
+# publishes them, and the page of the live task board, on the `gource` branch, which GitHub Pages serves at
+# https://stewartscottrogers.github.io/ScOWL-Nest/.
+#
+# It runs after every push to master, when started by hand, and once a day. The daily run
+# does nothing when no branch has a new commit and nuget.org no new package since the last render.
+#
+# The `gource` branch holds one commit, the latest render, and every run replaces it with a
+# force push, so old videos never pile up in the repository. Nothing else is pushed to.
+name: Gource
+
+on:
+  schedule:
+    - cron: '47 9 * * *'
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+# One at a time. A newer waiting run replaces an older waiting one.
+concurrency:
+  group: gource
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The numbers behind the two charts of the task board. When nuget.org cannot be read, the last ones stay.
+      - name: Count finished tasks and shipped packages
+        run: |
+          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          { grep -rhm1 -E '^completed: [0-9]{4}-[0-9]{2}-[0-9]{2}' Tasks/Done || true; } \
+            | awk '{ print substr($2, 1, 10) }' | sort | uniq -c \
+            | jq -Rnc '{schema: 1, days: ([inputs | capture("(?<count>[0-9]+) (?<day>\\S+)") | {(.day): (.count | tonumber)}] | add // {})}' \
+            > "$RUNNER_TEMP/completed.json"
+          if ! pwsh -NoProfile -File .github/board/Export-ShippedPackages.ps1 -OutputPath "$RUNNER_TEMP/packages.json"; then
+            echo "::warning::could not read the published packages from nuget.org"
+            git show origin/gource:board/packages.json > "$RUNNER_TEMP/packages.json" 2> /dev/null \
+              || echo '{"schema":1,"days":{}}' > "$RUNNER_TEMP/packages.json"
+          fi
+          cat "$RUNNER_TEMP/completed.json" "$RUNNER_TEMP/packages.json"
+
+      - name: Decide whether to render
+        id: decide
+        run: |
+          fingerprint=$({ git for-each-ref --format='%(refname) %(objectname)' refs/remotes/origin \
+            | grep -v -E '^refs/remotes/origin/(gource|board|HEAD) '; cat "$RUNNER_TEMP/packages.json"; } | sha1sum | cut -c1-40)
+          previous=$(git show origin/gource:fingerprint.txt 2> /dev/null || true)
+          render=yes
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$fingerprint" = "$previous" ]; then render=no; fi
+          echo "fingerprint=$fingerprint previous=${previous:-none} event=$GITHUB_EVENT_NAME render=$render"
+          echo "render=$render" >> "$GITHUB_OUTPUT"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Install the .NET SDK
+        if: steps.decide.outputs.render == 'yes'
+        run: |
+          if dotnet --version > /dev/null 2>&1; then
+            echo "the runner's .NET SDK $(dotnet --version) satisfies global.json"
+          else
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+            bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$HOME/.dotnet"
+            echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+            echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          fi
+
+      # One report per test project. A failing test stops the run, and the last good showcase stays up.
+      - name: Measure coverage
+        if: steps.decide.outputs.render == 'yes'
+        run: |
+          dotnet build ScOWL-Nest.slnx
+          git ls-files '*.UnitTests.csproj' > "$RUNNER_TEMP/test-projects.txt"
+          while IFS= read -r project; do
+            dotnet test "$project" --no-build --collect 'Code Coverage;Format=cobertura' \
+              --results-directory "$RUNNER_TEMP/coverage-data/$(basename "$project" .csproj)" < /dev/null
+          done < "$RUNNER_TEMP/test-projects.txt"
+          dotnet run --file .github/coverage/make-coverage-report.cs -- \
+            "$RUNNER_TEMP/coverage-data" "$RUNNER_TEMP/gource/coverage" "$GITHUB_SHA"
+
+      - name: Install Gource and ffmpeg
+        if: steps.decide.outputs.render == 'yes'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gource ffmpeg xvfb
+
+      - name: Render the video
+        if: steps.decide.outputs.render == 'yes'
+        run: bash .github/gource/render.sh "$RUNNER_TEMP/gource"
+
+      - name: Publish to the gource branch
+        if: steps.decide.outputs.render == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FINGERPRINT: ${{ steps.decide.outputs.fingerprint }}
+        run: |
+          cd "$RUNNER_TEMP/gource"
+          cp "$GITHUB_WORKSPACE/.github/gource/site/index.html" index.html
+          mkdir board
+          cp "$GITHUB_WORKSPACE/.github/board/site/index.html" board/index.html
+          cp "$RUNNER_TEMP/completed.json" "$RUNNER_TEMP/packages.json" board/
+          touch .nojekyll
+          echo "$FINGERPRINT" > fingerprint.txt
+          printf '%s\n' '# gource' '' \
+            'The video, viewer page, coverage report and task board page of ScOWL-Nest, served by GitHub Pages at' \
+            'https://stewartscottrogers.github.io/ScOWL-Nest/.' \
+            'Generated by .github/workflows/gource.yml and replaced on every render; do not edit.' > README.md
+          # GitHub refuses a file over 100 MB, and GitHub Pages serves at most 1 GB.
+          too_big=$(find . -type f -size +95M)
+          if [ -n "$too_big" ]; then echo "::error::files over 95 MiB: $too_big"; exit 1; fi
+          site=$(du -sb . | cut -f1)
+          echo "site: $site bytes"
+          if [ "$site" -gt 1000000000 ]; then echo "::error::the site is over GitHub Pages' 1 GB limit"; exit 1; fi
+          git init -q -b gource
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit -q -m "Render $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gource
+
+      # A push made with GITHUB_TOKEN does not start a Pages build by itself.
+      - name: Rebuild GitHub Pages
+        if: steps.decide.outputs.render == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent

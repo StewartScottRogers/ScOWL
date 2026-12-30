@@ -82,7 +82,7 @@ public sealed class RepositoryTests
             .Where(element => element.Name.LocalName is "File" or "Project")
             .Select(element => element.Attribute("Path")!.Value)];
         string[] projectFolders = [.. listed
-            .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal))
+            .Where(path => path.EndsWith("proj", StringComparison.Ordinal) && !path.StartsWith(".github/", StringComparison.Ordinal))
             .Select(path => path[..(path.LastIndexOf('/') + 1)])];
 
         // A project shows its own folder, and the solution file is the list itself.
