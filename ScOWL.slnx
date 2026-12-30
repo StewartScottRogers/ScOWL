@@ -36,6 +36,10 @@
     <File Path="Databases/RandomQuestionContractTests.cs" />
     <File Path="Databases/StandardAnswers.cs" />
     <Project Path="Databases/Abstractions/ScOWL.Databases.Abstractions.UnitLibrary/ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
+    <Project Path="Databases/MySql/ScOWL.Databases.MySql.IntegrationTests/ScOWL.Databases.MySql.IntegrationTests.csproj" />
+    <Project Path="Databases/MySql/ScOWL.Databases.MySql.UnitLibrary/ScOWL.Databases.MySql.UnitLibrary.csproj" />
+    <Project Path="Databases/MySql/ScOWL.Databases.MySql.UnitTests/ScOWL.Databases.MySql.UnitTests.csproj" />
+    <Project Path="Databases/Network/ScOWL.Databases.Network.UnitLibrary/ScOWL.Databases.Network.UnitLibrary.csproj" />
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitLibrary/ScOWL.Databases.Odbc.UnitLibrary.csproj" />
     <Project Path="Databases/Odbc/ScOWL.Databases.Odbc.UnitTests/ScOWL.Databases.Odbc.UnitTests.csproj" />
     <Project Path="Databases/PostgreSql/ScOWL.Databases.PostgreSql.IntegrationTests/ScOWL.Databases.PostgreSql.IntegrationTests.csproj" />

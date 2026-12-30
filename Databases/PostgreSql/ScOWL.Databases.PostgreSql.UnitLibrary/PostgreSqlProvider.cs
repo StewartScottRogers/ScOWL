@@ -1,10 +1,13 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Network;
 
 namespace ScOWL.Databases.PostgreSql;
 
 /// <summary>PostgreSQL, over its own network protocol. It needs no driver.</summary>
 public sealed class PostgreSqlProvider : IDatabaseProvider
 {
+    private static readonly ServerKind Kind = new("PostgreSQL", ["postgresql", "postgres"], UsualPort: 5432, UserIsDatabase: true);
+
     /// <inheritdoc/>
     public string Name => "postgresql";
 
@@ -18,6 +21,8 @@ public sealed class PostgreSqlProvider : IDatabaseProvider
     public IDatabaseSession Open(string connectionInformation)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
-        return new PostgreSqlSession(PostgreSqlConnection.Open(ConnectionSettings.Parse(connectionInformation), isReadOnly: true));
+        return new PostgreSqlSession(PostgreSqlConnection.Open(ReadSettings(connectionInformation), isReadOnly: true));
     }
+
+    internal static ConnectionSettings ReadSettings(string connectionInformation) => ConnectionSettings.Parse(connectionInformation, Kind);
 }

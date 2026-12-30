@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Only the databases that ScOWL reaches over their own network protocol use this. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Databases.MySql.IntegrationTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.IntegrationTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\ScOWL.Databases.Abstractions.UnitLibrary\ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

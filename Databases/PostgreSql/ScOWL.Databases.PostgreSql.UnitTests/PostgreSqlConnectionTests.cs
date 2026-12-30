@@ -129,7 +129,7 @@ public sealed class PostgreSqlConnectionTests
     private static byte[] SignInRequest(int kind, string details = "") => Message.Write('R', Message.Number(kind), Encoding.UTF8.GetBytes(details));
 
     private static PostgreSqlConnection Open(int port, string mode = "disable") =>
-        PostgreSqlConnection.Open(ConnectionSettings.Parse($"Host=127.0.0.1;Port={port};Username=me;Password=secret;SslMode={mode}"), isReadOnly: true);
+        PostgreSqlConnection.Open(PostgreSqlProvider.ReadSettings($"Host=127.0.0.1;Port={port};Username=me;Password=secret;SslMode={mode}"), isReadOnly: true);
 
     private static string FailureOf(Action<Stream> behaviour, bool encrypts = false, string mode = "disable")
     {

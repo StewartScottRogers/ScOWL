@@ -1,0 +1,110 @@
+using System.Globalization;
+using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Sql;
+
+namespace ScOWL.Databases.MySql;
+
+/// <summary>What MySQL writes in its own way.</summary>
+internal sealed class MySqlDialect(ColumnTypes types) : SqlDialect
+{
+    public override string QuoteIdentifier(string identifier) =>
+        $"`{identifier.Replace("`", "``", StringComparison.Ordinal)}`";
+
+    // To compare a text with a number, MySQL reads a number from its start. So 'x' would equal 0, and '7b' would equal 7.
+    // Only equality can be decided from the texts: as a text, 10 comes before 9.
+    public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
+    {
+        ColumnType leftType = FindType(left, right);
+        ColumnType rightType = FindType(right, left);
+        bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
+        return isEquality && (IsTextBesideNumber(leftType, rightType) || IsTextBesideNumber(rightType, leftType))
+            ? (WriteText(left.Sql), WriteText(right.Sql))
+            : (WriteSide(left, leftType), WriteSide(right, rightType));
+    }
+
+    public override string WriteRowCount() => "COUNT(*)";
+
+    public override string WriteAggregate(AggregateFunction function, string column, bool isDistinct)
+    {
+        string distinct = isDistinct ? "DISTINCT " : string.Empty;
+        return function switch
+        {
+            AggregateFunction.Count => $"COUNT({distinct}{column})",
+            AggregateFunction.Sum => $"SUM({distinct}{column})",
+            AggregateFunction.Average => $"AVG({distinct}{column})",
+            AggregateFunction.Minimum => $"MIN({column})",
+            AggregateFunction.Maximum => $"MAX({column})",
+            _ => throw new NotSupportedException($"Unknown calculation {function}."),
+        };
+    }
+
+    // A decimal type in a CAST needs a fixed number of digits, which could cut some off. Multiplying by 1 keeps them all.
+    public override string WriteNumber(string sql, NumberKind kind) => kind switch
+    {
+        NumberKind.Whole => $"CAST({sql} AS SIGNED)",
+        NumberKind.Exact => $"({sql} * CAST(1 AS DECIMAL(1, 0)))",
+        NumberKind.Real => $"CAST({sql} AS DOUBLE)",
+        _ => throw new NotSupportedException($"Unknown kind of number {kind}."),
+    };
+
+    // Two columns can have different collations, which MySQL refuses to mix, so every text gets the connection's own.
+    public override string WriteText(string sql) => $"CAST({sql} AS CHAR)";
+
+    // To MySQL, || means OR.
+    public override string WriteJoinedText(IReadOnlyList<string> texts) => $"CONCAT({string.Join(", ", texts)})";
+
+    public override string WriteTextLength(string text) => $"CHAR_LENGTH({text})";
+
+    public override string WriteDatePart(string date, DatePart part) => $"EXTRACT({part.ToString().ToUpperInvariant()} FROM {date})";
+
+    // As bytes, every letter differs from every other, and so does a space at the end.
+    public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => place switch
+    {
+        TextPlace.Anywhere => $"INSTR({WriteBytes(writeWhole())}, {WriteBytes(writePart())}) > 0",
+        TextPlace.Start => $"INSTR({WriteBytes(writeWhole())}, {WriteBytes(writePart())}) = 1",
+        TextPlace.End => $"RIGHT({WriteBytes(writeWhole())}, LENGTH({writePart()})) = {WriteBytes(writePart())}",
+        _ => throw new NotSupportedException($"Unknown place {place}."),
+    };
+
+    // MySQL cannot skip rows without a limit, and its manual says to use this one.
+    public override string WritePaging(long offset, long? limit) =>
+        $"LIMIT {limit?.ToString(CultureInfo.InvariantCulture) ?? "18446744073709551615"} OFFSET {offset}";
+
+    private static string WriteBytes(string text) => $"CAST({text} AS BINARY)";
+
+    private ColumnType FindType(ComparedSide side, ComparedSide other) => side switch
+    {
+        { Column: (TableName table, string column) } => types.Find(table, column),
+        { Value: long } => ColumnType.WholeNumber,
+        { Value: decimal or double } => ColumnType.Number,
+        { Value: string text } when other.Column is (TableName table, string column) => FindTypeBeside(text, types.Find(table, column)),
+        _ => ColumnType.Other,
+    };
+
+    // A text that can be a value of the column beside it is one. The 7 in an IRI is, beside a column of numbers.
+    private static ColumnType FindTypeBeside(string text, ColumnType columnType) => columnType switch
+    {
+        ColumnType.WholeNumber when !IsWholeNumber(text) => ColumnType.Text,
+        ColumnType.Number when !decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _) => ColumnType.Text,
+        _ => columnType,
+    };
+
+    private static bool IsTextBesideNumber(ColumnType one, ColumnType other) =>
+        one == ColumnType.Text && other is (ColumnType.WholeNumber or ColumnType.Number);
+
+    private string WriteSide(ComparedSide side, ColumnType type) => (side.Value, type) switch
+    {
+        // As they are, MySQL would compare the text and the column as numbers of 53 bits.
+        (string, ColumnType.WholeNumber) => WriteNumber(side.Sql, NumberKind.Whole),
+        (string, ColumnType.Number) => WriteNumber(side.Sql, NumberKind.Exact),
+
+        // MySQL knows +00:00, but not that Z means the same.
+        (string text, ColumnType.Moment) when text.EndsWith('Z') => $"CAST(REPLACE({side.Sql}, 'Z', '+00:00') AS DATETIME(6))",
+        _ => side.Sql,
+    };
+
+    // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
+    private static bool IsWholeNumber(string text) =>
+        long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
+        && number.ToString(CultureInfo.InvariantCulture) == text;
+}

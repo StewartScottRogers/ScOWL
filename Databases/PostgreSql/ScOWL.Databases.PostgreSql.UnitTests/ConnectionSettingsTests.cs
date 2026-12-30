@@ -1,4 +1,5 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Databases.Network;
 
 namespace ScOWL.Databases.PostgreSql;
 
@@ -11,7 +12,7 @@ public sealed class ConnectionSettingsTests
     [DataRow("postgresql://me:a%3Bb@db:6000/shop?sslmode=verify-full")]
     public void Parse_EveryForm_GivesTheSameSettings(string text)
     {
-        Assert.AreEqual(new ConnectionSettings("db", 6000, "shop", "me", "a;b", Encryption.VerifyFull), ConnectionSettings.Parse(text));
+        Assert.AreEqual(new ConnectionSettings("db", 6000, "shop", "me", "a;b", Encryption.VerifyFull), PostgreSqlProvider.ReadSettings(text));
     }
 
     [TestMethod]
@@ -19,7 +20,7 @@ public sealed class ConnectionSettingsTests
     [DataRow("postgres://me@localhost")]
     public void Parse_OnlyAUser_TakesTheUsualValues(string text)
     {
-        Assert.AreEqual(new ConnectionSettings("localhost", 5432, "me", "me", null, Encryption.Prefer), ConnectionSettings.Parse(text));
+        Assert.AreEqual(new ConnectionSettings("localhost", 5432, "me", "me", null, Encryption.Prefer), PostgreSqlProvider.ReadSettings(text));
     }
 
     [TestMethod]
@@ -32,7 +33,7 @@ public sealed class ConnectionSettingsTests
     [DataRow("postgresql://me:hunter2@db:port/x", "is not in the form")]
     public void Parse_Problem_IsNamedWithoutThePassword(string text, string expected)
     {
-        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => ConnectionSettings.Parse(text));
+        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => PostgreSqlProvider.ReadSettings(text));
 
         Assert.Contains(expected, exception.Message);
         Assert.DoesNotContain("hunter2", exception.ToString());
@@ -41,6 +42,6 @@ public sealed class ConnectionSettingsTests
     [TestMethod]
     public void ToString_NeverShowsThePassword()
     {
-        Assert.DoesNotContain("hunter2", ConnectionSettings.Parse("Username=me;Password=hunter2").ToString());
+        Assert.DoesNotContain("hunter2", PostgreSqlProvider.ReadSettings("Username=me;Password=hunter2").ToString());
     }
 }

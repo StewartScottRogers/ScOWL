@@ -150,5 +150,5 @@ public sealed class PostgreSqlProviderTests : ProviderContractTests
         return string.Join(' ', session.Run(new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null), CancellationToken.None).Select(row => row[0]));
     }
 
-    private static PostgreSqlConnection OpenConnection() => PostgreSqlConnection.Open(ConnectionSettings.Parse(TestDatabase.ConnectionInformation), isReadOnly: true);
+    private static PostgreSqlConnection OpenConnection() => PostgreSqlConnection.Open(PostgreSqlProvider.ReadSettings(TestDatabase.ConnectionInformation), isReadOnly: true);
 }

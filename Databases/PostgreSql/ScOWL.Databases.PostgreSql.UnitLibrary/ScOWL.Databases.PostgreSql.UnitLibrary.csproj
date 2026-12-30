@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\ScOWL.Databases.Abstractions.UnitLibrary\ScOWL.Databases.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Network\ScOWL.Databases.Network.UnitLibrary\ScOWL.Databases.Network.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Sql\ScOWL.Databases.Sql.UnitLibrary\ScOWL.Databases.Sql.UnitLibrary.csproj" />
   </ItemGroup>
 
