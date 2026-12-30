@@ -119,5 +119,16 @@ ghcr.io/stewartscottrogers/scowl-nest:firebird-sakila-843f0d94388d
 
 ## SQLite and DuckDB packages
 
-`ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` hold the six database files of each engine. They are copied to `nest-databases/` in your build output. They are on nuget.org from the first release on.
+`ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` hold the six database files of each engine. They are copied to `nest-databases/` in your build output. Both are on nuget.org as pre-releases:
+
+```
+dotnet add package ScOWLy.Nest.Sqlite --prerelease
+dotnet add package ScOWLy.Nest.DuckDb --prerelease
+```
+
+[ScOWLy.Nest.Sqlite](https://www.nuget.org/packages/ScOWLy.Nest.Sqlite) · [ScOWLy.Nest.DuckDb](https://www.nuget.org/packages/ScOWLy.Nest.DuckDb)
+
+## Downloads
+
+The [releases page](https://github.com/StewartScottRogers/ScOWL-Nest/releases) has `scowl-nest` for Windows x64, Linux x64 and ARM64, and macOS ARM64. Unpack one and run `scowl-nest` in its folder: it needs no .NET SDK. Server databases still need Docker.
 
