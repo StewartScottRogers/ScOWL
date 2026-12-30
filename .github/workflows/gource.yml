@@ -3,7 +3,7 @@
 # https://stewartscottrogers.github.io/ScOWL/.
 #
 # It runs after every push to master, when started by hand, and once a day. The daily run
-# does nothing when no branch has a new commit since the last render.
+# does nothing when no branch has a new commit and nuget.org no new package since the last render.
 #
 # The `gource` branch holds one commit, the latest render, and every run replaces it with a
 # force push, so old videos never pile up in the repository. Nothing else is pushed to.
@@ -34,12 +34,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The numbers behind the two charts of the task board. When nuget.org cannot be read, the last ones stay.
+      - name: Count finished tasks and shipped packages
+        run: |
+          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          { grep -rhm1 -E '^completed: [0-9]{4}-[0-9]{2}-[0-9]{2}' Tasks/Done || true; } \
+            | awk '{ print substr($2, 1, 10) }' | sort | uniq -c \
+            | jq -Rnc '{schema: 1, days: ([inputs | capture("(?<count>[0-9]+) (?<day>\\S+)") | {(.day): (.count | tonumber)}] | add // {})}' \
+            > "$RUNNER_TEMP/completed.json"
+          if ! pwsh -NoProfile -File .github/board/Export-ShippedPackages.ps1 -OutputPath "$RUNNER_TEMP/packages.json"; then
+            echo "::warning::could not read the published packages from nuget.org"
+            git show origin/gource:board/packages.json > "$RUNNER_TEMP/packages.json" 2> /dev/null \
+              || echo '{"schema":1,"days":{}}' > "$RUNNER_TEMP/packages.json"
+          fi
+          cat "$RUNNER_TEMP/completed.json" "$RUNNER_TEMP/packages.json"
+
       - name: Decide whether to render
         id: decide
         run: |
-          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
-          fingerprint=$(git for-each-ref --format='%(refname) %(objectname)' refs/remotes/origin \
-            | grep -v -E '^refs/remotes/origin/(gource|board|HEAD) ' | sha1sum | cut -c1-40)
+          fingerprint=$({ git for-each-ref --format='%(refname) %(objectname)' refs/remotes/origin \
+            | grep -v -E '^refs/remotes/origin/(gource|board|HEAD) '; cat "$RUNNER_TEMP/packages.json"; } | sha1sum | cut -c1-40)
           previous=$(git show origin/gource:fingerprint.txt 2> /dev/null || true)
           render=yes
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$fingerprint" = "$previous" ]; then render=no; fi
@@ -92,6 +106,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/.github/gource/site/index.html" index.html
           mkdir board
           cp "$GITHUB_WORKSPACE/.github/board/site/index.html" board/index.html
+          cp "$RUNNER_TEMP/completed.json" "$RUNNER_TEMP/packages.json" board/
           touch .nojekyll
           echo "$FINGERPRINT" > fingerprint.txt
           printf '%s\n' '# gource' '' \
