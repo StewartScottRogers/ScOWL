@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,704 tests pass on Windows, 130 of them against a real SQL Server, 138 against a real PostgreSQL, 126 against a real MySQL, 126 against a real MariaDB, 134 against a real Firebird and 127 against a real DuckDB. All of them also pass on Linux, and there 138 more against a real Oracle Database. On macOS the 1,050 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,709 tests pass on Windows, 130 of them against a real SQL Server, 138 against a real PostgreSQL, 126 against a real MySQL, 126 against a real MariaDB, 134 against a real Firebird and 127 against a real DuckDB. All of them also pass on Linux, and there 138 more against a real Oracle Database. On macOS the 1,055 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
@@ -303,7 +303,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
 ```
 
-It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It was tested with Claude Code and with the official C# and TypeScript client libraries.
+It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It works on one tool at a time. An agent can cancel a question, and the database then stops working on it. It was tested with Claude Code and with the official C# and TypeScript client libraries.
 
 ## Build and test
 

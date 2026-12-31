@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ScOWL.Cli;
@@ -27,11 +28,15 @@ public sealed class McpServer
 
     private readonly IReadOnlyList<IScOWLCommand> _commands;
     private readonly McpTool[] _tools;
+    private readonly CancellableCalls _calls = new();
+    private readonly Lock _writing = new();
+    private readonly TextWriter _output;
     private readonly TextWriter _error;
 
-    private McpServer(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> options, TextWriter error)
+    private McpServer(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> options, TextWriter output, TextWriter error)
     {
         _commands = commands;
+        _output = output;
         _error = error;
         string[] ontologyOptions = options
             .Chunk(2)
@@ -105,20 +110,35 @@ public sealed class McpServer
             return ScOWLExitCodes.UsageError;
         }
 
-        McpServer server = new(commands, arguments, error);
-        while (input.ReadLine() is string line)
-        {
-            JsonNode? answer = string.IsNullOrWhiteSpace(line) ? null : server.AnswerLine(line);
-            if (answer is not null)
-            {
-                output.WriteLine(answer.ToJsonString());
-            }
-        }
-
+        new McpServer(commands, arguments, output, error).Serve(input);
         return ScOWLExitCodes.Success;
     }
 
-    private JsonNode? AnswerLine(string line)
+    // A tool can take long, so tools have a thread of their own. This one goes on reading, to answer a ping or to stop a tool.
+    private void Serve(TextReader input)
+    {
+        using BlockingCollection<JsonNode> toolCalls = [];
+        Thread tools = new(() =>
+        {
+            foreach (JsonNode content in toolCalls.GetConsumingEnumerable())
+            {
+                Write(AnswerLine(content));
+            }
+        });
+        tools.Start();
+        while (input.ReadLine() is string line)
+        {
+            if (!string.IsNullOrWhiteSpace(line))
+            {
+                Take(line, toolCalls);
+            }
+        }
+
+        toolCalls.CompleteAdding();
+        tools.Join();
+    }
+
+    private void Take(string line, BlockingCollection<JsonNode> toolCalls)
     {
         JsonNode? content;
         try
@@ -127,9 +147,33 @@ public sealed class McpServer
         }
         catch (JsonException)
         {
-            return CreateError(null, new McpException(ParseError, "This is not JSON."));
+            Write(CreateError(null, new McpException(ParseError, "This is not JSON.")));
+            return;
         }
 
+        if (_calls.Take(content))
+        {
+            toolCalls.Add(content!);
+        }
+        else
+        {
+            Write(AnswerLine(content));
+        }
+    }
+
+    private void Write(JsonNode? answer)
+    {
+        if (answer is not null)
+        {
+            lock (_writing)
+            {
+                _output.WriteLine(answer.ToJsonString());
+            }
+        }
+    }
+
+    private JsonNode? AnswerLine(JsonNode? content)
+    {
         // In the version of March 2025, one line can hold several messages, and their answers share a line too.
         if (content is not JsonArray { Count: > 0 } messages)
         {
@@ -144,6 +188,7 @@ public sealed class McpServer
     private JsonObject? Answer(JsonNode? content)
     {
         JsonNode? id = null;
+        CancellationToken cancellation = CancellationToken.None;
         try
         {
             if (content is not JsonObject message || message["method"] is not JsonValue methodNode || !methodNode.TryGetValue(out string? method))
@@ -158,7 +203,14 @@ public sealed class McpServer
             }
 
             JsonObject parameters = message["params"] as JsonObject ?? [];
-            return CreateAnswer(id, "result", CreateResult(method, parameters));
+            cancellation = method == CancellableCalls.Method ? _calls.Find(id) : cancellation;
+            JsonObject result = CreateResult(method, parameters, cancellation);
+            return cancellation.IsCancellationRequested ? null : CreateAnswer(id, "result", result);
+        }
+        catch (Exception) when (cancellation.IsCancellationRequested)
+        {
+            // Whoever cancels a call expects no answer to it.
+            return null;
         }
         catch (McpException exception)
         {
@@ -169,9 +221,13 @@ public sealed class McpServer
             _error.WriteLine(exception);
             return CreateError(id, new McpException(InternalError, "ScOWL failed. Its error output says why."));
         }
+        finally
+        {
+            _calls.Forget(id, cancellation);
+        }
     }
 
-    private JsonObject CreateResult(string method, JsonObject parameters)
+    private JsonObject CreateResult(string method, JsonObject parameters, CancellationToken cancellation)
     {
         ThrowIfVersionIsUnsupported(parameters);
         return method switch
@@ -184,12 +240,12 @@ public sealed class McpServer
             }),
             "ping" => [],
             "tools/list" => Cacheable(new JsonObject { ["tools"] = new JsonArray([.. _tools.Select(tool => tool.ToJson())]) }),
-            "tools/call" => Complete(CallTool(parameters)),
+            CancellableCalls.Method => Complete(CallTool(parameters, cancellation)),
             _ => throw new McpException(UnknownMethod, $"There is no method '{method}'."),
         };
     }
 
-    private JsonObject CallTool(JsonObject parameters)
+    private JsonObject CallTool(JsonObject parameters, CancellationToken cancellation)
     {
         string? name = TextOf(parameters, "name");
         McpTool tool = _tools.FirstOrDefault(candidate => candidate.Name == name)
@@ -202,7 +258,7 @@ public sealed class McpServer
 
         using StringWriter output = new();
         using StringWriter error = new();
-        ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, CancellationToken.None);
+        ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, cancellation);
         int exitCode = ScOWLCli.Run(_commands, invocation);
         return CreateToolResult(output.ToString() + error, exitCode != ScOWLExitCodes.Success);
     }
