@@ -585,6 +585,8 @@ public sealed class QuestionPlannerTests
     {
         public IReadOnlyList<DatabaseColumn> ReadColumns() => [];
 
+        public DatabaseKeys ReadKeys() => throw new NotSupportedException();
+
         public DatabaseStatement Explain(RelationalQuery query) => throw new NotSupportedException();
 
         public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken) => rows;

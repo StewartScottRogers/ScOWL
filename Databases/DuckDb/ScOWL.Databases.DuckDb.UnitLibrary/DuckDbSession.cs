@@ -13,12 +13,27 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
         ORDER BY schema_name, table_name, column_index
         """;
 
+    private const string PrimaryKeysQuery = """
+        SELECT schema_name, table_name, unnest(constraint_column_names)
+        FROM duckdb_constraints()
+        WHERE database_name = current_database() AND constraint_type = 'PRIMARY KEY'
+        """;
+
+    private const string ForeignKeysQuery = """
+        SELECT schema_name, table_name, CAST(constraint_index AS VARCHAR), unnest(constraint_column_names), schema_name, referenced_table, unnest(referenced_column_names)
+        FROM duckdb_constraints()
+        WHERE database_name = current_database() AND constraint_type = 'FOREIGN KEY'
+        """;
+
     private DatabaseColumn[]? _columns;
     private ColumnTypes? _types;
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns ??= connection.Query(ColumnsQuery, [], CancellationToken.None)
         .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
         .ToArray();
+
+    public DatabaseKeys ReadKeys() =>
+        KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
     public DatabaseStatement Explain(RelationalQuery query)
     {

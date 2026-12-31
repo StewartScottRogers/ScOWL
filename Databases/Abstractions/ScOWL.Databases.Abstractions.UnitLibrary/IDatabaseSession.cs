@@ -7,6 +7,10 @@ public interface IDatabaseSession : IDisposable
     /// <returns>The columns.</returns>
     IReadOnlyList<DatabaseColumn> ReadColumns();
 
+    /// <summary>Reads the primary keys and foreign keys of every table.</summary>
+    /// <returns>The keys.</returns>
+    DatabaseKeys ReadKeys();
+
     /// <summary>Writes the SQL of a query without running it. It may read the names and types of the columns.</summary>
     /// <param name="query">The query.</param>
     /// <returns>Exactly what <see cref="Run"/> sends.</returns>

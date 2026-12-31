@@ -73,6 +73,7 @@ public static class TestDatabase
             (3, repeat('x', 10000), 300.25, -1, true, '2025-03-04', '2025-03-04')
         """,
 
+        .. ProviderContractTests.CreateTablesWithKeys(),
         "CREATE TABLE Keys (whole int, words varchar(40), id uuid)",
         "INSERT INTO Keys VALUES (1, 'x', '6f9619ff-8b86-d011-b42d-00c04fc964ff'), (2, '2', '00000000-0000-0000-0000-000000000000')",
 

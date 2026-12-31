@@ -33,6 +33,22 @@ public abstract class ProviderContractTests
     /// <summary>Gets what it needs to connect to the test database.</summary>
     protected abstract string ConnectionInformation { get; }
 
+    /// <summary>Writes the statements that create the tables with keys, which every test database needs.</summary>
+    /// <param name="open">What stands before a name.</param>
+    /// <param name="close">What stands after a name.</param>
+    /// <returns>The statements, in the order to run them. "ScOWL Thing" must be there already.</returns>
+    internal static string[] CreateTablesWithKeys(char open = '"', char close = '"')
+    {
+        const string Place = "CREATE TABLE \"ScOWL Place\" (\"Area\" int NOT NULL, \"Number\" int NOT NULL, PRIMARY KEY (\"Number\", \"Area\"))";
+        const string Visit = """
+            CREATE TABLE "ScOWL Visit" ("Code" int NOT NULL PRIMARY KEY, "Thing" int, "PlaceArea" int, "PlaceNumber" int,
+                FOREIGN KEY ("Thing") REFERENCES "ScOWL Thing" ("Id"), FOREIGN KEY ("PlaceNumber", "PlaceArea") REFERENCES "ScOWL Place" ("Number", "Area"))
+            """;
+        return [.. new[] { Place, Visit }.Select(Quote)];
+
+        string Quote(string sql) => string.Concat(sql.Split('"').Select((part, index) => index % 2 == 0 ? part : $"{open}{part}{close}"));
+    }
+
     // Asks first, outside every assertion, so that a computer without the database skips the test instead of failing it.
     [TestInitialize]
     public void SkipWithoutADatabase() => _ = ConnectionInformation;
@@ -48,6 +64,24 @@ public abstract class ProviderContractTests
             .ToArray();
 
         CollectionAssert.AreEquivalent(new[] { "Id", "Name", "Price", "Size", "IsOpen", "Day", "At" }, columns);
+    }
+
+    [TestMethod]
+    public void ReadKeys_FindsKeysOfOneAndOfTwoColumns()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        DatabaseKeys keys = session.ReadKeys();
+
+        string[] primary = [.. keys.PrimaryKeys.Where(key => key.Table.Name.StartsWith("ScOWL", StringComparison.Ordinal)).Select(key => $"{key.Table.Name}: {string.Join(", ", key.Columns)}")];
+        CollectionAssert.AreEquivalent(new[] { "ScOWL Place: Number, Area", "ScOWL Thing: Id", "ScOWL Visit: Code" }, primary);
+        string[] foreign = [.. keys.ForeignKeys
+            .Where(key => key.Table.Name == "ScOWL Visit")
+            .Select(key => $"{string.Join(", ", key.Columns)} -> {key.Parent.Name}: {string.Join(", ", key.ParentColumns)}")];
+        CollectionAssert.AreEquivalent(new[] { "Thing -> ScOWL Thing: Id", "PlaceNumber, PlaceArea -> ScOWL Place: Number, Area" }, foreign);
+        IReadOnlyList<DatabaseColumn> columns = session.ReadColumns();
+        Assert.IsTrue(keys.PrimaryKeys.All(key => columns.Any(column => column.Table == key.Table)));
+        Assert.IsTrue(keys.ForeignKeys.All(key => columns.Any(column => column.Table == key.Parent)));
     }
 
     [TestMethod]

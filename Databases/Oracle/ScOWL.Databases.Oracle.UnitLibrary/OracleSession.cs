@@ -19,6 +19,25 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
         ORDER BY c.OWNER, c.TABLE_NAME, c.COLUMN_ID
         """;
 
+    private const string PrimaryKeysQuery = """
+        SELECT k.OWNER, k.TABLE_NAME, c.COLUMN_NAME
+        FROM ALL_CONSTRAINTS k
+        JOIN ALL_USERS u ON u.USERNAME = k.OWNER
+        JOIN ALL_CONS_COLUMNS c ON c.OWNER = k.OWNER AND c.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+        WHERE u.ORACLE_MAINTAINED = 'N' AND k.CONSTRAINT_TYPE = 'P'
+        ORDER BY k.OWNER, k.TABLE_NAME, c.POSITION
+        """;
+
+    private const string ForeignKeysQuery = """
+        SELECT k.OWNER, k.TABLE_NAME, k.CONSTRAINT_NAME, c.COLUMN_NAME, p.OWNER, p.TABLE_NAME, p.COLUMN_NAME
+        FROM ALL_CONSTRAINTS k
+        JOIN ALL_USERS u ON u.USERNAME = k.OWNER
+        JOIN ALL_CONS_COLUMNS c ON c.OWNER = k.OWNER AND c.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+        JOIN ALL_CONS_COLUMNS p ON p.OWNER = k.R_OWNER AND p.CONSTRAINT_NAME = k.R_CONSTRAINT_NAME AND p.POSITION = c.POSITION
+        WHERE u.ORACLE_MAINTAINED = 'N' AND k.CONSTRAINT_TYPE = 'R'
+        ORDER BY k.OWNER, k.TABLE_NAME, k.CONSTRAINT_NAME, c.POSITION
+        """;
+
     // Oracle's driver leaves out what comes after 64 KB of SQL, without a word.
     private const int LongestStatement = 65_000;
 
@@ -29,6 +48,9 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
     private TableColumn[] Columns => _columns ??= [.. connection.Query(ColumnsQuery, [], CancellationToken.None).Select(TableColumn.Read)];
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
+
+    public DatabaseKeys ReadKeys() =>
+        KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
     public DatabaseStatement Explain(RelationalQuery query) => Write(query).Statement;
 

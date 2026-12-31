@@ -5,7 +5,7 @@ namespace ScOWL.Databases.Sqlite;
 [TestClass]
 public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
 {
-    private readonly TestFile _file = new(
+    private readonly TestFile _file = new([
         "CREATE TABLE \"ScOWL Note\" (Id INTEGER, Written TEXT)",
         "INSERT INTO \"ScOWL Note\" VALUES (1, '2026-01-01 00:00:00'), (2, '2026-01-31T14:30:00'), (3, '2026-02-01 00:00:00'), (4, 'soon'), (5, '2026-01-01T02:00:00+02:00'), (6, '2025-12-31 23:59:59.25Z')",
         "CREATE TABLE \"ScOWL Thing\" (Id INTEGER PRIMARY KEY, Name TEXT, Price DECIMAL(9,2), Size REAL, IsOpen BOOLEAN, Day DATE, At DATETIME)",
@@ -15,8 +15,9 @@ public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
             (2, NULL, 20, 2, 0, '2025-02-03', '2025-02-03T00:00:00'),
             (3, printf('%.*c', 10000, 'x'), 300.25, -1, 1, '2025-03-04', '2025-03-04 00:00:00')
         """,
+        .. CreateTablesWithKeys(),
         "CREATE TABLE Loose (Id, Data BLOB, Paid MONEY)",
-        "INSERT INTO Loose VALUES ('text', x'01FF', 'free'), (7, x'', 5)");
+        "INSERT INTO Loose VALUES ('text', x'01FF', 'free'), (7, x'', 5)"]);
 
     protected override IDatabaseProvider Provider { get; } = new SqliteProvider();
 
@@ -78,6 +79,22 @@ public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
 
         // Two of these are equal when they are the same moment, so the offset needs a look of its own.
         Assert.AreEqual((written, TimeSpan.FromMinutes(minutes.Value)), (((DateTimeOffset)moment!).DateTime, ((DateTimeOffset)moment).Offset));
+    }
+
+    // SQLite keeps "PARENT" as it was written, and no column for a foreign key that names none.
+    [TestMethod]
+    public void ReadKeys_ForeignKeyWrittenInAnotherWay_HasTheRealNames()
+    {
+        using TestFile family = new(
+            "CREATE TABLE Parent (A INTEGER, B INTEGER, PRIMARY KEY (B, A))",
+            "CREATE TABLE Child (X INTEGER, Y INTEGER, Z INTEGER REFERENCES Missing (Id), FOREIGN KEY (x, y) REFERENCES PARENT)");
+        using IDatabaseSession session = Provider.Open(family.Path);
+
+        ForeignKey key = session.ReadKeys().ForeignKeys.Single();
+
+        Assert.AreEqual("Parent", key.Parent.Name);
+        CollectionAssert.AreEqual(new[] { "X", "Y" }, key.Columns.ToArray());
+        CollectionAssert.AreEqual(new[] { "B", "A" }, key.ParentColumns.ToArray());
     }
 
     [TestMethod]

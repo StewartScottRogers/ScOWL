@@ -410,6 +410,8 @@ public sealed class OntologyCommandTests
 
         public IReadOnlyList<DatabaseColumn> ReadColumns() => Columns;
 
+        public DatabaseKeys ReadKeys() => new([], []);
+
         public DatabaseStatement Explain(RelationalQuery query) => new("SELECT 1", Values);
 
         public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
