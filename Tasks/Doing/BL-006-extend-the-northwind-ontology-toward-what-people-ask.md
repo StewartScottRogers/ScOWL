@@ -27,3 +27,4 @@ The Northwind ontology covers what people would ask about.
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: 30b5dcc0.
