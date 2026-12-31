@@ -1,0 +1,33 @@
+---
+id: BL-034
+title: Test saved questions against known answers
+priority: Normal
+assignee: Claude
+depends-on: []
+touches: [CommandLine]
+created: 2026-12-30
+completed:
+---
+# BL-034: Test saved questions against known answers
+
+## Goal
+
+`scowl test` asks a folder of saved questions, and says which answers differ from the ones expected.
+
+## Context
+
+ScOWLy asked for four commands, and Stewart approved all of them on 2026-12-31: `explain`, `draft`, `test` and `coverage`. It makes a change of an ontology, or a new version of ScOWL, checkable in one step. ScOWL-Wisdom has a script of its own for it, whose layout of files is worth reading first.
+
+## Acceptance criteria
+
+- [ ] It reads each `.rq` file of a folder and compares its answer with the `.csv` file of the same name.
+- [ ] The order of the rows counts only when the question has `ORDER BY`.
+- [ ] It names each question that differs, with a row that is missing or too many. The exit code is 0 only when all are right.
+- [ ] A question without a file of answers, and a folder without questions, are failures and not successes.
+- [ ] The README describes the command, with an example that was run.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
