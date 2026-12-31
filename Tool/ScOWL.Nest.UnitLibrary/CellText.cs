@@ -49,6 +49,7 @@ public static class CellText
                 return (approximate ? (decimal)(double)number : number).ToString("0.############################", invariant);
             case "date":
             case "datetime":
+            case "moment":
                 DateTime moment = value switch
                 {
                     DateTime given => given,

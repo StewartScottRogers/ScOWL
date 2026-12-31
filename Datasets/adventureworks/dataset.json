@@ -17,57 +17,114 @@
     "sha256": "9344a20fa370bf9d31853a4a71a6c3f3af19c93e776e56fb1f806b1e2ce83266"
   },
   "differences": {
-      "sqlite": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"dbo.AWBuildVersion\", is one name in double quotes.",
-      "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out."
+    "sqlite": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"dbo.AWBuildVersion\", is one name in double quotes.",
+    "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
+    "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out."
   },
   "facts": [
     {
       "about": "Customers who are a person and buy for a store",
       "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE PersonID IS NOT NULL AND StoreID IS NOT NULL",
       "answer": "635",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE PersonID IS NOT NULL AND StoreID IS NOT NULL"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE PersonID IS NOT NULL AND StoreID IS NOT NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        }
+      }
     },
     {
       "about": "Customers that are a store with no person",
       "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE PersonID IS NULL",
       "answer": "701",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE PersonID IS NULL"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE PersonID IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NULL"
+        }
+      }
     },
     {
       "about": "Customers who are only a person",
       "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE StoreID IS NULL",
       "answer": "18484",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE StoreID IS NULL"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE StoreID IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"StoreID\" IS NULL"
+        }
+      }
     },
     {
       "about": "Customers who ordered at least once",
       "sql": "SELECT COUNT(DISTINCT CustomerID) FROM Sales.SalesOrderHeader",
       "answer": "19119",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(DISTINCT CustomerID) FROM \"Sales.SalesOrderHeader\""}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(DISTINCT CustomerID) FROM \"Sales.SalesOrderHeader\""
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales\".\"SalesOrderHeader\""
+        }
+      }
     },
     {
       "about": "Orders for more than 100000 in total",
       "sql": "SELECT COUNT(*) FROM Sales.SalesOrderHeader WHERE TotalDue > 100000",
       "answer": "108",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.SalesOrderHeader\" WHERE TotalDue > 100000"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.SalesOrderHeader\" WHERE TotalDue > 100000"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        }
+      }
     },
     {
       "about": "The largest total of an order",
       "sql": "SELECT MAX(TotalDue) FROM Sales.SalesOrderHeader",
       "answer": "187487.8250",
-      "engines": {"sqlite": {"sql": "SELECT MAX(TotalDue) FROM \"Sales.SalesOrderHeader\""}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT MAX(TotalDue) FROM \"Sales.SalesOrderHeader\""
+        },
+        "postgres": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales\".\"SalesOrderHeader\""
+        }
+      }
     },
     {
       "about": "The store behind the largest order",
       "sql": "SELECT s.Name FROM Sales.Store s JOIN Sales.Customer c ON c.StoreID = s.BusinessEntityID JOIN Sales.SalesOrderHeader h ON h.CustomerID = c.CustomerID WHERE h.SalesOrderID = 51131",
       "answer": "Westside Plaza",
-      "engines": {"sqlite": {"sql": "SELECT s.Name FROM \"Sales.Store\" s JOIN \"Sales.Customer\" c ON c.StoreID = s.BusinessEntityID JOIN \"Sales.SalesOrderHeader\" h ON h.CustomerID = c.CustomerID WHERE h.SalesOrderID = 51131"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT s.Name FROM \"Sales.Store\" s JOIN \"Sales.Customer\" c ON c.StoreID = s.BusinessEntityID JOIN \"Sales.SalesOrderHeader\" h ON h.CustomerID = c.CustomerID WHERE h.SalesOrderID = 51131"
+        },
+        "postgres": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales\".\"Store\" s JOIN \"Sales\".\"Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales\".\"SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        }
+      }
     },
     {
       "about": "Products without a colour",
       "sql": "SELECT COUNT(*) FROM Production.Product WHERE Color IS NULL",
       "answer": "248",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Production.Product\" WHERE Color IS NULL"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Production.Product\" WHERE Color IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Production\".\"Product\" WHERE \"Color\" IS NULL"
+        }
+      }
     }
   ]
 }

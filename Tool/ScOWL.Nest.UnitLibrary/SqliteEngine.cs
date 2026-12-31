@@ -81,5 +81,5 @@ public sealed class SqliteEngine(NestStorage storage) : FileEngine(storage)
         """);
 
     /// <inheritdoc/>
-    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR{0}", ["decimal"] = "DECIMAL{0}" }, type);
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR{0}", ["decimal"] = "DECIMAL{0}", ["moment"] = "DATETIME" }, type);
 }

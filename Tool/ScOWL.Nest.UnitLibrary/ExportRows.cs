@@ -14,7 +14,7 @@ public static class ExportRows
     public static string? Normalize(string? value, string type) => value is null ? null : type switch
     {
         "bool" => value is "1" or "true" or "t" ? "1" : "0",
-        "datetime" => DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+        "moment" => DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
             .UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.ffffff", CultureInfo.InvariantCulture),
         _ => value,
     };

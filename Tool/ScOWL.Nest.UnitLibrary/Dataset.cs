@@ -95,7 +95,7 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <param name="engine">The engine's name.</param>
     /// <returns>True for every engine; for a backup, its own engine and those that load its exported rows.</returns>
     public bool FitsEngine(string engine) =>
-        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb");
+        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres");
 
     /// <summary>
     /// Gives the dataset as one engine holds it. A backup's types become portable ones elsewhere, DuckDB takes only
@@ -115,6 +115,10 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
         {
             held = OrderForDuckDb(held);
         }
+        else if (isExport)
+        {
+            held = KeepLinksToKeys(held);
+        }
 
         IReadOnlyList<DatasetTable> tables = engine != "oracle" ? held :
         [
@@ -132,6 +136,19 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
                 : fact with { Engines = null }),
         ];
         return this with { Tables = tables, Description = Description with { Facts = facts, Backup = isExport ? null : Description.Backup } };
+    }
+
+    // A link needs the key of the other table. A backup may link to other unique columns, which tables.json does not list.
+    private static List<DatasetTable> KeepLinksToKeys(IReadOnlyList<DatasetTable> tables)
+    {
+        Dictionary<string, DatasetTable> byName = tables.ToDictionary(table => table.Name);
+        return
+        [
+            .. tables.Select(table => table with
+            {
+                ForeignKeys = [.. (table.ForeignKeys ?? []).Where(link => byName[link.Table].PrimaryKey is { } key && key.SequenceEqual(link.References))],
+            }),
+        ];
     }
 
     // DuckDB links only tables of one schema, only to their key, only to a table that exists already, and a row can

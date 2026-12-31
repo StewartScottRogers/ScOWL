@@ -1,3 +1,4 @@
+using System.Text;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
@@ -153,7 +154,11 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
             download = await storage.DownloadAsync(rows.Url, rows.Sha256).ConfigureAwait(false);
         }
 
-        await File.WriteAllTextAsync(Path.Combine(context, "load.sql"), WriteLoadScript(dataset, download)).ConfigureAwait(false);
+        List<string> exported = [];
+        string script = dataset.Description is { Backup: null, Export: { } export }
+            ? WriteLoadScript(dataset, await WriteExportAsync(dataset, export, context, exported).ConfigureAwait(false))
+            : WriteLoadScript(dataset, download);
+        await File.WriteAllTextAsync(Path.Combine(context, "load.sql"), script).ConfigureAwait(false);
         try
         {
             await Docker.RunAsync(["build", "--quiet", .. PlatformArguments, .. BuildArguments, "--tag", image, context]).ConfigureAwait(false);
@@ -161,6 +166,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         finally
         {
             File.Delete(backup);
+            exported.ForEach(File.Delete);
         }
     }
 
@@ -257,6 +263,50 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
 
     /// <summary>Gets the command that runs the server in the foreground.</summary>
     protected abstract IReadOnlyList<string> ServerCommand { get; }
+
+    /// <summary>Writes the statement that loads a table from a CSV file of <see cref="RowFiles"/>, while the image is built.</summary>
+    /// <param name="table">The table.</param>
+    /// <param name="file">The file's path inside the build.</param>
+    /// <returns>The statement.</returns>
+    protected virtual string WriteCopy(DatasetTable table, string file) =>
+        throw new NestException(NestExitCode.Failed, $"{Name} cannot load exported rows yet.", "scowl-nest list");
+
+    // The tables first without links, then their rows, then the links, so that the order of the rows does not matter.
+    private async Task<IEnumerable<string>> WriteExportAsync(Dataset dataset, DatasetExport export, string context, List<string> written)
+    {
+        List<string> statements =
+        [
+            .. dataset.Tables.Where(table => table.Name.Contains('.', StringComparison.Ordinal))
+                .Select(table => table.Name.Split('.')[0]).Distinct().Select(schema => $"CREATE SCHEMA {Dialect.QuoteColumn(schema)}"),
+            .. dataset.Tables.Select(table => Dialect.WriteCreate(table with { ForeignKeys = null })),
+        ];
+        using ZipArchive zip = await ZipFile.OpenReadAsync(await storage.DownloadAsync(export.Url, export.Sha256).ConfigureAwait(false)).ConfigureAwait(false);
+        for (int number = 0; number < dataset.Tables.Count; number++)
+        {
+            DatasetTable table = dataset.Tables[number];
+            string name = $"table{number}.csv";
+            string file = Path.Combine(context, name);
+            written.Add(file);
+            long count = 0;
+            await using (StreamWriter csv = new(file, false, new UTF8Encoding(false)))
+            {
+                foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table))
+                {
+                    RowFiles.Write(csv, row);
+                    count++;
+                }
+            }
+
+            if (count > 0)
+            {
+                statements.Add(WriteCopy(table, $"/nest/{name}"));
+            }
+        }
+
+        statements.AddRange(dataset.Tables.SelectMany(table => (table.ForeignKeys ?? []).Select(link =>
+            $"ALTER TABLE {Dialect.QuoteTable(table.Name)} ADD FOREIGN KEY ({string.Join(", ", link.Columns.Select(Dialect.QuoteColumn))}) REFERENCES {Dialect.QuoteTable(link.Table)} ({string.Join(", ", link.References.Select(Dialect.QuoteColumn))})")));
+        return statements;
+    }
 
     /// <summary>Writes the SQL that loads a dataset while its image is built.</summary>
     /// <param name="dataset">The dataset.</param>
