@@ -61,7 +61,7 @@ The programs are not signed, so Windows and macOS may warn you the first time. `
 
 ## NuGet packages
 
-These need the .NET 10 SDK. They are on NuGet.org from version 0.4.0-preview.1 on, once that version is released.
+These need the .NET 10 SDK. They are on NuGet.org from version 0.4.0-preview.1 on. Oracle, MySQL, MariaDB, Firebird and DuckDB need 0.4.0-preview.2 or later.
 
 | Package | What it is | Install |
 |---|---|---|
