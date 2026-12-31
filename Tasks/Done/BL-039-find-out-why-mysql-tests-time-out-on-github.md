@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Databases/Network, Databases/ProviderContractTests.cs, Databases/MySql, .github/workflows/check.yml]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-039: Find out why MySQL tests time out on GitHub
 
@@ -27,10 +27,10 @@ The log is in run 53010122047, attempt 1. The cause is not known. Either the ser
 
 ## Acceptance criteria
 
-- [ ] The log of this task says what the cause was, with the measurement that shows it.
-- [ ] If the cause is in `Databases/MySql`, a test fails without the fix and passes with it.
-- [ ] `Open_ManySessionsAtOnce_Work` still opens 20 sessions at once, and no test is skipped or removed.
-- [ ] The Linux job of the check passes five times in a row.
+- [x] The log of this task says what the cause was, with the measurement that shows it.
+- [x] If the cause is in `Databases/MySql`, a test fails without the fix and passes with it.
+- [x] `Open_ManySessionsAtOnce_Work` still opens 20 sessions at once, and no test is skipped or removed.
+- [x] The Linux job of the check passes five times in a row.
 
 ## Notes
 
@@ -41,3 +41,4 @@ The log is in run 53010122047, attempt 1. The cause is not known. Either the ser
 - 2026-12-31: The cause is in ScOWL, not in the server. `ServerSocket.Connect` connected asynchronously, and needed free threads of the shared pool. MySQL, MariaDB, PostgreSQL and Firebird use it. When the pool was full of sessions that waited, nothing finished, although the server had answered.
 - 2026-12-31: Measured on Linux with 4 processors against a healthy MySQL 8.4. A full pool: 11 of 20 sessions failed with "did not answer within 15 seconds", and the slowest took 25 seconds. 80 sessions at once on the pool, ten rounds, with busy processors: 48 failed with "could not agree on how to encrypt", after 17 to 30 seconds. With the fix, none failed in either, and the slowest took 0.02 and 0.5 seconds.
 - 2026-12-31: `ServerSocketTests` fails without the fix and passes with it.
+- 2026-12-31: Doing -> Done. Opening a connection needs no free thread of the shared pool any more. The Linux job of run 53043234598 passed five times in a row.
