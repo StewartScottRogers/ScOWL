@@ -162,12 +162,16 @@ ghcr.io/stewartscottrogers/scowl-nest:firebird-sakila-843f0d94388d
 | `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-contoso-9acd83562ec0` | `./scowl-nest prepare sqlserver/contoso` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-adventureworks-38ae0140009d` | `./scowl-nest prepare sqlserver/adventureworks` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-wideworldimporters-7b19b6322cc4` | `./scowl-nest prepare sqlserver/wideworldimporters` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:sqlserver-airline-ecc7a8be5086` | `./scowl-nest prepare sqlserver/airline` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-gaps-d67f277b0d2b` | `./scowl-nest prepare oracle/gaps` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-names-f0b23e44695a` | `./scowl-nest prepare oracle/names` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-chinook-f404f3c0acba` | `./scowl-nest prepare oracle/chinook` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-northwind-0445e56e641d` | `./scowl-nest prepare oracle/northwind` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-sakila-afd3c28aa835` | `./scowl-nest prepare oracle/sakila` |
 | `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-contoso-69d9e26a35f7` | `./scowl-nest prepare oracle/contoso` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-adventureworks-e1c69b3ebc9b` | `./scowl-nest prepare oracle/adventureworks` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-wideworldimporters-5d6124e007f8` | `./scowl-nest prepare oracle/wideworldimporters` |
+| `ghcr.io/stewartscottrogers/scowl-nest-private:oracle-airline-c7ae2fa3ee9b` | `./scowl-nest prepare oracle/airline` |
 
 The owner signs in first: `gh auth token | docker login ghcr.io -u StewartScottRogers --password-stdin`, with the `read:packages` permission.
 
