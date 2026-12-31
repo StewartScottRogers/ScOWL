@@ -284,6 +284,33 @@ public sealed class OntologyCommandTests
         }
     }
 
+    [TestMethod]
+    [DataRow("ask")]
+    [DataRow("check")]
+    [DataRow("describe")]
+    public void Run_StatementThatIsNotUsed_IsAWarningAndChangesNothingElse(string command)
+    {
+        int exitCode = RunCommand();
+        string output = _output.ToString();
+        Assert.IsEmpty(_error.ToString());
+        _output.GetStringBuilder().Clear();
+        _files.Add("shop/more.ttl", Prefixes + "ex:owner a owl:SymmetricProperty . ex:owns a owl:SymmetricProperty .");
+
+        Assert.AreEqual(exitCode, RunCommand());
+        Assert.AreEqual(output, _output.ToString());
+        Assert.AreEqual(
+            $"scowl {command}: warning: ScOWL does not use symmetric properties (owl:SymmetricProperty), so an answer can miss something. "
+                + "The ontology files have 2. The first is about <http://example.com/owner>, in shop/more.ttl line 1." + Environment.NewLine,
+            _error.ToString());
+
+        int RunCommand() => command switch
+        {
+            "ask" => Ask("--connection", "x", "--query", Query),
+            "check" => Check("--connection", "x"),
+            _ => Describe("name", "--ontology", "shop"),
+        };
+    }
+
     private int Describe(params string[] arguments) => Run(new DescribeCommand([new TurtleReader()], _files), arguments);
 
     private int Ask(params string[] arguments) => Run(CreateAsk(), ["--ontology", "shop", "--database", "fake", .. arguments]);

@@ -23,19 +23,37 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,520 tests pass on Windows, 124 of them against a real SQL Server, 132 against a real PostgreSQL, 120 against a real MySQL, 120 against a real MariaDB, 128 against a real Firebird and 121 against a real DuckDB. All of them also pass on Linux, and there 132 more against a real Oracle Database. On macOS the 896 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,554 tests pass on Windows, 124 of them against a real SQL Server, 132 against a real PostgreSQL, 120 against a real MySQL, 120 against a real MariaDB, 128 against a real Firebird and 121 against a real DuckDB. All of them also pass on Linux, and there 132 more against a real Oracle Database. On macOS the 930 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
 | Part | Works | Not yet |
 |---|---|---|
-| Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order | Rules (SWRL) in OWL/XML, and other formats |
+| Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order. ScOWL uses classes, properties, `rdfs:subClassOf`, `rdfs:subPropertyOf`, labels, comments, `rdfs:domain` and `rdfs:range` | Drawing conclusions from [other OWL statements](#what-scowl-does-not-use). Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
-Anything not supported is refused with a message that names it. ScOWL never skips it silently.
+A question or a link to a table that is not supported is refused with a message that names it. An OWL statement that is not supported gives a warning. ScOWL never skips either silently.
+
+### What ScOWL does not use
+
+OWL can say more than ScOWL uses yet. An answer can then miss something, so `ask`, `check` and `describe` write a warning to standard error for each kind of such statement. The answer and the exit code stay the same, and an agent sees the warnings too. For example:
+
+```
+scowl ask: warning: ScOWL does not use symmetric properties (owl:SymmetricProperty), so an answer can miss something. The ontology files have 1. The first is about <http://example.com/marriedTo>, in people.ttl line 12.
+```
+
+You get a warning for:
+
+- **Classes:** `owl:equivalentClass`, `owl:unionOf`, `owl:disjointUnionOf`, `owl:intersectionOf`, `owl:oneOf`, `owl:hasKey` and restrictions.
+- **Properties:** `owl:equivalentProperty`, `owl:inverseOf`, `owl:propertyChainAxiom`, and symmetric, transitive and reflexive properties.
+- **`rdfs:domain` and `rdfs:range`**, when they give a thing from a table a class that no table gives it.
+- **Single things:** `owl:sameAs`, and facts in the ontology files, such as `ex:norway a ex:Country`. ScOWL finds things only in the database.
+- **`owl:imports`** of an ontology that you did not give with `--ontology`. ScOWL downloads nothing.
+
+Statements that only forbid something, such as `owl:disjointWith`, give no warning, because no answer grows by them. ScOWL does not check that the data obeys them.
 
 ## What this is
 

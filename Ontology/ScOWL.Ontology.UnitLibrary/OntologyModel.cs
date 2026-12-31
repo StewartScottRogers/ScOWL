@@ -73,6 +73,12 @@ public sealed class OntologyModel
     public IReadOnlyList<string> ClassAndParentsOf(string iri) =>
         Closure(iri, item => Classes.FirstOrDefault(candidate => candidate.Iri == item)?.Parents ?? []);
 
+    /// <summary>Finds a property and everything that it is a more exact form of, at any depth.</summary>
+    /// <param name="iri">The property.</param>
+    /// <returns>The IRIs, starting with the property itself.</returns>
+    public IReadOnlyList<string> PropertyAndParentsOf(string iri) =>
+        Closure(iri, item => Properties.FirstOrDefault(candidate => candidate.Iri == item)?.Parents ?? []);
+
     /// <summary>Gets the name for people of any IRI: its label, or else the last part of the IRI.</summary>
     /// <param name="iri">The IRI.</param>
     /// <returns>The name.</returns>
