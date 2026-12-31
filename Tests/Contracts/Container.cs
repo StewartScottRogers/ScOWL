@@ -68,10 +68,24 @@ internal static class Container
             return;
         }
 
-        (int code, _, string error) = await TryDockerAsync(["pull", "--quiet", image]);
-        if (code != 0 && image.Contains("-private:", StringComparison.Ordinal) && (error.Contains("denied") || error.Contains("unauthorized") || error.Contains("403 Forbidden")))
+        int code = 0;
+        string error = "";
+
+        // A download can be cut off on the way, so it is tried three times. A refusal is not.
+        for (int tries = 0; tries < 3; tries++)
         {
-            Assert.Inconclusive($"{image} is private. Sign in to ghcr.io as its owner to run this.");
+            (code, _, error) = await TryDockerAsync(["pull", "--quiet", image]);
+            if (code == 0)
+            {
+                return;
+            }
+
+            if (image.Contains("-private:", StringComparison.Ordinal) && (error.Contains("denied") || error.Contains("unauthorized") || error.Contains("403 Forbidden")))
+            {
+                Assert.Inconclusive($"{image} is private. Sign in to ghcr.io as its owner to run this.");
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(5));
         }
 
         Assert.AreEqual(0, code, $"docker pull {image}: {error}");
