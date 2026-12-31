@@ -27,6 +27,15 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
             : (WriteSide(left, leftType), WriteSide(right, rightType));
     }
 
+    // Most of its collations take capitals for small letters, and many skip spaces at the end.
+    public override KeyMatch MatchKey(TableName table, string column, string text) => types.Find(table, column) switch
+    {
+        ColumnType.Text => KeyMatch.ByLetter,
+        ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => KeyMatch.Never,
+        ColumnType.Number when !KeyText.IsNumber(text) => KeyMatch.Never,
+        _ => KeyMatch.ByValue,
+    };
+
     public override string WriteRowCount() => "COUNT(*)";
 
     public override string WriteAggregate(AggregateFunction function, string column, bool isDistinct)
@@ -89,7 +98,7 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
     // A text that can be a value of the column beside it is one. The 7 in an IRI is, beside a column of numbers.
     private static ColumnType FindTypeBeside(string text, ColumnType columnType) => columnType switch
     {
-        ColumnType.WholeNumber when !IsWholeNumber(text) => ColumnType.Text,
+        ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => ColumnType.Text,
         ColumnType.Number when !decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _) => ColumnType.Text,
         _ => columnType,
     };
@@ -141,9 +150,4 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
 
         string WriteStart(int count) => $"CAST(LEFT({sql}, {count.ToString(CultureInfo.InvariantCulture)}) AS DATETIME(6))";
     }
-
-    // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
-    private static bool IsWholeNumber(string text) =>
-        long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
-        && number.ToString(CultureInfo.InvariantCulture) == text;
 }

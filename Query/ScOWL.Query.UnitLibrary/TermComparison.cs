@@ -131,7 +131,7 @@ internal static class TermComparison
                     ? CompareValues(left.Values[0], comparison, new ValueOperand(ToDatabaseValue(literal)), AreMoments(shape.Datatype, literal.Datatype))
                     : Truth.Error;
             case (IriShape shape, Iri iri) when shape.Template.Match(iri.Value) is IReadOnlyList<string> values:
-                return CompareParts(left.Values, comparison, [.. values.Select(value => new ValueOperand(value))]);
+                return CompareParts(left.Values, comparison, [.. values.Select(value => new ValueOperand(value))], areKeys: true);
             default:
                 return CompareDifferentKinds(comparison);
         }
@@ -145,14 +145,14 @@ internal static class TermComparison
         }
 
         return leftShape.Template.HasSameShapeAs(rightShape.Template)
-            ? CompareParts(left.Values, comparison, right.Values)
+            ? CompareParts(left.Values, comparison, right.Values, areKeys: false)
             : throw new QuestionException($"ScOWL cannot compare things made by the templates '{leftShape.Template}' and '{rightShape.Template}' yet.");
     }
 
     // Two IRIs of one template are the same when each part is, and one of them is never less than the other.
-    private static Truth CompareParts(IReadOnlyList<Operand> left, ComparisonOperator comparison, IReadOnlyList<Operand> right)
+    private static Truth CompareParts(IReadOnlyList<Operand> left, ComparisonOperator comparison, IReadOnlyList<Operand> right, bool areKeys)
     {
-        Truth areEqual = Truth.And([.. left.Zip(right, (first, second) => CompareValues(first, ComparisonOperator.Equal, second))]);
+        Truth areEqual = Truth.And([.. left.Zip(right, (first, second) => CompareValues(first, ComparisonOperator.Equal, second, areKeys: areKeys))]);
         return comparison switch
         {
             ComparisonOperator.Equal => areEqual,
@@ -168,8 +168,8 @@ internal static class TermComparison
         _ => Truth.Error,
     };
 
-    private static Truth CompareValues(Operand left, ComparisonOperator comparison, Operand right, bool areMoments = false) =>
-        new(new Comparison(left, comparison, right, areMoments), new Comparison(left, OppositeOf(comparison), right, areMoments));
+    private static Truth CompareValues(Operand left, ComparisonOperator comparison, Operand right, bool areMoments = false, bool areKeys = false) =>
+        new(new Comparison(left, comparison, right, areMoments, areKeys), new Comparison(left, OppositeOf(comparison), right, areMoments, areKeys));
 
     internal static ComparisonOperator OppositeOf(ComparisonOperator comparison) => comparison switch
     {

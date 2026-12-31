@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Databases.Sql;
 
@@ -12,29 +13,54 @@ public sealed class SqlServerDialect : SqlDialect
     // Counts a character once, also when it takes two places in UTF-16.
     private const string ByCharacter = "COLLATE Latin1_General_100_CI_AS_SC";
 
-    private readonly Func<TableName, string, bool> _isTextColumn;
+    private readonly Func<TableName, string, ColumnType> _findType;
 
     /// <summary>Creates a dialect that knows nothing about the types of columns.</summary>
     public SqlServerDialect()
-        : this((_, _) => false)
+        : this((_, _) => ColumnType.Other)
     {
     }
 
     /// <summary>Creates a dialect.</summary>
-    /// <param name="isTextColumn">Tells whether a column holds texts. It is asked only when a date with a time is compared.</param>
-    internal SqlServerDialect(Func<TableName, string, bool> isTextColumn) => _isTextColumn = isTextColumn;
+    /// <param name="findType">Finds the type of a column. It is asked only when a text or a date with a time is compared.</param>
+    internal SqlServerDialect(Func<TableName, string, ColumnType> findType) => _findType = findType;
 
     /// <inheritdoc/>
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        return (left.IsMoment || right.IsMoment) && (IsTextColumn(left) || IsTextColumn(right))
-            ? (WriteMoment(left), WriteMoment(right))
-            : base.WriteSides(left, comparison, right);
+        if ((left.IsMoment || right.IsMoment) && (IsTextColumn(left) || IsTextColumn(right)))
+        {
+            return (WriteMoment(left), WriteMoment(right));
+        }
+
+        return base.WriteSides(WriteWholeNumber(left, right), comparison, WriteWholeNumber(right, left));
     }
 
-    private bool IsTextColumn(ComparedSide side) => side.Column is (TableName table, string column) && _isTextColumn(table, column);
+    /// <inheritdoc/>
+    public override KeyMatch MatchKey(TableName table, string column, string text)
+    {
+        CultureInfo culture = CultureInfo.InvariantCulture;
+        return _findType(table, column) switch
+        {
+            ColumnType.Text => KeyMatch.ByLetter,
+            ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => KeyMatch.Never,
+            ColumnType.Number when !KeyText.IsNumber(text) => KeyMatch.Never,
+            ColumnType.Identifier when !KeyText.IsGuid(text, isUpper: true) => KeyMatch.Never,
+            ColumnType.Truth when text is not ("true" or "false") => KeyMatch.Never,
+            ColumnType.Moment when !DateTimeOffset.TryParse(text, culture, out _) => KeyMatch.Never,
+            _ => KeyMatch.ByValue,
+        };
+    }
+
+    // SQL Server stops with an error when a text beside an int is too large for it.
+    private ComparedSide WriteWholeNumber(ComparedSide side, ComparedSide other) =>
+        side.Value is string text && KeyText.IsWholeNumber(text) && other.Column is (TableName table, string column) && _findType(table, column) == ColumnType.WholeNumber
+            ? side with { Sql = $"CAST({side.Sql} AS bigint)" }
+            : side;
+
+    private bool IsTextColumn(ComparedSide side) => side.Column is (TableName table, string column) && _findType(table, column) == ColumnType.Text;
 
     // Every language of SQL Server reads this type in the same way, and it compares two offsets as moments. TRY_CAST makes
     // a text that is no time NULL.

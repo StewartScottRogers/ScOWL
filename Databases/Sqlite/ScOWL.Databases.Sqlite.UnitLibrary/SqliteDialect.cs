@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Databases.Sql;
 
@@ -16,6 +17,16 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
         bool isMomentColumn = (left.Column ?? right.Column) is (TableName table, string column) && kinds.Find(table, column) == ColumnKind.Moment;
         return isMomentColumn || left.IsMoment || right.IsMoment ? (WriteMoment(left.Sql), WriteMoment(right.Sql)) : (left.Sql, right.Sql);
     }
+
+    // A column can be made with NOCASE. Beside a column of numbers, SQLite reads a text such as 01 or 1e0 as a number too. But
+    // such a column can also hold a text that is no number.
+    public override KeyMatch MatchKey(TableName table, string column, string text) => kinds.Find(table, column) switch
+    {
+        ColumnKind.AsStored => KeyMatch.ByLetter,
+        ColumnKind.Whole or ColumnKind.Exact or ColumnKind.Real when !KeyText.IsNumber(text) =>
+            double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? KeyMatch.Never : KeyMatch.ByLetter,
+        _ => KeyMatch.ByValue,
+    };
 
     public override string WriteRowCount() => "COUNT(*)";
 

@@ -88,7 +88,11 @@ public sealed class PostgreSqlConnectionTests
     [TestMethod]
     public void Open_NobodyListens_DoesNotRepeatTheAddress()
     {
-        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => Open(FindUnusedPort()));
+        // The port is taken, so that no other test can listen on it, but it does not listen itself.
+        using Socket taken = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        taken.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+
+        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => Open(((IPEndPoint)taken.LocalEndPoint!).Port));
 
         Assert.StartsWith("Cannot reach the PostgreSQL server", exception.Message);
         Assert.DoesNotContain("127.0.0.1", exception.ToString().Split(Environment.NewLine)[0]);
@@ -191,12 +195,5 @@ public sealed class PostgreSqlConnectionTests
         byte[] body = new byte[System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(length) - 4];
         stream.ReadExactly(body);
         return body;
-    }
-
-    private static int FindUnusedPort()
-    {
-        using TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 }

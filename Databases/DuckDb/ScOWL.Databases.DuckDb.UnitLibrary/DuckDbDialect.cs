@@ -42,6 +42,13 @@ internal sealed class DuckDbDialect(ColumnTypes types) : SqlDialect
 
     public override string WriteText(string sql) => $"CAST({sql} AS VARCHAR)";
 
+    public override KeyMatch MatchKey(TableName table, string column, string text) => types.Find(table, column) switch
+    {
+        ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => KeyMatch.Never,
+        ColumnType.ExactNumber or ColumnType.RealNumber when !KeyText.IsNumber(text) => KeyMatch.Never,
+        _ => KeyMatch.ByValue,
+    };
+
     public override string WriteRowCount() => "COUNT(*)";
 
     public override string WriteAggregate(AggregateFunction function, string column, bool isDistinct)
@@ -114,8 +121,8 @@ internal sealed class DuckDbDialect(ColumnTypes types) : SqlDialect
     // A text that can be a value of the column beside it is one. The 7 in an IRI is, beside a column of numbers.
     private static bool IsTextBeside(ComparedSide side, ColumnType type, ColumnType otherType) => (side.Value, otherType) switch
     {
-        (string text, ColumnType.WholeNumber) => !IsWholeNumber(text),
-        (string text, ColumnType.ExactNumber or ColumnType.RealNumber) => !IsNumber(text),
+        (string text, ColumnType.WholeNumber) => !KeyText.IsWholeNumber(text),
+        (string text, ColumnType.ExactNumber or ColumnType.RealNumber) => !decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
         (string, ColumnType.Other) => true,
         _ => type == ColumnType.Text && otherType is ColumnType.WholeNumber or ColumnType.ExactNumber or ColumnType.RealNumber,
     };
@@ -151,11 +158,4 @@ internal sealed class DuckDbDialect(ColumnTypes types) : SqlDialect
         int time = text.IndexOf('T', StringComparison.Ordinal);
         return time >= 0 && text.AsSpan(time).IndexOfAny('Z', '+', '-') >= 0;
     }
-
-    private static bool IsNumber(string text) => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
-
-    // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
-    private static bool IsWholeNumber(string text) =>
-        long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
-        && number.ToString(CultureInfo.InvariantCulture) == text;
 }

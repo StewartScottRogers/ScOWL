@@ -12,6 +12,9 @@ internal enum ColumnKind
     /// <summary>Exact numbers with a fraction.</summary>
     Exact,
 
+    /// <summary>Numbers of 64 bits with a fraction.</summary>
+    Real,
+
     /// <summary>True or false, stored as 1 or 0.</summary>
     Truth,
 

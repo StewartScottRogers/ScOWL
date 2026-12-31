@@ -147,7 +147,11 @@ public sealed record NoneExist(IReadOnlyList<TableUse> Tables, IReadOnlyList<Con
 /// <param name="Operator">How they compare.</param>
 /// <param name="Right">The right side.</param>
 /// <param name="AreMoments">Whether both are dates with a time, even when the database keeps them as texts.</param>
-public sealed record Comparison(Operand Left, ComparisonOperator Operator, Operand Right, bool AreMoments = false) : Condition;
+/// <param name="AreKeys">
+/// Whether a column is compared with its text in an IRI. Then every letter counts, also what the database overlooks elsewhere:
+/// 01 is not 1, and "A" is neither "a" nor "A ".
+/// </param>
+public sealed record Comparison(Operand Left, ComparisonOperator Operator, Operand Right, bool AreMoments = false, bool AreKeys = false) : Condition;
 
 /// <summary>A text contains another one. Capitals and small letters differ, whatever the database does elsewhere.</summary>
 /// <param name="Place">Where the other text must be.</param>

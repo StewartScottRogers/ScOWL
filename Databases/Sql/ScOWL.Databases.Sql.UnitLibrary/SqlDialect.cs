@@ -25,6 +25,13 @@ public abstract class SqlDialect
         return (left.Sql, right.Sql);
     }
 
+    /// <summary>Tells how to find the rows whose column has the text of an IRI.</summary>
+    /// <param name="table">The table.</param>
+    /// <param name="column">The column.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>How to find them.</returns>
+    public virtual KeyMatch MatchKey(TableName table, string column, string text) => KeyMatch.ByValue;
+
     /// <summary>Writes the place of a value that is sent beside the SQL.</summary>
     /// <param name="number">Which value it is, from 1.</param>
     /// <param name="value">The value. It must not become part of the SQL.</param>

@@ -28,6 +28,7 @@ internal sealed class ColumnKinds
             "DATETIME" or "DATETIME2" or "TIMESTAMP" => ColumnKind.Moment,
             "DECIMAL" or "NUMERIC" or "MONEY" => ColumnKind.Exact,
             _ when name.Contains("INT", StringComparison.Ordinal) => ColumnKind.Whole,
+            _ when name.Contains("REAL", StringComparison.Ordinal) || name.Contains("FLOA", StringComparison.Ordinal) || name.Contains("DOUB", StringComparison.Ordinal) => ColumnKind.Real,
             _ => ColumnKind.AsStored,
         };
     }

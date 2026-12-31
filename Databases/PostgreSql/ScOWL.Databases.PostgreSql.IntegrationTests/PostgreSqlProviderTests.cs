@@ -112,6 +112,7 @@ public sealed class PostgreSqlProviderTests : ProviderContractTests
     [DataRow("words", 2L, "2")]
     [DataRow("words", "6f9619ff-8b86-d011-b42d-00c04fc964ff", "")]
     [DataRow("id", "6f9619ff-8b86-d011-b42d-00c04fc964ff", "1")]
+    [DataRow("id", "6F9619FF-8B86-D011-B42D-00C04FC964FF", "")]
     [DataRow("id", "abc", "")]
     [DataRow("id", "2", "")]
     public void Run_KeyFromAnIri_MatchesOrDoesNotButNeverFails(string column, object value, string expected)
@@ -145,7 +146,7 @@ public sealed class PostgreSqlProviderTests : ProviderContractTests
 
     private string FindKeys(Operand left, ComparisonOperator comparison, Operand right)
     {
-        SelectBlock block = new([new TableUse(new TableName(null, "Keys"), "t0")], [new Comparison(left, comparison, right)], [new ColumnSlot(new ColumnReference("t0", "whole"))]);
+        SelectBlock block = new([new TableUse(new TableName(null, "Keys"), "t0")], [new Comparison(left, comparison, right, AreKeys: right is ValueOperand)], [new ColumnSlot(new ColumnReference("t0", "whole"))]);
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
         return string.Join(' ', session.Run(new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null), CancellationToken.None).Select(row => row[0]));
     }
