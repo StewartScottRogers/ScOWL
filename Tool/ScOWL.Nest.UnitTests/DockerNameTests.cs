@@ -23,6 +23,43 @@ public sealed class DockerNameTests
     }
 
     [TestMethod]
+    public void TheReadmeImageUrlsAreThoseThatWouldBePublished()
+    {
+        NestRepository repository = NestRepository.Find();
+        NestStorage storage = NestStorage.Find();
+        EngineDescription Describe(string name)
+        {
+            string file = Path.Combine(repository.EngineFolder(name), "engine.json");
+            return NestJson.Read<EngineDescription>(File.ReadAllText(file), file);
+        }
+
+        // The engines whose images are public. The others' private copies are pushed by hand.
+        ContainerEngine[] engines =
+        [
+            new PostgresEngine(repository, storage, Describe("postgres")),
+            new MariaDbEngine(repository, storage, Describe("mariadb")),
+            new MySqlEngine(repository, storage, Describe("mysql")),
+            new FirebirdEngine(repository, storage, Describe("firebird")),
+        ];
+        Dictionary<string, string> published = [];
+        foreach (ContainerEngine engine in engines)
+        {
+            foreach (Dataset dataset in repository.ReadDatasets().Where(dataset => Describe(engine.Name).Offers(engine.Name, dataset)))
+            {
+                string url = engine.PublishedName(dataset.For(engine.Name))!;
+                published[url[..url.LastIndexOf('-')]] = url;
+            }
+        }
+
+        string[] wrong = [.. Regex.Matches(File.ReadAllText(Path.Combine(repository.Root, "README.md")), @"ghcr\.io/[a-z0-9./-]+/scowl-nest:[a-z0-9-]+-[0-9a-f]{12}")
+            .Select(match => match.Value)
+            .Where(url => !published.ContainsValue(url))
+            .Select(url => $"{url} should be {published.GetValueOrDefault(url[..url.LastIndexOf('-')], "removed")}")];
+
+        Assert.IsEmpty(wrong, $"Correct the image URLs in README.md:\n{string.Join('\n', wrong)}");
+    }
+
+    [TestMethod]
     public void EveryServerHasTheVersionOfItsBaseImage()
     {
         NestRepository repository = NestRepository.Find();
