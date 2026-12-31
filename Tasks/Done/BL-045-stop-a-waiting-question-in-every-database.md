@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Databases]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-045: Stop a waiting question in every database
 
@@ -20,9 +20,9 @@ A question that is cancelled stops in the database too, also while it waits for 
 
 ## Acceptance criteria
 
-- [ ] A test in `ProviderContractTests` cancels a question that would run for a very long time, on every database that ScOWL reads. It ends with an `OperationCanceledException` within seconds.
-- [ ] The same session answers another question afterwards.
-- [ ] A question that is not cancelled opens no other connection and starts no thread.
+- [x] A test in `ProviderContractTests` cancels a question that would run for a very long time, on every database that ScOWL reads. It ends with an `OperationCanceledException` within seconds.
+- [x] The same session answers another question afterwards.
+- [x] A question that is not cancelled opens no other connection and starts no thread.
 
 ## Notes
 
@@ -30,3 +30,5 @@ A question that is cancelled stops in the database too, also while it waits for 
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 32434daa 9467f01d 3b34f61f.
+- 2026-12-31: Checked with real servers. SQLite, SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird and DuckDB all stop within seconds, and the session goes on. 40 cancellations at moments around the end of a question never touched the next one.
+- 2026-12-31: Doing -> Done. A cancelled question stops in every database, also while it waits for its first row.
