@@ -20,7 +20,7 @@ Stewart asked on 2026-12-30 for every dataset in every engine. Three datasets co
 
 ## Acceptance criteria
 
-- [ ] A decision in Docs/Decisions says how each such type is carried.
+- [x] A decision in Docs/Decisions says how each such type is carried.
 - [ ] A test loads exported rows into SQLite and compares every value.
 
 ## Notes

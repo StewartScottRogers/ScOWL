@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -198,6 +199,42 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
         }
 
         return string.Concat(sum.Select(part => part.ToString("x16", CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>Writes the rows of a backup to a zip with a CSV file for each table, for other engines to load.</summary>
+    /// <param name="file">The zip to make.</param>
+    /// <returns>How many rows were written.</returns>
+    public async Task<long> ExportAsync(string file)
+    {
+        await using DbConnection reader = engine.CreateConnection(database.Connection);
+        await reader.OpenAsync().ConfigureAwait(false);
+        long written = 0;
+        await using (FileStream stream = File.Create(file))
+        {
+            using ZipArchive zip = new(stream, ZipArchiveMode.Create);
+            foreach (DatasetTable table in dataset.Tables)
+            {
+                await using StreamWriter csv = new(zip.CreateEntry($"{table.Name}.csv").Open(), new UTF8Encoding(false));
+                RowFiles.Write(csv, [.. table.Columns.Select(column => column.Name)]);
+                await using DbCommand command = Command(reader, $"SELECT {WriteAsText(table)} FROM {engine.QuoteTable(table.Name)}");
+                await using DbDataReader rows = await command.ExecuteReaderAsync().ConfigureAwait(false);
+                long count = 0;
+                while (await rows.ReadAsync().ConfigureAwait(false))
+                {
+                    RowFiles.Write(csv, [.. Enumerable.Range(0, rows.FieldCount).Select(number => rows.IsDBNull(number) ? null : rows.GetString(number))]);
+                    count++;
+                }
+
+                if (count != table.Rows)
+                {
+                    throw new NestException(NestExitCode.Failed, $"{table.Name} gave {count} rows, and tables.json says {table.Rows}.", $"scowl-nest verify {database.Database}");
+                }
+
+                written += count;
+            }
+        }
+
+        return written;
     }
 
     // The server writes every value as text, so that types that .NET has no class for are compared as well.
