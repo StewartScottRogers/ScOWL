@@ -350,7 +350,7 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `Samples/` | Ontologies to try |
 | `Tasks/` | The [task board](Tasks/README.md): one file for each task |
 | `Audit/`, `Gap/` | The rules for [audit findings](Audit/README.md) and [gaps](Gap/README.md), which have tabs of their own on the live board |
-| `.claude/` | The rules, commands and script of the task board, for Claude Code |
+| `.claude/` | The rules, commands and script of the task board, and the job descriptions of the sub-agents, for Claude Code |
 | `.github/` | The workflows that check, release and make the pages, the live task board's page, and their tools |
 
 ## Add a format, a database or a command
