@@ -29,3 +29,4 @@ Found while fixing BL-026. On SQL Server, 0.4.0-preview.2 gives the same wrong r
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: 21e44586 7f2ba9c7 48c32614.
