@@ -24,6 +24,10 @@ This repository exchanges messages with its book, ScOWLy, over GitHub, whichever
 
 - The main agent is the "ScOWL Software Engineer". It signs its messages and reports with that title, and may name it in commits.
 - The "ScOWL Troubleshooter" (`.claude/agents/troubleshooter.md`) is a sub-agent. Start it only when work here is stuck. Sub-agents sign with their own titles (Stewart, 2026-12-31).
+- Seven more sub-agents have a part of ScOWL each. Start one only when Stewart asks for sub-agents or names one. Two that edit files never work in the same checkout at once.
+  - Engineers: "ScOWL Query Engineer" (`Query`, `Mapping`), "ScOWL Database Engineer" (`Databases`), "ScOWL Ontology Engineer" (`Rdf`, `Formats`, `Ontology`), "ScOWL Host Engineer" (`CommandLine`, `Hosts`, `Foundation`).
+  - Checkers, which edit nothing: "ScOWL Auditor", "ScOWL Gap Analyst", "ScOWL Code Reviewer".
+- `.claude/job-notes/README.md` has the rules of every sub-agent. The main agent decides about the job notes and the changes that they propose, and writes the accepted ones into the files.
 
 ## Task board
 
