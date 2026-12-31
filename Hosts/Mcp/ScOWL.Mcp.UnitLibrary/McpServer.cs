@@ -38,6 +38,11 @@ public sealed class McpServer
             .Where(option => option[0] == "--ontology")
             .SelectMany(option => option)
             .ToArray();
+        string[] databaseOptions = options
+            .Chunk(2)
+            .Where(option => option[0] != "--ontology")
+            .SelectMany(option => option)
+            .ToArray();
         _tools =
         [
             new McpTool(
@@ -61,6 +66,13 @@ public sealed class McpServer
                 "The SPARQL question, as for 'ask'.",
                 IsRequired: true,
                 query => ["explain", .. options, "--query", query!]),
+            new McpTool(
+                "draft",
+                "Writes a first ontology for every table of the database, with links to its columns, as Turtle. It changes nothing. Use it to extend the ontology files. A person has to check the result, because a database does not say what its columns mean.",
+                "base",
+                "The IRI that the new names begin with, such as http://example.com/. Leave it out to use that one.",
+                IsRequired: false,
+                start => ["draft", .. databaseOptions, .. start is null ? Array.Empty<string>() : ["--base", start]]),
         ];
     }
 

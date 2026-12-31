@@ -10,6 +10,12 @@ internal static class SqlIdentifier
             ? name[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal)
             : name;
 
+    /// <summary>Writes a name so that the methods here read the same name again. As in SQL, only a plain one goes without quotes.</summary>
+    internal static string Write(string name) =>
+        name.All(character => char.IsLetterOrDigit(character) || character == '_') ? name : $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+
+    internal static string Write(TableName table) => table.Schema is null ? Write(table.Name) : $"{Write(table.Schema)}.{Write(table.Name)}";
+
     internal static TableName ParseTable(string name)
     {
         List<string> parts = [];

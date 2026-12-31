@@ -6,8 +6,13 @@ namespace ScOWL.Databases.Sqlite;
 /// <summary>An open SQLite file that SQLite itself keeps from being changed.</summary>
 internal sealed class SqliteSession : IDatabaseSession
 {
-    private const string ColumnsQuery =
-        "SELECT t.name, c.name, c.type FROM sqlite_master AS t, pragma_table_info(t.name) AS c WHERE t.type IN ('table', 'view') ORDER BY t.name, c.cid";
+    // Names that begin with sqlite_ belong to SQLite itself.
+    private const string ColumnsQuery = """
+        SELECT t.name, c.name, c.type
+        FROM sqlite_master AS t, pragma_table_info(t.name) AS c
+        WHERE t.type IN ('table', 'view') AND substr(t.name, 1, 7) <> 'sqlite_'
+        ORDER BY t.name, c.cid
+        """;
 
     private const string PrimaryKeysQuery = """
         SELECT NULL, t.name, c.name

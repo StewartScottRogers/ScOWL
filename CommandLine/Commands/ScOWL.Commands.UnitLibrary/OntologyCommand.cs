@@ -9,38 +9,15 @@ namespace ScOWL.Commands;
 /// <summary>A command that works on ontology files. It reads them, and reports problems in one way.</summary>
 /// <param name="readers">The formats it can read.</param>
 /// <param name="files">Where it reads files from.</param>
-public abstract class OntologyCommand(IReadOnlyList<IRdfReader> readers, IFileSource files) : IScOWLCommand
+public abstract class OntologyCommand(IReadOnlyList<IRdfReader> readers, IFileSource files) : ReportingCommand
 {
     internal const string OntologyOption = "--ontology";
-
-    /// <inheritdoc/>
-    public abstract string Name { get; }
-
-    /// <inheritdoc/>
-    public abstract string Summary { get; }
 
     /// <summary>Gets the files.</summary>
     protected IFileSource Files { get; } = files;
 
     /// <inheritdoc/>
-    public int Run(ScOWLInvocation invocation)
-    {
-        ArgumentNullException.ThrowIfNull(invocation);
-        try
-        {
-            return RunOnOntology(invocation);
-        }
-        catch (UsageException exception)
-        {
-            invocation.Error.WriteLine($"scowl {Name}: {exception.Message}");
-            return ScOWLExitCodes.UsageError;
-        }
-        catch (ScOWLException exception)
-        {
-            invocation.Error.WriteLine($"scowl {Name}: {exception.Message}");
-            return ScOWLExitCodes.Failure;
-        }
-    }
+    protected sealed override int RunAndThrow(ScOWLInvocation invocation) => RunOnOntology(invocation);
 
     /// <summary>Does the command's work.</summary>
     /// <param name="invocation">The arguments and streams.</param>

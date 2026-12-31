@@ -53,7 +53,7 @@ public sealed class McpServerTests
     {
         JsonArray tools = Send("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")["result"]!["tools"]!.AsArray();
 
-        CollectionAssert.AreEqual(new[] { "describe", "ask", "explain" }, tools.Select(tool => (string?)tool!["name"]).ToArray());
+        CollectionAssert.AreEqual(new[] { "describe", "ask", "explain", "draft" }, tools.Select(tool => (string?)tool!["name"]).ToArray());
         Assert.IsTrue(tools.All(tool => (bool)tool!["annotations"]!["readOnlyHint"]!));
     }
 
@@ -69,6 +69,13 @@ public sealed class McpServerTests
     [TestMethod]
     public void ToolsCall_Explain_RunsTheCommandWithTheServersOptions() =>
         Assert.AreEqual("--ontology|a.ttl|--database|db|--connection|here|--query|SELECT", TextOf(Call("explain", """{"query":"SELECT"}""")));
+
+    [TestMethod]
+    public void ToolsCall_Draft_GetsOnlyTheDatabase()
+    {
+        Assert.AreEqual("--database|db|--connection|here", TextOf(Call("draft", "{}")));
+        Assert.AreEqual("--database|db|--connection|here|--base|x:/", TextOf(Call("draft", """{"base":"x:/"}""")));
+    }
 
     [TestMethod]
     public void ToolsCall_Describe_GetsOnlyTheOntology()
@@ -156,7 +163,7 @@ public sealed class McpServerTests
         using StringWriter output = new();
         string[] options = ["--ontology", "a.ttl", "--database", "db", "--connection", "here"];
 
-        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe"), new FakeCommand("explain")], options, new StringReader(string.Join('\n', messages)), output, _error);
+        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe"), new FakeCommand("explain"), new FakeCommand("draft")], options, new StringReader(string.Join('\n', messages)), output, _error);
 
         return output.ToString()
             .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
