@@ -10,7 +10,7 @@ public sealed class DiskFileSource : IFileSource
     {
         if (!Directory.Exists(path))
         {
-            return [path];
+            return File.Exists(path) ? [path] : throw new ScOWLException($"There is no file or folder called {path}.");
         }
 
         return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
