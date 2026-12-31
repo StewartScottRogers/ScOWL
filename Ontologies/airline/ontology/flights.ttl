@@ -122,3 +122,27 @@ air:arrivedAt a owl:DatatypeProperty ;
     rdfs:comment "When it really landed. A flight that has not landed has none."@en ;
     rdfs:domain air:Flight ;
     rdfs:range xsd:dateTime .
+
+air:scheduledDepartureLocal a owl:DatatypeProperty ;
+    rdfs:label "scheduled departure, local time"@en ;
+    rdfs:comment "By the clock at the airport it leaves from."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:scheduledArrivalLocal a owl:DatatypeProperty ;
+    rdfs:label "scheduled arrival, local time"@en ;
+    rdfs:comment "By the clock at the airport it lands at."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:departedAtLocal a owl:DatatypeProperty ;
+    rdfs:label "departed at, local time"@en ;
+    rdfs:comment "When it really left, by the clock there."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:arrivedAtLocal a owl:DatatypeProperty ;
+    rdfs:label "arrived at, local time"@en ;
+    rdfs:comment "When it really landed, by the clock there."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .

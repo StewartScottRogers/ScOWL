@@ -44,7 +44,11 @@ map:Flight
         [ rr:predicate air:scheduledDeparture ; rr:objectMap [ rr:column "scheduled_departure" ] ] ,
         [ rr:predicate air:scheduledArrival ; rr:objectMap [ rr:column "scheduled_arrival" ] ] ,
         [ rr:predicate air:departedAt ; rr:objectMap [ rr:column "actual_departure" ] ] ,
-        [ rr:predicate air:arrivedAt ; rr:objectMap [ rr:column "actual_arrival" ] ] .
+        [ rr:predicate air:arrivedAt ; rr:objectMap [ rr:column "actual_arrival" ] ] ,
+        [ rr:predicate air:scheduledDepartureLocal ; rr:objectMap [ rr:column "scheduled_departure_local" ] ] ,
+        [ rr:predicate air:scheduledArrivalLocal ; rr:objectMap [ rr:column "scheduled_arrival_local" ] ] ,
+        [ rr:predicate air:departedAtLocal ; rr:objectMap [ rr:column "actual_departure_local" ] ] ,
+        [ rr:predicate air:arrivedAtLocal ; rr:objectMap [ rr:column "actual_arrival_local" ] ] .
 
 map:Booking
     rr:logicalTable [ rr:tableName "bookings.bookings" ] ;
@@ -59,7 +63,8 @@ map:Ticket
     rr:subjectMap [ rr:template "http://example.com/airline/ticket/{ticket_no}" ; rr:class air:Ticket ] ;
     rr:predicateObjectMap
         [ rr:predicate air:inBooking ; rr:objectMap [ rr:template "http://example.com/airline/booking/{book_ref}" ] ] ,
-        [ rr:predicate air:passengerName ; rr:objectMap [ rr:column "passenger_name" ] ] .
+        [ rr:predicate air:passengerName ; rr:objectMap [ rr:column "passenger_name" ] ] ,
+        [ rr:predicate air:outbound ; rr:objectMap [ rr:column "outbound" ] ] .
 
 map:Trip
     rr:logicalTable [ rr:tableName "bookings.segments" ] ;
@@ -77,4 +82,5 @@ map:BoardingPass
         [ rr:predicate air:forTicket ; rr:objectMap [ rr:template "http://example.com/airline/ticket/{ticket_no}" ] ] ,
         [ rr:predicate air:onFlight ; rr:objectMap [ rr:template "http://example.com/airline/flight/{flight_id}" ] ] ,
         [ rr:predicate air:seatNumber ; rr:objectMap [ rr:column "seat_no" ] ] ,
-        [ rr:predicate air:boardingNumber ; rr:objectMap [ rr:column "boarding_no" ] ] .
+        [ rr:predicate air:boardingNumber ; rr:objectMap [ rr:column "boarding_no" ] ] ,
+        [ rr:predicate air:boardedAt ; rr:objectMap [ rr:column "boarding_time" ] ] .

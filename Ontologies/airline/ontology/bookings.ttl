@@ -69,3 +69,15 @@ air:boardingNumber a owl:DatatypeProperty ;
     rdfs:comment "The place in the order in which the passengers of a flight boarded. A pass that was not used yet has none."@en ;
     rdfs:domain air:BoardingPass ;
     rdfs:range xsd:integer .
+
+air:outbound a owl:DatatypeProperty ;
+    rdfs:label "outbound"@en ;
+    rdfs:comment "True for the way there, false for the way back."@en ;
+    rdfs:domain air:Ticket ;
+    rdfs:range xsd:boolean .
+
+air:boardedAt a owl:DatatypeProperty ;
+    rdfs:label "boarded at"@en ;
+    rdfs:comment "When the passenger boarded. A pass that was not used yet has none."@en ;
+    rdfs:domain air:BoardingPass ;
+    rdfs:range xsd:dateTime .

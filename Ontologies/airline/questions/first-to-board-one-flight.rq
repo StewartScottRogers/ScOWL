@@ -1,0 +1,9 @@
+# Who were the first five to board the flight on route PG0218 on 1 October 2025, and when?
+PREFIX air: <http://example.com/airline/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?number ?name ?boarded WHERE {
+  ?pass air:onFlight ?flight ; air:forTicket ?ticket ; air:boardingNumber ?number ; air:boardedAt ?boarded .
+  ?ticket air:passengerName ?name .
+  ?flight air:routeNumber "PG0218" ; air:scheduledDeparture ?departure
+  FILTER(?departure < "2025-10-02T00:00:00Z"^^xsd:dateTime)
+} ORDER BY ?number LIMIT 5

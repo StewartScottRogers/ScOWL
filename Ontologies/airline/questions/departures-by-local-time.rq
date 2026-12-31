@@ -1,0 +1,9 @@
+# Where do the flights go that leave airport PKX on 2025-10-01, by the clock there?
+PREFIX air: <http://example.com/airline/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?local ?city WHERE {
+  ?flight air:departsFrom ?from ; air:arrivesAt ?to ; air:scheduledDepartureLocal ?local .
+  ?from air:code "PKX" .
+  ?to air:city ?city
+  FILTER(?local >= "2025-10-01T00:00:00"^^xsd:dateTime && ?local < "2025-10-02T00:00:00"^^xsd:dateTime)
+} ORDER BY ?local ?city
