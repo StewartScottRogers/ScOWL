@@ -229,6 +229,19 @@ public abstract class ProviderContractTests
         AssertFinds(3, "Day", "2025-03-04");
     }
 
+    [TestMethod]
+    public void Explain_Query_IsASelectWithItsValuesBesideIt()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        DatabaseStatement statement = session.Explain(SelectNotes("Id", new Comparison(new ColumnOperand(new ColumnReference("t0", "Written")), ComparisonOperator.Equal, new ValueOperand("soon"))));
+
+        Assert.StartsWith("SELECT", statement.Text);
+        Assert.Contains("ScOWL Note", statement.Text);
+        Assert.DoesNotContain("soon", statement.Text);
+        CollectionAssert.Contains(statement.Values.ToArray(), "soon");
+    }
+
     // Each of these is another IRI, although a database may take it for the same number or text.
     [TestMethod]
     [DataRow("Id", "1", "1")]

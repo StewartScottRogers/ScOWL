@@ -36,6 +36,12 @@ internal sealed class SqlServerSession : IDatabaseSession
             .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
             .ToArray();
 
+    public DatabaseStatement Explain(RelationalQuery query)
+    {
+        SqlStatement statement = SqlQueryWriter.Write(query, _dialect);
+        return new(statement.Text, statement.Parameters);
+    }
+
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
         SqlStatement statement = SqlQueryWriter.Write(query, _dialect);

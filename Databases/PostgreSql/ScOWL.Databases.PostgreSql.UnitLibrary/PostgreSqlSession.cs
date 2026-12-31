@@ -24,12 +24,23 @@ internal sealed class PostgreSqlSession(PostgreSqlConnection connection) : IData
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
 
+    public DatabaseStatement Explain(RelationalQuery query)
+    {
+        SqlStatement statement = Write(query);
+        return new(statement.Text, statement.Parameters);
+    }
+
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
+    {
+        SqlStatement statement = Write(query);
+        return connection.Query(statement.Text, statement.Parameters, cancellationToken);
+    }
+
+    private SqlStatement Write(RelationalQuery query)
     {
         _names ??= new NameResolver(Columns);
         _dialect ??= new PostgreSqlDialect(new ColumnTypes(Columns));
-        SqlStatement statement = SqlQueryWriter.Write(_names.Resolve(query), _dialect);
-        return connection.Query(statement.Text, statement.Parameters, cancellationToken);
+        return SqlQueryWriter.Write(_names.Resolve(query), _dialect);
     }
 
     public void Dispose() => connection.Dispose();

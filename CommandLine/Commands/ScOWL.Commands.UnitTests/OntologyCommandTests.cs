@@ -311,6 +311,49 @@ public sealed class OntologyCommandTests
         };
     }
 
+    [TestMethod]
+    public void Explain_Question_ShowsTheSqlAndTheValuesAndRunsNothing()
+    {
+        _database.Values = ["O'Brien\nDROP\u2028x\u0085y", 7L, 1.5m, 0.5, true];
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Explain(Query), _error.ToString());
+
+        string[] expected =
+        [
+            "SELECT 1",
+            "-- The values for the places in it, in order:",
+            "-- 1: \"O'Brien\\nDROP\\u2028x\\u0085y\"",
+            "-- 2: 7",
+            "-- 3: 1.5",
+            "-- 4: 0.5",
+            "-- 5: true",
+        ];
+        CollectionAssert.AreEqual(expected, OutputLines());
+        Assert.IsEmpty(_error.ToString());
+        Assert.IsFalse(_database.HasRun);
+        Assert.IsTrue(_database.IsDisposed);
+    }
+
+    [TestMethod]
+    public void Explain_MisspelledVariableInMinus_Warns()
+    {
+        Explain("SELECT ?s { ?s <http://example.com/name> ?name MINUS { ?z <http://example.com/name> \"x\" } FILTER(?name != \"y\") }");
+
+        Assert.Contains("scowl explain: warning: MINUS shares no variable", _error.ToString());
+        Assert.Contains("scowl explain: warning: ?z is mentioned only once", _error.ToString());
+    }
+
+    [TestMethod]
+    public void Explain_NothingCanMatch_SaysThatNoSqlIsSent()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Success, Explain("SELECT ?name { <http://elsewhere.example/1> <http://example.com/name> ?name }"));
+
+        Assert.StartsWith("-- ScOWL sends no SQL.", _output.ToString());
+    }
+
+    private int Explain(string query) =>
+        Run(new ExplainCommand([new TurtleReader()], _files, [_database], _ => null), "--ontology", "shop", "--database", "fake", "--connection", "x", "--query", query);
+
     private int Describe(params string[] arguments) => Run(new DescribeCommand([new TurtleReader()], _files), arguments);
 
     private int Ask(params string[] arguments) => Run(CreateAsk(), ["--ontology", "shop", "--database", "fake", .. arguments]);
@@ -351,6 +394,10 @@ public sealed class OntologyCommandTests
 
         public bool IsDisposed { get; private set; }
 
+        public bool HasRun { get; private set; }
+
+        public object[] Values { get; set; } = [];
+
         public object?[][] Rows { get; set; } = [];
 
         public IReadOnlyList<DatabaseColumn> Columns { get; set; } = [];
@@ -363,7 +410,13 @@ public sealed class OntologyCommandTests
 
         public IReadOnlyList<DatabaseColumn> ReadColumns() => Columns;
 
-        public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken) => Rows;
+        public DatabaseStatement Explain(RelationalQuery query) => new("SELECT 1", Values);
+
+        public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
+        {
+            HasRun = true;
+            return Rows;
+        }
 
         public void Dispose() => IsDisposed = true;
     }

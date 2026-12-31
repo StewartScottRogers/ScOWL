@@ -19,8 +19,6 @@ public sealed class AskCommand(
     IReadOnlyList<IDatabaseProvider> providers,
     Func<string, string?> readVariable) : OntologyCommand(readers, files)
 {
-    private const string QueryOption = "--query";
-    private const string QueryFileOption = "--query-file";
     private const string FormatOption = "--format";
     private const string MostAnswersOption = "--most-answers";
 
@@ -35,7 +33,7 @@ public sealed class AskCommand(
     {
         ArgumentNullException.ThrowIfNull(invocation);
         CommandOptions options = CommandOptions.Parse(
-            invocation.Arguments, OntologyOption, DatabaseOptions.DatabaseOption, DatabaseOptions.ConnectionOption, QueryOption, QueryFileOption, FormatOption, MostAnswersOption);
+            invocation.Arguments, OntologyOption, DatabaseOptions.DatabaseOption, DatabaseOptions.ConnectionOption, QuestionOptions.QueryOption, QuestionOptions.QueryFileOption, FormatOption, MostAnswersOption);
         if (options.Others.Count > 0)
         {
             throw new UsageException($"unexpected argument '{options.Others[0]}'.");
@@ -48,7 +46,7 @@ public sealed class AskCommand(
             string other => throw new UsageException($"unknown format '{other}'. Supported: csv, json."),
         };
         int? mostAnswers = ReadMostAnswers(options);
-        Question question = SparqlParser.Parse(ReadQuery(options));
+        Question question = SparqlParser.Parse(QuestionOptions.Read(options, Files));
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
@@ -83,25 +81,6 @@ public sealed class AskCommand(
             }
 
             yield return answer;
-        }
-    }
-
-    private string ReadQuery(CommandOptions options)
-    {
-        string? query = options.Optional(QueryOption);
-        string? path = options.Optional(QueryFileOption);
-        switch (query, path)
-        {
-            case (string text, null):
-                return text;
-            case (null, string file):
-                using (TextReader reader = Files.Open(file))
-                {
-                    return reader.ReadToEnd();
-                }
-
-            default:
-                throw new UsageException($"give either {QueryOption} or {QueryFileOption}.");
         }
     }
 }
