@@ -15,6 +15,9 @@ internal sealed class OracleDialect(ColumnTypes types, bool hasLongTexts) : SqlD
     // More letters than this can take more bytes than a short text has.
     private const int LongestShortText = 1_000;
 
+    // More characters than any date with a time and an offset has.
+    private const int LongestMoment = 60;
+
     // In a CLOB, a letter such as an emoji counts as two. This finds each of those.
     private const string DoubleLetters = @"'[' || UNISTR('\D800\DC00') || '-' || UNISTR('\DBFF\DFFF') || ']'";
 
@@ -74,6 +77,11 @@ internal sealed class OracleDialect(ColumnTypes types, bool hasLongTexts) : SqlD
     // the texts: as a text, 10 comes before 9.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
+        if ((left.IsMoment || right.IsMoment) && (IsText(FindType(left)) || IsText(FindType(right))))
+        {
+            return (WriteAsMoment(left), WriteAsMoment(right));
+        }
+
         bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
         return IsLongText(left, right) || IsLongText(right, left) || (isEquality && MustBeTexts(left, right))
             ? (WriteLongSide(left), WriteLongSide(right))
@@ -186,6 +194,28 @@ internal sealed class OracleDialect(ColumnTypes types, bool hasLongTexts) : SqlD
         _ when FindType(side) == ColumnType.MomentWithOffset && !side.IsOutput => $"SYS_EXTRACT_UTC({side.Sql})",
         _ => Trim(side),
     };
+
+    private string WriteAsMoment(ComparedSide side) => (side.Value, FindType(side)) switch
+    {
+        (string text, _) when !IsMoment(text) => $"TO_TIMESTAMP(CASE WHEN 1 = 0 THEN {side.Sql} END)",
+        (string text, _) => WriteMoment(side.Sql, text),
+        (_, ColumnType type) when IsText(type) => WriteStoredMoment(side.IsOutput && hasLongTexts ? $"JSON_VALUE({side.Sql}, '$')" : side.Sql),
+        (_, ColumnType.MomentWithOffset) when !side.IsOutput => $"SYS_EXTRACT_UTC({side.Sql})",
+        _ => side.Sql,
+    };
+
+    // A text without an offset would get that of the connection, so it is given that of UTC.
+    private static string WriteStoredMoment(string sql)
+    {
+        const string Offset = @"[+-]\d\d:\d\d";
+        string text = $"RTRIM(TO_CHAR(SUBSTR({sql}, 1, {LongestMoment})))";
+        string start = $"REPLACE(REPLACE({text}, 'T', ' '), 'Z', '')";
+        return $$"""
+            CASE WHEN REGEXP_LIKE({{text}}, '^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|{{Offset}})?$')
+            THEN SYS_EXTRACT_UTC(TO_TIMESTAMP_TZ({{start}} || CASE WHEN REGEXP_LIKE({{text}}, '{{Offset}}$') THEN '' ELSE '+00:00' END
+            DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD HH24:MI:SS.FFTZH:TZM')) END
+            """;
+    }
 
     private static string WriteMoment(string sql, string text)
     {

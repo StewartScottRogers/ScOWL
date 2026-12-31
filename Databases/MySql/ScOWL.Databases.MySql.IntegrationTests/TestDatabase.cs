@@ -11,6 +11,8 @@ internal sealed class TestDatabase
 {
     private static readonly string[] Statements =
     [
+        "CREATE TABLE `ScOWL Note` (Id int, Written varchar(40))",
+        "INSERT INTO `ScOWL Note` VALUES (1, '2026-01-01 00:00:00'), (2, '2026-01-31T14:30:00'), (3, '2026-02-01 00:00:00'), (4, 'soon'), (5, '2026-01-01T02:00:00+02:00'), (6, '2025-12-31 23:59:59.25Z')",
         "CREATE TABLE `ScOWL Thing` (Id int PRIMARY KEY, Name text, Price decimal(9,2), Size double, IsOpen boolean, Day date, At datetime)",
         """
         INSERT INTO `ScOWL Thing` VALUES

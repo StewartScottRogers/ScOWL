@@ -14,6 +14,11 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
     // Only equality can be decided from the texts: as a text, 10 comes before 9.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
+        if ((left.IsMoment || right.IsMoment) && (IsTextColumn(left) || IsTextColumn(right)))
+        {
+            return (WriteAsMoment(left), WriteAsMoment(right));
+        }
+
         ColumnType leftType = FindType(left, right);
         ColumnType rightType = FindType(right, left);
         bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
@@ -101,6 +106,24 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
         (string text, ColumnType.Moment) => WriteMoment(side.Sql, text),
         _ => side.Sql,
     };
+
+    private bool IsTextColumn(ComparedSide side) => side.Column is (TableName table, string column) && types.Find(table, column) == ColumnType.Text;
+
+    private string WriteAsMoment(ComparedSide side) => side.Value switch
+    {
+        string text => $"CAST({WriteMoment(side.Sql, text)} AS DATETIME(6))",
+        _ when IsTextColumn(side) => WriteStoredMoment(side.Sql),
+        _ => side.Sql,
+    };
+
+    // A cast makes a text that is no time NULL, but it also takes other texts for one, and MariaDB skips an offset.
+    private static string WriteStoredMoment(string text) => $$"""
+        CASE WHEN {{text}} NOT REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}' THEN NULL
+        WHEN {{text}} LIKE '%Z' THEN CAST(LEFT({{text}}, CHAR_LENGTH({{text}}) - 1) AS DATETIME(6))
+        WHEN {{text}} REGEXP '[+-][0-9]{2}:[0-9]{2}$' THEN CAST(LEFT({{text}}, CHAR_LENGTH({{text}}) - 6) AS DATETIME(6))
+            - INTERVAL CONCAT(LEFT(RIGHT({{text}}, 6), 1), '1') * (LEFT(RIGHT({{text}}, 5), 2) * 60 + RIGHT({{text}}, 2)) MINUTE
+        ELSE CAST({{text}} AS DATETIME(6)) END
+        """;
 
     // ScOWL asked for UTC. MySQL does not know what Z means, and MariaDB reads no offset at all.
     private static string WriteMoment(string sql, string text)

@@ -29,6 +29,11 @@ internal sealed class DuckDbDialect(ColumnTypes types) : SqlDialect
     // a text, 10 comes before 9.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
+        if ((left.IsMoment || right.IsMoment) && (FindType(left) == ColumnType.Text || FindType(right) == ColumnType.Text))
+        {
+            return (WriteAsMoment(left), WriteAsMoment(right));
+        }
+
         bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
         return isEquality && MustBeTexts(left, right)
             ? (WriteText(left.Sql), WriteText(right.Sql))
@@ -121,9 +126,24 @@ internal sealed class DuckDbDialect(ColumnTypes types) : SqlDialect
         (string, ColumnType.WholeNumber) => $"CAST({side.Sql} AS BIGINT)",
         (string text, ColumnType.ExactNumber or ColumnType.RealNumber) when decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal exact) => $"CAST({side.Sql} AS {WriteTypeOf(exact)})",
         (string text, ColumnType.Moment) => HasOffset(text) ? $"(TRY_CAST({side.Sql} AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC')" : $"TRY_CAST({side.Sql} AS TIMESTAMP)",
-        (string text, ColumnType.MomentInUtc) => HasOffset(text) ? $"TRY_CAST({side.Sql} AS TIMESTAMP WITH TIME ZONE)" : $"(TRY_CAST({side.Sql} AS TIMESTAMP) AT TIME ZONE 'UTC')",
+        (string text, ColumnType.MomentInUtc) => WriteMomentInUtc(side.Sql, HasOffset(text)),
         _ => side.Sql,
     };
+
+    private string WriteAsMoment(ComparedSide side) => (side.Value, FindType(side)) switch
+    {
+        (string text, _) => WriteMomentInUtc(side.Sql, HasOffset(text)),
+        (_, ColumnType.Text) => $$"""
+            CASE WHEN NOT regexp_matches({{side.Sql}}, '^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d') THEN NULL
+            WHEN regexp_matches({{side.Sql}}, '(Z|[+-]\d\d:\d\d)$') THEN {{WriteMomentInUtc(side.Sql, hasOffset: true)}}
+            ELSE {{WriteMomentInUtc(side.Sql, hasOffset: false)}} END
+            """,
+        (_, ColumnType.Moment) => $"({side.Sql} AT TIME ZONE 'UTC')",
+        _ => side.Sql,
+    };
+
+    private static string WriteMomentInUtc(string sql, bool hasOffset) =>
+        hasOffset ? $"TRY_CAST({sql} AS TIMESTAMP WITH TIME ZONE)" : $"(TRY_CAST({sql} AS TIMESTAMP) AT TIME ZONE 'UTC')";
 
     // Before the T, a minus sign only divides the date.
     private static bool HasOffset(string text)

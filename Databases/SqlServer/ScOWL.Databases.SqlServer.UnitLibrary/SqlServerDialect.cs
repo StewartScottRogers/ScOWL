@@ -12,6 +12,36 @@ public sealed class SqlServerDialect : SqlDialect
     // Counts a character once, also when it takes two places in UTF-16.
     private const string ByCharacter = "COLLATE Latin1_General_100_CI_AS_SC";
 
+    private readonly Func<TableName, string, bool> _isTextColumn;
+
+    /// <summary>Creates a dialect that knows nothing about the types of columns.</summary>
+    public SqlServerDialect()
+        : this((_, _) => false)
+    {
+    }
+
+    /// <summary>Creates a dialect.</summary>
+    /// <param name="isTextColumn">Tells whether a column holds texts. It is asked only when a date with a time is compared.</param>
+    internal SqlServerDialect(Func<TableName, string, bool> isTextColumn) => _isTextColumn = isTextColumn;
+
+    /// <inheritdoc/>
+    public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        return (left.IsMoment || right.IsMoment) && (IsTextColumn(left) || IsTextColumn(right))
+            ? (WriteMoment(left), WriteMoment(right))
+            : base.WriteSides(left, comparison, right);
+    }
+
+    private bool IsTextColumn(ComparedSide side) => side.Column is (TableName table, string column) && _isTextColumn(table, column);
+
+    // Every language of SQL Server reads this type in the same way, and it compares two offsets as moments. TRY_CAST makes
+    // a text that is no time NULL.
+    private string WriteMoment(ComparedSide side) => IsTextColumn(side)
+        ? $"CASE WHEN {side.Sql} LIKE '____-__-__[T ]__:__:__%' THEN TRY_CAST(CAST({side.Sql} AS nvarchar(max)) AS datetimeoffset) END"
+        : $"TRY_CAST({side.Sql} AS datetimeoffset)";
+
     /// <inheritdoc/>
     public override string QuoteIdentifier(string identifier)
     {

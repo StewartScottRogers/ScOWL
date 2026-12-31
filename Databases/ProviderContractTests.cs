@@ -11,6 +11,16 @@ namespace ScOWL.Databases;
 /// 2                  NULL                              20.00                 2              false             2025-02-03    2025-02-03 00:00:00
 /// 3                  the letter x, 10 000 times        300.25                -1             true              2025-03-04    2025-03-04 00:00:00
 /// </code>
+/// It also creates the table <c>ScOWL Note</c>, which keeps date-times as texts:
+/// <code>
+/// Id (whole number)  Written (text of at most 40 characters)
+/// 1                  2026-01-01 00:00:00
+/// 2                  2026-01-31T14:30:00
+/// 3                  2026-02-01 00:00:00
+/// 4                  soon
+/// 5                  2026-01-01T02:00:00+02:00
+/// 6                  2025-12-31 23:59:59.25Z
+/// </code>
 /// </summary>
 public abstract class ProviderContractTests
 {
@@ -216,6 +226,39 @@ public abstract class ProviderContractTests
         AssertFinds(1, "At", "2025-01-02T03:04:05");
         AssertFinds(2, "At", "2025-02-03T00:00:00");
         AssertFinds(3, "Day", "2025-03-04");
+    }
+
+    // Row 4 is no date-time, so it is in no answer.
+    [TestMethod]
+    [DataRow(ComparisonOperator.Equal, "2026-01-01T00:00:00", "1 5")]
+    [DataRow(ComparisonOperator.Equal, "2026-01-01T01:00:00+01:00", "1 5")]
+    [DataRow(ComparisonOperator.Equal, "2025-12-31T23:59:59.25Z", "6")]
+    [DataRow(ComparisonOperator.NotEqual, "2026-01-01T00:00:00Z", "2 3 6")]
+    [DataRow(ComparisonOperator.Less, "2026-02-01T00:00:00", "1 2 5 6")]
+    [DataRow(ComparisonOperator.GreaterOrEqual, "2026-01-01T00:00:00", "1 2 3 5")]
+    [DataRow(ComparisonOperator.Less, "soon", "")]
+    public void Run_MomentsKeptAsTexts_AreComparedAsMoments(ComparisonOperator comparison, string moment, string expected)
+    {
+        Comparison condition = new(new ColumnOperand(new ColumnReference("t0", "Written")), comparison, new ValueOperand(moment), AreMoments: true);
+
+        Assert.AreEqual(expected, string.Join(' ', Ids(SelectNotes("Id", condition)).Order()));
+    }
+
+    [TestMethod]
+    [DataRow(ComparisonOperator.GreaterOrEqual, 1)]
+    [DataRow(ComparisonOperator.Greater, 0)]
+    public void Run_LargestMomentKeptAsText_IsComparedAsAMoment(ComparisonOperator comparison, int groups)
+    {
+        AggregateOutput last = new(AggregateFunction.Maximum, 0, IsDistinct: false);
+        Comparison isEarly = new(new ColumnOperand(new ColumnReference("t0", "Id")), ComparisonOperator.Less, new ValueOperand(4L));
+        RelationalQuery query = SelectNotes("Written", isEarly) with
+        {
+            Projection = [new RowCountOutput()],
+            Grouping = [],
+            GroupConditions = [new GroupCondition(last, comparison, new ValueOperand("2026-02-01T00:00:00"), AreMoments: true)],
+        };
+
+        Assert.HasCount(groups, Run(query));
     }
 
     [TestMethod]
@@ -451,6 +494,14 @@ public abstract class ProviderContractTests
         Slot[] slots = [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
         SelectBlock block = new([new TableUse(FindTable(), "t0")], conditions, slots);
         return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))], null, [], false, [], 0, null);
+    }
+
+    private RelationalQuery SelectNotes(string column, Condition condition)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        TableName notes = session.ReadColumns().First(found => found.Table.Name == "ScOWL Note").Table;
+        SelectBlock block = new([new TableUse(notes, "t0")], [condition], [new ColumnSlot(new ColumnReference("t0", column))]);
+        return new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null);
     }
 
     private object?[] RunSlots(long id, params Slot[] slots)
