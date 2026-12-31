@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,644 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 1,010 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,651 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 1,017 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
@@ -238,7 +238,7 @@ Give a table to see only that one, as in `scowl coverage Customer`. Leaving some
 
 `scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. The command is new in 0.4.0-preview.4.
 
-It also warns about two mistakes that SPARQL allows. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
+It also warns about mistakes that SPARQL allows: a misspelled variable, and a `MINUS` or `NOT EXISTS` that has no variable in common with the rest of the question. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
 
 ```
 scowl explain --ontology Samples/AdventureWorks --database sqlserver --query "PREFIX aw: <http://example.com/adventureworks/> SELECT ?customer WHERE { ?customer a aw:Customer MINUS { ?custmer aw:buyer <http://example.com/adventureworks/party/292> } }"
