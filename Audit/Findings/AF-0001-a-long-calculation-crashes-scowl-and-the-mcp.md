@@ -1,6 +1,6 @@
 ---
 title: A long calculation crashes ScOWL, and the MCP server with it
-status: accepted
+status: closed
 area: code
 severity: High
 tasks: BL-028
@@ -14,3 +14,5 @@ Ask `SELECT ?x WHERE { ?i e:n ?y BIND(?y+?y+… AS ?x) }` with 1,500 times `?y`.
 - **Expected:** that message, at every length.
 
 Brackets, braces and signs are already limited to 50 deep. A row of `+` or `*` has no such limit.
+
+**Checked again on 2026-12-30, after the fix:** gone. A question can now calculate at most 500 times. With 3,000 additions or multiplications, `scowl` and `scowl-mcp` say so, and the server answers the next question.
