@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [README.md]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-038: Credit Palantir in the README
 
@@ -20,8 +20,8 @@ Stewart asked for it on 2026-12-31 ("add it"), in the wording that he approved f
 
 ## Acceptance criteria
 
-- [ ] The README has a "Credits" section with the wording of ScOWLy's preface, adapted from the book to ScOWL, and it says that ScOWL is not connected with or endorsed by Palantir.
-- [ ] Its links open.
+- [x] The README has a "Credits" section with the wording of ScOWLy's preface, adapted from the book to ScOWL, and it says that ScOWL is not connected with or endorsed by Palantir.
+- [x] Its links open.
 
 ## Notes
 
@@ -29,3 +29,4 @@ Stewart asked for it on 2026-12-31 ("add it"), in the wording that he approved f
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 9c62698e cbceff13.
+- 2026-12-31: Doing -> Done. The README has a Credits section with Palantir and the W3C standards, and says that ScOWL is not endorsed by Palantir. The five links open.
