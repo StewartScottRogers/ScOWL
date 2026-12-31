@@ -4,7 +4,7 @@ title: Find out why MySQL tests time out on GitHub
 priority: Normal
 assignee: Claude
 depends-on: []
-touches: [Databases/ProviderContractTests.cs, Databases/MySql, .github/workflows/check.yml]
+touches: [Databases/Network, Databases/ProviderContractTests.cs, Databases/MySql, .github/workflows/check.yml]
 created: 2026-12-31
 completed:
 ---
@@ -38,3 +38,6 @@ The log is in run 53010122047, attempt 1. The cause is not known. Either the ser
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: d87f92a6 1049c6eb dbdbb19b b593962b.
+- 2026-12-31: The cause is in ScOWL, not in the server. `ServerSocket.Connect` connected asynchronously, and needed free threads of the shared pool. MySQL, MariaDB, PostgreSQL and Firebird use it. When the pool was full of sessions that waited, nothing finished, although the server had answered.
+- 2026-12-31: Measured on Linux with 4 processors against a healthy MySQL 8.4. A full pool: 11 of 20 sessions failed with "did not answer within 15 seconds", and the slowest took 25 seconds. 80 sessions at once on the pool, ten rounds, with busy processors: 48 failed with "could not agree on how to encrypt", after 17 to 30 seconds. With the fix, none failed in either, and the slowest took 0.02 and 0.5 seconds.
+- 2026-12-31: `ServerSocketTests` fails without the fix and passes with it.
