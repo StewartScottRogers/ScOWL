@@ -16,8 +16,8 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `gaps` | Our own: missing values | all |
 | `names` | Our own: names that are hard to quote | all |
 | `chinook` | A music store, 11 tables | all |
-| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, SQLite, DuckDB |
-| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, SQLite, DuckDB |
+| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, SQLite, DuckDB |
+| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, SQLite, DuckDB |
 | `sakila` | A DVD rental shop, 15 tables | all |
 | `northwind` | Microsoft's small trading company, 13 tables | all |
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
@@ -61,6 +61,8 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-postgres-northwind` | PostgreSQL 18 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-postgres-sakila` | PostgreSQL 18 | A DVD rental shop | 15 | 46,273 | yes |
 | `scowl-nest/testdb-postgres-contoso` | PostgreSQL 18 | An electronics retailer | 8 | 685,435 | yes |
+| `scowl-nest/testdb-postgres-adventureworks` | PostgreSQL 18 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
+| `scowl-nest/testdb-postgres-wideworldimporters` | PostgreSQL 18 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
 | `scowl-nest/testdb-postgres-airline` | PostgreSQL 18 | Flight bookings | 9 | 10,702,083 | yes |
 | `scowl-nest/testdb-sqlserver-gaps` | SQL Server 2022 | Our own: missing values | 3 | 9 | no |
 | `scowl-nest/testdb-sqlserver-names` | SQL Server 2022 | Our own: names that are hard to quote | 3 | 10 | no |

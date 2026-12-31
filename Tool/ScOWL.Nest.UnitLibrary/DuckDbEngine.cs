@@ -82,5 +82,5 @@ public sealed class DuckDbEngine(NestStorage storage) : FileEngine(storage)
         """);
 
     /// <inheritdoc/>
-    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL{0}" }, type);
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL{0}", ["moment"] = "TIMESTAMP" }, type);
 }

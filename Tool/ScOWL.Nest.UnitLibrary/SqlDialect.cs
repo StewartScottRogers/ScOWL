@@ -26,14 +26,14 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 
     /// <summary>Gets the SQL of SQLite, which has no types for dates and truth: they are text, and 0 or 1.</summary>
     public static SqlDialect Sqlite { get; } = new(
-        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR", ["moment"] = "DATETIME", ["decimal"] = "DECIMAL" },
         string.Empty,
         QuoteWithQuotes,
         schemas: false);
 
     /// <summary>Gets the SQL of DuckDB.</summary>
     public static SqlDialect DuckDb { get; } = new(
-        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["moment"] = "TIMESTAMP", ["decimal"] = "DECIMAL" },
         string.Empty,
         QuoteWithQuotes,
         "TRUE",
@@ -70,7 +70,7 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 
     /// <summary>Gets the SQL of PostgreSQL.</summary>
     public static SqlDialect Postgres { get; } = new(
-        new Dictionary<string, string> { ["int"] = "integer", ["bool"] = "boolean", ["date"] = "date", ["datetime"] = "timestamp(0)", ["text"] = "varchar", ["decimal"] = "numeric" },
+        new Dictionary<string, string> { ["int"] = "integer", ["bigint"] = "bigint", ["bool"] = "boolean", ["date"] = "date", ["datetime"] = "timestamp(0)", ["text"] = "varchar", ["moment"] = "timestamp(6)", ["decimal"] = "numeric" },
         string.Empty,
         QuoteWithQuotes,
         "TRUE",

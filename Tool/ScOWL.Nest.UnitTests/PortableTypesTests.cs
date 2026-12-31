@@ -76,6 +76,6 @@ public sealed class PortableTypesTests
     [DataRow("money", "decimal(19,4)")]
     [DataRow("nvarchar(50)", "text(50)")]
     [DataRow("nvarchar(max)", "text")]
-    [DataRow("datetime2", "datetime")]
+    [DataRow("datetime2", "moment")]
     public void TheRuleKeepsWhatItCan(string type, string portable) => Assert.AreEqual(portable, PortableTypes.Of(type));
 }

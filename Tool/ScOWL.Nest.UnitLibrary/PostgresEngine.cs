@@ -43,6 +43,15 @@ public sealed class PostgresEngine(NestRepository repository, NestStorage storag
     }
 
     /// <inheritdoc/>
+    protected override string WriteCopy(DatasetTable table, string file)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+
+        // In PostgreSQL's CSV an empty field is a missing value and "" is an empty text, which is how the file is written.
+        return $"COPY {QuoteTable(table.Name)} FROM '{file}' WITH (FORMAT csv)";
+    }
+
+    /// <inheritdoc/>
     protected override RunningDatabase Connect(Dataset dataset, string container, string port)
     {
         ArgumentNullException.ThrowIfNull(dataset);
@@ -92,7 +101,7 @@ public sealed class PostgresEngine(NestRepository repository, NestStorage storag
         """);
 
     /// <inheritdoc/>
-    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "integer", ["bool"] = "boolean", ["date"] = "date", ["datetime"] = "timestamp(0) without time zone", ["text"] = "character varying{0}", ["decimal"] = "numeric{0}" }, type);
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "integer", ["bigint"] = "bigint", ["moment"] = "timestamp(6) without time zone", ["bool"] = "boolean", ["date"] = "date", ["datetime"] = "timestamp(0) without time zone", ["text"] = "character varying{0}", ["decimal"] = "numeric{0}" }, type);
 
     /// <inheritdoc/>
     public override DbConnection CreateConnection(string connectionString) => new NpgsqlConnection(connectionString);
