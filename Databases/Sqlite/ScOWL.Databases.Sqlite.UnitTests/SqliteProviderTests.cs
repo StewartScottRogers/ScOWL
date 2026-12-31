@@ -95,6 +95,49 @@ public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
         CollectionAssert.AreEqual(new object[] { 1L, 2L, 3L }, found);
     }
 
+    // Row 4 holds no date-time. Row 5 has the same moment as row 1, in another offset.
+    [TestMethod]
+    [DataRow("TEXT")]
+    [DataRow("VARCHAR(30)")]
+    [DataRow("")]
+    public void Run_MomentsKeptAsTexts_AreComparedAsMoments(string type)
+    {
+        const string First = "2026-01-01T00:00:00";
+        using TestFile visits = new(
+            $"CREATE TABLE Visit (Id INTEGER PRIMARY KEY, At {type})",
+            "INSERT INTO Visit VALUES (1, '2026-01-01 00:00:00'), (2, '2026-01-31 14:30:00'), (3, '2026-02-01 00:00:00'), (4, 'soon'), (5, '2026-01-01T02:00:00+02:00')");
+        using IDatabaseSession session = Provider.Open(visits.Path);
+
+        CollectionAssert.AreEqual(new object[] { 1L, 2L, 5L }, Find(ComparisonOperator.Less, "2026-02-01T00:00:00"));
+        CollectionAssert.AreEqual(new object[] { 1L, 2L, 3L, 5L }, Find(ComparisonOperator.GreaterOrEqual, First));
+        CollectionAssert.AreEqual(new object[] { 1L, 5L }, Find(ComparisonOperator.Equal, First));
+        CollectionAssert.AreEqual(new object[] { 2L, 3L }, Find(ComparisonOperator.NotEqual, First));
+
+        object?[] Find(ComparisonOperator comparison, string moment)
+        {
+            Comparison condition = new(new ColumnOperand(new ColumnReference("t0", "At")), comparison, new ValueOperand(moment), AreMoments: true);
+            SelectBlock block = new([new TableUse(new TableName(null, "Visit"), "t0")], [condition], [new ColumnSlot(new ColumnReference("t0", "Id"))]);
+            RelationalQuery query = new([block], [new SlotOutput(0)], null, [], false, [new OutputOrder(new SlotOutput(0), false)], 0, null);
+            return [.. session.Run(query, CancellationToken.None).Select(row => row[0])];
+        }
+    }
+
+    [TestMethod]
+    [DataRow("2026-02-01T00:00:00", 1)]
+    [DataRow("2026-02-01T00:00:01", 0)]
+    public void Run_LargestMomentKeptAsText_IsComparedAsAMoment(string moment, int groups)
+    {
+        using TestFile visits = new(
+            "CREATE TABLE Visit (Id INTEGER PRIMARY KEY, At TEXT)",
+            "INSERT INTO Visit VALUES (1, '2026-01-31 14:30:00'), (2, '2026-02-01 00:00:00')");
+        AggregateOutput last = new(AggregateFunction.Maximum, 0, false);
+        GroupCondition condition = new(last, ComparisonOperator.GreaterOrEqual, new ValueOperand(moment), AreMoments: true);
+        SelectBlock block = new([new TableUse(new TableName(null, "Visit"), "t0")], [], [new ColumnSlot(new ColumnReference("t0", "At"))]);
+        using IDatabaseSession session = Provider.Open(visits.Path);
+
+        Assert.HasCount(groups, session.Run(new RelationalQuery([block], [last], [], [condition], false, [], 0, null), CancellationToken.None).ToArray());
+    }
+
     [TestMethod]
     public void Run_ValuesThatDoNotFitTheirColumn_StayAsTheyAre()
     {

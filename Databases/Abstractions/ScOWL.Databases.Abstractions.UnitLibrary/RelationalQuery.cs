@@ -122,7 +122,8 @@ public enum AggregateFunction
 /// <param name="Output">What the group gives.</param>
 /// <param name="Operator">How they compare.</param>
 /// <param name="Value">The value from the question. A provider must send it as a parameter.</param>
-public sealed record GroupCondition(Output Output, ComparisonOperator Operator, ValueOperand Value);
+/// <param name="AreMoments">Whether both are dates with a time, even when the database keeps them as texts.</param>
+public sealed record GroupCondition(Output Output, ComparisonOperator Operator, ValueOperand Value, bool AreMoments = false);
 
 /// <summary>Something to sort by.</summary>
 /// <param name="Output">What to sort by.</param>
@@ -145,7 +146,8 @@ public sealed record NoneExist(IReadOnlyList<TableUse> Tables, IReadOnlyList<Con
 /// <param name="Left">The left side.</param>
 /// <param name="Operator">How they compare.</param>
 /// <param name="Right">The right side.</param>
-public sealed record Comparison(Operand Left, ComparisonOperator Operator, Operand Right) : Condition;
+/// <param name="AreMoments">Whether both are dates with a time, even when the database keeps them as texts.</param>
+public sealed record Comparison(Operand Left, ComparisonOperator Operator, Operand Right, bool AreMoments = false) : Condition;
 
 /// <summary>A text contains another one. Capitals and small letters differ, whatever the database does elsewhere.</summary>
 /// <param name="Place">Where the other text must be.</param>

@@ -9,11 +9,12 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
     public override string QuoteIdentifier(string identifier) =>
         $"\"{identifier.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 
-    // To SQLite, 2025-01-02 03:04:05 and 2025-01-02T03:04:05 are two different texts.
+    // To SQLite, 2025-01-02 03:04:05 and 2025-01-02T03:04:05 are two different texts. It has no type for times, so
+    // a column of any type can hold them, and often only the ontology says that it does.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
-        bool areMoments = (left.Column ?? right.Column) is (TableName table, string column) && kinds.Find(table, column) == ColumnKind.Moment;
-        return areMoments ? (WriteMoment(left.Sql), WriteMoment(right.Sql)) : (left.Sql, right.Sql);
+        bool isMomentColumn = (left.Column ?? right.Column) is (TableName table, string column) && kinds.Find(table, column) == ColumnKind.Moment;
+        return isMomentColumn || left.IsMoment || right.IsMoment ? (WriteMoment(left.Sql), WriteMoment(right.Sql)) : (left.Sql, right.Sql);
     }
 
     public override string WriteRowCount() => "COUNT(*)";

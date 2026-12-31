@@ -1,4 +1,5 @@
 using ScOWL.Command.Abstractions;
+using ScOWL.Databases.Abstractions;
 using ScOWL.Ontology;
 
 namespace ScOWL.Composition;
@@ -17,6 +18,18 @@ public sealed class StatusCommandTests
         Assert.AreEqual(ScOWLExitCodes.Success, exitCode);
         Assert.AreEqual(ProjectStatus.Message + Environment.NewLine, _output.ToString());
         Assert.AreEqual(string.Empty, _error.ToString());
+    }
+
+    [TestMethod]
+    public void Run_NoArguments_NamesEveryDatabase()
+    {
+        Run();
+
+        string written = _output.ToString().Replace(" ", string.Empty, StringComparison.Ordinal);
+        foreach (IDatabaseProvider provider in DatabaseCatalogue.All)
+        {
+            Assert.Contains(provider.Name, written, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [TestMethod]

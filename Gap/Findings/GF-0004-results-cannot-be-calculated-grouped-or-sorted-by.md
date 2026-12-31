@@ -10,6 +10,7 @@ tasks:
 |---|---|
 | `SELECT (SUM(?x)/COUNT(?x) AS ?y)` | "expected AS and a name for the result" |
 | `GROUP BY (YEAR(?d) AS ?y)` | "expected a variable to group by" |
+| `HAVING(MAX(?d) > …)` without `GROUP BY` | "HAVING needs GROUP BY" |
 | `ORDER BY -?x` | "expected a variable to sort by" |
 | `BIND(?p > 1 AS ?r)` | "only as a condition in FILTER or IF" |
 

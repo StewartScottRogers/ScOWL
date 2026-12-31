@@ -107,7 +107,7 @@ public static class SqlQueryWriter
     {
         ComparedSide left = WriteSide(comparison.Left, visible, dialect, parameters);
         ComparedSide right = WriteSide(comparison.Right, visible, dialect, parameters);
-        return WriteSides(left, comparison.Operator, right, dialect);
+        return WriteSides(left, comparison.Operator, right, comparison.AreMoments, dialect);
     }
 
     private static string WriteGroupCondition(RelationalQuery query, GroupCondition condition, SqlDialect dialect, List<object> parameters)
@@ -117,12 +117,12 @@ public static class SqlQueryWriter
             : null;
         ComparedSide left = new(WriteOutput(condition.Output, dialect), column, null, IsOutput: true);
         ComparedSide right = WriteSide(condition.Value, [], dialect, parameters);
-        return WriteSides(left, condition.Operator, right, dialect);
+        return WriteSides(left, condition.Operator, right, condition.AreMoments, dialect);
     }
 
-    private static string WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right, SqlDialect dialect)
+    private static string WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right, bool areMoments, SqlDialect dialect)
     {
-        (string leftSql, string rightSql) = dialect.WriteSides(left, comparison, right);
+        (string leftSql, string rightSql) = dialect.WriteSides(left with { IsMoment = areMoments }, comparison, right with { IsMoment = areMoments });
         return $"{leftSql} {WriteOperator(comparison)} {rightSql}";
     }
 
