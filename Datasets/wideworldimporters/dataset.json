@@ -23,7 +23,8 @@
     "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
     "mariadb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
     "mysql": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
-    "firebird": "Only SQL Server has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes."
+    "firebird": "Only SQL Server has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes.",
+    "oracle": "Only SQL Server has this data's own types: here special values are text, a moment is in UTC with at most 6 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes. Oracle takes empty text for a missing value; where a column must have a value, empty text is one space."
   },
   "facts": [
     {
@@ -44,6 +45,9 @@
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
         },
         "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\""
+        },
+        "oracle": {
           "sql": "SELECT COUNT(*) FROM \"Sales.Customers\""
         }
       }
@@ -67,6 +71,9 @@
         },
         "firebird": {
           "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BuyingGroupID\" IS NULL"
         }
       }
     },
@@ -88,6 +95,9 @@
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
         },
         "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "oracle": {
           "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
         }
       }
@@ -111,6 +121,9 @@
         },
         "firebird": {
           "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales.Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales.Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
         }
       }
     },
@@ -132,6 +145,9 @@
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
         },
         "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "oracle": {
           "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
         }
       }
@@ -155,6 +171,9 @@
         },
         "firebird": {
           "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales.InvoiceLines\""
+        },
+        "oracle": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales.InvoiceLines\""
         }
       }
     },
@@ -176,6 +195,9 @@
           "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
         },
         "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "oracle": {
           "sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE \"ColorID\" IS NULL"
         }
       }
@@ -201,6 +223,9 @@
           "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
         },
         "firebird": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales.Customers\" c JOIN \"Sales.Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales.InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC FETCH FIRST 1 ROWS ONLY"
+        },
+        "oracle": {
           "sql": "SELECT c.\"CustomerName\" FROM \"Sales.Customers\" c JOIN \"Sales.Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales.InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC FETCH FIRST 1 ROWS ONLY"
         }
       }

@@ -16,12 +16,12 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `gaps` | Our own: missing values | all |
 | `names` | Our own: names that are hard to quote | all |
 | `chinook` | A music store, 11 tables | all |
-| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, SQLite, DuckDB |
-| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, SQLite, DuckDB |
+| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle, SQLite, DuckDB |
+| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle, SQLite, DuckDB |
 | `sakila` | A DVD rental shop, 15 tables | all |
 | `northwind` | Microsoft's small trading company, 13 tables | all |
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
-| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQL Server, MariaDB, MySQL, Firebird, SQLite, DuckDB |
+| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQL Server, MariaDB, MySQL, Firebird, Oracle, SQLite, DuckDB |
 
 You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; In Oracle, `gaps` and `names` differ a little: see below. SQLite and DuckDB are files and need no Docker.
 
@@ -106,6 +106,9 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-oracle-northwind` | Oracle Database Free 26ai | Microsoft's small trading company | 13 | 3,308 | no |
 | `scowl-nest/testdb-oracle-sakila` | Oracle Database Free 26ai | A DVD rental shop | 15 | 46,273 | no |
 | `scowl-nest/testdb-oracle-contoso` | Oracle Database Free 26ai | An electronics retailer | 8 | 685,435 | no |
+| `scowl-nest/testdb-oracle-airline` | Oracle Database Free 26ai | Flight bookings | 9 | 10,702,083 | no |
+| `scowl-nest/testdb-oracle-adventureworks` | Oracle Database Free 26ai | Microsoft's bicycle maker | 71 | 760,837 | no |
+| `scowl-nest/testdb-oracle-wideworldimporters` | Oracle Database Free 26ai | Microsoft's wholesaler | 48 | 4,713,833 | no |
 
 Each image has three tags: a fingerprint of what went into it, the server's version, and `latest`. Its labels (`docker image inspect`) give the engine, version, dataset, tables, rows, licence, build date and git commit. A published image is `ghcr.io/stewartscottrogers/scowl-nest:<engine>-<dataset>-<fingerprint>`. SQLite and DuckDB are files, so they have no images.
 

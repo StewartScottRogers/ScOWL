@@ -12,6 +12,9 @@ public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
     public virtual int MomentDigits => 6;
 
     /// <inheritdoc/>
+    public virtual bool EmptyIsMissing => false;
+
+    /// <inheritdoc/>
     public abstract string Name { get; }
 
     /// <summary>Gets the engine's SQL.</summary>

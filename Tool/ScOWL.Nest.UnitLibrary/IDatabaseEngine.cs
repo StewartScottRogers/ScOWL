@@ -35,6 +35,9 @@ public sealed record CatalogQueries(string Columns, string PrimaryKeys, string F
 /// <summary>A kind of database. Add one in Engines/ and in <see cref="NestCommands"/>.</summary>
 public interface IDatabaseEngine
 {
+    /// <summary>Gets whether empty text is a missing value.</summary>
+    bool EmptyIsMissing { get; }
+
     /// <summary>Gets how many digits of a second a moment keeps.</summary>
     int MomentDigits { get; }
 

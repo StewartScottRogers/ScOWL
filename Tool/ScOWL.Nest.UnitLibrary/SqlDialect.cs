@@ -63,11 +63,12 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 
     /// <summary>Gets the SQL of Oracle.</summary>
     public static SqlDialect Oracle { get; } = new(
-        new Dictionary<string, string> { ["int"] = "NUMBER(10)", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP(0)", ["text"] = "VARCHAR2", ["decimal"] = "NUMBER" },
+        new Dictionary<string, string> { ["int"] = "NUMBER(10)", ["bigint"] = "NUMBER(19)", ["moment"] = "TIMESTAMP(6)", ["longtext"] = "CLOB", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP(0)", ["text"] = "VARCHAR2", ["decimal"] = "NUMBER" },
         string.Empty,
         QuoteWithQuotes,
         "TRUE",
-        "FALSE");
+        "FALSE",
+        schemas: false);
 
     /// <summary>Gets the SQL of PostgreSQL.</summary>
     public static SqlDialect Postgres { get; } = new(

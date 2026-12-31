@@ -7,6 +7,9 @@ namespace ScOWL.Nest;
 /// <summary>Reads the zip that <c>scowl-nest export</c> writes, in the form in which the other engines hold the values.</summary>
 public static class ExportRows
 {
+    private static string? Stored(string? value, DatasetColumn column, bool emptyIsMissing) =>
+        emptyIsMissing && value?.Length == 0 ? (column.Nullable ? null : " ") : value;
+
     /// <summary>Gives a value of the export as it is loaded and compared.</summary>
     /// <param name="value">The text of the export. Null is a missing value.</param>
     /// <param name="type">The column's portable type.</param>
@@ -24,8 +27,9 @@ public static class ExportRows
     /// <param name="zip">The export.</param>
     /// <param name="table">A table of a dataset whose types are portable.</param>
     /// <param name="digits">How many digits of a second the engine keeps.</param>
+    /// <param name="emptyIsMissing">Whether the engine takes empty text for a missing value. Where a value must be there, it is then a space.</param>
     /// <returns>The rows, with their values in the order of the columns.</returns>
-    public static IEnumerable<IReadOnlyList<string?>> Read(ZipArchive zip, DatasetTable table, int digits = 6)
+    public static IEnumerable<IReadOnlyList<string?>> Read(ZipArchive zip, DatasetTable table, int digits = 6, bool emptyIsMissing = false)
     {
         ArgumentNullException.ThrowIfNull(zip);
         ArgumentNullException.ThrowIfNull(table);
@@ -37,7 +41,7 @@ public static class ExportRows
         foreach (IReadOnlyList<string?> row in RowFiles.Read(csv).Skip(1))
         {
             yield return row.Count == table.Columns.Count
-                ? [.. row.Select((value, number) => Normalize(value, table.Columns[number].Type, digits))]
+                ? [.. row.Select((value, number) => Stored(Normalize(value, table.Columns[number].Type, digits), table.Columns[number], emptyIsMissing))]
                 : throw new NestException(NestExitCode.Failed, $"A row of {table.Name} does not have {table.Columns.Count} values.", "Export it again.");
         }
     }

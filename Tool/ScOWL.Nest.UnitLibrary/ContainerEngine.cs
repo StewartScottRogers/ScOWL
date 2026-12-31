@@ -22,6 +22,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     public virtual int MomentDigits => 6;
 
     /// <inheritdoc/>
+    public virtual bool EmptyIsMissing => false;
+
+    /// <inheritdoc/>
     public abstract string Name { get; }
 
     /// <summary>Gets the engine's SQL.</summary>
@@ -308,7 +311,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
             long count = 0;
             await using (StreamWriter csv = new(file, false, ExportEncoding))
             {
-                foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table, MomentDigits))
+                foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table, MomentDigits, EmptyIsMissing))
                 {
                     WriteExportRow(csv, table, row);
                     count++;
