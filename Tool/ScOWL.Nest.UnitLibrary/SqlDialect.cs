@@ -20,7 +20,7 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 {
     /// <summary>Gets the SQL of SQL Server.</summary>
     public static SqlDialect SqlServer { get; } = new(
-        new Dictionary<string, string> { ["int"] = "int", ["bool"] = "bit", ["date"] = "date", ["datetime"] = "datetime2(0)", ["text"] = "nvarchar", ["decimal"] = "decimal" },
+        new Dictionary<string, string> { ["int"] = "int", ["bigint"] = "bigint", ["moment"] = "datetime2(6)", ["longtext"] = "nvarchar(max)", ["bool"] = "bit", ["date"] = "date", ["datetime"] = "datetime2(0)", ["text"] = "nvarchar", ["decimal"] = "decimal" },
         "N",
         name => $"[{name.Replace("]", "]]", StringComparison.Ordinal)}]");
 

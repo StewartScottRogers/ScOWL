@@ -21,7 +21,7 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `sakila` | A DVD rental shop, 15 tables | all |
 | `northwind` | Microsoft's small trading company, 13 tables | all |
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
-| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, MariaDB, MySQL, SQLite, DuckDB |
+| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQL Server, MariaDB, MySQL, SQLite, DuckDB |
 
 You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; In Oracle, `gaps` and `names` differ a little: see below. SQLite and DuckDB are files and need no Docker.
 
@@ -70,6 +70,7 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-sqlserver-northwind` | SQL Server 2022 | Microsoft's small trading company | 13 | 3,308 | no |
 | `scowl-nest/testdb-sqlserver-sakila` | SQL Server 2022 | A DVD rental shop | 15 | 46,273 | no |
 | `scowl-nest/testdb-sqlserver-contoso` | SQL Server 2022 | An electronics retailer | 8 | 685,435 | no |
+| `scowl-nest/testdb-sqlserver-airline` | SQL Server 2022 | Flight bookings | 9 | 10,702,083 | no |
 | `scowl-nest/testdb-sqlserver-adventureworks` | SQL Server 2022 | Microsoft's bicycle maker | 71 | 760,837 | no |
 | `scowl-nest/testdb-sqlserver-wideworldimporters` | SQL Server 2022 | Microsoft's wholesaler | 48 | 4,713,833 | no |
 | `scowl-nest/testdb-mariadb-gaps` | MariaDB 12.3 | Our own: missing values | 3 | 9 | yes |

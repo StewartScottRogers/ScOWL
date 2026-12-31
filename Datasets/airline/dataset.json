@@ -16,7 +16,8 @@
     "sqlite": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"bookings.airplanes_data\", is one name in double quotes.",
     "duckdb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
     "mariadb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
-    "mysql": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out."
+    "mysql": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "sqlserver": "Only PostgreSQL has this data's own types: here JSON, points, ranges and arrays are text, and a moment is in UTC with at most 6 digits of a second."
   },
   "facts": [
     {
@@ -85,6 +86,9 @@
         },
         "mysql": {
           "sql": "SELECT JSON_UNQUOTE(JSON_EXTRACT(model, '$.en')) FROM bookings.airplanes_data ORDER BY \"range\" DESC LIMIT 1"
+        },
+        "sqlserver": {
+          "sql": "SELECT TOP 1 JSON_VALUE(model, '$.en') FROM bookings.airplanes_data ORDER BY \"range\" DESC"
         }
       }
     },

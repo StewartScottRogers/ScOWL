@@ -272,6 +272,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     protected virtual string WriteCopy(DatasetTable table, string file) =>
         throw new NestException(NestExitCode.Failed, $"{Name} cannot load exported rows yet.", "scowl-nest list");
 
+    /// <summary>Gets the encoding of the CSV that <see cref="WriteCopy"/> loads.</summary>
+    protected virtual Encoding ExportEncoding => new UTF8Encoding(false);
+
     /// <summary>Writes one row of the CSV that <see cref="WriteCopy"/> loads.</summary>
     /// <param name="csv">Where to write.</param>
     /// <param name="row">The values. Null is a missing value.</param>
@@ -299,7 +302,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
             string file = Path.Combine(context, name);
             written.Add(file);
             long count = 0;
-            await using (StreamWriter csv = new(file, false, new UTF8Encoding(false)))
+            await using (StreamWriter csv = new(file, false, ExportEncoding))
             {
                 foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table))
                 {

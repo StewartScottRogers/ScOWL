@@ -95,7 +95,7 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <param name="engine">The engine's name.</param>
     /// <returns>True for every engine; for a backup, its own engine and those that load its exported rows.</returns>
     public bool FitsEngine(string engine) =>
-        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres" or "mariadb" or "mysql");
+        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres" or "mariadb" or "mysql" or "sqlserver");
 
     /// <summary>
     /// Gives the dataset as one engine holds it. A backup's types become portable ones elsewhere, DuckDB takes only
@@ -120,9 +120,9 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
             held = KeepLinksToKeys(held);
         }
 
-        if (isExport && engine is "mariadb" or "mysql")
+        if (isExport && engine is "mariadb" or "mysql" or "sqlserver")
         {
-            held = [.. held.Select(FitMySql)];
+            held = [.. held.Select(FitLongText)];
         }
 
         IReadOnlyList<DatasetTable> tables = engine != "oracle" ? held :
@@ -156,8 +156,8 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
         ];
     }
 
-    // A row holds 65,535 bytes besides its long texts, and a key cannot be a long text.
-    private static DatasetTable FitMySql(DatasetTable table)
+    // A row holds only so many bytes besides its long texts, and a key cannot be a long text.
+    private static DatasetTable FitLongText(DatasetTable table)
     {
         HashSet<string> keys = [.. table.PrimaryKey ?? [], .. (table.ForeignKeys ?? []).SelectMany(link => link.Columns)];
         return table with
