@@ -95,7 +95,7 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <param name="engine">The engine's name.</param>
     /// <returns>True for every engine; for a backup, its own engine and those that load its exported rows.</returns>
     public bool FitsEngine(string engine) =>
-        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres" or "mariadb" or "mysql" or "sqlserver");
+        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres" or "mariadb" or "mysql" or "sqlserver" or "firebird");
 
     /// <summary>
     /// Gives the dataset as one engine holds it. A backup's types become portable ones elsewhere, DuckDB takes only
@@ -120,9 +120,14 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
             held = KeepLinksToKeys(held);
         }
 
-        if (isExport && engine is "mariadb" or "mysql" or "sqlserver")
+        if (isExport && engine is "mariadb" or "mysql" or "sqlserver" or "firebird")
         {
-            held = [.. held.Select(FitLongText)];
+            if (engine == "firebird")
+            {
+                held = [.. held.Select(table => ShortenPostgresText(table, Tables.First(source => source.Name == table.Name)))];
+            }
+
+            held = [.. held.Select(table => FitLongText(table, engine == "firebird" ? 100 : 255))];
         }
 
         IReadOnlyList<DatasetTable> tables = engine != "oracle" ? held :
@@ -156,15 +161,27 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
         ];
     }
 
+    // Firebird fetches each blob by itself, which takes hours for millions of rows. What PostgreSQL calls text, and
+    // our rows of its own types, are short, so there they are ordinary text.
+    private static DatasetTable ShortenPostgresText(DatasetTable table, DatasetTable source) => table with
+    {
+        Columns =
+        [
+            .. table.Columns.Select((column, number) => source.Columns[number].Type is "text" or "jsonb" or "point" or "tstzrange" or "integer[]"
+                ? column with { Type = "text(200)" }
+                : column),
+        ],
+    };
+
     // A row holds only so many bytes besides its long texts, and a key cannot be a long text.
-    private static DatasetTable FitLongText(DatasetTable table)
+    private static DatasetTable FitLongText(DatasetTable table, int keyLength)
     {
         HashSet<string> keys = [.. table.PrimaryKey ?? [], .. (table.ForeignKeys ?? []).SelectMany(link => link.Columns)];
         return table with
         {
             Columns =
             [
-                .. table.Columns.Select(column => column.Type == "text" && keys.Contains(column.Name) ? column with { Type = "text(255)" }
+                .. table.Columns.Select(column => column.Type == "text" && keys.Contains(column.Name) ? column with { Type = $"text({keyLength})" }
                     : column.Type == "text" || (column.Type.StartsWith("text(", StringComparison.Ordinal) && int.Parse(column.Type[5..^1], System.Globalization.CultureInfo.InvariantCulture) >= 1000)
                         ? column with { Type = "longtext" }
                         : column),

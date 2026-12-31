@@ -55,7 +55,7 @@ public abstract class MySqlFamilyEngine(NestRepository repository, NestStorage s
     }
 
     /// <inheritdoc/>
-    protected override void WriteExportRow(TextWriter csv, IReadOnlyList<string?> row)
+    protected override void WriteExportRow(TextWriter csv, DatasetTable table, IReadOnlyList<string?> row)
     {
         ArgumentNullException.ThrowIfNull(csv);
         ArgumentNullException.ThrowIfNull(row);

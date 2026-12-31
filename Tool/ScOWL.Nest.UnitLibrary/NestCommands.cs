@@ -267,7 +267,7 @@ public sealed class NestCommands
     private async Task<object> VerifyAsync(string name)
     {
         (IDatabaseEngine engine, Dataset dataset) = FindDatabase(name);
-        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(60)).ConfigureAwait(false);
+        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(180)).ConfigureAwait(false);
         try
         {
             DatabaseCheck check = new(engine, dataset, set.Databases[0], _storage);

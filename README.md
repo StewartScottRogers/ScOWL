@@ -16,12 +16,12 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `gaps` | Our own: missing values | all |
 | `names` | Our own: names that are hard to quote | all |
 | `chinook` | A music store, 11 tables | all |
-| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, MariaDB, MySQL, SQLite, DuckDB |
-| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, MariaDB, MySQL, SQLite, DuckDB |
+| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, SQLite, DuckDB |
+| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, SQLite, DuckDB |
 | `sakila` | A DVD rental shop, 15 tables | all |
 | `northwind` | Microsoft's small trading company, 13 tables | all |
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
-| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQL Server, MariaDB, MySQL, SQLite, DuckDB |
+| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQL Server, MariaDB, MySQL, Firebird, SQLite, DuckDB |
 
 You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; In Oracle, `gaps` and `names` differ a little: see below. SQLite and DuckDB are files and need no Docker.
 
@@ -93,6 +93,9 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-mysql-contoso` | MySQL 8.4 | An electronics retailer | 8 | 685,435 | yes |
 | `scowl-nest/testdb-firebird-gaps` | Firebird 5 | Our own: missing values | 3 | 9 | yes |
 | `scowl-nest/testdb-firebird-names` | Firebird 5 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-firebird-adventureworks` | Firebird 5 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
+| `scowl-nest/testdb-firebird-wideworldimporters` | Firebird 5 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
+| `scowl-nest/testdb-firebird-airline` | Firebird 5 | Flight bookings | 9 | 10,702,083 | from the next weekly check |
 | `scowl-nest/testdb-firebird-chinook` | Firebird 5 | A music store | 11 | 15,607 | yes |
 | `scowl-nest/testdb-firebird-northwind` | Firebird 5 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-firebird-sakila` | Firebird 5 | A DVD rental shop | 15 | 46,273 | yes |

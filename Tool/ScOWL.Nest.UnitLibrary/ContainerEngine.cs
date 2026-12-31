@@ -19,6 +19,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     protected const string AdminPassword = "Nest-Admin-1";
 
     /// <inheritdoc/>
+    public virtual int MomentDigits => 6;
+
+    /// <inheritdoc/>
     public abstract string Name { get; }
 
     /// <summary>Gets the engine's SQL.</summary>
@@ -277,8 +280,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
 
     /// <summary>Writes one row of the CSV that <see cref="WriteCopy"/> loads.</summary>
     /// <param name="csv">Where to write.</param>
+    /// <param name="table">The table.</param>
     /// <param name="row">The values. Null is a missing value.</param>
-    protected virtual void WriteExportRow(TextWriter csv, IReadOnlyList<string?> row) => RowFiles.Write(csv, row);
+    protected virtual void WriteExportRow(TextWriter csv, DatasetTable table, IReadOnlyList<string?> row) => RowFiles.Write(csv, row);
 
     /// <summary>Changes load.sh for a build that loads exported rows.</summary>
     /// <param name="script">The engine's load.sh.</param>
@@ -290,7 +294,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     {
         List<string> statements =
         [
-            .. dataset.Tables.Where(table => table.Name.Contains('.', StringComparison.Ordinal))
+            .. dataset.Tables.Where(table => Dialect.HasSchemas && table.Name.Contains('.', StringComparison.Ordinal))
                 .Select(table => table.Name.Split('.')[0]).Distinct().Select(schema => $"CREATE SCHEMA {Dialect.QuoteColumn(schema)}"),
             .. dataset.Tables.Select(table => Dialect.WriteCreate(table with { ForeignKeys = null })),
         ];
@@ -304,9 +308,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
             long count = 0;
             await using (StreamWriter csv = new(file, false, ExportEncoding))
             {
-                foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table))
+                foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table, MomentDigits))
                 {
-                    WriteExportRow(csv, row);
+                    WriteExportRow(csv, table, row);
                     count++;
                 }
             }

@@ -10,20 +10,22 @@ public static class ExportRows
     /// <summary>Gives a value of the export as it is loaded and compared.</summary>
     /// <param name="value">The text of the export. Null is a missing value.</param>
     /// <param name="type">The column's portable type.</param>
-    /// <returns>1 or 0 for truth; a moment in UTC with at most 6 digits of a second; otherwise the text.</returns>
-    public static string? Normalize(string? value, string type) => value is null ? null : type switch
+    /// <param name="digits">How many digits of a second the engine keeps.</param>
+    /// <returns>1 or 0 for truth; a moment in UTC with those digits of a second; otherwise the text.</returns>
+    public static string? Normalize(string? value, string type, int digits = 6) => value is null ? null : type switch
     {
         "bool" => value is "1" or "true" or "t" ? "1" : "0",
         "moment" => DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
-            .UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.ffffff", CultureInfo.InvariantCulture),
+            .UtcDateTime.ToString($"yyyy-MM-dd HH:mm:ss.{new string('f', digits)}", CultureInfo.InvariantCulture),
         _ => value,
     };
 
     /// <summary>Reads one table's rows, as they are asked for.</summary>
     /// <param name="zip">The export.</param>
     /// <param name="table">A table of a dataset whose types are portable.</param>
+    /// <param name="digits">How many digits of a second the engine keeps.</param>
     /// <returns>The rows, with their values in the order of the columns.</returns>
-    public static IEnumerable<IReadOnlyList<string?>> Read(ZipArchive zip, DatasetTable table)
+    public static IEnumerable<IReadOnlyList<string?>> Read(ZipArchive zip, DatasetTable table, int digits = 6)
     {
         ArgumentNullException.ThrowIfNull(zip);
         ArgumentNullException.ThrowIfNull(table);
@@ -35,7 +37,7 @@ public static class ExportRows
         foreach (IReadOnlyList<string?> row in RowFiles.Read(csv).Skip(1))
         {
             yield return row.Count == table.Columns.Count
-                ? [.. row.Select((value, number) => Normalize(value, table.Columns[number].Type))]
+                ? [.. row.Select((value, number) => Normalize(value, table.Columns[number].Type, digits))]
                 : throw new NestException(NestExitCode.Failed, $"A row of {table.Name} does not have {table.Columns.Count} values.", "Export it again.");
         }
     }
