@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Tests/Directory.Packages.props]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-004: Move to ScOWL 0.4.0-preview.4
 
@@ -20,7 +20,7 @@ ScOWL passed on a request, which Stewart confirmed on 2026-12-31. It adds explai
 
 ## Acceptance criteria
 
-- [ ] All tests pass with `SCOWL_WISDOM_DOCKER=all`.
+- [x] All tests pass with `SCOWL_WISDOM_DOCKER=all`.
 
 ## Notes
 
@@ -28,3 +28,4 @@ ScOWL passed on a request, which Stewart confirmed on 2026-12-31. It adds explai
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 42f1d991.
+- 2026-12-31: Doing -> Done. All 248 tests pass with 0.4.0-preview.4.
