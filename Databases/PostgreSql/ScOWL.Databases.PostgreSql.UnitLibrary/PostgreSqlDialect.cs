@@ -38,11 +38,19 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
         ColumnType leftType = FindType(left, right);
         ColumnType rightType = FindType(right, left);
         bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
-        bool canBeTexts = leftType != ColumnType.Other && rightType != ColumnType.Other;
+        bool canBeTexts = HasOneText(leftType) && HasOneText(rightType);
         return isEquality && canBeTexts && leftType != rightType
             ? ($"{left.Sql}::text", $"{right.Sql}::text")
             : (WriteSide(left, leftType), WriteSide(right, rightType));
     }
+
+    public override KeyMatch MatchKey(TableName table, string column, string text) => types.Find((table, column)) switch
+    {
+        ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => KeyMatch.Never,
+        ColumnType.Number when !KeyText.IsNumber(text) => KeyMatch.Never,
+        ColumnType.Uuid when !KeyText.IsGuid(text, isUpper: false) => KeyMatch.Never,
+        _ => KeyMatch.ByValue,
+    };
 
     public override string WriteRowCount() => "COUNT(*)";
 
@@ -92,6 +100,9 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
         return $@"CASE WHEN {text} ~ '^\d{{4}}-\d\d-\d\d[T ]\d\d:\d\d:\d\d' AND pg_input_is_valid({text}, 'timestamptz') THEN {text}::timestamptz END";
     }
 
+    // As texts, 20 and 20.00 are different.
+    private static bool HasOneText(ColumnType type) => type is not (ColumnType.Other or ColumnType.Number);
+
     private static string WriteSmall(string number) => $"LEAST({number}, {int.MaxValue})::integer";
 
     public override string WriteTextMatch(TextPlace place, Func<string> writeWhole, Func<string> writePart) => place switch
@@ -113,7 +124,7 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
     // A text that can be a value of the column beside it is one. "2025-01-02" beside a date is, and PostgreSQL knows that itself.
     private static ColumnType FindTypeBeside(string text, ColumnType columnType) => columnType switch
     {
-        ColumnType.WholeNumber when !IsWholeNumber(text) => ColumnType.Text,
+        ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => ColumnType.Text,
         ColumnType.Uuid when !Guid.TryParseExact(text, "D", out _) => ColumnType.Text,
         _ => columnType,
     };
@@ -121,11 +132,6 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
     // The number in an IRI can be too large for the column beside it, which is no error but simply no match.
     private static string WriteSide(ComparedSide side, ColumnType type) =>
         side.Value is string && type == ColumnType.WholeNumber ? $"{side.Sql}::bigint" : side.Sql;
-
-    // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
-    private static bool IsWholeNumber(string text) =>
-        long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
-        && number.ToString(CultureInfo.InvariantCulture) == text;
 
     // To PostgreSQL, NULL is larger than every value unless it is told otherwise.
     public override string WriteDirection(bool isDescending) => isDescending ? " DESC NULLS LAST" : " NULLS FIRST";

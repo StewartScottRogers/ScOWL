@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 
 namespace ScOWL.Databases;
@@ -226,6 +227,61 @@ public abstract class ProviderContractTests
         AssertFinds(1, "At", "2025-01-02T03:04:05");
         AssertFinds(2, "At", "2025-02-03T00:00:00");
         AssertFinds(3, "Day", "2025-03-04");
+    }
+
+    // Each of these is another IRI, although a database may take it for the same number or text.
+    [TestMethod]
+    [DataRow("Id", "1", "1")]
+    [DataRow("Id", "01", "")]
+    [DataRow("Id", "1.0", "")]
+    [DataRow("Id", "1e0", "")]
+    [DataRow("Id", "+1", "")]
+    [DataRow("Id", "1 ", "")]
+    [DataRow("Id", " 1", "")]
+    [DataRow("Id", "", "")]
+    [DataRow("Id", "abc", "")]
+    [DataRow("Id", "99999999999999999999", "")]
+    [DataRow("Written", "soon", "4")]
+    [DataRow("Written", "SOON", "")]
+    [DataRow("Written", "soon ", "")]
+    [DataRow("Written", "soo", "")]
+    [DataRow("Written", "", "")]
+    public void Run_KeyFromAnIri_IsOnlyTheKeyThatIsWrittenSo(string column, string key, string expected)
+    {
+        ColumnOperand compared = new(new ColumnReference("t0", column));
+        string others = string.Join(' ', Enumerable.Range(1, 6).Where(id => id.ToString(CultureInfo.InvariantCulture) != expected));
+
+        Assert.AreEqual(expected, Find(ComparisonOperator.Equal));
+        Assert.AreEqual(others, Find(ComparisonOperator.NotEqual));
+
+        string Find(ComparisonOperator comparison) =>
+            string.Join(' ', Ids(SelectNotes("Id", new Comparison(compared, comparison, new ValueOperand(key), AreKeys: true))).Order());
+    }
+
+    // The database may write 1.5 as 1.50. An IRI never does.
+    [TestMethod]
+    [DataRow("Price", "1.5", "1")]
+    [DataRow("Price", "1.50", "")]
+    [DataRow("Price", "20", "2")]
+    [DataRow("Price", "20.0", "")]
+    [DataRow("Price", "300.25", "3")]
+    [DataRow("Price", "abc", "")]
+    [DataRow("Size", "0.5", "1")]
+    [DataRow("Size", "0.50", "")]
+    [DataRow("Size", "5E-1", "")]
+    [DataRow("Size", "-1", "3")]
+    [DataRow("Size", "-1.0", "")]
+    [DataRow("Size", "abc", "")]
+    public void Run_KeyWithAFraction_IsOnlyTheKeyThatIsWrittenSo(string column, string key, string expected)
+    {
+        ColumnOperand compared = new(new ColumnReference("t0", column));
+        string others = string.Join(' ', Enumerable.Range(1, 3).Where(id => id.ToString(CultureInfo.InvariantCulture) != expected));
+
+        Assert.AreEqual(expected, Find(ComparisonOperator.Equal));
+        Assert.AreEqual(others, Find(ComparisonOperator.NotEqual));
+
+        string Find(ComparisonOperator comparison) =>
+            string.Join(' ', Ids(Select(["Id"], new Comparison(compared, comparison, new ValueOperand(key), AreKeys: true))).Order());
     }
 
     // Row 4 is no date-time, so it is in no answer.

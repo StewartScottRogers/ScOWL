@@ -61,7 +61,7 @@ public sealed class QuestionPlannerTests
     {
         Condition[] conditions = Plan("SELECT ?n { <x:/party/7> ex:size ?n }").Query!.Blocks.Single().Conditions.ToArray();
 
-        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ValueOperand("7")), conditions);
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ValueOperand("7"), AreKeys: true), conditions);
     }
 
     [TestMethod]
@@ -114,7 +114,7 @@ public sealed class QuestionPlannerTests
     public void Plan_FilterThatAnIriIsNotAnother_KeepsOtherThings()
     {
         Assert.AreEqual(
-            new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.NotEqual, new ValueOperand("7")),
+            new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.NotEqual, new ValueOperand("7"), AreKeys: true),
             Plan("SELECT ?s { ?s a ex:Store FILTER(?s != <x:/party/7>) }").Query!.Blocks.Single().Conditions[^1]);
         Assert.IsNotNull(Plan("SELECT ?s { ?s a ex:Store FILTER(?s != <x:/else/7>) }").Query);
         Assert.IsNotNull(Plan("SELECT ?s { ?s ex:size ?n FILTER(?s != ?n) }").Query);
@@ -126,8 +126,8 @@ public sealed class QuestionPlannerTests
         Condition[] conditions = [.. Plan("SELECT ?l { ?l a ex:Line FILTER(?l != <x:/line/1/2>) }").Query!.Blocks.Single().Conditions];
 
         AnyOf different = conditions.OfType<AnyOf>().Single();
-        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "A")), ComparisonOperator.NotEqual, new ValueOperand("1")), different.Conditions);
-        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "B")), ComparisonOperator.NotEqual, new ValueOperand("2")), different.Conditions);
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "A")), ComparisonOperator.NotEqual, new ValueOperand("1"), AreKeys: true), different.Conditions);
+        Assert.Contains(new Comparison(new ColumnOperand(new("t0", "B")), ComparisonOperator.NotEqual, new ValueOperand("2"), AreKeys: true), different.Conditions);
     }
 
     // Comparing a number with a text is an error in SPARQL. "Not an error" is an error too, but "true or an error" is true.
@@ -565,7 +565,7 @@ public sealed class QuestionPlannerTests
 
         Parallel.For(0, isRight.Length, index =>
             isRight[index] = Plan($"SELECT ?n {{ <x:/party/{index}> ex:size ?n }}").Query!.Blocks.Single().Conditions
-                .Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ValueOperand($"{index}"))));
+                .Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ValueOperand($"{index}"), AreKeys: true)));
 
         Assert.IsTrue(isRight.All(right => right));
     }

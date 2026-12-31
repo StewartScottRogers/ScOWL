@@ -16,7 +16,7 @@ ScOWL says which statements of the ontology files can make an answer incomplete,
 
 ## Context
 
-Stewart asked for the three serious audit findings to be fixed on 2026-12-31. This is AF-0003. The README promises that nothing is skipped silently, but `owl:TransitiveProperty`, `owl:equivalentClass`, facts about single things and more are.
+Stewart asked for the three serious audit findings to be fixed on 2026-12-30. This is AF-0003. The README promises that nothing is skipped silently, but `owl:TransitiveProperty`, `owl:equivalentClass`, facts about single things and more are.
 
 ## Acceptance criteria
 

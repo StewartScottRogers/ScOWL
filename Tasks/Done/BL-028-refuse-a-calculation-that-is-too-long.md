@@ -16,7 +16,7 @@ No question can end ScOWL with a stack overflow.
 
 ## Context
 
-Stewart asked for the three serious audit findings to be fixed on 2026-12-31. This is AF-0001. Every `+`, `-`, `*` and `/` puts the calculation before it one level deeper, and about 1,500 levels are too many for the stack.
+Stewart asked for the three serious audit findings to be fixed on 2026-12-30. This is AF-0001. Every `+`, `-`, `*` and `/` puts the calculation before it one level deeper, and about 1,500 levels are too many for the stack.
 
 ## Acceptance criteria
 

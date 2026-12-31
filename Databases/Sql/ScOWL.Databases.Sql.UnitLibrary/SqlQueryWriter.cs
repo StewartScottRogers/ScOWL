@@ -105,9 +105,29 @@ public static class SqlQueryWriter
 
     private static string WriteComparison(Comparison comparison, TableUse[] visible, SqlDialect dialect, List<object> parameters)
     {
+        KeyMatch match = FindMatch(comparison, visible, dialect);
+        if (match == KeyMatch.Never)
+        {
+            return comparison.Operator == ComparisonOperator.Equal ? "1 = 0" : $"{WriteSide(comparison.Left, visible, dialect, parameters).Sql} IS NOT NULL";
+        }
+
         ComparedSide left = WriteSide(comparison.Left, visible, dialect, parameters);
         ComparedSide right = WriteSide(comparison.Right, visible, dialect, parameters);
-        return WriteSides(left, comparison.Operator, right, comparison.AreMoments, dialect);
+        string written = WriteSides(left, comparison.Operator, right, comparison.AreMoments, dialect);
+        return match == KeyMatch.ByLetter ? WriteExactly(written, comparison, dialect, parameters) : written;
+    }
+
+    private static KeyMatch FindMatch(Comparison comparison, TableUse[] visible, SqlDialect dialect) =>
+        comparison is { AreKeys: true, Left: ColumnOperand { Column: ColumnReference column }, Right: ValueOperand { Value: string text } }
+            ? dialect.MatchKey(visible.First(use => use.Alias == column.Alias).Table, column.Column, text)
+            : KeyMatch.ByValue;
+
+    // The comparison itself stays, so that the database can still use an index. A text that is equal but for capitals or
+    // spaces, and also ends with the other one, is the other one.
+    private static string WriteExactly(string written, Comparison comparison, SqlDialect dialect, List<object> parameters)
+    {
+        string isSame = dialect.WriteTextMatch(TextPlace.End, () => WriteText(comparison.Left, dialect, parameters), () => WriteText(comparison.Right, dialect, parameters));
+        return comparison.Operator == ComparisonOperator.Equal ? $"({written} AND {isSame})" : $"({written} OR NOT ({isSame}))";
     }
 
     private static string WriteGroupCondition(RelationalQuery query, GroupCondition condition, SqlDialect dialect, List<object> parameters)

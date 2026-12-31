@@ -89,6 +89,9 @@ public static class TestDatabase
             (2, NULL, 20, 2, 0, '2025-02-03', '2025-02-03'),
             (3, REPLICATE(CONVERT(nvarchar(max), N'x'), 10000), 300.25, -1, 1, '2025-03-04', '2025-03-04')
         """,
+        "CREATE TABLE Marked (Mark uniqueidentifier, Name varchar(10))",
+        "INSERT Marked VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FF', 'dbo')",
+        "CREATE SYNONYM Renamed FOR Marked",
         "CREATE SCHEMA Person",
         "CREATE SCHEMA Sales",
 

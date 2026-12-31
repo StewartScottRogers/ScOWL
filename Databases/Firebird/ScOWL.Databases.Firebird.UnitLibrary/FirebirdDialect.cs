@@ -78,6 +78,15 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
             : (WriteSide(left, right), WriteSide(right, left));
     }
 
+    // To Firebird, "a" is the same as "a ".
+    public override KeyMatch MatchKey(TableName table, string column, string text) => types.Find(table, column) switch
+    {
+        ColumnType.Text => KeyMatch.ByLetter,
+        ColumnType.WholeNumber when !KeyText.IsWholeNumber(text) => KeyMatch.Never,
+        ColumnType.ExactNumber or ColumnType.RealNumber when !KeyText.IsNumber(text) => KeyMatch.Never,
+        _ => KeyMatch.ByValue,
+    };
+
     public override string WriteTextLength(string text) => $"CHAR_LENGTH({text})";
 
     // Firebird takes only places of 32 bits, and no text is that long.
@@ -139,8 +148,8 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
     // A text that can be a value of the column beside it is one. The 7 in an IRI is, beside a column of numbers.
     private static bool IsTextBeside(ComparedSide side, ColumnType type, ColumnType otherType) => (side.Value, otherType) switch
     {
-        (string text, ColumnType.WholeNumber) => !IsWholeNumber(text),
-        (string text, ColumnType.ExactNumber or ColumnType.RealNumber) => !IsNumber(text),
+        (string text, ColumnType.WholeNumber) => !KeyText.IsWholeNumber(text),
+        (string text, ColumnType.ExactNumber or ColumnType.RealNumber) => !decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
         (string text, ColumnType.Moment) => !IsMoment(text),
         (string, ColumnType.Truth or ColumnType.Other) => true,
         _ => type == ColumnType.Text && otherType is ColumnType.WholeNumber or ColumnType.ExactNumber or ColumnType.RealNumber or ColumnType.Moment or ColumnType.Truth,
@@ -196,11 +205,4 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
     // Firebird keeps four digits of a second. No value of it equals a text with more.
     private static bool IsMoment(string text) =>
         DateTimeOffset.TryParseExact(text, ["yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss.FFFFK"], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _);
-
-    private static bool IsNumber(string text) => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
-
-    // "01" is not how 1 is written, so an IRI that ends in 01 is not the IRI of number 1.
-    private static bool IsWholeNumber(string text) =>
-        long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
-        && number.ToString(CultureInfo.InvariantCulture) == text;
 }
