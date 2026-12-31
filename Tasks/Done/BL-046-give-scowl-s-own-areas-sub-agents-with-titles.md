@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [.claude, CLAUDE.md, README.md]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-046: Give ScOWL's own areas sub-agents with titles
 
@@ -20,10 +20,10 @@ Stewart asked on 2026-12-31 for sub-agents like those of [Snip](https://github.c
 
 ## Acceptance criteria
 
-- [ ] Every folder with code has exactly one owner among the agents in `.claude/agents`.
-- [ ] Every agent has a title that begins with "ScOWL", and follows `.claude/job-notes/README.md`.
-- [ ] The agents that only check have no tool that edits files.
-- [ ] `CLAUDE.md` lists the titles, and says when to start an agent.
+- [x] Every folder with code has exactly one owner among the agents in `.claude/agents`.
+- [x] Every agent has a title that begins with "ScOWL", and follows `.claude/job-notes/README.md`.
+- [x] The agents that only check have no tool that edits files.
+- [x] `CLAUDE.md` lists the titles, and says when to start an agent.
 
 ## Notes
 
@@ -31,3 +31,4 @@ Stewart asked on 2026-12-31 for sub-agents like those of [Snip](https://github.c
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 5e161a78 1a314463 2d6388a4 67598611.
+- 2026-12-31: Doing -> Done. Four engineers own the code, and three checkers and the Troubleshooter help. Each has a title and follows the same rules.
