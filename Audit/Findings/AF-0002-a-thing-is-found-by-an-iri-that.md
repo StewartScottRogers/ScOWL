@@ -1,6 +1,6 @@
 ---
 title: A thing is found by an IRI that is not its own
-status: accepted
+status: closed
 area: code
 severity: High
 tasks: BL-029
@@ -16,3 +16,5 @@ SELECT ?x WHERE { <http://e/i/01> e:n ?x }
 - **Expected:** no answer, because no row makes that IRI.
 
 The same happens after a property and in `FILTER(?i = <http://e/i/01>)`. With `VALUES ?i { <http://e/i/01> }`, the answer even contains the wrong IRI. With a text as the key, SQL Server also finds `<http://e/o/DBO>` for `dbo`. The other databases were not tried.
+
+**Checked again on 2026-12-30, after the fix:** gone. None of these IRIs finds anything now, in SQLite or in SQL Server. A test checks the same on all eight databases.
