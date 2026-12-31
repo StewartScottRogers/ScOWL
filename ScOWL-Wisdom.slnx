@@ -51,7 +51,10 @@
   </Folder>
   <Project Path=".claude/Claude.shproj" />
   <Project Path=".github/GitHub.shproj" />
+  <Project Path="Audit/Audit.shproj" />
   <Project Path="Docs/Docs.shproj" />
+  <Project Path="Gap/Gap.shproj" />
   <Project Path="Messages/Messages.shproj" />
   <Project Path="Ontologies/Ontologies.shproj" />
+  <Project Path="Tasks/Tasks.shproj" />
 </Solution>

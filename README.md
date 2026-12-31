@@ -16,4 +16,14 @@ The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRoge
 
 **[AGENTS.md](AGENTS.md) has the commands and rules**, for people as well as agents. To check everything, with the .NET 10 SDK: `dotnet run check.cs`, then `dotnet test --solution Tests/Contracts.slnx`.
 
+## What works
+
+| Part | Works | Not yet |
+|---|---|---|
+| Ontologies | Seven databases | |
+| Tests on this computer | SQLite, PostgreSQL, SQL Server | MySQL, MariaDB, DuckDB, Firebird, Oracle |
+| Tests on GitHub | SQLite, PostgreSQL | SQL Server and the five above |
+
+The [live task board](https://stewartscottrogers.github.io/ScOWL-Wisdom/) shows the work, the audit findings and the gaps.
+
 [MIT licence](LICENSE.txt).

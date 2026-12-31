@@ -62,6 +62,10 @@ The tests use what is published: the ScOWL package and ScOWL-Nest's packages (ve
 - Keep this file true: change it in the same commit as what it describes.
 - Never delete with a wildcard or a variable. Name each file.
 
+## Task board
+
+Work is tracked under `Tasks/`, one Markdown file for each task, and its folder is its status. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. What is found wrong goes in `Audit/Findings`, and what cannot be done yet in `Gap/Findings`; their READMEs say how. The [live board](https://stewartscottrogers.github.io/ScOWL-Wisdom/) shows all three.
+
 ## Messages from the other repositories
 
 `Messages/` exchanges messages with ScOWLy over GitHub; `Messages/README.md` has the rules.

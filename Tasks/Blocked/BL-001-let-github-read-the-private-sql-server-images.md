@@ -1,0 +1,30 @@
+---
+id: BL-001
+title: Let GitHub read the private SQL Server images
+priority: High
+assignee: Claude
+depends-on: []
+touches: [.github/workflows/check.yml]
+created: 2026-12-30
+completed:
+---
+# BL-001: Let GitHub read the private SQL Server images
+
+## Goal
+
+The GitHub check runs the SQL Server tests.
+
+## Context
+
+`ghcr.io` answers 403 for `scowl-nest-private`, although the repository has Read access. See AF-0001.
+
+## Acceptance criteria
+
+- [ ] The `check` workflow reports no test skipped as a private image.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
+- 2026-12-30: Backlog -> Blocked. Read access is given and GitHub still refuses; the settings page is to be looked at with Stewart.
