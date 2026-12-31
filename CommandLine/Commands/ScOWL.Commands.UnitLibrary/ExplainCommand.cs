@@ -45,7 +45,7 @@ public sealed class ExplainCommand(
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         foreach (string doubt in QuestionReview.FindDoubts(question))
         {
-            invocation.Error.WriteLine($"scowl explain: warning: {doubt}");
+            Warn(invocation, doubt);
         }
 
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);

@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ScOWL.Databases.Sqlite.UnitLibrary\ScOWL.Databases.Sqlite.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Commands\ScOWL.Commands.UnitLibrary\ScOWL.Commands.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Formats\Turtle\ScOWL.Formats.Turtle.UnitLibrary\ScOWL.Formats.Turtle.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Query\ScOWL.Query.UnitLibrary\ScOWL.Query.UnitLibrary.csproj" />
   </ItemGroup>
