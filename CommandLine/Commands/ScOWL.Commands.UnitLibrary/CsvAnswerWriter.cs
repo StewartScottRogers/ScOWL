@@ -17,14 +17,10 @@ internal sealed class CsvAnswerWriter(TextWriter output) : IAnswerWriter
         }
     }
 
-    private static string TextOf(RdfTerm? term)
+    private static string TextOf(RdfTerm? term) => CsvTable.Quote(term switch
     {
-        string text = term switch
-        {
-            null => string.Empty,
-            Iri iri => iri.Value,
-            _ => ((Literal)term).Text,
-        };
-        return text.AsSpan().IndexOfAny("\",\r\n") < 0 ? text : $"\"{text.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
-    }
+        null => string.Empty,
+        Iri iri => iri.Value,
+        _ => ((Literal)term).Text,
+    });
 }
