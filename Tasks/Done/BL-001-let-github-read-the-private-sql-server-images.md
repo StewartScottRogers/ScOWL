@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [.github/workflows/check.yml]
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-001: Let GitHub read the private SQL Server images
 
@@ -20,7 +20,7 @@ The GitHub check runs the SQL Server tests.
 
 ## Acceptance criteria
 
-- [ ] The `check` workflow reports no test skipped as a private image.
+- [x] The `check` workflow reports no test skipped as a private image.
 
 ## Notes
 
@@ -29,3 +29,5 @@ The GitHub check runs the SQL Server tests.
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Blocked. Read access is given and GitHub still refuses; the settings page is to be looked at with Stewart.
 - 2026-12-30: The settings page lists only ScOWL-Nest under Manage Actions access, so ScOWL-Wisdom was never added. Stewart can add it with Read.
+- 2026-12-30: Blocked -> Doing. Criteria at claim: 98a865ed.
+- 2026-12-30: Doing -> Done. Stewart gave ScOWL-Wisdom Read access; the check workflow runs all 248 tests, none skipped.

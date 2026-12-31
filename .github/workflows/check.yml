@@ -30,6 +30,6 @@ jobs:
             sudo apt-get update -q
             sudo ACCEPT_EULA=Y apt-get install -yq msodbcsql18 unixodbc
           fi
-      # The SQL Server images are private. They are skipped until this repository may read the package scowl-nest-private.
+      # The SQL Server images are private: the package scowl-nest-private gives this repository Read access.
       - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: dotnet test --solution Tests/Contracts.slnx --max-parallel-test-modules 4
