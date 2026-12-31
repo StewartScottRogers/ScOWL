@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,651 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 1,017 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,686 tests pass on Windows, 128 of them against a real SQL Server, 136 against a real PostgreSQL, 124 against a real MySQL, 124 against a real MariaDB, 132 against a real Firebird and 125 against a real DuckDB. All of them also pass on Linux, and there 136 more against a real Oracle Database. On macOS the 1,042 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 

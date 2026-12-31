@@ -177,8 +177,17 @@ internal sealed class PlanBlock
 
     /// <summary>Turns the fixed numbers of a variable into numbers that the database gives, where other blocks have those.</summary>
     /// <param name="datatypes">For each variable, the datatypes of the numbers that the database gives.</param>
-    internal PlanBlock WithNumbersLike(IReadOnlyDictionary<string, HashSet<string>> datatypes) =>
-        new(_tables, _conditions, _variables.ToDictionary(pair => pair.Key, pair => Arithmetic.AsNumberOf(pair.Value, datatypes[pair.Key])), Branch);
+    /// <param name="toAdd">For each variable that the question only adds up, a number that the database gives. A fixed one may take its datatype.</param>
+    internal PlanBlock WithNumbersLike(IReadOnlyDictionary<string, HashSet<string>> datatypes, IReadOnlyDictionary<string, BoundTerm> toAdd) =>
+        new(
+            _tables,
+            _conditions,
+            _variables.ToDictionary(
+                pair => pair.Key,
+                pair => toAdd.TryGetValue(pair.Key, out BoundTerm? other)
+                    ? Arithmetic.AsNumberToAdd(pair.Value, other)
+                    : Arithmetic.AsNumberOf(pair.Value, datatypes[pair.Key])),
+            Branch);
 
     // Each BIND can use the one before it twice, so fifty of them could make a text or a query that fills the memory.
     private static void ThrowIfTooLarge(Assignment assignment, BoundTerm value)
@@ -190,7 +199,9 @@ internal sealed class PlanBlock
             : value.Values.Sum(QuerySize.Of) > MostParts;
         if (isTooLarge)
         {
-            throw new QuestionException($"The value that BIND gives ?{assignment.Variable} is too large.");
+            throw new QuestionException(assignment.Variable.Contains(' ')
+                ? "A value that the question calculates is too large."
+                : $"The value that BIND gives ?{assignment.Variable} is too large.");
         }
     }
 

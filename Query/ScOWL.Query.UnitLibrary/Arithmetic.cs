@@ -75,6 +75,34 @@ internal static class Arithmetic
         return isWrittenTheSame ? CreateNumber(new FixedNumberOperand(new ValueOperand(value), kind)) : term;
     }
 
+    /// <summary>
+    /// Turns a fixed number into one of the datatype of another number, so that the database can add the two.
+    /// It stays as it is when that datatype cannot hold it, as xsd:integer cannot hold 0.5.
+    /// </summary>
+    internal static BoundTerm AsNumberToAdd(BoundTerm term, BoundTerm other)
+    {
+        if (term.Shape is not FixedShape { Term: Literal literal } || FindKind(term) is not NumberKind own)
+        {
+            return term;
+        }
+
+        NumberKind wanted = FindKind(other)!.Value;
+        object? value = (wanted, TermComparison.ToDatabaseValue(literal)) switch
+        {
+            (NumberKind.Whole, long whole) when own == NumberKind.Whole => whole,
+            (NumberKind.Exact, long or decimal) when own <= NumberKind.Exact => ToDecimal(literal),
+            (NumberKind.Real, _) when double.IsFinite(ToDouble(literal)) => ToDouble(literal),
+            _ => null,
+        };
+        return value is null
+            ? term
+            : new BoundTerm(other.Shape, [new FixedNumberOperand(new ValueOperand(value), wanted)]);
+    }
+
+    /// <summary>Tells whether a term is a number that the database gives, and of which ScOWL knows the kind.</summary>
+    internal static bool IsNumberOfTheDatabase(BoundTerm term) =>
+        term.Shape is LiteralShape { Language: null } shape && NumberDatatypes.GeneralOf(shape.Datatype ?? term.KnownDatatype) is not null;
+
     private static BoundTerm CreateNumber(object value, NumberKind kind) =>
         BoundTerm.Of(new Literal(TermShape.Write(value).Text, DatatypeOf(kind)));
 
