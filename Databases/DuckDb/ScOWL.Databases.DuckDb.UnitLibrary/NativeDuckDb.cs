@@ -43,6 +43,9 @@ internal static partial class NativeDuckDb
     internal static partial int duckdb_connect(nint database, out nint connection);
 
     [LibraryImport(Library)]
+    internal static partial void duckdb_interrupt(nint connection);
+
+    [LibraryImport(Library)]
     internal static partial void duckdb_disconnect(ref nint connection);
 
     [LibraryImport(Library)]

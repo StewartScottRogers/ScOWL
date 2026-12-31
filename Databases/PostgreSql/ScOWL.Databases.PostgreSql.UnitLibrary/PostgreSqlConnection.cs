@@ -17,9 +17,17 @@ internal sealed class PostgreSqlConnection : IDisposable
     private const int RowsAtOnce = 500;
 
     private readonly MessageStream _messages;
+    private readonly Socket _socket;
+    private readonly ConnectionSettings _settings;
+    private byte[] _keyToStop = [];
     private bool _isBusy;
 
-    private PostgreSqlConnection(MessageStream messages) => _messages = messages;
+    private PostgreSqlConnection(MessageStream messages, Socket socket, ConnectionSettings settings)
+    {
+        _messages = messages;
+        _socket = socket;
+        _settings = settings;
+    }
 
     internal static PostgreSqlConnection Open(ConnectionSettings settings, bool isReadOnly)
     {
@@ -28,7 +36,7 @@ internal sealed class PostgreSqlConnection : IDisposable
         {
             socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
             (Stream stream, bool isEncrypted) = Encrypt(new NetworkStream(socket, ownsSocket: true), settings);
-            PostgreSqlConnection connection = new(new MessageStream(stream));
+            PostgreSqlConnection connection = new(new MessageStream(stream), socket, settings);
 
             connection.SignIn(settings, isReadOnly, ServerSocket.IsServerKnown(socket, isEncrypted, settings));
 
@@ -44,7 +52,10 @@ internal sealed class PostgreSqlConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
+        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+
+    private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_isBusy)
@@ -53,6 +64,7 @@ internal sealed class PostgreSqlConnection : IDisposable
         }
 
         _isBusy = true;
+        Interruption interruption = ServerSocket.StopWhenCancelled(_socket, AskToStop, cancellationToken);
         try
         {
             _messages.Send(
@@ -83,6 +95,7 @@ internal sealed class PostgreSqlConnection : IDisposable
         }
         finally
         {
+            interruption.Dispose();
             Finish();
             _isBusy = false;
         }
@@ -143,6 +156,7 @@ internal sealed class PostgreSqlConnection : IDisposable
         {
             if (message.Type != 'R')
             {
+                _keyToStop = message.Type == 'K' ? message.Body : _keyToStop;
                 continue;
             }
 
@@ -302,6 +316,25 @@ internal sealed class PostgreSqlConnection : IDisposable
         }
 
         return new DatabaseException(text);
+    }
+
+    // PostgreSQL takes this only over a connection of its own, and closes that one when it has passed the request on.
+    private void AskToStop()
+    {
+        const int StopRequest = 80_877_102;
+        using Socket socket = ServerSocket.Connect(_settings, "PostgreSQL");
+        socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
+        using Stream stream = Encrypt(new NetworkStream(socket, ownsSocket: true), _settings).Stream;
+        stream.Write(Message.Write(null, Message.Number(StopRequest), _keyToStop));
+        stream.Flush();
+        try
+        {
+            _ = stream.ReadByte();
+        }
+        catch (IOException)
+        {
+            // Some servers close it less politely. The request has arrived all the same.
+        }
     }
 
     // Ends the question on the server, whether or not all of its rows were read, and throws away what is still on its way.

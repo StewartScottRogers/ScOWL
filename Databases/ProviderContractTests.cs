@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using ScOWL.Databases.Abstractions;
 
@@ -570,6 +571,49 @@ public abstract class ProviderContractTests
     }
 
     [TestMethod]
+    [Timeout(120_000)]
+    public void Run_CancelledWhileItWaits_StopsAndLeavesTheSessionUsable()
+    {
+        const int MoreThanAnyDatabaseCanFinish = 24;
+        RelationalQuery endless = CountCombinations(MoreThanAnyDatabaseCanFinish);
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(2));
+        Stopwatch time = Stopwatch.StartNew();
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => session.Run(endless, cancellation.Token).ToArray());
+
+        Assert.IsInRange(1.5, 30, time.Elapsed.TotalSeconds);
+        Assert.HasCount(3, session.Run(Select(["Id"]), CancellationToken.None));
+    }
+
+    // Some of these questions end just before they are cancelled, and some just after. The next one must not notice.
+    [TestMethod]
+    [Timeout(120_000)]
+    public void Run_CancelledAtAnyMoment_NeverStopsTheNextQuestion()
+    {
+        const int SomeMilliseconds = 8;
+        RelationalQuery quick = CountCombinations(SomeMilliseconds);
+        RelationalQuery next = Select(["Id"]);
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        long expected = (long)session.Run(quick, CancellationToken.None).Single()[0]!;
+
+        for (int milliseconds = 0; milliseconds < 40; milliseconds++)
+        {
+            using CancellationTokenSource cancellation = new(milliseconds);
+            try
+            {
+                Assert.AreEqual(expected, session.Run(quick, cancellation.Token).Single()[0]);
+            }
+            catch (OperationCanceledException)
+            {
+                // It was in time.
+            }
+
+            Assert.HasCount(3, session.Run(next, CancellationToken.None));
+        }
+    }
+
+    [TestMethod]
     public void Run_UnknownColumn_SaysWhatTheDatabaseSaid()
     {
         DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => Run(Select(["Missing"])));
@@ -597,6 +641,19 @@ public abstract class ProviderContractTests
         Slot[] slots = [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))];
         SelectBlock block = new([new TableUse(FindTable(), "t0")], conditions, slots);
         return new RelationalQuery([block], [.. Enumerable.Range(0, slots.Length).Select(slot => new SlotOutput(slot))], null, [], false, [], 0, null);
+    }
+
+    // The condition needs a value of every table, so a database has to go through the combinations: three times as many for each table.
+    private RelationalQuery CountCombinations(int tableCount)
+    {
+        RelationalQuery query = Select(["Id"]);
+        TableUse[] tables = [.. Enumerable.Range(0, tableCount).Select(number => new TableUse(query.Blocks[0].Tables[0].Table, $"t{number}"))];
+        Operand sum = tables
+            .Select(Operand (table) => new ColumnOperand(new ColumnReference(table.Alias, "Id")))
+            .Aggregate((left, right) => new ArithmeticOperand(left, ArithmeticOperator.Add, right, NumberKind.Whole));
+        long almostTheLargest = (3L * tableCount) - 1;
+        Comparison condition = new(sum, ComparisonOperator.Equal, new ValueOperand(almostTheLargest));
+        return query with { Blocks = [query.Blocks[0] with { Tables = tables, Conditions = [condition] }], Projection = [new RowCountOutput()], Grouping = [] };
     }
 
     private RelationalQuery SelectNotes(string column, Condition condition)

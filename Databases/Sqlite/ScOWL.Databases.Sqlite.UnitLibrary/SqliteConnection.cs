@@ -40,11 +40,15 @@ internal sealed class SqliteConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time, as SQLite stores them.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
+        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+
+    private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_database == nint.Zero, this);
         cancellationToken.ThrowIfCancellationRequested();
         nint statement = Prepare(sql);
+        using Interruption interruption = new(() => NativeSqlite.sqlite3_interrupt(_database), TimeSpan.FromMilliseconds(100), cancellationToken);
         try
         {
             for (int index = 0; index < parameters.Count; index++)

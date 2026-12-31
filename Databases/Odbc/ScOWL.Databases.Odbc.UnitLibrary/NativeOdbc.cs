@@ -44,6 +44,9 @@ internal static partial class NativeOdbc
     [LibraryImport(Library)]
     internal static partial short SQLDisconnect(nint connection);
 
+    [LibraryImport(Library)]
+    internal static partial short SQLCancel(nint statement);
+
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial short SQLExecDirectW(nint statement, string text, int length);
 

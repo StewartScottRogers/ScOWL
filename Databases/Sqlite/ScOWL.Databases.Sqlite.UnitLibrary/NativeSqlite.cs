@@ -49,6 +49,9 @@ internal static partial class NativeSqlite
     internal static partial int sqlite3_finalize(nint statement);
 
     [LibraryImport(Library)]
+    internal static partial void sqlite3_interrupt(nint database);
+
+    [LibraryImport(Library)]
     internal static partial int sqlite3_step(nint statement);
 
     [LibraryImport(Library)]

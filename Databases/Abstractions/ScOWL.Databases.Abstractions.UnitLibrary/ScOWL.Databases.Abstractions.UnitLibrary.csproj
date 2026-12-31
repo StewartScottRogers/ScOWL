@@ -1,6 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Databases.DuckDb.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Firebird.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Network.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Odbc.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Sqlite.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Sqlite.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\Foundation\ScOWL.Foundation.UnitLibrary\ScOWL.Foundation.UnitLibrary.csproj" />
   </ItemGroup>
 

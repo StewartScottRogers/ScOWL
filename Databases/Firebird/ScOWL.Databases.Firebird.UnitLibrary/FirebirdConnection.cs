@@ -28,6 +28,7 @@ internal sealed class FirebirdConnection : IDisposable
     private const int Prepare = 68;
     private const int Nothing = 71;
     private const int DropDatabase = 81;
+    private const int Cancel = 91;
     private const int GoOnSigningIn = 92;
     private const int AcceptWithData = 94;
     private const int StartEncryption = 96;
@@ -44,14 +45,16 @@ internal sealed class FirebirdConnection : IDisposable
     private const int LongestText = 32_764;
 
     private readonly WireStream _stream;
+    private readonly Socket _socket;
     private readonly bool _isReadOnly;
     private int _database;
     private int _transaction;
     private bool _isBusy;
 
-    private FirebirdConnection(WireStream stream, bool isReadOnly)
+    private FirebirdConnection(Socket socket, bool isReadOnly)
     {
-        _stream = stream;
+        _stream = new WireStream(new NetworkStream(socket, ownsSocket: true));
+        _socket = socket;
         _isReadOnly = isReadOnly;
     }
 
@@ -65,7 +68,7 @@ internal sealed class FirebirdConnection : IDisposable
         try
         {
             socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
-            FirebirdConnection connection = new(new WireStream(new NetworkStream(socket, ownsSocket: true)), isReadOnly);
+            FirebirdConnection connection = new(socket, isReadOnly);
             connection.SignIn(settings);
             connection.OpenDatabase(settings, isNew);
 
@@ -81,7 +84,10 @@ internal sealed class FirebirdConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
+        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+
+    private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_isBusy)
@@ -91,6 +97,8 @@ internal sealed class FirebirdConnection : IDisposable
 
         _isBusy = true;
         int statement = Ask(new WireWriter().Number(AllocateStatement).Number(_database)).Handle;
+        const int StopTheQuestion = 3;
+        Interruption interruption = ServerSocket.StopWhenCancelled(_socket, () => SendCancel(StopTheQuestion), cancellationToken);
         try
         {
             ResultColumn[] columns = PrepareStatement(statement, sql);
@@ -109,7 +117,8 @@ internal sealed class FirebirdConnection : IDisposable
         }
         finally
         {
-            Finish(statement);
+            interruption.Dispose();
+            Finish(statement, interruption.WasUsed);
             _isBusy = false;
         }
     }
@@ -442,11 +451,23 @@ internal sealed class FirebirdConnection : IDisposable
         }
     }
 
-    private void Finish(int statement)
+    // Firebird reads this even while it works on a question, and does not answer it.
+    private void SendCancel(int kind) => _stream.Send(new WireWriter().Number(Cancel).Number(kind));
+
+    private void Finish(int statement, bool wasStopped)
     {
         if (_stream.IsLost)
         {
             return;
+        }
+
+        if (wasStopped)
+        {
+            // The request can arrive after the question has ended. Turning such requests off and on again forgets it.
+            const int Off = 1;
+            const int On = 2;
+            SendCancel(Off);
+            SendCancel(On);
         }
 
         const int Drop = 2;
