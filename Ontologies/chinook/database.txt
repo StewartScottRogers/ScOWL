@@ -5,3 +5,4 @@ duckdb/chinook
 mariadb/chinook
 mysql/chinook
 firebird/chinook
+oracle/chinook

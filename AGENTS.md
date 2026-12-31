@@ -42,7 +42,7 @@ To ask a question:
 |---|---|
 | `dotnet run check.cs` | The rules of this repository. Seconds, no Docker. Run it before every commit |
 | `dotnet test --solution Tests/Contracts.slnx` | Checks every ontology on SQLite and asks every question. No Docker; other databases are reported skipped |
-| The same, with `SCOWL_WISDOM_DOCKER=all` | Also on every other database, in Docker. Engine names instead of `all` pick some: `postgres,sqlserver` |
+| The same, with `SCOWL_WISDOM_DOCKER=all` | Also on every other database, in Docker. Engine names instead of `all` pick some: `postgres,sqlserver`. `all` leaves out `oracle`, which needs Oracle's driver: name it |
 | `dotnet test --project Tests/Chinook.Sqlite/Chinook.Sqlite.csproj` | One ontology on one database |
 
 Add `--max-parallel-test-modules 4` to a solution run. `check.cs` exits with 0 when all is right, 1 when something is wrong, and it says what, and 2 for a command line it does not understand.

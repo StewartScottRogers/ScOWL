@@ -21,6 +21,7 @@
     <Project Path="Tests/Chinook.DuckDb/Chinook.DuckDb.csproj" />
     <Project Path="Tests/Chinook.Firebird/Chinook.Firebird.csproj" />
     <Project Path="Tests/Chinook.MariaDb/Chinook.MariaDb.csproj" />
+    <Project Path="Tests/Chinook.Oracle/Chinook.Oracle.csproj" />
     <Project Path="Tests/Chinook.MySql/Chinook.MySql.csproj" />
     <Project Path="Tests/Chinook.Postgres/Chinook.Postgres.csproj" />
     <Project Path="Tests/Chinook.SqlServer/Chinook.SqlServer.csproj" />

@@ -16,6 +16,7 @@ internal static class Container
         ["mysql"] = new(3306, 1024, ["mysqld", "--datadir=/nest-data"]),
         ["firebird"] = new(3050, 512, ["/opt/firebird/bin/firebird"]),
         ["sqlserver"] = new(1433, 2560, ["/opt/mssql/bin/sqlservr"]),
+        ["oracle"] = new(1521, 3072, ["container-entrypoint.sh"]),
     };
 
     /// <summary>A container ends itself after this, so that a test run that is killed leaves nothing behind.</summary>
@@ -24,14 +25,15 @@ internal static class Container
     public static async Task<Database> StartAsync(Pair pair)
     {
         string wanted = Environment.GetEnvironmentVariable("SCOWL_WISDOM_DOCKER") ?? "";
-        if (!wanted.Split(',', StringSplitOptions.TrimEntries).Any(name => name == "all" || name == pair.Engine))
+        // Oracle needs a driver that few computers have, so "all" leaves it out.
+        if (!wanted.Split(',', StringSplitOptions.TrimEntries).Any(name => name == pair.Engine || (name == "all" && pair.Engine != "oracle")))
         {
-            Assert.Inconclusive($"This needs Docker. To run it, set SCOWL_WISDOM_DOCKER to {pair.Engine} or all.");
+            Assert.Inconclusive($"This needs Docker. To run it, set SCOWL_WISDOM_DOCKER to {pair.Engine}{(pair.Engine == "oracle" ? "" : " or all")}.");
         }
 
         Server server = Servers[pair.Engine];
         string image = Image(pair);
-        Slot slot = await Slot.TakeAsync(heavy: pair.Engine == "sqlserver");
+        Slot slot = await Slot.TakeAsync(heavy: pair.Engine is "sqlserver" or "oracle");
         string name = $"scowl-wisdom-{pair.Ontology}-{pair.Engine}-{Environment.ProcessId}";
         try
         {
@@ -40,6 +42,7 @@ internal static class Container
             [
                 "run", "--detach", "--rm", "--name", name, "--label", "scowl-wisdom", "--memory", $"{server.MemoryMb}m",
                 .. pair.Engine == "sqlserver" ? ["--env", $"MSSQL_MEMORY_LIMIT_MB={server.MemoryMb - 512}"] : Array.Empty<string>(),
+                .. pair.Engine == "oracle" ? ["--shm-size", "1g"] : Array.Empty<string>(),
                 "--publish", $"127.0.0.1::{server.Port}", "--entrypoint", "timeout",
                 image, "--kill-after=20", $"{LifetimeSeconds}", .. server.Command,
             ]);
@@ -100,6 +103,7 @@ internal static class Container
             "postgres" => ["--env", $"PGPASSWORD={Password}", container, "psql", "-h", "localhost", "-U", "reader", "-d", database, "-c", "SELECT 1"],
             "mariadb" or "mysql" => ["--env", $"MYSQL_PWD={Password}", container, pair.Engine, "--protocol=TCP", "-h127.0.0.1", "-ureader", database, "-e", "SELECT 1"],
             "firebird" => [container, "sh", "-c", $"echo 'SELECT 1 FROM RDB$DATABASE;' | /opt/firebird/bin/isql -bail -q -user reader -password {Password} inet://localhost/{database}"],
+            "oracle" => [container, "sh", "-c", $"printf 'WHENEVER SQLERROR EXIT FAILURE\\nSELECT 1 FROM dual;\\nEXIT\\n' | sqlplus -S -L reader/{Password}@//localhost/{database}"],
             _ => [container, "/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-l", "2", "-S", "localhost", "-U", "reader", "-P", Password, "-d", database, "-Q", "SELECT 1"],
         };
         Stopwatch waited = Stopwatch.StartNew();
@@ -118,6 +122,12 @@ internal static class Container
 
     private static string DatabaseName(Pair pair)
     {
+        // Oracle has one service, and every dataset is in it.
+        if (pair.Engine == "oracle")
+        {
+            return "FREEPDB1";
+        }
+
         string name = pair.Ontology switch
         {
             "airline" => "demo",

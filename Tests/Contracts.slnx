@@ -4,6 +4,7 @@
   <Project Path="Airline.Postgres/Airline.Postgres.csproj" />
   <Project Path="Chinook.DuckDb/Chinook.DuckDb.csproj" />
   <Project Path="Chinook.Firebird/Chinook.Firebird.csproj" />
+  <Project Path="Chinook.Oracle/Chinook.Oracle.csproj" />
   <Project Path="Chinook.MariaDb/Chinook.MariaDb.csproj" />
   <Project Path="Chinook.MySql/Chinook.MySql.csproj" />
   <Project Path="Chinook.Postgres/Chinook.Postgres.csproj" />
