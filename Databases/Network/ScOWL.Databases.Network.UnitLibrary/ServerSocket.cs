@@ -15,10 +15,11 @@ internal static class ServerSocket
     /// <summary>Reaches the server, within a time that is short enough to wait for.</summary>
     internal static Socket Connect(ConnectionSettings settings, string product)
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(SecondsToConnect));
         try
         {
-            Socket socket = ConnectToFirstAsync(settings, timeout.Token).GetAwaiter().GetResult();
+            using ConnectionRace race = new(settings.Host, settings.Port);
+            Socket socket = race.WaitForFirst(TimeSpan.FromSeconds(SecondsToConnect))
+                ?? throw new DatabaseException($"The {product} server did not answer within {SecondsToConnect} seconds.");
             socket.NoDelay = true;
             socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
             return socket;
@@ -27,62 +28,6 @@ internal static class ServerSocket
         {
             // The exception's own message can name the server. This one says only what went wrong.
             throw new DatabaseException($"Cannot reach the {product} server: {new SocketException(exception.ErrorCode).Message}");
-        }
-        catch (OperationCanceledException)
-        {
-            throw new DatabaseException($"The {product} server did not answer within {SecondsToConnect} seconds.");
-        }
-    }
-
-    // Tries every address at once. One after another, "localhost" takes Windows two seconds when only its second address answers.
-    private static async Task<Socket> ConnectToFirstAsync(ConnectionSettings settings, CancellationToken cancellationToken)
-    {
-        IPAddress[] addresses = await Dns.GetHostAddressesAsync(settings.Host, cancellationToken).ConfigureAwait(false);
-        using CancellationTokenSource others = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        List<Task<Socket>> attempts = [.. addresses.Select(address => ConnectToAsync(address, settings.Port, others.Token))];
-        while (attempts.Count > 1)
-        {
-            Task<Socket> finished = await Task.WhenAny(attempts).ConfigureAwait(false);
-            attempts.Remove(finished);
-            if (finished.IsCompletedSuccessfully)
-            {
-                await others.CancelAsync().ConfigureAwait(false);
-                await CloseAsync(attempts).ConfigureAwait(false);
-                return await finished.ConfigureAwait(false);
-            }
-        }
-
-        return await attempts.Single().ConfigureAwait(false);
-    }
-
-    private static async Task<Socket> ConnectToAsync(IPAddress address, int port, CancellationToken cancellationToken)
-    {
-        Socket socket = new(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
-        try
-        {
-            await socket.ConnectAsync(new IPEndPoint(address, port), cancellationToken).ConfigureAwait(false);
-            return socket;
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
-    }
-
-    // An attempt can succeed just before it is cancelled.
-    private static async Task CloseAsync(IEnumerable<Task<Socket>> attempts)
-    {
-        foreach (Task<Socket> attempt in attempts)
-        {
-            try
-            {
-                (await attempt.ConfigureAwait(false)).Dispose();
-            }
-            catch (Exception exception) when (exception is SocketException or OperationCanceledException)
-            {
-                // It did not connect, so there is nothing to close.
-            }
         }
     }
 
