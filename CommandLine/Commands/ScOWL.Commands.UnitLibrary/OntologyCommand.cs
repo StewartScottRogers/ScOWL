@@ -47,12 +47,14 @@ public abstract class OntologyCommand(IReadOnlyList<IRdfReader> readers, IFileSo
     /// <returns>The exit code.</returns>
     protected abstract int RunOnOntology(ScOWLInvocation invocation);
 
-    /// <summary>Reads and merges ontology files.</summary>
+    /// <summary>Reads and merges ontology files, and warns about the statements in them that are not used.</summary>
     /// <param name="paths">Files and folders.</param>
+    /// <param name="error">Where the warnings go.</param>
     /// <returns>What they mean, and where it is in the tables.</returns>
-    protected (OntologyModel Ontology, DatabaseMapping Mapping) Load(IReadOnlyList<string> paths)
+    protected (OntologyModel Ontology, DatabaseMapping Mapping) Load(IReadOnlyList<string> paths, TextWriter error)
     {
         ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(error);
         if (paths.Count == 0)
         {
             throw new UsageException($"{OntologyOption} is missing. Give it once for each file or folder.");
@@ -70,6 +72,13 @@ public abstract class OntologyCommand(IReadOnlyList<IRdfReader> readers, IFileSo
         }
 
         OntologyGraph graph = OntologyGraph.Load(sources, readers);
-        return (OntologyModel.Build(graph), R2rmlReader.Read(graph));
+        OntologyModel ontology = OntologyModel.Build(graph);
+        DatabaseMapping mapping = R2rmlReader.Read(graph);
+        foreach (UnusedStatements unused in new UnusedStatementFinder(graph, ontology, mapping).Find())
+        {
+            error.WriteLine($"scowl {Name}: warning: {unused.Message}");
+        }
+
+        return (ontology, mapping);
     }
 }

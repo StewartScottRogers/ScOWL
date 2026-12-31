@@ -32,7 +32,7 @@ public sealed class CheckCommand(
             throw new UsageException($"unexpected argument '{options.Others[0]}'.");
         }
 
-        (_, DatabaseMapping mapping) = Load(options.All(OntologyOption));
+        (_, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
         IReadOnlyList<DatabaseColumn> existing = session.ReadColumns();
 

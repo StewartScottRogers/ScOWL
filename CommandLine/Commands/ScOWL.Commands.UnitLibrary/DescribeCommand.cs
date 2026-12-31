@@ -28,7 +28,7 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
             throw new UsageException($"unexpected argument '{options.Others[1]}'.");
         }
 
-        (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption));
+        (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         if (options.Others.Count == 0)
         {
             foreach (OntologyClass item in AllClasses(ontology, mapping))

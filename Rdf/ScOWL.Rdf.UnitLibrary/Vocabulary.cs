@@ -71,6 +71,60 @@ public static class Vocabulary
     /// <summary>owl:DatatypeProperty, a property whose values are literals.</summary>
     public const string OwlDatatypeProperty = Owl + "DatatypeProperty";
 
+    /// <summary>owl:equivalentClass, two classes with the same things.</summary>
+    public const string OwlEquivalentClass = Owl + "equivalentClass";
+
+    /// <summary>owl:disjointUnionOf, a class that is divided into others.</summary>
+    public const string OwlDisjointUnionOf = Owl + "disjointUnionOf";
+
+    /// <summary>owl:unionOf, everything in any of some classes.</summary>
+    public const string OwlUnionOf = Owl + "unionOf";
+
+    /// <summary>owl:intersectionOf, everything in all of some classes.</summary>
+    public const string OwlIntersectionOf = Owl + "intersectionOf";
+
+    /// <summary>owl:oneOf, a class whose things are listed.</summary>
+    public const string OwlOneOf = Owl + "oneOf";
+
+    /// <summary>owl:onProperty, the property that a restriction is about.</summary>
+    public const string OwlOnProperty = Owl + "onProperty";
+
+    /// <summary>owl:equivalentProperty, two properties that mean the same.</summary>
+    public const string OwlEquivalentProperty = Owl + "equivalentProperty";
+
+    /// <summary>owl:inverseOf, two properties that say the same from two sides.</summary>
+    public const string OwlInverseOf = Owl + "inverseOf";
+
+    /// <summary>owl:propertyChainAxiom, a property that follows from some others in a row.</summary>
+    public const string OwlPropertyChainAxiom = Owl + "propertyChainAxiom";
+
+    /// <summary>owl:hasKey, the properties that tell the things of a class apart.</summary>
+    public const string OwlHasKey = Owl + "hasKey";
+
+    /// <summary>owl:sameAs, two IRIs of one thing.</summary>
+    public const string OwlSameAs = Owl + "sameAs";
+
+    /// <summary>owl:imports, another ontology that belongs to this one.</summary>
+    public const string OwlImports = Owl + "imports";
+
+    /// <summary>owl:SymmetricProperty, the class of properties that hold in both directions.</summary>
+    public const string OwlSymmetricProperty = Owl + "SymmetricProperty";
+
+    /// <summary>owl:TransitiveProperty, the class of properties that reach on from thing to thing.</summary>
+    public const string OwlTransitiveProperty = Owl + "TransitiveProperty";
+
+    /// <summary>owl:ReflexiveProperty, the class of properties that everything has with itself.</summary>
+    public const string OwlReflexiveProperty = Owl + "ReflexiveProperty";
+
+    /// <summary>owl:AnnotationProperty, the class of properties that are only notes.</summary>
+    public const string OwlAnnotationProperty = Owl + "AnnotationProperty";
+
+    /// <summary>owl:Ontology, the class of ontologies.</summary>
+    public const string OwlOntology = Owl + "Ontology";
+
+    /// <summary>rdfs:Datatype, the class of datatypes.</summary>
+    public const string RdfsDatatype = Rdfs + "Datatype";
+
     /// <summary>xsd:string.</summary>
     public const string XsdString = Xsd + "string";
 

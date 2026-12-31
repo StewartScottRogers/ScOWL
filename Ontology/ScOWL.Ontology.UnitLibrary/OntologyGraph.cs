@@ -11,9 +11,13 @@ public sealed class OntologyGraph
 
     private OntologyGraph(IReadOnlyList<SourcedTriple> triples)
     {
+        Triples = triples;
         _bySubject = triples.ToLookup(sourced => sourced.Triple.Subject);
         _byPredicate = triples.ToLookup(sourced => sourced.Triple.Predicate);
     }
+
+    /// <summary>Gets every statement, once each, in the order of the files.</summary>
+    public IReadOnlyList<SourcedTriple> Triples { get; }
 
     /// <summary>Reads and merges files. The order of the files makes no difference to the meaning.</summary>
     /// <param name="sources">The files.</param>
