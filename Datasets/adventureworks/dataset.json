@@ -21,7 +21,8 @@
     "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
     "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
     "mariadb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
-    "mysql": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out."
+    "mysql": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "firebird": "Only SQL Server has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes."
   },
   "facts": [
     {
@@ -40,6 +41,9 @@
         },
         "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
         }
       }
     },
@@ -59,6 +63,9 @@
         },
         "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"PersonID\" IS NULL"
         }
       }
     },
@@ -78,6 +85,9 @@
         },
         "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"StoreID\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"StoreID\" IS NULL"
         }
       }
     },
@@ -97,6 +107,9 @@
         },
         "mysql": {
           "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales.SalesOrderHeader\""
         }
       }
     },
@@ -116,6 +129,9 @@
         },
         "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
         }
       }
     },
@@ -135,6 +151,9 @@
         },
         "mysql": {
           "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "firebird": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales.SalesOrderHeader\""
         }
       }
     },
@@ -154,6 +173,9 @@
         },
         "mysql": {
           "sql": "SELECT s.\"Name\" FROM \"Sales\".\"Store\" s JOIN \"Sales\".\"Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales\".\"SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        },
+        "firebird": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales.Store\" s JOIN \"Sales.Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales.SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
         }
       }
     },
@@ -173,6 +195,9 @@
         },
         "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Production\".\"Product\" WHERE \"Color\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Production.Product\" WHERE \"Color\" IS NULL"
         }
       }
     }

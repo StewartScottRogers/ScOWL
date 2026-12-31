@@ -30,13 +30,73 @@ public sealed class FirebirdEngine(NestRepository repository, NestStorage storag
             $"CREATE DATABASE '{PathOf(dataset)}' USER 'SYSDBA' DEFAULT CHARACTER SET UTF8;\n",
 
             // A new table can link to rows only once those are committed, and they to their table likewise.
-            .. statements.Select(statement => statement.StartsWith("CREATE ", StringComparison.Ordinal) ? $"COMMIT;\n{statement};\nCOMMIT;\n" : $"{statement};\n"),
+            .. statements.Select(statement => statement.StartsWith("CREATE ", StringComparison.Ordinal) || statement.StartsWith("ALTER ", StringComparison.Ordinal) ? $"COMMIT;\n{statement};\nCOMMIT;\n" : $"{statement};\n"),
             "COMMIT;\n",
             $"CREATE OR ALTER USER SYSDBA PASSWORD '{AdminPassword}';\n",
             $"CREATE USER reader PASSWORD '{ReaderPassword}';\n",
             .. dataset.Tables.Select(table => $"GRANT SELECT ON {Dialect.QuoteTable(table.Name)} TO USER reader;\n"),
             "COMMIT;\n",
         ]);
+    }
+
+    // Firebird reads no CSV, so the file that it is given holds an INSERT for each row.
+    /// <inheritdoc/>
+    protected override string WriteCopy(DatasetTable table, string file) => $"IN '{file}';\nCOMMIT";
+
+    /// <inheritdoc/>
+    protected override void WriteExportRow(TextWriter csv, DatasetTable table, IReadOnlyList<string?> row)
+    {
+        ArgumentNullException.ThrowIfNull(csv);
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(row);
+        csv.Write($"INSERT INTO {QuoteTable(table.Name)} VALUES ({string.Join(", ", row.Select((value, number) => Literal(value, table.Columns[number].Type)))});\n");
+    }
+
+    /// <inheritdoc/>
+    public override int MomentDigits => 4;
+
+    // isql drops the carriage return of a line break, so another character stands for it until the server has the text.
+    private static string Literal(string? value, string type) =>
+        value is not null && value.Contains('\r', StringComparison.Ordinal)
+            ? $"REPLACE({Pieces(value.Replace('\r', Placeholder), type)}, '{Placeholder}', ASCII_CHAR(13))"
+            : Pieces(value, type);
+
+    private const char Placeholder = '\uE000';
+
+    // One literal holds at most 32,765 bytes, so a long text is joined from pieces.
+    private static string Pieces(string? value, string type)
+    {
+        if (value is null)
+        {
+            return "NULL";
+        }
+
+        if (type == "bool")
+        {
+            return value == "1" ? "TRUE" : "FALSE";
+        }
+
+        static string Quoted(IEnumerable<char> text) => $"'{string.Concat(text).Replace("'", "''", StringComparison.Ordinal)}'";
+        const int Piece = 8000;
+        if (value.Length <= Piece)
+        {
+            return Quoted(value);
+        }
+
+        List<string> pieces = [];
+        for (int start = 0; start < value.Length;)
+        {
+            int length = Math.Min(Piece, value.Length - start);
+            if (start + length < value.Length && char.IsHighSurrogate(value[start + length - 1]))
+            {
+                length--;
+            }
+
+            pieces.Add(Quoted(value.Substring(start, length)));
+            start += length;
+        }
+
+        return $"CAST({pieces[0]} AS BLOB SUB_TYPE TEXT) || {string.Join(" || ", pieces.Skip(1))}";
     }
 
     /// <inheritdoc/>
@@ -71,9 +131,11 @@ public sealed class FirebirdEngine(NestRepository repository, NestStorage storag
     public override CatalogQueries Catalog { get; } = new(
         """
         SELECT '', TRIM(r.RDB$RELATION_NAME), TRIM(r.RDB$FIELD_NAME), CASE
+            WHEN f.RDB$FIELD_TYPE = 261 THEN 'BLOB SUB_TYPE TEXT'
             WHEN f.RDB$FIELD_TYPE = 37 THEN 'VARCHAR(' || f.RDB$CHARACTER_LENGTH || ')'
             WHEN f.RDB$FIELD_SUB_TYPE IN (1, 2) THEN 'DECIMAL(' || f.RDB$FIELD_PRECISION || ',' || (-f.RDB$FIELD_SCALE) || ')'
             WHEN f.RDB$FIELD_TYPE = 8 THEN 'INTEGER'
+            WHEN f.RDB$FIELD_TYPE = 16 THEN 'BIGINT'
             WHEN f.RDB$FIELD_TYPE = 23 THEN 'BOOLEAN'
             WHEN f.RDB$FIELD_TYPE = 12 THEN 'DATE'
             WHEN f.RDB$FIELD_TYPE = 35 THEN 'TIMESTAMP'
@@ -98,7 +160,7 @@ public sealed class FirebirdEngine(NestRepository repository, NestStorage storag
         """);
 
     /// <inheritdoc/>
-    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR{0}", ["decimal"] = "DECIMAL{0}" }, type);
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["moment"] = "TIMESTAMP", ["longtext"] = "BLOB SUB_TYPE TEXT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR{0}", ["decimal"] = "DECIMAL{0}" }, type);
 
     /// <inheritdoc/>
     public override DbConnection CreateConnection(string connectionString) => new FbConnection(connectionString);

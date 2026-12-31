@@ -17,7 +17,8 @@
     "duckdb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
     "mariadb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
     "mysql": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
-    "sqlserver": "Only PostgreSQL has this data's own types: here JSON, points, ranges and arrays are text, and a moment is in UTC with at most 6 digits of a second."
+    "sqlserver": "Only PostgreSQL has this data's own types: here JSON, points, ranges and arrays are text, and a moment is in UTC with at most 6 digits of a second.",
+    "firebird": "Only PostgreSQL has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes."
   },
   "facts": [
     {
@@ -26,6 +27,9 @@
       "answer": "5501",
       "engines": {
         "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""
+        },
+        "firebird": {
           "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""
         }
       }
@@ -37,6 +41,9 @@
       "engines": {
         "sqlite": {
           "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.airport_code NOT IN (SELECT departure_airport FROM \"bookings.routes\")"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.\"airport_code\" NOT IN (SELECT \"departure_airport\" FROM \"bookings.routes\")"
         }
       }
     },
@@ -47,6 +54,9 @@
       "engines": {
         "sqlite": {
           "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE status = 'Cancelled'"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE \"status\" = 'Cancelled'"
         }
       }
     },
@@ -57,6 +67,9 @@
       "engines": {
         "sqlite": {
           "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE actual_departure IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE \"actual_departure\" IS NULL"
         }
       }
     },
@@ -67,6 +80,9 @@
       "engines": {
         "sqlite": {
           "sql": "SELECT MAX(total_amount) FROM \"bookings.bookings\""
+        },
+        "firebird": {
+          "sql": "SELECT MAX(\"total_amount\") FROM \"bookings.bookings\""
         }
       }
     },
@@ -89,6 +105,9 @@
         },
         "sqlserver": {
           "sql": "SELECT TOP 1 JSON_VALUE(model, '$.en') FROM bookings.airplanes_data ORDER BY \"range\" DESC"
+        },
+        "firebird": {
+          "sql": "SELECT CAST(SUBSTRING(\"model\" FROM POSITION('\"en\": \"' IN \"model\") + 7 FOR POSITION('\"', \"model\", POSITION('\"en\": \"' IN \"model\") + 7) - POSITION('\"en\": \"' IN \"model\") - 7) AS VARCHAR(100)) FROM \"bookings.airplanes_data\" ORDER BY \"range\" DESC FETCH FIRST 1 ROWS ONLY"
         }
       }
     },
@@ -99,6 +118,9 @@
       "engines": {
         "sqlite": {
           "sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.ticket_no = t.ticket_no)"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.\"ticket_no\" = t.\"ticket_no\")"
         }
       }
     },
@@ -109,6 +131,9 @@
       "engines": {
         "sqlite": {
           "sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE fare_conditions = 'Business'"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE \"fare_conditions\" = 'Business'"
         }
       }
     }

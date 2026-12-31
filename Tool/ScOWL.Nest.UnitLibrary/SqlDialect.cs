@@ -50,7 +50,7 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 
     /// <summary>Gets the SQL of Firebird, which takes one row in an INSERT.</summary>
     public static SqlDialect Firebird { get; } = new(
-        new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["moment"] = "TIMESTAMP", ["longtext"] = "BLOB SUB_TYPE TEXT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
         string.Empty,
         QuoteWithQuotes,
         "TRUE",
@@ -58,7 +58,8 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
         parentsFirst: true,
         rowsPerInsert: 1,
         writesNull: false,
-        momentSeparator: " ");
+        momentSeparator: " ",
+        schemas: false);
 
     /// <summary>Gets the SQL of Oracle.</summary>
     public static SqlDialect Oracle { get; } = new(
@@ -75,6 +76,9 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
         QuoteWithQuotes,
         "TRUE",
         "FALSE");
+
+    /// <summary>Gets whether a dot in a table's name separates a schema.</summary>
+    public bool HasSchemas => schemas;
 
     /// <summary>Puts a name in quotes. A schema in front, as in Sales.Customer, is quoted by itself.</summary>
     /// <param name="table">A table of a dataset.</param>

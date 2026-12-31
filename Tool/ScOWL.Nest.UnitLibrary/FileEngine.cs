@@ -9,6 +9,9 @@ namespace ScOWL.Nest;
 public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
 {
     /// <inheritdoc/>
+    public virtual int MomentDigits => 6;
+
+    /// <inheritdoc/>
     public abstract string Name { get; }
 
     /// <summary>Gets the engine's SQL.</summary>
