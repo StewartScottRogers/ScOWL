@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: [BL-004]
 touches: [Ontologies/chinook]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-005: Extend the Chinook ontology toward what people ask
 
@@ -20,7 +20,7 @@ The Chinook ontology covers what people would ask about.
 
 ## Acceptance criteria
 
-- [ ] New questions cover the new parts, each answer checked with plain SQL, and their tests pass.
+- [x] New questions cover the new parts, each answer checked with plain SQL, and their tests pass.
 
 ## Notes
 
@@ -28,3 +28,4 @@ The Chinook ontology covers what people would ask about.
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 30b5dcc0.
+- 2026-12-31: Doing -> Done. Chinook links 56 of 64 columns in all 11 tables, with 5 new questions checked against SQL; all 283 tests pass.

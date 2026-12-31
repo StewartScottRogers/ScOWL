@@ -1,0 +1,6 @@
+# How many tracks are there of each media type?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?type (COUNT(?track) AS ?tracks) WHERE {
+  ?track ch:mediaType ?m .
+  ?m ch:name ?type
+} GROUP BY ?type ORDER BY DESC(?tracks) ?type

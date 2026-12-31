@@ -1,0 +1,7 @@
+# Which genres earned more than 100 dollars, and how much?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?genre (SUM(?price * ?quantity) AS ?revenue) WHERE {
+  ?sale ch:sold ?track ; ch:salePrice ?price ; ch:quantity ?quantity .
+  ?track ch:genre ?g .
+  ?g ch:name ?genre
+} GROUP BY ?genre HAVING (SUM(?price * ?quantity) > 100) ORDER BY DESC(?revenue) ?genre

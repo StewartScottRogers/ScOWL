@@ -61,3 +61,18 @@ ch:milliseconds a owl:DatatypeProperty ;
     rdfs:comment "How long the track lasts."@en ;
     rdfs:domain ch:Track ;
     rdfs:range xsd:integer .
+
+ch:MediaType a owl:Class ;
+    rdfs:label "Media type"@en ;
+    rdfs:comment "The kind of file a track is, such as an MPEG audio file."@en .
+
+ch:mediaType a owl:ObjectProperty ;
+    rdfs:label "media type"@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range ch:MediaType .
+
+ch:bytes a owl:DatatypeProperty ;
+    rdfs:label "bytes"@en ;
+    rdfs:comment "How large the file of the track is."@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range xsd:integer .

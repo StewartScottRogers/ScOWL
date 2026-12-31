@@ -1,18 +1,19 @@
 # Chinook
 
-A made-up music store. The ontology covers all of it but the files' formats and the contact details: 10 of its 11 tables. The words start with `ch:`, which is `http://example.com/chinook/`.
+A made-up music store. The ontology covers all 11 tables, and every column but street addresses, postal codes and fax numbers. The words start with `ch:`, which is `http://example.com/chinook/`.
 
 | Class | What it is | Table | Properties |
 |---|---|---|---|
 | `ch:Artist` | A band, an orchestra or a person | `Artist` | `ch:name` |
 | `ch:Album` | Tracks published together | `Album` | `ch:name`, `ch:madeBy`: an artist |
-| `ch:Track` | A recording for sale | `Track` | `ch:name`, `ch:onAlbum`, `ch:genre`, `ch:composer`, `ch:milliseconds` |
+| `ch:Track` | A recording for sale | `Track` | `ch:name`, `ch:onAlbum`, `ch:genre`, `ch:composer`, `ch:milliseconds`, `ch:bytes`, `ch:price`, `ch:mediaType`: a media type |
+| `ch:MediaType` | The kind of file | `MediaType` | `ch:name` |
 | `ch:Genre` | A kind of music | `Genre` | `ch:name` |
 | `ch:Playlist` | Tracks that go together | `Playlist`, `PlaylistTrack` | `ch:name`, `ch:contains`: a track |
-| `ch:Employee` | A person who works here | `Employee` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:reportsTo`: an employee |
-| `ch:Customer` | A person who buys | `Customer` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:helpedBy`: an employee |
-| `ch:Invoice` | One purchase | `Invoice` | `ch:billedTo`: a customer. `ch:invoiceDate`, `ch:total` |
-| `ch:Sale` | One line of an invoice | `InvoiceLine` | `ch:onInvoice`, `ch:sold`: a track. `ch:quantity` |
+| `ch:Employee` | A person who works here | `Employee` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:city`, `ch:state`, `ch:email`, `ch:phone`, `ch:jobTitle`, `ch:birthDate`, `ch:hireDate`, `ch:reportsTo`: an employee |
+| `ch:Customer` | A person who buys | `Customer` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:city`, `ch:state`, `ch:email`, `ch:phone`, `ch:company`, `ch:helpedBy`: an employee |
+| `ch:Invoice` | One purchase | `Invoice` | `ch:billedTo`: a customer. `ch:invoiceDate`, `ch:total`, `ch:billingCity`, `ch:billingState`, `ch:billingCountry` |
+| `ch:Sale` | One line of an invoice | `InvoiceLine` | `ch:onInvoice`, `ch:sold`: a track. `ch:quantity`, `ch:salePrice` |
 
 `ch:Person` is an employee or a customer.
 
@@ -23,5 +24,7 @@ A made-up music store. The ontology covers all of it but the files' formats and 
 - **Two playlists can have the same name.** There are two named Music with 3,290 tracks each. Group by the playlist as well as its name.
 - 71 artists have no album.
 - A track is also an episode of a television series.
+- **Two prices.** `ch:salePrice` is what a sale charged; `ch:price` is what the track costs now. Revenue is `ch:salePrice * ch:quantity`.
+- Many customers have no company or state. Put `OPTIONAL` around those.
 
 The same ontology works on SQLite, SQL Server and PostgreSQL, and the check asks every question on all three.

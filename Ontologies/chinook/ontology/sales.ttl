@@ -83,3 +83,75 @@ ch:quantity a owl:DatatypeProperty ;
     rdfs:label "quantity"@en ;
     rdfs:domain ch:Sale ;
     rdfs:range xsd:integer .
+
+ch:price a owl:DatatypeProperty ;
+    rdfs:label "price"@en ;
+    rdfs:comment "What the track costs now, in US dollars. What was charged in a sale is ch:salePrice."@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range xsd:decimal .
+
+ch:salePrice a owl:DatatypeProperty ;
+    rdfs:label "sale price"@en ;
+    rdfs:comment "What one copy was charged for in this sale, in US dollars. Revenue is this times ch:quantity."@en ;
+    rdfs:domain ch:Sale ;
+    rdfs:range xsd:decimal .
+
+ch:billingCity a owl:DatatypeProperty ;
+    rdfs:label "billing city"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingState a owl:DatatypeProperty ;
+    rdfs:label "billing state"@en ;
+    rdfs:comment "The state or province. Many invoices have none."@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingCountry a owl:DatatypeProperty ;
+    rdfs:label "billing country"@en ;
+    rdfs:comment "The country the invoice was billed to, in English. The United States are USA."@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:state a owl:DatatypeProperty ;
+    rdfs:label "state"@en ;
+    rdfs:comment "The state or province. Many customers have none."@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:email a owl:DatatypeProperty ;
+    rdfs:label "email"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:company a owl:DatatypeProperty ;
+    rdfs:label "company"@en ;
+    rdfs:comment "The company the customer buys for. Most have none."@en ;
+    rdfs:domain ch:Customer ;
+    rdfs:range xsd:string .
+
+ch:jobTitle a owl:DatatypeProperty ;
+    rdfs:label "job title"@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range xsd:string .
+
+ch:birthDate a owl:DatatypeProperty ;
+    rdfs:label "birth date"@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range xsd:dateTime .
+
+ch:hireDate a owl:DatatypeProperty ;
+    rdfs:label "hire date"@en ;
+    rdfs:comment "When the employee started."@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range xsd:dateTime .
