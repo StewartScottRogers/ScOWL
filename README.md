@@ -189,7 +189,7 @@ Names are different: PostgreSQL usually keeps them in small letters, and Oracle 
 
 ### Drafting a first ontology
 
-`scowl draft` reads the tables, columns and keys of a database, and writes an ontology with its links to them. It changes no file and no database. The command is new, and comes with the first release after 0.4.0-preview.3.
+`scowl draft` reads the tables, columns and keys of a database, and writes an ontology with its links to them. It changes no file and no database. The command is new in 0.4.0-preview.4.
 
 ```
 scowl draft --database sqlite --connection shop.db > shop.ttl
@@ -220,7 +220,7 @@ Grace,99.5
 
 ### Finding what the ontology leaves out
 
-`scowl check` goes from the ontology to the database, and `scowl coverage` goes the other way. It lists every table and column that no link uses, so that no question can reach them. The command is new, and comes with the first release after 0.4.0-preview.3. Here the shop's database has new columns and a new table since the draft:
+`scowl check` goes from the ontology to the database, and `scowl coverage` goes the other way. It lists every table and column that no link uses, so that no question can reach them. The command is new in 0.4.0-preview.4. Here the shop's database has new columns and a new table since the draft:
 
 ```
 scowl coverage --ontology shop.ttl --database sqlite --connection shop.db
@@ -236,7 +236,7 @@ Give a table to see only that one, as in `scowl coverage Customer`. Leaving some
 
 ### Seeing the SQL of a question
 
-`scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. The command is new, and comes with the first release after 0.4.0-preview.3.
+`scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. The command is new in 0.4.0-preview.4.
 
 It also warns about two mistakes that SPARQL allows. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
 
@@ -259,7 +259,7 @@ A variable that is mentioned only once is not always a mistake. In `?order aw:pl
 
 ### Testing saved questions
 
-`scowl test` asks every question in a folder, and compares each answer with the one that you expect. Run it after you change an ontology, or when you update ScOWL. The command is new, and comes with the first release after 0.4.0-preview.3.
+`scowl test` asks every question in a folder, and compares each answer with the one that you expect. Run it after you change an ontology, or when you update ScOWL. The command is new in 0.4.0-preview.4.
 
 Save each question as a `.rq` file, and its answer beside it as a `.csv` file with the same name. `scowl ask` writes such a file. Check it before you save it, because `scowl test` takes it for the truth.
 
