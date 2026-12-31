@@ -106,7 +106,14 @@ public sealed class PostgreSqlConnectionTests
             stream =>
             {
                 stream.Write(Accepted);
-                ReadMessage(stream);
+
+                // Whoever closes a connection with something unread in it can take the row away from the other side again.
+                const int MessagesOfAQuestion = 5;
+                for (int message = 0; message < MessagesOfAQuestion; message++)
+                {
+                    ReadMessage(stream);
+                }
+
                 stream.Write([.. types, .. row]);
             },
             encrypts: false,
