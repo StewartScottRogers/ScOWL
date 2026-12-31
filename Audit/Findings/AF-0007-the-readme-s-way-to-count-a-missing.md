@@ -1,9 +1,9 @@
 ---
 title: The README's way to count a missing number as zero fails for most number types
-status: proposed
+status: accepted
 area: documents
 severity: Medium
-tasks:
+tasks: BL-043
 ---
 
 The README says: "To count a missing number as zero, write `SUM(COALESCE(?price, 0))`."

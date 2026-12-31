@@ -1,9 +1,9 @@
 ---
 title: The MCP server cannot stop a question, and answers nothing while one runs
-status: proposed
+status: accepted
 area: code
 severity: Medium
-tasks:
+tasks: BL-044
 ---
 
 Give `scowl-mcp` a table of 20,000 rows, and call `ask` with a question that joins it with itself twice without a condition:
