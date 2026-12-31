@@ -367,9 +367,13 @@ The build stops when a format or database references another one, or when the en
 
 ## Read more
 
-- [ScOWLy: The ScOWL Cookbook](https://github.com/StewartScottRogers/ScOWLy) - the book for ScOWL. One recipe is planned, and none are written yet
+- [ScOWLy: The ScOWL Cookbook](https://scowly.ohreallymedia.com/) - the book for ScOWL, free to read online
 - [Surl](https://github.com/StewartScottRogers/Surl) - a sister project: the server for every request curl can make
 - [Snip](https://github.com/StewartScottRogers/Snip) - a sister project: one command line for files and data
+
+## Credits
+
+Palantir showed many businesses what an ontology can do when it is the foundation of a software platform, and its work is an influence on ScOWL; see [its overview of an ontology](https://www.palantir.com/docs/foundry/ontology/overview/). ScOWL itself is built on open standards from the World Wide Web Consortium (W3C): [OWL 2](https://www.w3.org/TR/owl2-overview/), [R2RML](https://www.w3.org/TR/r2rml/) and [SPARQL 1.1](https://www.w3.org/TR/sparql11-query/). ScOWL is not connected with or endorsed by Palantir.
 
 ## The name
 
