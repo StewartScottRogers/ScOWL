@@ -386,7 +386,10 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     }
 
     // One package with a tag for each database (decision 12).
-    private string? PublishedName(Dataset dataset) => Description.Registry is { } registry ? $"{registry}:{ShortName(dataset).Replace(':', '-')}" : null;
+    /// <summary>Gives the URL that a dataset's image is published under, or null if the engine publishes none.</summary>
+    /// <param name="dataset">The dataset, as this engine holds it.</param>
+    /// <returns>The URL.</returns>
+    public string? PublishedName(Dataset dataset) => Description.Registry is { } registry ? $"{registry}:{ShortName(dataset).Replace(':', '-')}" : null;
 
     private string ImageName(Dataset dataset) => $"scowl-nest/testdb-{ShortName(dataset)}";
 
