@@ -26,3 +26,19 @@ Below that, say how anybody can see it: the command, what happened and what was 
 | `closed` | Checked again after the fix, and gone |
 
 A status changes through a pull request, like everything on `master`.
+
+## Try a finding yourself
+
+[`Trial`](Trial) holds the small ontology and the SQLite database that the findings use. Every question in them begins with `PREFIX e: <http://e/>`:
+
+```
+sqlite3 trial.db < Audit/Trial/trial.sql
+scowl ask --ontology Audit/Trial/trial.ttl --database sqlite --connection trial.db --query "PREFIX e: <http://e/> SELECT ?x WHERE { ?i e:n ?x }"
+```
+
+## Checks so far
+
+**2026-12-30, version 0.4.0-preview.2 from nuget.org.** Nine findings.
+
+- **Covered:** answers to about 35 questions whose right answer is known, very long and deeply nested questions and files, XML that names other files or grows without end, broken input to the MCP server, keys in SQLite and SQL Server, packages with known faults (none), a search for tests without a check (none), the workflows, and the README's statements about calculating, refusing and the book.
+- **Not covered:** a reading of every line of code, the other databases, the network protocols of PostgreSQL, MySQL, MariaDB and Firebird against a hostile server, speed, macOS and Linux, and the rest of the README.
