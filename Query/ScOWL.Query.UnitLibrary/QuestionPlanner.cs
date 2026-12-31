@@ -208,7 +208,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
     private static QuestionPlan CreatePlan(Question question, List<PlanBlock> found)
     {
-        List<PlanBlock> blocks = AlignNumbers(question.Where.Variables(), found);
+        List<PlanBlock> blocks = AlignNumbers(question, found);
 
         // The answers to the patterns are a set, so the blocks must carry every variable, not only those asked for.
         SlotGroup[] groups = AssignSlots(question.Where.Variables(), blocks);
@@ -256,12 +256,34 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     }
 
     // In SUM(COALESCE(?price, 0)), the 0 must share a slot with the prices. In a slot of its own, nothing could add them up.
-    private static List<PlanBlock> AlignNumbers(IReadOnlyList<string> variables, List<PlanBlock> blocks)
+    private static List<PlanBlock> AlignNumbers(Question question, List<PlanBlock> blocks)
     {
-        Dictionary<string, HashSet<string>> datatypes = variables.ToDictionary(
+        Dictionary<string, HashSet<string>> datatypes = question.Where.Variables().ToDictionary(
             variable => variable,
             variable => blocks.Select(block => (block.Find(variable)?.Shape as LiteralShape)?.Datatype).OfType<string>().Where(TermComparison.IsNumeric).ToHashSet());
-        return [.. blocks.Select(block => block.WithNumbersLike(datatypes))];
+        Dictionary<string, BoundTerm> toAdd = [];
+        foreach (string variable in FindOnlyAdded(question))
+        {
+            BoundTerm[] numbers = [.. blocks.Select(block => block.Find(variable)).OfType<BoundTerm>().Where(Arithmetic.IsNumberOfTheDatabase).DistinctBy(term => term.Shape)];
+            if (numbers is [BoundTerm only])
+            {
+                toAdd.Add(variable, only);
+            }
+        }
+
+        return [.. blocks.Select(block => block.WithNumbersLike(datatypes, toAdd))];
+    }
+
+    // For a total or an average, 0 and 0.0 are the same. Everything else can show which of the two it was.
+    private static HashSet<string> FindOnlyAdded(Question question)
+    {
+        ILookup<bool, string> variables = question.Calculations
+            .Concat(question.GroupFilters.Select(filter => filter.Calculation))
+            .Where(calculation => calculation.Variable is not null)
+            .ToLookup(
+                calculation => calculation is { Function: AggregateFunction.Sum or AggregateFunction.Average, IsDistinct: false },
+                calculation => calculation.Variable!);
+        return [.. variables[true].Except(variables[false]).Except(question.GroupBy)];
     }
 
     // Asking how many there are has an answer when there are none: 0.
@@ -315,12 +337,12 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         SlotGroup slot = FindSlots(calculation, groups);
         if (slot.Shape is ChoiceShape)
         {
-            throw new QuestionException($"?{calculation.Variable} is a fixed value from the question or the ontology files. Only COUNT works on it.");
+            throw new QuestionException($"{NameOf(calculation)} is a fixed value from the question or the ontology files. Only COUNT works on it.");
         }
 
         if (slot.Shape is not LiteralShape shape)
         {
-            throw new QuestionException($"?{calculation.Variable} stands for things, not values. Only COUNT works on things.");
+            throw new QuestionException($"{NameOf(calculation)} stands for things, not values. Only COUNT works on things.");
         }
 
         if (calculation.Function is AggregateFunction.Minimum or AggregateFunction.Maximum)
@@ -331,7 +353,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         bool canBeNumber = shape.Language is null && (shape.Datatype is null || TermComparison.IsNumeric(shape.Datatype));
         if (!canBeNumber)
         {
-            throw new QuestionException($"?{calculation.Variable} does not hold numbers, so it has no total or average.");
+            throw new QuestionException($"{NameOf(calculation)} does not hold numbers, so it has no total or average.");
         }
 
         // A total of xsd:byte values can be too large for an xsd:byte, so it gets the general datatype.
@@ -348,8 +370,23 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         bool canUseFirstColumn = calculation is { Function: AggregateFunction.Count, IsDistinct: false };
         return found is [SlotGroup only] && (only.Count == 1 || canUseFirstColumn)
             ? only
-            : throw new QuestionException($"The values of ?{calculation.Variable} come from different kinds of columns, and ScOWL cannot calculate over them together yet.");
+            : throw new QuestionException($"{NameOf(calculation)} takes its values from different kinds of columns, and ScOWL cannot calculate over them together yet.");
     }
+
+    // A calculation that stands inside another one, as in SUM(?a * ?b), has a name that the question does not know.
+    private static string NameOf(Calculation calculation) => calculation.Variable?.Contains(' ') == true
+        ? $"What stands in {WordOf(calculation.Function)}(...)"
+        : $"?{calculation.Variable}";
+
+    private static string WordOf(AggregateFunction function) => function switch
+    {
+        AggregateFunction.Count => "COUNT",
+        AggregateFunction.Sum => "SUM",
+        AggregateFunction.Average => "AVG",
+        AggregateFunction.Minimum => "MIN",
+        AggregateFunction.Maximum => "MAX",
+        _ => throw new NotSupportedException($"Unknown function {function}."),
+    };
 
     // Each shape that a variable takes in any block gets slots of its own, so that texts and numbers never share a column.
     // Its fixed terms share one slot, which holds a number for each of them.

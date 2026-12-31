@@ -30,3 +30,4 @@ Audit finding AF-0007. The README recommends it, and it fails unless the price i
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: e3a7bab4 2e0c3402 48bae8ee 9a5d7932.

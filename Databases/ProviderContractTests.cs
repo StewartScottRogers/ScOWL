@@ -523,6 +523,26 @@ public abstract class ProviderContractTests
     }
 
     [TestMethod]
+    [DataRow("Price", NumberKind.Exact, 320.25)]
+    [DataRow("Size", NumberKind.Real, 1.0)]
+    public void Run_FixedZeroInTheSlotOfAColumn_IsAddedToItsNumbers(string column, NumberKind kind, double expected)
+    {
+        ColumnOperand id = new(new ColumnReference("t0", "Id"));
+        Comparison isLarge = new(id, ComparisonOperator.Greater, new ValueOperand(1L));
+        SelectBlock block = Select(["Id"]).Blocks[0];
+        ValueOperand zero = new(kind == NumberKind.Real ? 0.0 : 0m);
+        SelectBlock[] blocks =
+        [
+            block with { Conditions = [isLarge], Slots = [new ColumnSlot(id.Column), new ColumnSlot(new ColumnReference("t0", column))] },
+            block with { Conditions = [new Not(isLarge)], Slots = [new ColumnSlot(id.Column), new NumberSlot(new FixedNumberOperand(zero, kind))] },
+        ];
+
+        RelationalQuery query = Select(["Id"]) with { Blocks = blocks, Projection = [new AggregateOutput(AggregateFunction.Sum, 1, IsDistinct: false)], Grouping = [] };
+
+        Assert.AreEqual(expected, Convert.ToDouble(Run(query).Single()[0], System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [TestMethod]
     public void Run_ComparedCalculation_IsExactAndNeverFitsADivisionByZero()
     {
         Operand id = new ColumnOperand(new ColumnReference("t0", "Id"));

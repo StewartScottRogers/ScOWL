@@ -240,6 +240,47 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    [DataRow("xsd:decimal", NumberKind.Exact)]
+    [DataRow("xsd:double", NumberKind.Real)]
+    [DataRow("xsd:float", NumberKind.Real)]
+    [DataRow("xsd:int", NumberKind.Whole)]
+    [DataRow("xsd:long", NumberKind.Whole)]
+    public void Plan_TotalWithAFixedZero_GivesTheZeroTheDatatypeOfTheOthers(string datatype, NumberKind kind)
+    {
+        QuestionPlanner planner = CreatePlanner(Tables.Replace("rr:datatype xsd:integer", $"rr:datatype {datatype}", StringComparison.Ordinal));
+
+        RelationalQuery query = Plan("SELECT (SUM(COALESCE(?n, 0)) AS ?t) (AVG(COALESCE(?n, 0)) AS ?a) { ?s ex:motto ?m OPTIONAL { ?s ex:size ?n } }", planner).Query!;
+
+        foreach (AggregateOutput output in query.Projection.Cast<AggregateOutput>())
+        {
+            NumberSlot zero = query.Blocks.Select(block => block.Slots[output.Slot]).OfType<NumberSlot>().Single();
+            Assert.AreEqual(kind, zero.Number.Kind);
+            Assert.HasCount(1, query.Blocks.Select(block => block.Slots[output.Slot]).OfType<ColumnSlot>());
+        }
+    }
+
+    [TestMethod]
+    public void Plan_TotalWithAFixedZero_KnowsTheDatatypeFromTheOntologyToo()
+    {
+        RelationalQuery query = Plan("SELECT (SUM(COALESCE(?r, 0)) AS ?t) { ?s ex:motto ?m OPTIONAL { ?s ex:rate ?r } }").Query!;
+
+        int slot = ((AggregateOutput)query.Projection.Single()).Slot;
+        Assert.AreEqual(NumberKind.Real, query.Blocks.Select(block => block.Slots[slot]).OfType<NumberSlot>().Single().Number.Kind);
+    }
+
+    // The largest one is answered as it is, so an xsd:integer 0 must not turn into an xsd:decimal.
+    [TestMethod]
+    [DataRow("SUM(COALESCE(?n, 0.5))", "What stands in SUM(...)")]
+    [DataRow("MAX(COALESCE(?n, 0.5))", "What stands in MAX(...)")]
+    [DataRow("SUM(DISTINCT COALESCE(?n, 0.5))", "What stands in SUM(...)")]
+    public void Plan_NumbersThatCannotShareASlot_AreRefusedInTheWordsOfTheQuestion(string calculation, string expected)
+    {
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => Plan($"SELECT ({calculation} AS ?t) {{ ?s ex:motto ?m OPTIONAL {{ ?s ex:size ?n }} }}"));
+
+        Assert.StartsWith(expected, exception.Message);
+    }
+
+    [TestMethod]
     [DataRow("IF({0} = ?n, 1, 2)", "too large")]
     [DataRow("CONCAT(IF(?n > 1, ?m, 'b'), {0})", "different cases")]
     public void Plan_CasesThatMultiply_AreRefusedInsteadOfFillingTheMemory(string pattern, string expected)
