@@ -16,16 +16,18 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `gaps` | Our own: missing values | all |
 | `names` | Our own: names that are hard to quote | all |
 | `chinook` | A music store, 11 tables | all |
-| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server |
-| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server |
+| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, SQLite, DuckDB |
+| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, SQLite, DuckDB |
 | `sakila` | A DVD rental shop, 15 tables | all |
 | `northwind` | Microsoft's small trading company, 13 tables | all |
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
-| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL |
+| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQLite, DuckDB |
 
 You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; In Oracle, `gaps` and `names` differ a little: see below. SQLite and DuckDB are files and need no Docker.
 
 Oracle cannot store an empty text or put a double quote in a name. So in `oracle/gaps` the one empty subtitle is NULL, and in `oracle/names` the column `Say "What"]` is called `Say 'What']`. `scowl-nest describe` says so, and gives Oracle's own known answers.
+
+`adventureworks`, `wideworldimporters` and `airline` also differ outside their own engine: special types such as geography, XML and JSON are text there, and a moment keeps at most 6 digits of a second. `scowl-nest describe` says how. Their rows come from the [data-1 release](https://github.com/StewartScottRogers/ScOWL-Nest/releases/tag/data-1).
 
 **[AGENTS.md](AGENTS.md) has every command and rule**, for people as well as agents. [Docs/Adding.md](Docs/Adding.md) says how to add a dataset or an engine.
 

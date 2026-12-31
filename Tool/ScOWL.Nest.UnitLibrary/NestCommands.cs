@@ -68,6 +68,7 @@ public sealed class NestCommands
                 ["status"] => await StatusAsync().ConfigureAwait(false),
                 ["down", string id] => await DownAsync(id).ConfigureAwait(false),
                 ["publish"] => await PublishAsync().ConfigureAwait(false),
+                ["export", string database, string file] => await ExportAsync(database, file).ConfigureAwait(false),
                 ["record", string database] => await RecordAsync(database).ConfigureAwait(false),
                 ["verify", string database] => await VerifyAsync(database).ConfigureAwait(false),
                 _ => throw new NestException(NestExitCode.NotUnderstood, "The command line was not understood.", Usage),
@@ -198,6 +199,28 @@ public sealed class NestCommands
         try
         {
             return new { recorded = await new DatabaseCheck(engine, dataset, set.Databases[0], _storage).RecordAsync().ConfigureAwait(false) };
+        }
+        finally
+        {
+            await StopSetAsync(set).ConfigureAwait(false);
+        }
+    }
+
+    // Not in the usage text: only someone who publishes the rows of a backup runs it.
+    private async Task<object> ExportAsync(string name, string file)
+    {
+        (IDatabaseEngine engine, Dataset dataset) = FindDatabase(name);
+        if (dataset.Description.Backup is null)
+        {
+            throw new NestException(NestExitCode.NotUnderstood, $"{name} has its rows already, so there is nothing to export.", $"scowl-nest describe {name}");
+        }
+
+        DatabaseSet set = await StartSetAsync([name], TimeSpan.FromMinutes(180)).ConfigureAwait(false);
+        try
+        {
+            long rows = await new DatabaseCheck(engine, dataset, set.Databases[0], _storage).ExportAsync(Path.GetFullPath(file)).ConfigureAwait(false);
+            await using FileStream written = File.OpenRead(file);
+            return new { exported = Path.GetFullPath(file), rows, bytes = written.Length, sha256 = Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(written).ConfigureAwait(false)) };
         }
         finally
         {

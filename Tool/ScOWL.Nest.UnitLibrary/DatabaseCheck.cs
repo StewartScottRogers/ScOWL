@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -23,7 +24,7 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
     public long RowsCompared { get; private set; }
 
     /// <summary>Gets what the values were compared with.</summary>
-    public string ComparedWith => dataset.Description.Backup is null ? "the source rows" : $"the hashes in {HashFile}";
+    public string ComparedWith => dataset.Description.Backup is not null ? $"the hashes in {HashFile}" : dataset.Description.Export is null ? "the source rows" : "the exported rows";
 
     /// <summary>Runs every check.</summary>
     /// <returns>What is wrong. Nothing when the database is right.</returns>
@@ -42,7 +43,11 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
         {
             await reader.OpenAsync().ConfigureAwait(false);
             await CheckKnownAnswersAsync(reader, wrong).ConfigureAwait(false);
-            if (isShaped && dataset.Description.Backup is null)
+            if (isShaped && dataset.Description is { Backup: null, Export: { } export })
+            {
+                await CompareExportAsync(reader, export, wrong).ConfigureAwait(false);
+            }
+            else if (isShaped && dataset.Description.Backup is null)
             {
                 await CompareRowsAsync(reader, wrong).ConfigureAwait(false);
             }
@@ -189,15 +194,86 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
         while (await rows.ReadAsync().ConfigureAwait(false))
         {
             RowsCompared++;
-            string text = Join(Enumerable.Range(0, rows.FieldCount).Select(number => rows.IsDBNull(number) ? null : rows.GetString(number)));
-            byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
-            for (int part = 0; part < sum.Length; part++)
+            Add(sum, Join(Enumerable.Range(0, rows.FieldCount).Select(number => rows.IsDBNull(number) ? null : rows.GetString(number))));
+        }
+
+        return Write(sum);
+    }
+
+    private static void Add(ulong[] sum, string row)
+    {
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(row));
+        for (int part = 0; part < sum.Length; part++)
+        {
+            sum[part] = unchecked(sum[part] + BitConverter.ToUInt64(hash, part * 8));
+        }
+    }
+
+    private static string Write(ulong[] sum) => string.Concat(sum.Select(part => part.ToString("x16", CultureInfo.InvariantCulture)));
+
+    // Millions of rows do not fit in memory, so each side is one sum of the hashes of its rows.
+    private async Task CompareExportAsync(DbConnection reader, DatasetExport export, List<string> wrong)
+    {
+        bool approximate = engine.Name == "sqlite";
+        using ZipArchive zip = await ZipFile.OpenReadAsync(await storage.DownloadAsync(export.Url, export.Sha256).ConfigureAwait(false)).ConfigureAwait(false);
+        foreach (DatasetTable table in dataset.Tables)
+        {
+            ulong[] expected = new ulong[4];
+            foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table))
             {
-                sum[part] = unchecked(sum[part] + BitConverter.ToUInt64(hash, part * 8));
+                Add(expected, Join(table.Columns.Select((column, number) => CellText.Of((object?)row[number], column.Type, approximate))));
+            }
+
+            ulong[] actual = new ulong[4];
+            await using DbCommand command = Command(reader, $"SELECT {string.Join(", ", table.Columns.Select(column => engine.QuoteColumn(column.Name)))} FROM {engine.QuoteTable(table.Name)}");
+            await using DbDataReader rows = await command.ExecuteReaderAsync().ConfigureAwait(false);
+            while (await rows.ReadAsync().ConfigureAwait(false))
+            {
+                RowsCompared++;
+                Add(actual, Join(table.Columns.Select((column, number) => CellText.Of(rows.GetValue(number), column.Type, approximate))));
+            }
+
+            if (Write(expected) != Write(actual))
+            {
+                wrong.Add($"Values in {table.Name} are not those of the export");
+            }
+        }
+    }
+
+    /// <summary>Writes the rows of a backup to a zip with a CSV file for each table, for other engines to load.</summary>
+    /// <param name="file">The zip to make.</param>
+    /// <returns>How many rows were written.</returns>
+    public async Task<long> ExportAsync(string file)
+    {
+        await using DbConnection reader = engine.CreateConnection(database.Connection);
+        await reader.OpenAsync().ConfigureAwait(false);
+        long written = 0;
+        await using (FileStream stream = File.Create(file))
+        {
+            using ZipArchive zip = new(stream, ZipArchiveMode.Create);
+            foreach (DatasetTable table in dataset.Tables)
+            {
+                await using StreamWriter csv = new(zip.CreateEntry($"{table.Name}.csv").Open(), new UTF8Encoding(false));
+                RowFiles.Write(csv, [.. table.Columns.Select(column => column.Name)]);
+                await using DbCommand command = Command(reader, $"SELECT {WriteAsText(table)} FROM {engine.QuoteTable(table.Name)}");
+                await using DbDataReader rows = await command.ExecuteReaderAsync().ConfigureAwait(false);
+                long count = 0;
+                while (await rows.ReadAsync().ConfigureAwait(false))
+                {
+                    RowFiles.Write(csv, [.. Enumerable.Range(0, rows.FieldCount).Select(number => rows.IsDBNull(number) ? null : rows.GetString(number))]);
+                    count++;
+                }
+
+                if (count != table.Rows)
+                {
+                    throw new NestException(NestExitCode.Failed, $"{table.Name} gave {count} rows, and tables.json says {table.Rows}.", $"scowl-nest verify {database.Database}");
+                }
+
+                written += count;
             }
         }
 
-        return string.Concat(sum.Select(part => part.ToString("x16", CultureInfo.InvariantCulture)));
+        return written;
     }
 
     // The server writes every value as text, so that types that .NET has no class for are compared as well.
@@ -226,7 +302,7 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
     private async Task CheckSchemaAsync(DbConnection admin, List<string> wrong)
     {
         // A dataset's own name has no schema, and a backup's has one.
-        string Name(string schema, string table) => dataset.Tables.Any(candidate => candidate.Name.Contains('.', StringComparison.Ordinal)) ? $"{schema}.{table}" : table;
+        string Name(string schema, string table) => schema.Length > 0 && dataset.Tables.Any(candidate => candidate.Name.Contains('.', StringComparison.Ordinal)) ? $"{schema}.{table}" : table;
         List<string[]> columns = await ReadAsync(admin, engine.Catalog.Columns).ConfigureAwait(false);
         List<string[]> keys = await ReadAsync(admin, engine.Catalog.PrimaryKeys).ConfigureAwait(false);
         List<string[]> links = await ReadAsync(admin, engine.Catalog.ForeignKeys).ConfigureAwait(false);

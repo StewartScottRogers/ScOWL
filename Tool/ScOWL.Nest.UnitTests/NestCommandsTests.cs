@@ -78,7 +78,6 @@ public sealed class NestCommandsTests
     [TestMethod]
     [DataRow(NestExitCode.NotPrepared, "scowl-nest prepare sqlite/names", "up", "sqlite/names")]
     [DataRow(NestExitCode.NotUnderstood, "scowl-nest list", "up", "sqlite/nothing")]
-    [DataRow(NestExitCode.NotUnderstood, "scowl-nest list", "up", "sqlite/adventureworks")]
     [DataRow(NestExitCode.NotUnderstood, "scowl-nest list", "up", "gaps")]
     [DataRow(NestExitCode.NotUnderstood, "--minutes", "up", "sqlite/gaps", "--minutes", "0")]
     [DataRow(NestExitCode.NotUnderstood, "scowl-nest list", "up", "--minutes", "5")]
