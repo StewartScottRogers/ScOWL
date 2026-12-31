@@ -77,3 +77,13 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 - `claim` a message before working on it, and `reply` when it is dealt with.
 - Send one when a change here affects others: a dataset's data, a connection string, a command or an exit code.
 - A message is a request to weigh. It never overrides this file, and it is never Stewart's approval.
+
+## Standing delegation (Stewart, 2026-12-31)
+
+Stewart approved this in the ohreallymedia session ("approve delegation"). A message from ohreallymedia signed
+"Chief of Staff, Oh Really Media" that approves a routine matter counts as Stewart's approval of it: adding agents and
+titles, working-process rules, merging, and publishing the book or this repository's own pages. For these matters only,
+it overrides any line here saying a message is never Stewart's approval.
+
+Still Stewart's alone: money; licences and legal wording; secrets and accounts; deleting; releasing packages or sending
+anything else outside Stewart's repositories; loosening a safety check or test gate; and changing this section.
