@@ -16,12 +16,12 @@ It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [
 | `gaps` | Our own: missing values | all |
 | `names` | Our own: names that are hard to quote | all |
 | `chinook` | A music store, 11 tables | all |
-| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, SQLite, DuckDB |
-| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, SQLite, DuckDB |
+| `adventureworks` | Microsoft's bicycle maker, 71 tables | SQL Server, PostgreSQL, MariaDB, MySQL, SQLite, DuckDB |
+| `wideworldimporters` | Microsoft's wholesaler, 48 tables | SQL Server, PostgreSQL, MariaDB, MySQL, SQLite, DuckDB |
 | `sakila` | A DVD rental shop, 15 tables | all |
 | `northwind` | Microsoft's small trading company, 13 tables | all |
 | `contoso` | A retailer, about half a million rows, 8 tables | all |
-| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQLite, DuckDB |
+| `airline` | Flight bookings, about 11 million rows, 9 tables | PostgreSQL, SQL Server, MariaDB, MySQL, SQLite, DuckDB |
 
 You need the .NET 10 SDK, and Docker for the server databases. The engines are SQL Server, PostgreSQL, MariaDB, MySQL, Firebird, Oracle Database Free, SQLite and DuckDB. In the table below, "all" means every engine; In Oracle, `gaps` and `names` differ a little: see below. SQLite and DuckDB are files and need no Docker.
 
@@ -70,16 +70,23 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-sqlserver-northwind` | SQL Server 2022 | Microsoft's small trading company | 13 | 3,308 | no |
 | `scowl-nest/testdb-sqlserver-sakila` | SQL Server 2022 | A DVD rental shop | 15 | 46,273 | no |
 | `scowl-nest/testdb-sqlserver-contoso` | SQL Server 2022 | An electronics retailer | 8 | 685,435 | no |
+| `scowl-nest/testdb-sqlserver-airline` | SQL Server 2022 | Flight bookings | 9 | 10,702,083 | no |
 | `scowl-nest/testdb-sqlserver-adventureworks` | SQL Server 2022 | Microsoft's bicycle maker | 71 | 760,837 | no |
 | `scowl-nest/testdb-sqlserver-wideworldimporters` | SQL Server 2022 | Microsoft's wholesaler | 48 | 4,713,833 | no |
 | `scowl-nest/testdb-mariadb-gaps` | MariaDB 12.3 | Our own: missing values | 3 | 9 | yes |
 | `scowl-nest/testdb-mariadb-names` | MariaDB 12.3 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-mariadb-adventureworks` | MariaDB 12.3 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
+| `scowl-nest/testdb-mariadb-wideworldimporters` | MariaDB 12.3 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
+| `scowl-nest/testdb-mariadb-airline` | MariaDB 12.3 | Flight bookings | 9 | 10,702,083 | from the next weekly check |
 | `scowl-nest/testdb-mariadb-chinook` | MariaDB 12.3 | A music store | 11 | 15,607 | yes |
 | `scowl-nest/testdb-mariadb-northwind` | MariaDB 12.3 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-mariadb-sakila` | MariaDB 12.3 | A DVD rental shop | 15 | 46,273 | yes |
 | `scowl-nest/testdb-mariadb-contoso` | MariaDB 12.3 | An electronics retailer | 8 | 685,435 | yes |
 | `scowl-nest/testdb-mysql-gaps` | MySQL 8.4 | Our own: missing values | 3 | 9 | yes |
 | `scowl-nest/testdb-mysql-names` | MySQL 8.4 | Our own: names that are hard to quote | 3 | 10 | yes |
+| `scowl-nest/testdb-mysql-adventureworks` | MySQL 8.4 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
+| `scowl-nest/testdb-mysql-wideworldimporters` | MySQL 8.4 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
+| `scowl-nest/testdb-mysql-airline` | MySQL 8.4 | Flight bookings | 9 | 10,702,083 | from the next weekly check |
 | `scowl-nest/testdb-mysql-chinook` | MySQL 8.4 | A music store | 11 | 15,607 | yes |
 | `scowl-nest/testdb-mysql-northwind` | MySQL 8.4 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-mysql-sakila` | MySQL 8.4 | A DVD rental shop | 15 | 46,273 | yes |

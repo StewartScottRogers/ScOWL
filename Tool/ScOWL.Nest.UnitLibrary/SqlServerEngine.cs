@@ -55,6 +55,18 @@ public sealed class SqlServerEngine(NestRepository repository, NestStorage stora
         "DECLARE @off nvarchar(max) = (SELECT STRING_AGG(CONVERT(nvarchar(max), N'ALTER SECURITY POLICY ' + QUOTENAME(SCHEMA_NAME(schema_id)) + N'.' + QUOTENAME(name) + N' WITH (STATE = OFF)'), N'; ') FROM sys.security_policies); EXEC (@off)",
     ];
 
+    // SQL Server on Linux cannot be told that a file is UTF-8, so it gets UTF-16.
+    /// <inheritdoc/>
+    protected override System.Text.Encoding ExportEncoding => System.Text.Encoding.Unicode;
+
+    // In BULK INSERT's CSV an empty field is a missing value.
+    /// <inheritdoc/>
+    protected override string WriteCopy(DatasetTable table, string file)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return $"BULK INSERT {QuoteTable(table.Name)} FROM '{file}' WITH (FORMAT = 'CSV', FIELDQUOTE = '\"', DATAFILETYPE = 'widechar', ROWTERMINATOR = '\\n', KEEPNULLS, TABLOCK)";
+    }
+
     /// <inheritdoc/>
     protected override RunningDatabase Connect(Dataset dataset, string container, string port)
     {
@@ -111,7 +123,7 @@ public sealed class SqlServerEngine(NestRepository repository, NestStorage stora
         """);
 
     /// <inheritdoc/>
-    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "int", ["bool"] = "bit", ["date"] = "date", ["datetime"] = "datetime2", ["text"] = "nvarchar{0}", ["decimal"] = "decimal{0}" }, type);
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "int", ["bigint"] = "bigint", ["moment"] = "datetime2", ["longtext"] = "nvarchar(max)", ["bool"] = "bit", ["date"] = "date", ["datetime"] = "datetime2", ["text"] = "nvarchar{0}", ["decimal"] = "decimal{0}" }, type);
 
     /// <inheritdoc/>
     public override DbConnection CreateConnection(string connectionString) => new SqlConnection(connectionString);

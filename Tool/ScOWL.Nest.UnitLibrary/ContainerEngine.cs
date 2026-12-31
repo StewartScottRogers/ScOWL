@@ -139,6 +139,7 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
         {
             // Docker's shell needs Unix line ends, whatever this checkout has.
             string text = await File.ReadAllTextAsync(Path.Combine(repository.EngineFolder(Name), name)).ConfigureAwait(false);
+            text = name == "load.sh" && dataset.Description is { Backup: null, Export: not null } ? AllowCopy(text) : text;
             await File.WriteAllTextAsync(Path.Combine(context, name), text.ReplaceLineEndings("\n")).ConfigureAwait(false);
         }
 
@@ -271,6 +272,19 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     protected virtual string WriteCopy(DatasetTable table, string file) =>
         throw new NestException(NestExitCode.Failed, $"{Name} cannot load exported rows yet.", "scowl-nest list");
 
+    /// <summary>Gets the encoding of the CSV that <see cref="WriteCopy"/> loads.</summary>
+    protected virtual Encoding ExportEncoding => new UTF8Encoding(false);
+
+    /// <summary>Writes one row of the CSV that <see cref="WriteCopy"/> loads.</summary>
+    /// <param name="csv">Where to write.</param>
+    /// <param name="row">The values. Null is a missing value.</param>
+    protected virtual void WriteExportRow(TextWriter csv, IReadOnlyList<string?> row) => RowFiles.Write(csv, row);
+
+    /// <summary>Changes load.sh for a build that loads exported rows.</summary>
+    /// <param name="script">The engine's load.sh.</param>
+    /// <returns>The script to run.</returns>
+    protected virtual string AllowCopy(string script) => script;
+
     // The tables first without links, then their rows, then the links, so that the order of the rows does not matter.
     private async Task<IEnumerable<string>> WriteExportAsync(Dataset dataset, DatasetExport export, string context, List<string> written)
     {
@@ -288,11 +302,11 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
             string file = Path.Combine(context, name);
             written.Add(file);
             long count = 0;
-            await using (StreamWriter csv = new(file, false, new UTF8Encoding(false)))
+            await using (StreamWriter csv = new(file, false, ExportEncoding))
             {
                 foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table))
                 {
-                    RowFiles.Write(csv, row);
+                    WriteExportRow(csv, row);
                     count++;
                 }
             }
