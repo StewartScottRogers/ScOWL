@@ -14,7 +14,8 @@ map:Person
         [ rr:predicate wwi:email ; rr:objectMap [ rr:column "EmailAddress" ] ] ,
         [ rr:predicate wwi:phone ; rr:objectMap [ rr:column "PhoneNumber" ] ] ,
         [ rr:predicate wwi:preferredName ; rr:objectMap [ rr:column "PreferredName" ] ] ,
-        [ rr:predicate wwi:fax ; rr:objectMap [ rr:column "FaxNumber" ] ] .
+        [ rr:predicate wwi:fax ; rr:objectMap [ rr:column "FaxNumber" ] ] ,
+        [ rr:predicate wwi:otherLanguages ; rr:objectMap [ rr:column "OtherLanguages" ] ] .
 
 map:Country
     rr:logicalTable [ rr:tableName "Application.Countries" ] ;
@@ -181,7 +182,8 @@ map:Invoice
         [ rr:predicate wwi:dryItems ; rr:objectMap [ rr:column "TotalDryItems" ] ] ,
         [ rr:predicate wwi:chillerItems ; rr:objectMap [ rr:column "TotalChillerItems" ] ] ,
         [ rr:predicate wwi:deliveredAt ; rr:objectMap [ rr:column "ConfirmedDeliveryTime" ] ] ,
-        [ rr:predicate wwi:receivedBy ; rr:objectMap [ rr:column "ConfirmedReceivedBy" ] ] .
+        [ rr:predicate wwi:receivedBy ; rr:objectMap [ rr:column "ConfirmedReceivedBy" ] ] ,
+        [ rr:predicate wwi:deliveryInstructions ; rr:objectMap [ rr:column "DeliveryInstructions" ] ] .
 
 map:InvoiceLine
     rr:logicalTable [ rr:tableName "Sales.InvoiceLines" ] ;
@@ -263,7 +265,9 @@ map:StockItem
         [ rr:predicate wwi:quantityPerOuter ; rr:objectMap [ rr:column "QuantityPerOuter" ] ] ,
         [ rr:predicate wwi:barcode ; rr:objectMap [ rr:column "Barcode" ] ] ,
         [ rr:predicate wwi:weight ; rr:objectMap [ rr:column "TypicalWeightPerUnit" ] ] ,
-        [ rr:predicate wwi:marketingComment ; rr:objectMap [ rr:column "MarketingComments" ] ] .
+        [ rr:predicate wwi:marketingComment ; rr:objectMap [ rr:column "MarketingComments" ] ] ,
+        [ rr:predicate wwi:tags ; rr:objectMap [ rr:column "Tags" ] ] ,
+        [ rr:predicate wwi:customFields ; rr:objectMap [ rr:column "CustomFields" ] ] .
 
 map:Holding
     rr:logicalTable [ rr:tableName "Warehouse.StockItemHoldings" ] ;

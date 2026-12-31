@@ -11,10 +11,11 @@ Microsoft's sample wholesaler. The ontology covers 30 of its 48 tables. The word
 | Class | What it is | Main properties |
 |---|---|---|
 | `wwi:Customer` | A shop that buys | `wwi:name`, `wwi:category`, `wwi:buyingGroup`, `wwi:city` |
+| `wwi:Person` | Staff and contacts | `wwi:name`, `wwi:otherLanguages` |
 | `wwi:Order` | What a customer asks for | `wwi:placedBy`, `wwi:orderDate`, `wwi:salesPerson` |
-| `wwi:Invoice` | What is charged | `wwi:invoiceFor`: an order. `wwi:invoicedTo`, `wwi:invoiceDate` |
+| `wwi:Invoice` | What is charged | `wwi:invoiceFor`: an order. `wwi:invoicedTo`, `wwi:invoiceDate`, `wwi:deliveryInstructions` |
 | `wwi:InvoiceLine` | A product on an invoice | `wwi:partOf`, `wwi:item`, `wwi:quantity`, `wwi:amount`, `wwi:lineProfit` |
-| `wwi:StockItem` | A product | `wwi:name`, `wwi:suppliedBy`, `wwi:inGroup`, `wwi:onHand`, `wwi:hasColor` |
+| `wwi:StockItem` | A product | `wwi:name`, `wwi:suppliedBy`, `wwi:inGroup`, `wwi:onHand`, `wwi:hasColor`, `wwi:tags`, `wwi:customFields` |
 | `wwi:PurchaseOrder` | What is bought | `wwi:orderedFrom`: a supplier. `wwi:orderDate` |
 | `wwi:StockMovement` | Goods in or out | `wwi:item`, `wwi:quantity`, `wwi:movedAt`, `wwi:transactionType` |
 
@@ -28,6 +29,7 @@ Microsoft's sample wholesaler. The ontology covers 30 of its 48 tables. The word
 - A transaction's `wwi:amount` is negative for a payment from a customer.
 - Who is invoiced and who pays can differ: `wwi:invoicedTo` and `wwi:billedTo`.
 - Many cities share a name.
+- **Tags, other languages and custom fields are JSON in one text.** Find a value with `CONTAINS`.
 - **A customer or supplier has two addresses.** `wwi:city`, `wwi:street` and `wwi:postalCode` are for delivery. `wwi:postalCity`, `wwi:postalBox` and `wwi:postalBoxCode` are for letters.
 - **Several people are on a sale:** `wwi:salesPerson`, `wwi:contactPerson`, `wwi:pickedBy` (order) and `wwi:packedBy` (invoice).
 

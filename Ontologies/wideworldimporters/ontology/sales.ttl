@@ -246,3 +246,9 @@ wwi:finalizationDate a owl:DatatypeProperty ;
     rdfs:label "finalization date"@en ;
     rdfs:comment "When a transaction was settled. Missing while open."@en ;
     rdfs:range xsd:date .
+
+wwi:deliveryInstructions a owl:DatatypeProperty ;
+    rdfs:label "delivery instructions"@en ;
+    rdfs:comment "Where the driver is told to bring it."@en ;
+    rdfs:domain wwi:Invoice ;
+    rdfs:range xsd:string .

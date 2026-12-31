@@ -226,3 +226,9 @@ wwi:alternateContact a owl:ObjectProperty ;
     rdfs:label "alternate contact"@en ;
     rdfs:comment "Many customers have none."@en ;
     rdfs:range wwi:Person .
+
+wwi:otherLanguages a owl:DatatypeProperty ;
+    rdfs:label "other languages"@en ;
+    rdfs:comment "The other languages a person speaks, as a JSON list in one text. Only some people have it."@en ;
+    rdfs:domain wwi:Person ;
+    rdfs:range xsd:string .

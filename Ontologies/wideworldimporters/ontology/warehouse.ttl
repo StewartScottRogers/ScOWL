@@ -212,3 +212,15 @@ wwi:marketingComment a owl:DatatypeProperty ;
     rdfs:comment "Few have one."@en ;
     rdfs:domain wwi:StockItem ;
     rdfs:range xsd:string .
+
+wwi:tags a owl:DatatypeProperty ;
+    rdfs:label "tags"@en ;
+    rdfs:comment "Words about the product, as a JSON list in one text, such as Vintage."@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .
+
+wwi:customFields a owl:DatatypeProperty ;
+    rdfs:label "custom fields"@en ;
+    rdfs:comment "More facts as JSON in one text, such as the country of manufacture."@en ;
+    rdfs:domain wwi:StockItem ;
+    rdfs:range xsd:string .
