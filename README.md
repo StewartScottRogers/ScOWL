@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,621 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 987 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,632 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 998 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
@@ -134,6 +134,7 @@ The question does not say that some buyers are people and others are stores, or 
 | `scowl draft` | Writes [a first ontology](#drafting-a-first-ontology) for a database |
 | `scowl ask` | Answers a SPARQL question |
 | `scowl explain` | Shows the SQL that a question becomes, [without running it](#seeing-the-sql-of-a-question) |
+| `scowl test` | Compares the answers to [saved questions](#testing-saved-questions) with the ones you expect |
 | `scowl status`, `--version`, `--help` | About ScOWL itself |
 
 | Option | Meaning |
@@ -142,6 +143,7 @@ The question does not say that some buyers are people and others are stores, or 
 | `--database <kind>` | `sqlserver`, `postgresql`, `mysql`, `mariadb`, `oracle`, `firebird`, `duckdb` or `sqlite` |
 | `--connection <information>` | For SQL Server, an ODBC connection string. For PostgreSQL, `Host=myserver;Database=mydatabase;Username=me;Password=secret` or a `postgresql://` address. For MySQL, the same settings or a `mysql://` address. For MariaDB, the same settings or a `mariadb://` address. For Oracle, the same settings, with the name of the service as the `Database`, or an ODBC connection string with `DBQ=`. For Firebird, the same settings, with the path or the alias that the database has on the server. For DuckDB and SQLite, the path of the file. To keep a password off the command line, set the variable `SCOWL_CONNECTION` instead |
 | `--base <IRI>` | What the names in a draft begin with. `http://example.com/` unless you say otherwise |
+| `--questions <folder>` | The saved questions that `scowl test` asks |
 | `--query <SPARQL>` or `--query-file <file>` | The question |
 | `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
 | `--most-answers <number>` | Stops after that many answers, and says so |
@@ -151,7 +153,7 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | Exit code | Meaning |
 |---|---|
 | 0 | The command succeeded |
-| 1 | The work could not be done, or `check` found a missing column |
+| 1 | The work could not be done, `check` found a missing column, or `test` found a wrong answer |
 | 2 | The command line was not understood |
 
 SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. MySQL needs nothing either, and was tested with versions 8.0, 8.4 and 9.7. MariaDB needs nothing, and was tested with versions 10.6, 11.8 and 12.3. ScOWL cannot sign in to MariaDB as a user whose sign-in is `ed25519` or `parsec`. Oracle needs Oracle Database 23ai or later, and [Oracle's Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html): the Basic Light package and the ODBC package of the same version. On Windows, run `odbc_install.exe` from its folder as an administrator. Elsewhere it also needs unixODBC, and `odbc_update_ini.sh` from its folder registers the driver. It was tested on Linux with Oracle Database Free 26ai and driver 23.26, and has not been tried on Windows and macOS. Firebird needs nothing, and was tested with versions 4 and 5. ScOWL signs in with Firebird's Srp, not with the older `Legacy_Auth`. DuckDB needs [its own library](https://duckdb.org/install), the one for C and C++: `duckdb.dll`, `libduckdb.so` or `libduckdb.dylib`. Put it beside `scowl`, or in a folder of the `PATH` on Windows and in `/usr/local/lib` elsewhere. It was tested with versions 1.5 and 2.0. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
@@ -238,6 +240,25 @@ WHERE t0.[CustomerID] IS NOT NULL
 
 A variable that is mentioned only once is not always a mistake. In `?order aw:placedBy ?customer`, a `?customer` that nothing else needs only says that there is one.
 
+### Testing saved questions
+
+`scowl test` asks every question in a folder, and compares each answer with the one that you expect. Run it after you change an ontology, or when you update ScOWL. The command is new, and comes with the first release after 0.4.0-preview.3.
+
+Save each question as a `.rq` file, and its answer beside it as a `.csv` file with the same name. `scowl ask` writes such a file. Check it before you save it, because `scowl test` takes it for the truth.
+
+```
+scowl test --ontology shop.ttl --database sqlite --connection shop.db --questions questions
+```
+
+```
+WRONG  questions\customers.rq
+       1 row missing: Linus
+right  questions\spent.rq
+1 of 2 questions have the expected answer.
+```
+
+The exit code is 0 only when every answer is right. A question without a `.csv` file counts as wrong, and a folder without questions is a failure. Values are compared as texts, so `1.50` is not `1.5`. The order of the rows counts only when the question has `ORDER BY`. Rows that are equal in everything that `ORDER BY` names can come in any order, so name enough to tell all rows apart.
+
 ### No SQL in ontology files
 
 R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
@@ -301,7 +322,7 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `Hosts/Mcp/` | The MCP server: `scowl-mcp` (`ScOWL.Mcp`), and the library it is built on |
 | `CommandLine/Abstractions/` | What a command is: its interface, its input and output, and the exit codes |
 | `CommandLine/Cli/` | Help, version, and finding the command to run |
-| `CommandLine/Commands/` | `describe`, `check`, `draft`, `ask` and `explain` |
+| `CommandLine/Commands/` | `describe`, `check`, `draft`, `ask`, `explain` and `test` |
 | `CommandLine/Composition/` | The lists of commands, formats and databases. The only place that knows them all |
 | `Foundation/`, `Rdf/` | The base error type, and RDF statements with the `IRdfReader` that every format implements |
 | `Formats/` | One folder for each ontology format |

@@ -1,6 +1,7 @@
 using ScOWL.Command.Abstractions;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Formats.Turtle;
+using ScOWL.Foundation;
 
 namespace ScOWL.Commands;
 
@@ -351,6 +352,59 @@ public sealed class OntologyCommandTests
         Assert.StartsWith("-- ScOWL sends no SQL.", _output.ToString());
     }
 
+    [TestMethod]
+    [DataRow(Query, "name,s", "The names are s,name, and expected were name,s.")]
+    [DataRow(Query, "s,name\nx:/2,B\nx:/1,\"A\"\"\n,\"", null)]
+    [DataRow(Query + " ORDER BY ?name", "s,name\r\nx:/1,\"A\"\"\r\n,\"\r\nx:/2,B\r\n", null)]
+    [DataRow(Query + " ORDER BY ?name", "s,name\nx:/2,B\nx:/1,\"A\"\"\n,\"", "The rows are right, but not their order. Row 1 is x:/1,\"A\"\"\\n,\", and expected was x:/2,B.")]
+    [DataRow(Query, "s,name\nx:/2,B\nx:/2,B", "1 row missing: x:/2,B|1 row too many: x:/1,\"A\"\"\\n,\"")]
+    [DataRow(Query, "s,name", "2 rows too many. The first: x:/1,\"A\"\"\\n,\"")]
+    [DataRow(Query, "", "The file with the expected answer is empty. It needs at least the line with the names.")]
+    [DataRow(Query, "s,\"name", "There is no expected answer in saved/a.csv: a quotation mark in it has no end.")]
+    [DataRow(Query, null, "There is no expected answer in saved/a.csv: Cannot read saved/a.csv")]
+    public void Test_Answer_IsComparedWithTheExpectedOne(string query, string? expectedAnswer, string? problems)
+    {
+        _database.Rows = [[1L, "A\"\n,"], [2L, "B"]];
+        _files.Add("saved/a.rq", query);
+        if (expectedAnswer is not null)
+        {
+            _files.Add("saved/a.csv", expectedAnswer);
+        }
+
+        int exitCode = Test();
+
+        string[] expected = problems is null
+            ? ["right  saved/a.rq", "1 of 1 questions have the expected answer."]
+            : ["WRONG  saved/a.rq", .. problems.Split('|').Select(problem => "       " + problem), "0 of 1 questions have the expected answer."];
+        CollectionAssert.AreEqual(expected, OutputLines());
+        Assert.AreEqual(problems is null ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure, exitCode);
+    }
+
+    [TestMethod]
+    public void Test_QuestionThatIsNoSparql_IsWrongAndTheOthersAreStillAsked()
+    {
+        _database.Rows = [[1L, "A"]];
+        _files.Add("saved/a.rq", "SELECT");
+        _files.Add("saved/b.rq", Query);
+        _files.Add("saved/b.csv", "s,name\nx:/1,A\n");
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, Test());
+
+        Assert.AreEqual("WRONG  saved/a.rq", OutputLines()[0]);
+        CollectionAssert.AreEqual(new[] { "right  saved/b.rq", "1 of 2 questions have the expected answer." }, OutputLines()[^2..]);
+    }
+
+    [TestMethod]
+    public void Test_FolderWithoutQuestions_IsAFailure()
+    {
+        Assert.AreEqual(ScOWLExitCodes.Failure, Test());
+
+        Assert.Contains("There are no questions (.rq) in saved.", _error.ToString());
+    }
+
+    private int Test() =>
+        Run(new TestCommand([new TurtleReader()], _files, [_database], _ => null), "--ontology", "shop", "--database", "fake", "--connection", "x", "--questions", "saved");
+
     private int Explain(string query) =>
         Run(new ExplainCommand([new TurtleReader()], _files, [_database], _ => null), "--ontology", "shop", "--database", "fake", "--connection", "x", "--query", query);
 
@@ -375,9 +429,9 @@ public sealed class OntologyCommandTests
         public void Add(string path, string text) => _texts[path] = text;
 
         public IReadOnlyList<string> List(string path, IReadOnlyList<string> extensions) =>
-            _texts.ContainsKey(path) ? [path] : [.. _texts.Keys.Where(file => file.StartsWith(path + "/", StringComparison.Ordinal))];
+            _texts.ContainsKey(path) ? [path] : [.. _texts.Keys.Where(file => file.StartsWith(path + "/", StringComparison.Ordinal) && extensions.Contains(Path.GetExtension(file)))];
 
-        public TextReader Open(string path) => new StringReader(_texts[path]);
+        public TextReader Open(string path) => _texts.TryGetValue(path, out string? text) ? new StringReader(text) : throw new ScOWLException($"Cannot read {path}");
 
         public string BaseIriOf(string path) => "http://base.example/" + path;
     }

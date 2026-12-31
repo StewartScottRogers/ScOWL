@@ -17,5 +17,6 @@ public static class CommandCatalogue
         new DraftCommand(DatabaseCatalogue.All, Environment.GetEnvironmentVariable),
         new ExplainCommand(ReaderCatalogue.All, Files, DatabaseCatalogue.All, Environment.GetEnvironmentVariable),
         new StatusCommand(),
+        new TestCommand(ReaderCatalogue.All, Files, DatabaseCatalogue.All, Environment.GetEnvironmentVariable),
     ];
 }
