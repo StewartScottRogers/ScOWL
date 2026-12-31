@@ -31,3 +31,4 @@ ScOWLy asked for four commands, and Stewart approved all of them on 2026-12-31: 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing. Criteria at claim: 672465b0 07ea634b 63fe9973 4a624f86 80c911de.
