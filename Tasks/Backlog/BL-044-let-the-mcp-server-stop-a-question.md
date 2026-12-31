@@ -3,7 +3,7 @@ id: BL-044
 title: Let the MCP server stop a question
 priority: Normal
 assignee: Claude
-depends-on: []
+depends-on: [BL-045]
 touches: [Hosts/Mcp]
 created: 2026-12-31
 completed:
@@ -30,3 +30,5 @@ Audit finding AF-0004. `McpServer.cs` passes `CancellationToken.None` to the com
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: ac740387 d62d58c0 51a72961 0b8b0755.
+- 2026-12-31: Doing -> Backlog. No database can stop a question that waits, so BL-045 comes first.
