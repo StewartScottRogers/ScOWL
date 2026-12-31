@@ -13,46 +13,62 @@
       "WWI_Log": "wwi_log.ldf"
     }
   },
+  "export": {
+    "url": "https://github.com/StewartScottRogers/ScOWL-Nest/releases/download/data-1/wideworldimporters.zip",
+    "sha256": "8cdd1ed4b597f6bce58bd4058c68096b6d12063b49e64cc07b30e051b014a9e2"
+  },
+  "differences": {
+      "sqlite": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"Application.Cities\", is one name in double quotes.",
+      "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out."
+  },
   "facts": [
     {
       "about": "Customers: all of them, though the backup hides them by sales territory",
       "sql": "SELECT COUNT(*) FROM Sales.Customers",
-      "answer": "663"
+      "answer": "663",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Customers\""}}
     },
     {
       "about": "Customers in no buying group",
       "sql": "SELECT COUNT(*) FROM Sales.Customers WHERE BuyingGroupID IS NULL",
-      "answer": "261"
+      "answer": "261",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE BuyingGroupID IS NULL"}}
     },
     {
       "about": "Customers whose bills go to another customer",
       "sql": "SELECT COUNT(*) FROM Sales.Customers WHERE BillToCustomerID <> CustomerID",
-      "answer": "400"
+      "answer": "400",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE BillToCustomerID <> CustomerID"}}
     },
     {
       "about": "Orders that have no invoice",
       "sql": "SELECT COUNT(*) FROM Sales.Orders o WHERE NOT EXISTS (SELECT 1 FROM Sales.Invoices i WHERE i.OrderID = o.OrderID)",
-      "answer": "3085"
+      "answer": "3085",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales.Invoices\" i WHERE i.OrderID = o.OrderID)"}}
     },
     {
       "about": "Orders that have a backorder",
       "sql": "SELECT COUNT(*) FROM Sales.Orders WHERE BackorderOrderID IS NOT NULL",
-      "answer": "7538"
+      "answer": "7538",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE BackorderOrderID IS NOT NULL"}}
     },
     {
       "about": "All invoice lines together",
       "sql": "SELECT CAST(SUM(ExtendedPrice) AS decimal(18,2)) FROM Sales.InvoiceLines",
-      "answer": "198043439.45"
+      "answer": "198043439.45",
+      "engines": {"sqlite": {"sql": "SELECT CAST(SUM(ExtendedPrice) AS decimal(18,2)) FROM \"Sales.InvoiceLines\""}}
     },
     {
       "about": "Stock items without a colour",
       "sql": "SELECT COUNT(*) FROM Warehouse.StockItems WHERE ColorID IS NULL",
-      "answer": "99"
+      "answer": "99",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE ColorID IS NULL"}}
     },
     {
       "about": "The customer invoiced for the most",
       "sql": "SELECT TOP 1 c.CustomerName FROM Sales.Customers c JOIN Sales.Invoices i ON i.CustomerID = c.CustomerID JOIN Sales.InvoiceLines l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC",
-      "answer": "Tailspin Toys (Inguadona, MN)"
+      "answer": "Tailspin Toys (Inguadona, MN)",
+      "engines": {"sqlite": {"sql": "SELECT c.CustomerName FROM \"Sales.Customers\" c JOIN \"Sales.Invoices\" i ON i.CustomerID = c.CustomerID JOIN \"Sales.InvoiceLines\" l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC LIMIT 1"}, "duckdb": {"sql": "SELECT c.CustomerName FROM Sales.Customers c JOIN Sales.Invoices i ON i.CustomerID = c.CustomerID JOIN Sales.InvoiceLines l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC LIMIT 1"}}
     }
   ]
 }

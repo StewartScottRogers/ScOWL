@@ -23,7 +23,8 @@ public static class Fingerprint
         ArgumentNullException.ThrowIfNull(dataset);
         ArgumentNullException.ThrowIfNull(dialect);
         DatasetDescription description = dataset.Description;
-        string? elsewhere = description.Backup?.Sha256 ?? (description.Download is { } download ? $"{download.Sha256} {download.CleanText} {RowReader}" : null);
+        string? elsewhere = description.Backup?.Sha256 ?? (description.Download is { } download ? $"{download.Sha256} {download.CleanText} {RowReader}" : null)
+            ?? (description.Export is { } export ? $"{export.Sha256} {RowReader}" : null);
         IEnumerable<string> data = description.Backup is not null
             ? []
             : dialect.WriteStatements(dataset, elsewhere is null ? dataset.ReadRows(null) : null);

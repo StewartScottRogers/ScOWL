@@ -8,46 +8,62 @@
     "url": "https://edu.postgrespro.ru/demo-20250901-3m.sql.gz",
     "sha256": "fe341811a2f8e19765b9841accda7652ee897cbc7e7f749496d82a32e9729e9b"
   },
+  "export": {
+    "url": "https://github.com/StewartScottRogers/ScOWL-Nest/releases/download/data-1/airline.zip",
+    "sha256": "a26cb3380cbd53898a6ae1c129e23f9dfee6395a02d676be2aa4dccf70492927"
+  },
+  "differences": {
+      "sqlite": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"bookings.airplanes_data\", is one name in double quotes.",
+      "duckdb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out."
+  },
   "facts": [
     {
       "about": "Airports",
       "sql": "SELECT COUNT(*) FROM bookings.airports_data",
-      "answer": "5501"
+      "answer": "5501",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""}}
     },
     {
       "about": "Airports that no route leaves from",
       "sql": "SELECT COUNT(*) FROM bookings.airports_data a WHERE a.airport_code NOT IN (SELECT departure_airport FROM bookings.routes)",
-      "answer": "5428"
+      "answer": "5428",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.airport_code NOT IN (SELECT departure_airport FROM \"bookings.routes\")"}}
     },
     {
       "about": "Flights that were cancelled",
       "sql": "SELECT COUNT(*) FROM bookings.flights WHERE status = 'Cancelled'",
-      "answer": "121"
+      "answer": "121",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE status = 'Cancelled'"}}
     },
     {
       "about": "Flights that have not departed: no actual departure",
       "sql": "SELECT COUNT(*) FROM bookings.flights WHERE actual_departure IS NULL",
-      "answer": "10772"
+      "answer": "10772",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE actual_departure IS NULL"}}
     },
     {
       "about": "The largest total of a booking",
       "sql": "SELECT MAX(total_amount) FROM bookings.bookings",
-      "answer": "915250.00"
+      "answer": "915250.00",
+      "engines": {"sqlite": {"sql": "SELECT MAX(total_amount) FROM \"bookings.bookings\""}}
     },
     {
       "about": "The airplane model with the longest range, in English",
       "sql": "SELECT model ->> 'en' FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1",
-      "answer": "Airbus A350-1000"
+      "answer": "Airbus A350-1000",
+      "engines": {"sqlite": {"sql": "SELECT json_extract(model, '$.en') FROM \"bookings.airplanes_data\" ORDER BY range DESC LIMIT 1"}, "duckdb": {"sql": "SELECT json_extract_string(model, '$.en') FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1"}}
     },
     {
       "about": "Tickets without a boarding pass",
       "sql": "SELECT COUNT(*) FROM bookings.tickets t WHERE NOT EXISTS (SELECT 1 FROM bookings.boarding_passes b WHERE b.ticket_no = t.ticket_no)",
-      "answer": "1032282"
+      "answer": "1032282",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.ticket_no = t.ticket_no)"}}
     },
     {
       "about": "Seats of business class in all airplanes",
       "sql": "SELECT COUNT(*) FROM bookings.seats WHERE fare_conditions = 'Business'",
-      "answer": "207"
+      "answer": "207",
+      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE fare_conditions = 'Business'"}}
     }
   ]
 }

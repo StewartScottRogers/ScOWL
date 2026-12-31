@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using System.IO.Compression;
 
 namespace ScOWL.Nest;
 
@@ -56,6 +57,15 @@ public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
         string? download = dataset.Description.Download is { } source ? await storage.DownloadAsync(source.Url, source.Sha256).ConfigureAwait(false) : null;
         string partial = $"{file}.partial";
         File.Delete(partial);
+        if (dataset.Description is { Backup: null, Export: { } export })
+        {
+            string zip = await storage.DownloadAsync(export.Url, export.Sha256).ConfigureAwait(false);
+            await using DbConnection target = Open(partial);
+            await target.OpenAsync().ConfigureAwait(false);
+            using ZipArchive rows = await ZipFile.OpenReadAsync(zip).ConfigureAwait(false);
+            await LoadExportAsync(target, dataset, rows).ConfigureAwait(false);
+        }
+        else
         await using (DbConnection connection = Open(partial))
         {
             await connection.OpenAsync().ConfigureAwait(false);
@@ -72,6 +82,26 @@ public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
         }
 
         File.Move(partial, file);
+    }
+
+    /// <summary>Creates and fills the tables of a dataset whose rows are an export.</summary>
+    /// <param name="connection">A new, open database.</param>
+    /// <param name="dataset">The dataset, with portable types.</param>
+    /// <param name="rows">The export.</param>
+    /// <returns>A task that ends when everything is loaded.</returns>
+    protected abstract Task LoadExportAsync(DbConnection connection, Dataset dataset, ZipArchive rows);
+
+    /// <summary>Runs one statement.</summary>
+    /// <param name="connection">An open connection.</param>
+    /// <param name="sql">The statement.</param>
+    /// <returns>A task that ends when it has run.</returns>
+    protected static async Task RunAsync(DbConnection connection, string sql)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        await using DbCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.CommandTimeout = 0;
+        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

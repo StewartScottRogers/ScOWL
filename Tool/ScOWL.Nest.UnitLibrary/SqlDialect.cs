@@ -15,7 +15,8 @@ namespace ScOWL.Nest;
 /// <param name="rowsPerInsert">How many rows one INSERT holds.</param>
 /// <param name="writesNull">Whether a column that may be missing says NULL, which not every engine takes.</param>
 /// <param name="momentSeparator">What stands between the date and the time of a datetime value.</param>
-public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types, string textPrefix, Func<string, string> quote, string yes = "1", string no = "0", bool parentsFirst = false, int rowsPerInsert = 500, bool writesNull = true, string momentSeparator = "T")
+/// <param name="schemas">Whether a dot in a table's name separates a schema. Without, it is part of the name.</param>
+public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types, string textPrefix, Func<string, string> quote, string yes = "1", string no = "0", bool parentsFirst = false, int rowsPerInsert = 500, bool writesNull = true, string momentSeparator = "T", bool schemas = true)
 {
     /// <summary>Gets the SQL of SQL Server.</summary>
     public static SqlDialect SqlServer { get; } = new(
@@ -25,13 +26,14 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 
     /// <summary>Gets the SQL of SQLite, which has no types for dates and truth: they are text, and 0 or 1.</summary>
     public static SqlDialect Sqlite { get; } = new(
-        new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "DATETIME", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
         string.Empty,
-        QuoteWithQuotes);
+        QuoteWithQuotes,
+        schemas: false);
 
     /// <summary>Gets the SQL of DuckDB.</summary>
     public static SqlDialect DuckDb { get; } = new(
-        new Dictionary<string, string> { ["int"] = "INTEGER", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
+        new Dictionary<string, string> { ["int"] = "INTEGER", ["bigint"] = "BIGINT", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP", ["text"] = "VARCHAR", ["decimal"] = "DECIMAL" },
         string.Empty,
         QuoteWithQuotes,
         "TRUE",
@@ -80,7 +82,7 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
     public string QuoteTable(string table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        return string.Join('.', table.Split('.').Select(quote));
+        return schemas ? string.Join('.', table.Split('.').Select(quote)) : quote(table);
     }
 
     /// <summary>Puts a column's name in quotes.</summary>
@@ -151,7 +153,7 @@ public sealed partial class SqlDialect(IReadOnlyDictionary<string, string> types
 
     private static string QuoteWithQuotes(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 
-    private string WriteCreate(DatasetTable table)
+    internal string WriteCreate(DatasetTable table)
     {
         StringBuilder sql = new($"CREATE TABLE {QuoteTable(table.Name)} (");
         sql.AppendJoin(", ", table.Columns.Select(column => $"{quote(column.Name)} {WriteType(column.Type)}{(column.Nullable ? writesNull ? " NULL" : string.Empty : " NOT NULL")}"));

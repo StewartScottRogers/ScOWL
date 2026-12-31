@@ -22,6 +22,11 @@ public sealed record EngineAnswer(string? Sql = null, string? Answer = null);
 /// <param name="Files">For SQL Server: the logical files in the backup, and the file name each one gets.</param>
 public sealed record DatasetBackup(string Engine, string Database, string Url, string Sha256, IReadOnlyDictionary<string, string>? Files = null);
 
+/// <summary>The rows of a backup, as <c>scowl-nest export</c> wrote them, for engines that cannot load the backup.</summary>
+/// <param name="Url">Where the zip is downloaded from.</param>
+/// <param name="Sha256">What the download must hash to.</param>
+public sealed record DatasetExport(string Url, string Sha256);
+
 /// <summary>Rows that are downloaded instead of being kept in git, in one file that every engine is loaded from.</summary>
 /// <param name="Url">Where it is downloaded from.</param>
 /// <param name="Sha256">What the download must hash to.</param>
@@ -65,6 +70,7 @@ public sealed record DatasetTable(
 /// <param name="Backup">The backup that holds the data, when it is not in rows/.</param>
 /// <param name="Download">The file that holds the rows, when they are not in rows/.</param>
 /// <param name="Differences">For an engine that cannot hold the data as it is: how it differs there, in words.</param>
+/// <param name="Export">The rows of the backup, for other engines.</param>
 public sealed record DatasetDescription(
     string About,
     string Tests,
@@ -72,7 +78,8 @@ public sealed record DatasetDescription(
     IReadOnlyList<KnownAnswer> Facts,
     DatasetBackup? Backup = null,
     DatasetDownload? Download = null,
-    IReadOnlyDictionary<string, string>? Differences = null);
+    IReadOnlyDictionary<string, string>? Differences = null,
+    DatasetExport? Export = null);
 
 /// <summary>A dataset: one folder in Datasets/.</summary>
 /// <param name="Name">The folder's name.</param>
@@ -86,18 +93,32 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
 
     /// <summary>Tells whether an engine can load this dataset.</summary>
     /// <param name="engine">The engine's name.</param>
-    /// <returns>True for every engine, or only for its own when the data is a backup.</returns>
-    public bool FitsEngine(string engine) => Description.Backup is null || Description.Backup.Engine == engine;
+    /// <returns>True for every engine; for a backup, its own engine and those that load its exported rows.</returns>
+    public bool FitsEngine(string engine) =>
+        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb");
 
-    /// <summary>Gives the dataset as one engine holds it. Oracle allows no double quote in a name.</summary>
+    /// <summary>
+    /// Gives the dataset as one engine holds it. A backup's types become portable ones elsewhere, DuckDB takes only
+    /// some foreign keys, and Oracle allows no double quote in a name.
+    /// </summary>
     /// <param name="engine">The engine's name.</param>
     /// <returns>The dataset with the engine's names and known answers.</returns>
     public Dataset For(string engine)
     {
         static string Name(string name) => name.Replace('"', '\'');
-        IReadOnlyList<DatasetTable> tables = engine != "oracle" ? Tables :
+        bool isExport = Description.Backup is { } backup && backup.Engine != engine;
+        IReadOnlyList<DatasetTable> held = !isExport ? Tables :
         [
-            .. Tables.Select(table => table with
+            .. Tables.Select(table => table with { Columns = [.. table.Columns.Select(column => column with { Type = PortableTypes.Of(column.Type) })] }),
+        ];
+        if (isExport && engine == "duckdb")
+        {
+            held = OrderForDuckDb(held);
+        }
+
+        IReadOnlyList<DatasetTable> tables = engine != "oracle" ? held :
+        [
+            .. held.Select(table => table with
             {
                 Columns = [.. table.Columns.Select(column => column with { Name = Name(column.Name) })],
                 PrimaryKey = table.PrimaryKey is { } key ? [.. key.Select(Name)] : null,
@@ -110,7 +131,37 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
                 ? new KnownAnswer(fact.About, own.Sql ?? fact.Sql, own.Answer ?? fact.Answer)
                 : fact with { Engines = null }),
         ];
-        return this with { Tables = tables, Description = Description with { Facts = facts } };
+        return this with { Tables = tables, Description = Description with { Facts = facts, Backup = isExport ? null : Description.Backup } };
+    }
+
+    // DuckDB links only tables of one schema, only to their key, only to a table that exists already, and a row can
+    // not be checked against its own table while it is loaded. The other links are left out.
+    private static List<DatasetTable> OrderForDuckDb(IReadOnlyList<DatasetTable> tables)
+    {
+        static string Schema(string name) => name.Contains('.', StringComparison.Ordinal) ? name.Split('.')[0] : string.Empty;
+        Dictionary<string, DatasetTable> byName = tables.ToDictionary(table => table.Name);
+        List<DatasetTable> waiting =
+        [
+            .. tables.Select(table => table with
+            {
+                ForeignKeys = [.. (table.ForeignKeys ?? []).Where(link => link.Table != table.Name && Schema(link.Table) == Schema(table.Name)
+                    && byName[link.Table].PrimaryKey is { } key && key.SequenceEqual(link.References))],
+            }),
+        ];
+        List<DatasetTable> ordered = [];
+        HashSet<string> placed = [];
+        while (waiting.Count > 0)
+        {
+            DatasetTable? next = waiting.FirstOrDefault(table => table.ForeignKeys!.All(link => placed.Contains(link.Table)));
+
+            // Tables that link to each other in a circle: one of them gives up its link to a table that is not there yet.
+            next ??= waiting[0] with { ForeignKeys = [.. waiting[0].ForeignKeys!.Where(link => placed.Contains(link.Table))] };
+            waiting.RemoveAt(waiting.FindIndex(table => table.Name == next.Name));
+            ordered.Add(next);
+            placed.Add(next.Name);
+        }
+
+        return ordered;
     }
 
     /// <summary>Reads the rows of every table.</summary>

@@ -38,9 +38,10 @@ public static class CellText
         switch (type.Split('(')[0])
         {
             case "int":
+            case "bigint":
                 return Convert.ToDecimal(value, invariant).ToString("0.############################", invariant);
             case "bool":
-                return Convert.ToBoolean(value, invariant) ? "1" : "0";
+                return value is "1" || (value is not "0" && Convert.ToBoolean(value, invariant)) ? "1" : "0";
             case "decimal":
                 decimal number = Convert.ToDecimal(value, invariant);
 
