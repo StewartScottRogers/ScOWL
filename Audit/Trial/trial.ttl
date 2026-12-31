@@ -1,0 +1,6 @@
+# The small ontology that the findings use. trial.sql makes its database.
+@prefix rr: <http://www.w3.org/ns/r2rml#> . @prefix e: <http://e/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix owl: <http://www.w3.org/2002/07/owl#> .
+e:Thing a owl:Class . e:Item a owl:Class ; rdfs:subClassOf e:Thing .
+e:P rr:logicalTable [ rr:tableName "Item" ] ; rr:subjectMap [ rr:template "http://e/i/{Id}" ; rr:class e:Item ] ;
+ rr:predicateObjectMap [ rr:predicate e:name ; rr:objectMap [ rr:column "Name" ] ] , [ rr:predicate e:price ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:decimal ] ] ,
+ [ rr:predicate e:day ; rr:objectMap [ rr:column "Day" ; rr:datatype xsd:date ] ] , [ rr:predicate e:parent ; rr:objectMap [ rr:template "http://e/i/{Parent}" ] ] , [ rr:predicate e:n ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:integer ] ] .

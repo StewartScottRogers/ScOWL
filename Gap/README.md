@@ -26,3 +26,10 @@ Below that, say how anybody can see it: the command, what happened and what was 
 | `closed` | Checked again after the fix, and gone |
 
 A status changes through a pull request, like everything on `master`.
+
+## Checks so far
+
+**2026-12-30, version 0.4.0-preview.2 from nuget.org.** Twelve findings. The questions are for the trial in [`Audit/Trial`](../Audit/Trial).
+
+- **Covered:** the forms, patterns, aggregates and functions of a SPARQL 1.1 `SELECT`, the terms of R2RML, and the usual statements of RDFS and OWL 2. The program was asked each time.
+- **Not covered:** SPARQL's updates, which a read-only program does not need, SPARQL 1.2, data ranges and keys in OWL, other formats of ontology files, and databases that ScOWL does not know.

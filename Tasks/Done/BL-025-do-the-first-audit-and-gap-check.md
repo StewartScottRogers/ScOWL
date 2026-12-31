@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Audit, Gap]
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-025: Do the first audit and gap check
 
@@ -20,10 +20,10 @@ Stewart asked for it on 2026-12-30. `Audit/README.md` and `Gap/README.md` say ho
 
 ## Acceptance criteria
 
-- [ ] The code, the tests, the security and the documents of ScOWL were checked, and every fault found is a file in `Audit/Findings` that says how to see it.
-- [ ] SPARQL 1.1 `SELECT`, R2RML and OWL were compared with what ScOWL accepts, by asking the program, and every gap is in a file in `Gap/Findings`.
-- [ ] Every finding was reproduced with version 0.4.0-preview.2 or newer.
-- [ ] `Audit/README.md` and `Gap/README.md` say when the check was done, what it covered and what it did not.
+- [x] The code, the tests, the security and the documents of ScOWL were checked, and every fault found is a file in `Audit/Findings` that says how to see it.
+- [x] SPARQL 1.1 `SELECT`, R2RML and OWL were compared with what ScOWL accepts, by asking the program, and every gap is in a file in `Gap/Findings`.
+- [x] Every finding was reproduced with version 0.4.0-preview.2 or newer.
+- [x] `Audit/README.md` and `Gap/README.md` say when the check was done, what it covered and what it did not.
 
 ## Notes
 
@@ -31,3 +31,4 @@ Stewart asked for it on 2026-12-30. `Audit/README.md` and `Gap/README.md` say ho
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing. Criteria at claim: ce6b523a a1c75753 82e3c493 5b8a0290.
+- 2026-12-30: Doing -> Done. Nine audit findings and twelve gaps wait for Stewart's decision on the live board.
