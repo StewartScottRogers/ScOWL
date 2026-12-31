@@ -1,9 +1,9 @@
 ---
 title: OWL statements that ScOWL cannot use are skipped without a word
-status: proposed
+status: accepted
 area: code
 severity: High
-tasks:
+tasks: BL-030
 ---
 
 The README says: "Anything not supported is refused with a message that names it. ScOWL never skips it silently." That holds for questions and R2RML, and not for OWL.

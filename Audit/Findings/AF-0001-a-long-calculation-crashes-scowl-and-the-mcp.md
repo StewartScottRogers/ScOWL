@@ -1,9 +1,9 @@
 ---
 title: A long calculation crashes ScOWL, and the MCP server with it
-status: proposed
+status: accepted
 area: code
 severity: High
-tasks:
+tasks: BL-028
 ---
 
 A question that adds or multiplies about 1,500 values ends the program with a stack overflow. In `scowl-mcp` the whole server ends, so an agent loses its tools through one question. In a program that uses `ScOWL.Api`, that program ends.

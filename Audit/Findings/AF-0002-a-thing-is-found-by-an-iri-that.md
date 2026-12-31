@@ -1,9 +1,9 @@
 ---
 title: A thing is found by an IRI that is not its own
-status: proposed
+status: accepted
 area: code
 severity: High
-tasks:
+tasks: BL-029
 ---
 
 ScOWL turns the IRI in a question into the value of the key, and lets the database compare it. A database takes `01` and `1` for the same number, but they make different IRIs.
