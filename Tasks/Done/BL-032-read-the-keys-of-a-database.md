@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Databases]
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-032: Read the keys of a database
 
@@ -20,8 +20,8 @@ ScOWLy asked for four commands, and Stewart approved all of them on 2026-12-31: 
 
 ## Acceptance criteria
 
-- [ ] A test in `ProviderContractTests` finds a primary key of one column, one of two columns, a foreign key, and a table without a key. It passes on all eight databases.
-- [ ] Only `SELECT` statements are used, or `PRAGMA` functions inside a `SELECT` in SQLite.
+- [x] A test in `ProviderContractTests` finds a primary key of one column, one of two columns, a foreign key, and a table without a key. It passes on all eight databases.
+- [x] Only `SELECT` statements are used, or `PRAGMA` functions inside a `SELECT` in SQLite.
 
 ## Notes
 
@@ -29,3 +29,4 @@ ScOWLy asked for four commands, and Stewart approved all of them on 2026-12-31: 
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing. Criteria at claim: e648d26e 5610c2d8.
+- 2026-12-30: Doing -> Done. Every provider reads the primary and foreign keys, of one column or more, with SELECT statements only. One test checks it on all eight databases.

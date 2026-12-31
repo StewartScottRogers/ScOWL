@@ -20,6 +20,7 @@ internal sealed class TestDatabase
             (2, NULL, 20, 2, false, '2025-02-03', '2025-02-03'),
             (3, REPEAT('x', 10000), 300.25, -1, true, '2025-03-04', '2025-03-04')
         """,
+        .. ProviderContractTests.CreateTablesWithKeys('`', '`'),
         "CREATE TABLE Link (Whole bigint, Words varchar(40), `Portion` decimal(5,2), Moment timestamp(6))",
         "INSERT INTO Link VALUES (0, 'x', 0, '2025-01-02 03:04:05.25'), (9007199254740993, '7b', 1.5, '2025-01-02 03:04:06')",
     ];

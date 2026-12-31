@@ -6,7 +6,7 @@ namespace ScOWL.Databases.DuckDb;
 public sealed class DuckDbProviderTests : ProviderContractTests
 {
     // Making a file takes most of a second, and no test changes it.
-    private static readonly Lazy<TestFile> SharedFile = new(() => new TestFile(
+    private static readonly Lazy<TestFile> SharedFile = new(() => new TestFile([
         "CREATE TABLE \"ScOWL Note\" (Id INTEGER, Written VARCHAR)",
         "INSERT INTO \"ScOWL Note\" VALUES (1, '2026-01-01 00:00:00'), (2, '2026-01-31T14:30:00'), (3, '2026-02-01 00:00:00'), (4, 'soon'), (5, '2026-01-01T02:00:00+02:00'), (6, '2025-12-31 23:59:59.25Z')",
         "CREATE TABLE \"ScOWL Thing\" (Id INTEGER PRIMARY KEY, Name VARCHAR, Price DECIMAL(9,2), Size DOUBLE, IsOpen BOOLEAN, Day DATE, \"At\" TIMESTAMP)",
@@ -16,12 +16,13 @@ public sealed class DuckDbProviderTests : ProviderContractTests
             (2, NULL, 20, 2, false, '2025-02-03', '2025-02-03'),
             (3, repeat('x', 10000), 300.25, -1, true, '2025-03-04', '2025-03-04')
         """,
+        .. CreateTablesWithKeys(),
         "CREATE TABLE Link (Whole BIGINT, Words VARCHAR, Portion DECIMAL(5,2), Moment TIMESTAMP, Exact TIMESTAMPTZ, Mark UUID)",
         """
         INSERT INTO Link VALUES
             (0, 'x', 0, '2025-01-02 03:04:05.25', '2025-01-02 03:04:05.25+00', '00000000-0000-0000-0000-00000000000a'),
             (9007199254740993, '7b', 1.5, '2025-01-02 03:04:06', '2025-01-02 03:04:06+00', NULL)
-        """));
+        """]));
 
     protected override IDatabaseProvider Provider { get; } = new DuckDbProvider();
 

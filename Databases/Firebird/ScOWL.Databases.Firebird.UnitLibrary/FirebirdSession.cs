@@ -17,6 +17,26 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
         ORDER BY r.RDB$RELATION_NAME, r.RDB$FIELD_POSITION
         """;
 
+    private const string PrimaryKeysQuery = """
+        SELECT NULL, TRIM(TRAILING FROM k.RDB$RELATION_NAME), TRIM(TRAILING FROM s.RDB$FIELD_NAME)
+        FROM RDB$RELATION_CONSTRAINTS AS k
+        JOIN RDB$INDEX_SEGMENTS AS s ON s.RDB$INDEX_NAME = k.RDB$INDEX_NAME
+        WHERE k.RDB$CONSTRAINT_TYPE = 'PRIMARY KEY'
+        ORDER BY k.RDB$RELATION_NAME, s.RDB$FIELD_POSITION
+        """;
+
+    private const string ForeignKeysQuery = """
+        SELECT NULL, TRIM(TRAILING FROM k.RDB$RELATION_NAME), TRIM(TRAILING FROM k.RDB$CONSTRAINT_NAME), TRIM(TRAILING FROM s.RDB$FIELD_NAME),
+            NULL, TRIM(TRAILING FROM p.RDB$RELATION_NAME), TRIM(TRAILING FROM d.RDB$FIELD_NAME)
+        FROM RDB$RELATION_CONSTRAINTS AS k
+        JOIN RDB$REF_CONSTRAINTS AS r ON r.RDB$CONSTRAINT_NAME = k.RDB$CONSTRAINT_NAME
+        JOIN RDB$RELATION_CONSTRAINTS AS p ON p.RDB$CONSTRAINT_NAME = r.RDB$CONST_NAME_UQ
+        JOIN RDB$INDEX_SEGMENTS AS s ON s.RDB$INDEX_NAME = k.RDB$INDEX_NAME
+        JOIN RDB$INDEX_SEGMENTS AS d ON d.RDB$INDEX_NAME = p.RDB$INDEX_NAME AND d.RDB$FIELD_POSITION = s.RDB$FIELD_POSITION
+        WHERE k.RDB$CONSTRAINT_TYPE = 'FOREIGN KEY'
+        ORDER BY k.RDB$RELATION_NAME, k.RDB$CONSTRAINT_NAME, s.RDB$FIELD_POSITION
+        """;
+
     private TableColumn[]? _columns;
     private NameResolver? _names;
     private ColumnTypes? _types;
@@ -24,6 +44,9 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
     private TableColumn[] Columns => _columns ??= [.. connection.Query(ColumnsQuery, [], CancellationToken.None).Select(TableColumn.Read)];
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
+
+    public DatabaseKeys ReadKeys() =>
+        KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
     public DatabaseStatement Explain(RelationalQuery query)
     {

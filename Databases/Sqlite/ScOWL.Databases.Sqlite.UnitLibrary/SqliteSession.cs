@@ -9,6 +9,22 @@ internal sealed class SqliteSession : IDatabaseSession
     private const string ColumnsQuery =
         "SELECT t.name, c.name, c.type FROM sqlite_master AS t, pragma_table_info(t.name) AS c WHERE t.type IN ('table', 'view') ORDER BY t.name, c.cid";
 
+    private const string PrimaryKeysQuery = """
+        SELECT NULL, t.name, c.name
+        FROM sqlite_master AS t, pragma_table_info(t.name) AS c
+        WHERE t.type = 'table' AND c.pk > 0
+        ORDER BY t.name, c.pk
+        """;
+
+    // SQLite keeps the names of a foreign key as they were written, and leaves out the columns that it points to when they are the primary key.
+    private const string ForeignKeysQuery = """
+        SELECT NULL, t.name, CAST(f.id AS TEXT), c.name, NULL, p.name, d.name
+        FROM sqlite_master AS t, pragma_foreign_key_list(t.name) AS f, pragma_table_info(t.name) AS c, sqlite_master AS p, pragma_table_info(p.name) AS d
+        WHERE t.type = 'table' AND p.type = 'table' AND p.name = f."table" COLLATE NOCASE AND c.name = f."from" COLLATE NOCASE
+          AND CASE WHEN f."to" IS NULL THEN d.pk = f.seq + 1 ELSE d.name = f."to" COLLATE NOCASE END
+        ORDER BY t.name, f.id, f.seq
+        """;
+
     private readonly SqliteConnection _connection;
     private readonly DatabaseColumn[] _columns;
     private readonly ColumnKinds _kinds;
@@ -23,6 +39,9 @@ internal sealed class SqliteSession : IDatabaseSession
     }
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns;
+
+    public DatabaseKeys ReadKeys() =>
+        KeyRows.Read(_connection.Query(PrimaryKeysQuery, [], CancellationToken.None), _connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
     public DatabaseStatement Explain(RelationalQuery query)
     {

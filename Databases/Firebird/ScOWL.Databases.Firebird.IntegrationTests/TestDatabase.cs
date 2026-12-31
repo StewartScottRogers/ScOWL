@@ -23,6 +23,7 @@ internal static class TestDatabase
         """INSERT INTO "ScOWL Thing" VALUES (1, 'Käse ''n'' "Co"', 1.50, 0.5, TRUE, '2025-01-02', '2025-01-02 03:04:05')""",
         """INSERT INTO "ScOWL Thing" VALUES (2, NULL, 20, 2, FALSE, '2025-02-03', '2025-02-03')""",
         """INSERT INTO "ScOWL Thing" VALUES (3, CAST(RPAD('x', 5000, 'x') AS BLOB SUB_TYPE TEXT) || RPAD('x', 5000, 'x'), 300.25, -1, TRUE, '2025-03-04', '2025-03-04')""",
+        .. ProviderContractTests.CreateTablesWithKeys(),
         "CREATE TABLE Link (Whole BIGINT, Words VARCHAR(40), Portion NUMERIC(5,2), Moment TIMESTAMP, Exact TIMESTAMP WITH TIME ZONE, Story BLOB SUB_TYPE TEXT, Truth BOOLEAN)",
         "INSERT INTO Link VALUES (0, 'x', 0, '2025-01-02 03:04:05.25', '2025-01-02 05:04:05.25 +02:00', 'same', TRUE)",
         "INSERT INTO Link VALUES (9007199254740993, '7b', 1.5, '2025-01-02 03:04:06', '2025-01-02 03:04:06 UTC', 'same', FALSE)",
