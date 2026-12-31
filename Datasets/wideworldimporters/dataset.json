@@ -20,7 +20,9 @@
   "differences": {
     "sqlite": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"Application.Cities\", is one name in double quotes.",
     "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
-    "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out."
+    "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mariadb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mysql": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out."
   },
   "facts": [
     {
@@ -32,6 +34,12 @@
           "sql": "SELECT COUNT(*) FROM \"Sales.Customers\""
         },
         "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
+        },
+        "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
         }
       }
@@ -46,6 +54,12 @@
         },
         "postgres": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BuyingGroupID\" IS NULL"
         }
       }
     },
@@ -58,6 +72,12 @@
           "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE BillToCustomerID <> CustomerID"
         },
         "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
         }
       }
@@ -72,6 +92,12 @@
         },
         "postgres": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales\".\"Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales\".\"Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales\".\"Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
         }
       }
     },
@@ -84,6 +110,12 @@
           "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE BackorderOrderID IS NOT NULL"
         },
         "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
         }
       }
@@ -98,6 +130,12 @@
         },
         "postgres": {
           "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales\".\"InvoiceLines\""
+        },
+        "mariadb": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales\".\"InvoiceLines\""
+        },
+        "mysql": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales\".\"InvoiceLines\""
         }
       }
     },
@@ -110,6 +148,12 @@
           "sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE ColorID IS NULL"
         },
         "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "mysql": {
           "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
         }
       }
@@ -126,6 +170,12 @@
           "sql": "SELECT c.CustomerName FROM Sales.Customers c JOIN Sales.Invoices i ON i.CustomerID = c.CustomerID JOIN Sales.InvoiceLines l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC LIMIT 1"
         },
         "postgres": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
+        },
+        "mariadb": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
+        },
+        "mysql": {
           "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
         }
       }

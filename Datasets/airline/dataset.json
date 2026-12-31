@@ -13,57 +13,100 @@
     "sha256": "a26cb3380cbd53898a6ae1c129e23f9dfee6395a02d676be2aa4dccf70492927"
   },
   "differences": {
-      "sqlite": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"bookings.airplanes_data\", is one name in double quotes.",
-      "duckdb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out."
+    "sqlite": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"bookings.airplanes_data\", is one name in double quotes.",
+    "duckdb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
+    "mariadb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mysql": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out."
   },
   "facts": [
     {
       "about": "Airports",
       "sql": "SELECT COUNT(*) FROM bookings.airports_data",
       "answer": "5501",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""
+        }
+      }
     },
     {
       "about": "Airports that no route leaves from",
       "sql": "SELECT COUNT(*) FROM bookings.airports_data a WHERE a.airport_code NOT IN (SELECT departure_airport FROM bookings.routes)",
       "answer": "5428",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.airport_code NOT IN (SELECT departure_airport FROM \"bookings.routes\")"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.airport_code NOT IN (SELECT departure_airport FROM \"bookings.routes\")"
+        }
+      }
     },
     {
       "about": "Flights that were cancelled",
       "sql": "SELECT COUNT(*) FROM bookings.flights WHERE status = 'Cancelled'",
       "answer": "121",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE status = 'Cancelled'"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE status = 'Cancelled'"
+        }
+      }
     },
     {
       "about": "Flights that have not departed: no actual departure",
       "sql": "SELECT COUNT(*) FROM bookings.flights WHERE actual_departure IS NULL",
       "answer": "10772",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE actual_departure IS NULL"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE actual_departure IS NULL"
+        }
+      }
     },
     {
       "about": "The largest total of a booking",
       "sql": "SELECT MAX(total_amount) FROM bookings.bookings",
       "answer": "915250.00",
-      "engines": {"sqlite": {"sql": "SELECT MAX(total_amount) FROM \"bookings.bookings\""}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT MAX(total_amount) FROM \"bookings.bookings\""
+        }
+      }
     },
     {
       "about": "The airplane model with the longest range, in English",
       "sql": "SELECT model ->> 'en' FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1",
       "answer": "Airbus A350-1000",
-      "engines": {"sqlite": {"sql": "SELECT json_extract(model, '$.en') FROM \"bookings.airplanes_data\" ORDER BY range DESC LIMIT 1"}, "duckdb": {"sql": "SELECT json_extract_string(model, '$.en') FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT json_extract(model, '$.en') FROM \"bookings.airplanes_data\" ORDER BY range DESC LIMIT 1"
+        },
+        "duckdb": {
+          "sql": "SELECT json_extract_string(model, '$.en') FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1"
+        },
+        "mariadb": {
+          "sql": "SELECT JSON_UNQUOTE(JSON_EXTRACT(model, '$.en')) FROM bookings.airplanes_data ORDER BY \"range\" DESC LIMIT 1"
+        },
+        "mysql": {
+          "sql": "SELECT JSON_UNQUOTE(JSON_EXTRACT(model, '$.en')) FROM bookings.airplanes_data ORDER BY \"range\" DESC LIMIT 1"
+        }
+      }
     },
     {
       "about": "Tickets without a boarding pass",
       "sql": "SELECT COUNT(*) FROM bookings.tickets t WHERE NOT EXISTS (SELECT 1 FROM bookings.boarding_passes b WHERE b.ticket_no = t.ticket_no)",
       "answer": "1032282",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.ticket_no = t.ticket_no)"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.ticket_no = t.ticket_no)"
+        }
+      }
     },
     {
       "about": "Seats of business class in all airplanes",
       "sql": "SELECT COUNT(*) FROM bookings.seats WHERE fare_conditions = 'Business'",
       "answer": "207",
-      "engines": {"sqlite": {"sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE fare_conditions = 'Business'"}}
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE fare_conditions = 'Business'"
+        }
+      }
     }
   ]
 }
