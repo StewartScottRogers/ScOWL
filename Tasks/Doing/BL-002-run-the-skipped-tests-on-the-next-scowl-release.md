@@ -28,3 +28,4 @@ Waits for a release of `ScOWLy.ScOWL.Api` after 0.4.0-preview.1. See GF-0001.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Blocked. Waits for ScOWL to release; ScOWLy passed the request on.
+- 2026-12-30: Blocked -> Doing. Criteria at claim: 45fc1692.
