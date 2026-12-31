@@ -1,0 +1,34 @@
+---
+id: BL-030
+title: Say which OWL statements are not used
+priority: High
+assignee: Claude
+depends-on: []
+touches: [Ontology, CommandLine/Commands, Hosts/Mcp]
+created: 2026-12-30
+completed:
+---
+# BL-030: Say which OWL statements are not used
+
+## Goal
+
+ScOWL says which statements of the ontology files can make an answer incomplete, because it does not use them.
+
+## Context
+
+Stewart asked for the three serious audit findings to be fixed on 2026-12-31. This is AF-0003. The README promises that nothing is skipped silently, but `owl:TransitiveProperty`, `owl:equivalentClass`, facts about single things and more are.
+
+## Acceptance criteria
+
+- [ ] `scowl check` and `scowl ask` write one warning to standard error for each kind of statement that is not used, with an example and its file. The answer on standard output and the exit code stay as they were.
+- [ ] The kinds are at least: equivalent, inverse, symmetric and transitive properties, equivalent classes, restrictions, unions, intersections, lists of members, property chains, `owl:sameAs`, `rdfs:domain` and `rdfs:range` that name a class nothing else puts the things in, and facts about single things.
+- [ ] The sample in `Samples/AdventureWorks` gives no warning.
+- [ ] An agent that uses `scowl-mcp` sees the warnings.
+- [ ] The README says which OWL statements are used, and what happens with the others.
+- [ ] AF-0003 is `accepted` and names this task.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

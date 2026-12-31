@@ -17,6 +17,10 @@ public sealed class SparqlParser
     // Deeper nesting than anybody writes; without a limit, a hostile question could end the process.
     private const int DeepestNesting = 50;
 
+    // Each sign puts what stands before it one level deeper, and .NET ends the process when a stack is full. That happens
+    // at about 1,500 levels on Windows.
+    private const int MostSigns = 500;
+
     private static readonly string[] OtherForms = ["ASK", "CONSTRUCT", "DESCRIBE"];
     private static readonly string[] Updates = ["INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD", "WITH"];
     private static readonly string[] OtherClauses = ["UNION", "GRAPH", "SERVICE"];
@@ -79,6 +83,7 @@ public sealed class SparqlParser
     // What SELECT and HAVING work out for each match, which is the same as a BIND at the end of the question's braces.
     private readonly List<Assignment> _assignments = [];
     private int _nesting;
+    private int _signs;
 
     private SparqlParser(string text) =>
         _scanner = new TermScanner(text, BaseIri, (line, column, problem) => new QuestionException($"The question, line {line}, column {column}: {problem}"));
@@ -557,7 +562,7 @@ public sealed class SparqlParser
         {
             ArithmeticOperator operation = _scanner.Next == '+' ? ArithmeticOperator.Add : ArithmeticOperator.Subtract;
             _scanner.Take(_scanner.Next.ToString());
-            left = new ArithmeticExpression(left, operation, ReadProduct());
+            left = Calculate(left, operation, ReadProduct());
         }
 
         return left;
@@ -570,11 +575,15 @@ public sealed class SparqlParser
         {
             ArithmeticOperator operation = _scanner.Next == '*' ? ArithmeticOperator.Multiply : ArithmeticOperator.Divide;
             _scanner.Take(_scanner.Next.ToString());
-            left = new ArithmeticExpression(left, operation, ReadPart());
+            left = Calculate(left, operation, ReadPart());
         }
 
         return left;
     }
+
+    private ArithmeticExpression Calculate(Expression left, ArithmeticOperator operation, Expression right) => ++_signs <= MostSigns
+        ? new ArithmeticExpression(left, operation, right)
+        : throw _scanner.Error($"a question can calculate with +, -, * and / at most {MostSigns} times.");
 
     // Being in a list means being equal to one of its values.
     private OrExpression ReadList(Expression left) =>
@@ -606,7 +615,7 @@ public sealed class SparqlParser
         if (isNumberWithoutSign || isNegative)
         {
             TermExpression zero = new(new Known(new Literal("0", Vocabulary.XsdInteger)));
-            return new ArithmeticExpression(zero, isNegative ? ArithmeticOperator.Subtract : ArithmeticOperator.Add, ReadNested());
+            return Calculate(zero, isNegative ? ArithmeticOperator.Subtract : ArithmeticOperator.Add, ReadNested());
         }
 
         return TryReadFunction() ?? new TermExpression(ReadTerm());
