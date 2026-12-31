@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SCOWL_WISDOM_DOCKER: postgres,sqlserver
+      SCOWL_WISDOM_DOCKER: postgres,mariadb,mysql,firebird,sqlserver
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5

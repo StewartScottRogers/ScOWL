@@ -21,8 +21,8 @@ The databases themselves are in [ScOWL-Nest](https://github.com/StewartScottRoge
 | Part | Works | Not yet |
 |---|---|---|
 | Ontologies | Seven databases | |
-| Tests on this computer | SQLite, PostgreSQL, SQL Server | MySQL, MariaDB, DuckDB, Firebird, Oracle |
-| Tests on GitHub | SQLite, PostgreSQL | SQL Server and the five above |
+| Tests on this computer | SQLite, DuckDB, PostgreSQL, MariaDB, MySQL, Firebird, SQL Server | Oracle |
+| Tests on GitHub | SQLite, DuckDB, PostgreSQL, MariaDB, MySQL, Firebird | SQL Server, Oracle |
 
 The [live task board](https://stewartscottrogers.github.io/ScOWL-Wisdom/) shows the work, the audit findings and the gaps.
 

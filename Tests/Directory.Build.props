@@ -9,6 +9,11 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Contracts'">
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
   </ItemGroup>
+  <!-- ScOWL looks for DuckDB's library beside the program, where it is only copied for one kind of computer. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.DuckDb'))">
+    <UseCurrentRuntimeIdentifier>true</UseCurrentRuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
   <!-- SQLite and DuckDB are files, which come from ScOWL-Nest's packages. -->
   <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Sqlite'))">
     <PackageReference Include="ScOWLy.Nest.Sqlite" />

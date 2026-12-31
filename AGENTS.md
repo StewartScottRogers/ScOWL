@@ -49,7 +49,7 @@ Add `--max-parallel-test-modules 4` to a solution run. `check.cs` exits with 0 w
 
 The tests use what is published: the ScOWL package and ScOWL-Nest's packages (versions in `Tests/Directory.Packages.props`) and its images (`Tests/images.txt`).
 
-- **A database the published ScOWL does not know yet is skipped,** before anything starts. With `0.4.0-preview.1` that is DuckDB, MariaDB, MySQL and Firebird.
+- **A database the published ScOWL does not know is skipped,** before anything starts.
 - **SQL Server images are private.** Sign in to `ghcr.io` as their owner, or those tests are skipped. They need Microsoft's ODBC Driver 17 or 18.
 - **Docker is spared:** at most 4 light containers or 1 SQL Server at once (`SCOWL_WISDOM_CONTAINERS` sets the 4), and each ends itself after 15 minutes even if the run is killed.
 

@@ -1,3 +1,7 @@
 sqlite/northwind
 sqlserver/northwind
 postgres/northwind
+duckdb/northwind
+mariadb/northwind
+mysql/northwind
+firebird/northwind
