@@ -11,7 +11,7 @@ public static class QuestionReview
     public static IReadOnlyList<string> FindDoubts(Question question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        return [.. FindIdleMinus(question.Where), .. FindMisspelled(question)];
+        return [.. FindIdleMinus(question.Where), .. FindIdleNotExists(question.Where, []), .. FindMisspelled(question)];
     }
 
     // A variable that a pattern mentions once is ordinary: it says that there is something. It is only suspicious beside a name that looks like it.
@@ -50,9 +50,10 @@ public static class QuestionReview
 
     private static bool IsNoDigit(char character) => !char.IsDigit(character);
 
-    // The Levenshtein distance: how many letters to add, take out or change.
+    // How many letters to add, take out, change, or swap with the next one.
     private static int CountDifferences(string first, string second)
     {
+        int[] beforePrevious = [];
         int[] previous = [.. Enumerable.Range(0, second.Length + 1)];
         for (int row = 1; row <= first.Length; row++)
         {
@@ -62,9 +63,13 @@ public static class QuestionReview
             {
                 int changed = previous[column - 1] + (first[row - 1] == second[column - 1] ? 0 : 1);
                 current[column] = Math.Min(changed, Math.Min(previous[column], current[column - 1]) + 1);
+                if (row > 1 && column > 1 && first[row - 1] == second[column - 2] && first[row - 2] == second[column - 1])
+                {
+                    current[column] = Math.Min(current[column], beforePrevious[column - 2] + 1);
+                }
             }
 
-            previous = current;
+            (beforePrevious, previous) = (previous, current);
         }
 
         return previous[^1];
@@ -87,6 +92,25 @@ public static class QuestionReview
         }
 
         foreach (string doubt in GroupsIn(group).SelectMany(FindIdleMinus))
+        {
+            yield return doubt;
+        }
+    }
+
+    // Without a shared variable, the answer to NOT EXISTS is the same for every match, so it keeps all of them or none.
+    private static IEnumerable<string> FindIdleNotExists(Group group, IReadOnlyList<string> outside)
+    {
+        string[] visible = [.. outside.Concat(group.Variables()).Distinct()];
+        foreach (Group tested in group.Filters.OfType<NotExists>().Select(filter => filter.Group))
+        {
+            string[] inside = [.. Mentions(tested).Distinct()];
+            if (inside.Length > 0 && !visible.Intersect(inside).Any())
+            {
+                yield return $"NOT EXISTS shares no variable with what stands outside it, so it keeps every match or none. Inside it: {Join(inside)}. Outside it: {Join(visible)}.";
+            }
+        }
+
+        foreach (string doubt in GroupsIn(group).SelectMany(inner => FindIdleNotExists(inner, visible)))
         {
             yield return doubt;
         }
