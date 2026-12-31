@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [CommandLine, Mapping, Hosts/Mcp]
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-035: List what the ontology leaves out
 
@@ -20,11 +20,11 @@ ScOWLy asked for four commands, and Stewart approved all of them on 2026-12-31: 
 
 ## Acceptance criteria
 
-- [ ] It lists each table that is not linked, and each column that is not linked of a table that is, and says how many of all columns are linked.
-- [ ] The exit code is 0 when something is left out, because that is no mistake.
-- [ ] It leaves out the tables that belong to the database program itself.
-- [ ] `scowl-mcp` has it as a read-only tool.
-- [ ] The README describes the command, with an example that was run.
+- [x] It lists each table that is not linked, and each column that is not linked of a table that is, and says how many of all columns are linked.
+- [x] The exit code is 0 when something is left out, because that is no mistake.
+- [x] It leaves out the tables that belong to the database program itself.
+- [x] `scowl-mcp` has it as a read-only tool.
+- [x] The README describes the command, with an example that was run.
 
 ## Notes
 
@@ -32,3 +32,4 @@ ScOWLy asked for four commands, and Stewart approved all of them on 2026-12-31: 
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing. Criteria at claim: b6f40834 de0296d9 6a0b6b59 17cb38cb 80c911de.
+- 2026-12-30: Doing -> Done. scowl coverage lists the tables and columns that no link uses, for the whole database or one table. Tried on four of ScOWL-Wisdom's databases, on PostgreSQL and SQL Server.
