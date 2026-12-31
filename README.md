@@ -61,8 +61,8 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-postgres-northwind` | PostgreSQL 18 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-postgres-sakila` | PostgreSQL 18 | A DVD rental shop | 15 | 46,273 | yes |
 | `scowl-nest/testdb-postgres-contoso` | PostgreSQL 18 | An electronics retailer | 8 | 685,435 | yes |
-| `scowl-nest/testdb-postgres-adventureworks` | PostgreSQL 18 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
-| `scowl-nest/testdb-postgres-wideworldimporters` | PostgreSQL 18 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
+| `scowl-nest/testdb-postgres-adventureworks` | PostgreSQL 18 | Microsoft's bicycle maker | 71 | 760,837 | yes |
+| `scowl-nest/testdb-postgres-wideworldimporters` | PostgreSQL 18 | Microsoft's wholesaler | 48 | 4,713,833 | yes |
 | `scowl-nest/testdb-postgres-airline` | PostgreSQL 18 | Flight bookings | 9 | 10,702,083 | yes |
 | `scowl-nest/testdb-sqlserver-gaps` | SQL Server 2022 | Our own: missing values | 3 | 9 | no |
 | `scowl-nest/testdb-sqlserver-names` | SQL Server 2022 | Our own: names that are hard to quote | 3 | 10 | no |
@@ -75,27 +75,27 @@ SQL Server and Oracle cannot be pulled: [build your own](Docs/BuildYourOwn.md).
 | `scowl-nest/testdb-sqlserver-wideworldimporters` | SQL Server 2022 | Microsoft's wholesaler | 48 | 4,713,833 | no |
 | `scowl-nest/testdb-mariadb-gaps` | MariaDB 12.3 | Our own: missing values | 3 | 9 | yes |
 | `scowl-nest/testdb-mariadb-names` | MariaDB 12.3 | Our own: names that are hard to quote | 3 | 10 | yes |
-| `scowl-nest/testdb-mariadb-adventureworks` | MariaDB 12.3 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
-| `scowl-nest/testdb-mariadb-wideworldimporters` | MariaDB 12.3 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
-| `scowl-nest/testdb-mariadb-airline` | MariaDB 12.3 | Flight bookings | 9 | 10,702,083 | from the next weekly check |
+| `scowl-nest/testdb-mariadb-adventureworks` | MariaDB 12.3 | Microsoft's bicycle maker | 71 | 760,837 | yes |
+| `scowl-nest/testdb-mariadb-wideworldimporters` | MariaDB 12.3 | Microsoft's wholesaler | 48 | 4,713,833 | yes |
+| `scowl-nest/testdb-mariadb-airline` | MariaDB 12.3 | Flight bookings | 9 | 10,702,083 | yes |
 | `scowl-nest/testdb-mariadb-chinook` | MariaDB 12.3 | A music store | 11 | 15,607 | yes |
 | `scowl-nest/testdb-mariadb-northwind` | MariaDB 12.3 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-mariadb-sakila` | MariaDB 12.3 | A DVD rental shop | 15 | 46,273 | yes |
 | `scowl-nest/testdb-mariadb-contoso` | MariaDB 12.3 | An electronics retailer | 8 | 685,435 | yes |
 | `scowl-nest/testdb-mysql-gaps` | MySQL 8.4 | Our own: missing values | 3 | 9 | yes |
 | `scowl-nest/testdb-mysql-names` | MySQL 8.4 | Our own: names that are hard to quote | 3 | 10 | yes |
-| `scowl-nest/testdb-mysql-adventureworks` | MySQL 8.4 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
-| `scowl-nest/testdb-mysql-wideworldimporters` | MySQL 8.4 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
-| `scowl-nest/testdb-mysql-airline` | MySQL 8.4 | Flight bookings | 9 | 10,702,083 | from the next weekly check |
+| `scowl-nest/testdb-mysql-adventureworks` | MySQL 8.4 | Microsoft's bicycle maker | 71 | 760,837 | yes |
+| `scowl-nest/testdb-mysql-wideworldimporters` | MySQL 8.4 | Microsoft's wholesaler | 48 | 4,713,833 | yes |
+| `scowl-nest/testdb-mysql-airline` | MySQL 8.4 | Flight bookings | 9 | 10,702,083 | yes |
 | `scowl-nest/testdb-mysql-chinook` | MySQL 8.4 | A music store | 11 | 15,607 | yes |
 | `scowl-nest/testdb-mysql-northwind` | MySQL 8.4 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-mysql-sakila` | MySQL 8.4 | A DVD rental shop | 15 | 46,273 | yes |
 | `scowl-nest/testdb-mysql-contoso` | MySQL 8.4 | An electronics retailer | 8 | 685,435 | yes |
 | `scowl-nest/testdb-firebird-gaps` | Firebird 5 | Our own: missing values | 3 | 9 | yes |
 | `scowl-nest/testdb-firebird-names` | Firebird 5 | Our own: names that are hard to quote | 3 | 10 | yes |
-| `scowl-nest/testdb-firebird-adventureworks` | Firebird 5 | Microsoft's bicycle maker | 71 | 760,837 | from the next weekly check |
-| `scowl-nest/testdb-firebird-wideworldimporters` | Firebird 5 | Microsoft's wholesaler | 48 | 4,713,833 | from the next weekly check |
-| `scowl-nest/testdb-firebird-airline` | Firebird 5 | Flight bookings | 9 | 10,702,083 | from the next weekly check |
+| `scowl-nest/testdb-firebird-adventureworks` | Firebird 5 | Microsoft's bicycle maker | 71 | 760,837 | yes |
+| `scowl-nest/testdb-firebird-wideworldimporters` | Firebird 5 | Microsoft's wholesaler | 48 | 4,713,833 | yes |
+| `scowl-nest/testdb-firebird-airline` | Firebird 5 | Flight bookings | 9 | 10,702,083 | yes |
 | `scowl-nest/testdb-firebird-chinook` | Firebird 5 | A music store | 11 | 15,607 | yes |
 | `scowl-nest/testdb-firebird-northwind` | Firebird 5 | Microsoft's small trading company | 13 | 3,308 | yes |
 | `scowl-nest/testdb-firebird-sakila` | Firebird 5 | A DVD rental shop | 15 | 46,273 | yes |
@@ -128,24 +128,35 @@ ghcr.io/stewartscottrogers/scowl-nest:postgres-gaps-2a624736ed00
 ghcr.io/stewartscottrogers/scowl-nest:postgres-names-9abb6c396872
 ghcr.io/stewartscottrogers/scowl-nest:postgres-northwind-26d430efbc35
 ghcr.io/stewartscottrogers/scowl-nest:postgres-sakila-12157cee7a08
+ghcr.io/stewartscottrogers/scowl-nest:postgres-adventureworks-b35df9852bc7
+ghcr.io/stewartscottrogers/scowl-nest:postgres-wideworldimporters-84c5365e1879
 ghcr.io/stewartscottrogers/scowl-nest:mariadb-chinook-dcad1cccaebe
 ghcr.io/stewartscottrogers/scowl-nest:mariadb-contoso-3a144bebdf30
 ghcr.io/stewartscottrogers/scowl-nest:mariadb-gaps-936dd9189e8f
 ghcr.io/stewartscottrogers/scowl-nest:mariadb-names-50e2243b1d47
 ghcr.io/stewartscottrogers/scowl-nest:mariadb-northwind-08a51d57070c
 ghcr.io/stewartscottrogers/scowl-nest:mariadb-sakila-f1fd250388b8
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-adventureworks-ec3a3bb95b86
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-airline-d6edfe709a6c
+ghcr.io/stewartscottrogers/scowl-nest:mariadb-wideworldimporters-e9770839c50e
 ghcr.io/stewartscottrogers/scowl-nest:mysql-chinook-86388aaf4374
 ghcr.io/stewartscottrogers/scowl-nest:mysql-contoso-10dee8bd3f67
 ghcr.io/stewartscottrogers/scowl-nest:mysql-gaps-a0324a2d7d1b
 ghcr.io/stewartscottrogers/scowl-nest:mysql-names-a344c73ad76a
 ghcr.io/stewartscottrogers/scowl-nest:mysql-northwind-2dfbbad2679f
 ghcr.io/stewartscottrogers/scowl-nest:mysql-sakila-afbcd0fd2aa2
+ghcr.io/stewartscottrogers/scowl-nest:mysql-adventureworks-f83b0e9de555
+ghcr.io/stewartscottrogers/scowl-nest:mysql-airline-42be0e232f64
+ghcr.io/stewartscottrogers/scowl-nest:mysql-wideworldimporters-7ebdfdbcae6c
 ghcr.io/stewartscottrogers/scowl-nest:firebird-chinook-055adff44ca7
 ghcr.io/stewartscottrogers/scowl-nest:firebird-contoso-343b27c09111
 ghcr.io/stewartscottrogers/scowl-nest:firebird-gaps-2f4c67604ffa
 ghcr.io/stewartscottrogers/scowl-nest:firebird-names-c61a9293281a
 ghcr.io/stewartscottrogers/scowl-nest:firebird-northwind-8d5cac989bee
 ghcr.io/stewartscottrogers/scowl-nest:firebird-sakila-843f0d94388d
+ghcr.io/stewartscottrogers/scowl-nest:firebird-adventureworks-2062cd6acecf
+ghcr.io/stewartscottrogers/scowl-nest:firebird-airline-8f08ca981960
+ghcr.io/stewartscottrogers/scowl-nest:firebird-wideworldimporters-8a29098a9895
 ```
 
 ### Private images: SQL Server and Oracle
