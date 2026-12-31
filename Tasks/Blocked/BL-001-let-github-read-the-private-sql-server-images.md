@@ -28,3 +28,4 @@ The GitHub check runs the SQL Server tests.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Blocked. Read access is given and GitHub still refuses; the settings page is to be looked at with Stewart.
+- 2026-12-30: The settings page lists only ScOWL-Nest under Manage Actions access, so ScOWL-Wisdom was never added. Stewart can add it with Read.
