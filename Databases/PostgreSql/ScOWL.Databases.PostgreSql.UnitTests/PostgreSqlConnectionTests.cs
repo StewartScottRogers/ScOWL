@@ -88,11 +88,10 @@ public sealed class PostgreSqlConnectionTests
     [TestMethod]
     public void Open_NobodyListens_DoesNotRepeatTheAddress()
     {
-        // The port is taken, so that no other test can listen on it, but it does not listen itself.
-        using Socket taken = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        taken.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        // No system gives this port to a program that asks for any free one, so no other test can listen on it.
+        const int NobodysPort = 1;
 
-        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => Open(((IPEndPoint)taken.LocalEndPoint!).Port));
+        DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(() => Open(NobodysPort));
 
         Assert.StartsWith("Cannot reach the PostgreSQL server", exception.Message);
         Assert.DoesNotContain("127.0.0.1", exception.ToString().Split(Environment.NewLine)[0]);
