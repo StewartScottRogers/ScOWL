@@ -246,6 +246,31 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow(null, new[] { "Not linked in SALES.store: Phone, Fax", "Table not linked: Sales.Truck (1 column)", "2 of 5 columns linked, in 1 of 2 tables." })]
+    [DataRow("truck", new[] { "Table not linked: Sales.Truck (1 column)", "0 of 1 column linked, in 0 of 1 table." })]
+    [DataRow("sales.STORE", new[] { "Not linked in SALES.store: Phone, Fax", "2 of 4 columns linked, in 1 of 1 table." })]
+    public void Coverage_WhatIsLeftOut_IsListedAndIsNoFailure(string? table, string[] expected)
+    {
+        AddColumnsForCoverage();
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Coverage(table is null ? [] : [table]));
+
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    [DataRow(ScOWLExitCodes.Failure, "The database has no table or view called Van.", "Van")]
+    [DataRow(ScOWLExitCodes.UsageError, "unexpected argument 'Van'", "Truck", "Van")]
+    public void Coverage_Problem_IsExplained(int exitCode, string expected, params string[] arguments)
+    {
+        AddColumnsForCoverage();
+
+        Assert.AreEqual(exitCode, Coverage(arguments));
+
+        Assert.Contains(expected, _error.ToString());
+    }
+
+    [TestMethod]
     public void Describe_PropertyWithAFixedValue_ShowsTheValue()
     {
         _files.Add("fixed.ttl", Prefixes + """ex:T rr:logicalTable [ rr:tableName "Truck" ] ; rr:subject ex:Fleet ; rr:predicateObjectMap [ rr:predicate ex:kind ; rr:object "road" ] .""");
@@ -401,6 +426,15 @@ public sealed class OntologyCommandTests
 
         Assert.Contains("There are no questions (.rq) in saved.", _error.ToString());
     }
+
+    private void AddColumnsForCoverage()
+    {
+        TableName store = new("SALES", "store");
+        _database.Columns = [new(new("Sales", "Truck"), "Id", "int"), new(store, "id", "int"), new(store, "Name", "text"), new(store, "Phone", "text"), new(store, "Fax", "text")];
+    }
+
+    private int Coverage(params string[] arguments) =>
+        Run(new CoverageCommand([new TurtleReader()], _files, [_database], _ => null), ["--ontology", "shop", "--database", "fake", "--connection", "x", .. arguments]);
 
     private int Test() =>
         Run(new TestCommand([new TurtleReader()], _files, [_database], _ => null), "--ontology", "shop", "--database", "fake", "--connection", "x", "--questions", "saved");

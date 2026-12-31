@@ -37,13 +37,13 @@ public sealed class CheckCommand(
         IReadOnlyList<DatabaseColumn> existing = session.ReadColumns();
 
         (TableName Table, string Column)[] used = mapping.UsedColumns().ToArray();
-        (TableName Table, string Column)[] missing = used.Where(link => !existing.Any(column => IsSame(column, link))).ToArray();
+        (TableName Table, string Column)[] missing = used.Where(link => !existing.Any(column => LinkedNames.IsSame(column, link))).ToArray();
         foreach ((TableName table, string column) in missing)
         {
             invocation.Output.WriteLine($"Missing: {table}, column {column}");
         }
 
-        TableName[] missingTables = mapping.TablesWithoutUsedColumns().Where(table => !existing.Any(column => IsSame(column.Table, table))).ToArray();
+        TableName[] missingTables = mapping.TablesWithoutUsedColumns().Where(table => !existing.Any(column => LinkedNames.IsSame(column.Table, table))).ToArray();
         foreach (TableName table in missingTables)
         {
             invocation.Output.WriteLine($"Missing: {table}");
@@ -51,15 +51,5 @@ public sealed class CheckCommand(
 
         invocation.Output.WriteLine($"{used.Length - missing.Length} of {used.Length} linked columns are in the database.");
         return missing.Length + missingTables.Length == 0 ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure;
-    }
-
-    private static bool IsSame(DatabaseColumn column, (TableName Table, string Column) link) =>
-        IsSame(column.Table, link.Table) && link.Column.Equals(column.Name, StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsSame(TableName existing, TableName linked)
-    {
-        const StringComparison Comparison = StringComparison.OrdinalIgnoreCase;
-        bool isSameSchema = linked.Schema is null || linked.Schema.Equals(existing.Schema, Comparison);
-        return isSameSchema && linked.Name.Equals(existing.Name, Comparison);
     }
 }

@@ -73,6 +73,13 @@ public sealed class McpServer
                 "The IRI that the new names begin with, such as http://example.com/. Leave it out to use that one.",
                 IsRequired: false,
                 start => ["draft", .. databaseOptions, .. start is null ? Array.Empty<string>() : ["--base", start]]),
+            new McpTool(
+                "coverage",
+                "Lists the tables and columns of the database that the ontology does not link, so that 'ask' cannot reach them. Use it to see why something cannot be asked, or what to add to the ontology.",
+                "table",
+                "A table or view, such as Customer or Sales.Customer. Leave it out for the whole database.",
+                IsRequired: false,
+                table => ["coverage", .. options, .. table is null ? Array.Empty<string>() : [table]]),
         ];
     }
 

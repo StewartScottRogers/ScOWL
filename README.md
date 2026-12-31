@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,632 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 998 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,638 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 1,004 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
@@ -131,6 +131,7 @@ The question does not say that some buyers are people and others are stores, or 
 |---|---|
 | `scowl describe [name]` | Says what a class, a table or a property means. Without a name, lists every class |
 | `scowl check` | Compares the ontology's links with the columns that the database really has |
+| `scowl coverage [table]` | Lists the tables and columns that [the ontology leaves out](#finding-what-the-ontology-leaves-out) |
 | `scowl draft` | Writes [a first ontology](#drafting-a-first-ontology) for a database |
 | `scowl ask` | Answers a SPARQL question |
 | `scowl explain` | Shows the SQL that a question becomes, [without running it](#seeing-the-sql-of-a-question) |
@@ -217,6 +218,22 @@ Grace,99.5
 
 **A person has to correct a draft.** A database knows the names of its columns, but not what they mean. Give classes and properties the names that people use, explain them with `rdfs:comment`, and take out what nobody will ask about. A table or view without a primary key is left out, with a warning that names it, because nothing says which row is which.
 
+### Finding what the ontology leaves out
+
+`scowl check` goes from the ontology to the database, and `scowl coverage` goes the other way. It lists every table and column that no link uses, so that no question can reach them. The command is new, and comes with the first release after 0.4.0-preview.3. Here the shop's database has new columns and a new table since the draft:
+
+```
+scowl coverage --ontology shop.ttl --database sqlite --connection shop.db
+```
+
+```
+Not linked in Customer: Phone, Email
+Table not linked: Supplier (2 columns)
+5 of 9 columns linked, in 2 of 3 tables.
+```
+
+Give a table to see only that one, as in `scowl coverage Customer`. Leaving something out is no mistake, so the exit code is 0. Views are listed too, and tables that belong to the database program itself are not.
+
 ### Seeing the SQL of a question
 
 `scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. The command is new, and comes with the first release after 0.4.0-preview.3.
@@ -280,7 +297,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with four tools, `describe`, `ask`, `explain` and `draft`. All of them only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
+`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
@@ -322,7 +339,7 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `Hosts/Mcp/` | The MCP server: `scowl-mcp` (`ScOWL.Mcp`), and the library it is built on |
 | `CommandLine/Abstractions/` | What a command is: its interface, its input and output, and the exit codes |
 | `CommandLine/Cli/` | Help, version, and finding the command to run |
-| `CommandLine/Commands/` | `describe`, `check`, `draft`, `ask`, `explain` and `test` |
+| `CommandLine/Commands/` | `describe`, `check`, `coverage`, `draft`, `ask`, `explain` and `test` |
 | `CommandLine/Composition/` | The lists of commands, formats and databases. The only place that knows them all |
 | `Foundation/`, `Rdf/` | The base error type, and RDF statements with the `IRdfReader` that every format implements |
 | `Formats/` | One folder for each ontology format |
