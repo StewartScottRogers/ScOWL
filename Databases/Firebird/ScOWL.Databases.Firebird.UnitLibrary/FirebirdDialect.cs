@@ -13,6 +13,9 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
     // The most characters of a text that is not a BLOB. Each can take four bytes.
     private const int LongestText = 8_191;
     private const int BytesInACharacter = 4;
+
+    // More characters than any date with a time and an offset has.
+    private const int LongestMoment = 60;
     private const string Exact = "DECFLOAT(34)";
 
     protected override string OneRow => " FROM RDB$DATABASE";
@@ -64,6 +67,11 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
     // the texts: as a text, 10 comes before 9.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
+        if ((left.IsMoment || right.IsMoment) && (FindType(left) == ColumnType.Text || FindType(right) == ColumnType.Text))
+        {
+            return (WriteAsMoment(left), WriteAsMoment(right));
+        }
+
         bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
         return isEquality && MustBeTexts(left, right)
             ? (WriteText(left.Sql), WriteText(right.Sql))
@@ -147,11 +155,33 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
         _ => side.Sql,
     };
 
+    private string WriteAsMoment(ComparedSide side) => (side.Value, FindType(side)) switch
+    {
+        (string text, _) when !DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _) => $"CAST(CASE WHEN 1 = 0 THEN {side.Sql} END AS TIMESTAMP)",
+        (string text, _) => WriteMoment(side.Sql, text),
+        (_, ColumnType.Text) => WriteStoredMoment(side.IsOutput ? $"CAST({side.Sql} AS VARCHAR({LongestText}) CHARACTER SET UTF8)" : side.Sql),
+        _ => side.Sql,
+    };
+
+    // Firebird stops with an error at a text that is no time, so only a text that looks like one gets that far.
+    private static string WriteStoredMoment(string sql)
+    {
+        const string Pattern = @"[0-9]{4}\-[0-9]{2}\-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(.[0-9]+)?";
+        const string OffsetPattern = @"(Z|[\+\-][0-9]{2}:[0-9]{2})";
+        string text = $"TRIM(SUBSTRING({sql} FROM 1 FOR {LongestMoment}))";
+        return $"""
+            CASE WHEN {text} SIMILAR TO '{Pattern}' ESCAPE '\' THEN {WriteMoment(text, hasOffset: false)}
+            WHEN {text} SIMILAR TO '{Pattern}{OffsetPattern}' ESCAPE '\' THEN {WriteMoment(text, hasOffset: true)} END
+            """;
+    }
+
     // Firebird knows neither the T between a date and its time nor the Z for UTC. The connection's own time zone is UTC.
-    private static string WriteMoment(string sql, string text)
+    private static string WriteMoment(string sql, string text) => WriteMoment(sql, HasOffset(text));
+
+    private static string WriteMoment(string sql, bool hasOffset)
     {
         string spaced = $"REPLACE({sql}, 'T', ' ')";
-        return HasOffset(text)
+        return hasOffset
             ? $"CAST(CAST(REPLACE({spaced}, 'Z', '+00:00') AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC' AS TIMESTAMP)"
             : $"CAST({spaced} AS TIMESTAMP)";
     }

@@ -7,6 +7,8 @@ public sealed class DuckDbProviderTests : ProviderContractTests
 {
     // Making a file takes most of a second, and no test changes it.
     private static readonly Lazy<TestFile> SharedFile = new(() => new TestFile(
+        "CREATE TABLE \"ScOWL Note\" (Id INTEGER, Written VARCHAR)",
+        "INSERT INTO \"ScOWL Note\" VALUES (1, '2026-01-01 00:00:00'), (2, '2026-01-31T14:30:00'), (3, '2026-02-01 00:00:00'), (4, 'soon'), (5, '2026-01-01T02:00:00+02:00'), (6, '2025-12-31 23:59:59.25Z')",
         "CREATE TABLE \"ScOWL Thing\" (Id INTEGER PRIMARY KEY, Name VARCHAR, Price DECIMAL(9,2), Size DOUBLE, IsOpen BOOLEAN, Day DATE, \"At\" TIMESTAMP)",
         """
         INSERT INTO "ScOWL Thing" VALUES

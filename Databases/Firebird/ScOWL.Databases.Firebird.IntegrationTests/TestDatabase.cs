@@ -12,6 +12,13 @@ internal static class TestDatabase
 
     private static readonly string[] Statements =
     [
+        """CREATE TABLE "ScOWL Note" ("Id" INTEGER, "Written" VARCHAR(40))""",
+        """INSERT INTO "ScOWL Note" VALUES (1, '2026-01-01 00:00:00')""",
+        """INSERT INTO "ScOWL Note" VALUES (2, '2026-01-31T14:30:00')""",
+        """INSERT INTO "ScOWL Note" VALUES (3, '2026-02-01 00:00:00')""",
+        """INSERT INTO "ScOWL Note" VALUES (4, 'soon')""",
+        """INSERT INTO "ScOWL Note" VALUES (5, '2026-01-01T02:00:00+02:00')""",
+        """INSERT INTO "ScOWL Note" VALUES (6, '2025-12-31 23:59:59.25Z')""",
         """CREATE TABLE "ScOWL Thing" ("Id" INTEGER PRIMARY KEY, "Name" BLOB SUB_TYPE TEXT, "Price" DECIMAL(9,2), "Size" DOUBLE PRECISION, "IsOpen" BOOLEAN, "Day" DATE, "At" TIMESTAMP)""",
         """INSERT INTO "ScOWL Thing" VALUES (1, 'Käse ''n'' "Co"', 1.50, 0.5, TRUE, '2025-01-02', '2025-01-02 03:04:05')""",
         """INSERT INTO "ScOWL Thing" VALUES (2, NULL, 20, 2, FALSE, '2025-02-03', '2025-02-03')""",

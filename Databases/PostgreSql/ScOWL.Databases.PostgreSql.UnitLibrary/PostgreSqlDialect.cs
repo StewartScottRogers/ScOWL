@@ -30,6 +30,11 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
     // text, 10 comes before 9.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
+        if ((left.IsMoment || right.IsMoment) && (IsTextColumn(left) || IsTextColumn(right)))
+        {
+            return (WriteMoment(left), WriteMoment(right));
+        }
+
         ColumnType leftType = FindType(left, right);
         ColumnType rightType = FindType(right, left);
         bool isEquality = comparison is ComparisonOperator.Equal or ComparisonOperator.NotEqual;
@@ -72,6 +77,20 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
         : $"substr({text}, {WriteSmall(start)}, {WriteSmall(length)}) COLLATE \"default\"";
 
     public override string WriteDatePart(string date, DatePart part) => $"EXTRACT({part.ToString().ToUpperInvariant()} FROM {date}::timestamp)";
+
+    private bool IsTextColumn(ComparedSide side) => side.Column is (TableName table, string column) && types.Find((table, column)) == ColumnType.Text;
+
+    // PostgreSQL stops with an error at a text that is no time, unless it is asked first. ScOWL's connection is in UTC.
+    private string WriteMoment(ComparedSide side)
+    {
+        if (side.Value is not string && !IsTextColumn(side))
+        {
+            return $"{side.Sql}::timestamptz";
+        }
+
+        string text = $"{side.Sql}::text";
+        return $@"CASE WHEN {text} ~ '^\d{{4}}-\d\d-\d\d[T ]\d\d:\d\d:\d\d' AND pg_input_is_valid({text}, 'timestamptz') THEN {text}::timestamptz END";
+    }
 
     private static string WriteSmall(string number) => $"LEAST({number}, {int.MaxValue})::integer";
 
