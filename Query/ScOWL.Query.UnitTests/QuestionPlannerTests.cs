@@ -16,6 +16,7 @@ public sealed class QuestionPlannerTests
                 [ rr:predicate ex:motto ; rr:objectMap [ rr:column "Motto" ; rr:language "en" ] ] ,
                 [ rr:predicate ex:note ; rr:objectMap [ rr:column "Note" ] ] ,
                 [ rr:predicate ex:rate ; rr:objectMap [ rr:column "Rate" ] ] ,
+                [ rr:predicate ex:opened ; rr:objectMap [ rr:column "Opened" ; rr:datatype xsd:dateTime ] ] ,
                 [ rr:predicate ex:owner ; rr:objectMap [ rr:parentTriplesMap ex:P ; rr:joinCondition [ rr:child "Owner" ; rr:parent "Code" ] ] ] ,
                 [ rr:predicate ex:self ; rr:objectMap [ rr:parentTriplesMap ex:S ] ] .
         ex:P rr:logicalTable [ rr:tableName "Person" ] ; rr:subjectMap [ rr:template "x:/party/{PID}" ; rr:class ex:Person ] ;
@@ -61,6 +62,25 @@ public sealed class QuestionPlannerTests
         Condition[] conditions = Plan("SELECT ?n { <x:/party/7> ex:size ?n }").Query!.Blocks.Single().Conditions.ToArray();
 
         Assert.Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ValueOperand("7")), conditions);
+    }
+
+    [TestMethod]
+    [DataRow("opened", "xsd:dateTime", true)]
+    [DataRow("note", "xsd:dateTime", true)]
+    [DataRow("note", "xsd:string", false)]
+    public void Plan_ComparisonWithADateTime_SaysThatBothAreMoments(string property, string datatype, bool areMoments)
+    {
+        RelationalQuery query = Plan($"SELECT ?s {{ ?s a ex:Store ; ex:{property} ?at FILTER(?at < \"2026-02-01T00:00:00\"^^{datatype}) }}").Query!;
+
+        Assert.AreEqual(areMoments, query.Blocks.Single().Conditions.OfType<Comparison>().Single(comparison => comparison.Right is ValueOperand).AreMoments);
+    }
+
+    [TestMethod]
+    public void Plan_HavingWithADateTime_SaysThatBothAreMoments()
+    {
+        RelationalQuery query = Plan("SELECT ?s (MAX(?at) AS ?last) { ?s ex:opened ?at } GROUP BY ?s HAVING(MAX(?at) >= \"2026-02-01T00:00:00\"^^xsd:dateTime)").Query!;
+
+        Assert.IsTrue(query.GroupConditions.Single().AreMoments);
     }
 
     [TestMethod]

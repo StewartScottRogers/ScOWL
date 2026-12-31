@@ -15,7 +15,7 @@ internal static class TermComparison
         (_, FixedShape second) => CompareWithFixed(left, comparison, second.Term),
         (FixedShape first, _) => CompareWithFixed(right, Mirror(comparison), first.Term),
         (LiteralShape first, LiteralShape second) => AreComparable(first, second.Datatype, second.Language)
-            ? CompareValues(left.Values[0], comparison, right.Values[0])
+            ? CompareValues(left.Values[0], comparison, right.Values[0], AreMoments(first.Datatype, second.Datatype))
             : Truth.Error,
         (IriShape first, IriShape second) => CompareIris(left, first, comparison, right, second),
         _ => CompareDifferentKinds(comparison),
@@ -47,6 +47,10 @@ internal static class TermComparison
         bool areBothNumbers = IsNumeric(shape.Datatype) && IsNumeric(datatype);
         return language is not null || isEitherOpen || areBothNumbers || shape.Datatype == datatype;
     }
+
+    /// <summary>Tells whether two values that can be compared are dates with a time. One of them can have no datatype.</summary>
+    internal static bool AreMoments(string? firstDatatype, string? secondDatatype) =>
+        firstDatatype == Vocabulary.XsdDateTime || secondDatatype == Vocabulary.XsdDateTime;
 
     internal static object ToDatabaseValue(Literal literal)
     {
@@ -124,7 +128,7 @@ internal static class TermComparison
         {
             case (LiteralShape shape, Literal literal):
                 return AreComparable(shape, literal.Datatype, literal.Language)
-                    ? CompareValues(left.Values[0], comparison, new ValueOperand(ToDatabaseValue(literal)))
+                    ? CompareValues(left.Values[0], comparison, new ValueOperand(ToDatabaseValue(literal)), AreMoments(shape.Datatype, literal.Datatype))
                     : Truth.Error;
             case (IriShape shape, Iri iri) when shape.Template.Match(iri.Value) is IReadOnlyList<string> values:
                 return CompareParts(left.Values, comparison, [.. values.Select(value => new ValueOperand(value))]);
@@ -164,8 +168,8 @@ internal static class TermComparison
         _ => Truth.Error,
     };
 
-    private static Truth CompareValues(Operand left, ComparisonOperator comparison, Operand right) =>
-        new(new Comparison(left, comparison, right), new Comparison(left, OppositeOf(comparison), right));
+    private static Truth CompareValues(Operand left, ComparisonOperator comparison, Operand right, bool areMoments = false) =>
+        new(new Comparison(left, comparison, right, areMoments), new Comparison(left, OppositeOf(comparison), right, areMoments));
 
     internal static ComparisonOperator OppositeOf(ComparisonOperator comparison) => comparison switch
     {

@@ -301,7 +301,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     {
         TermShape shape = ShapeOf(filter.Calculation, groups);
         return shape is LiteralShape literal && TermComparison.AreComparable(literal, filter.Value.Datatype, filter.Value.Language)
-            ? new GroupCondition(CreateOutput(filter.Calculation, groups, blocks), filter.Operator, new ValueOperand(TermComparison.ToDatabaseValue(filter.Value)))
+            ? new GroupCondition(CreateOutput(filter.Calculation, groups, blocks), filter.Operator, new ValueOperand(TermComparison.ToDatabaseValue(filter.Value)), TermComparison.AreMoments(literal.Datatype, filter.Value.Datatype))
             : throw new QuestionException($"HAVING compares a calculation with {filter.Value}, which is of another kind.");
     }
 
