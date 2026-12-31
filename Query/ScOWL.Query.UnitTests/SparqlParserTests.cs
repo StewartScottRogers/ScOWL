@@ -94,6 +94,19 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    [DataRow('+')]
+    [DataRow('-')]
+    [DataRow('*')]
+    [DataRow('/')]
+    public void Parse_LongCalculation_IsRefusedInsteadOfEndingTheProcess(char sign)
+    {
+        Assert.Contains("at most 500 times", Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse(Calculate(501))).Message);
+        Assert.IsNotNull(SparqlParser.Parse(Calculate(500)));
+
+        string Calculate(int count) => $"SELECT * {{ ?s <p:p> ?n FILTER(?n{string.Concat(Enumerable.Repeat($" {sign} ?n", count))} > 1) }}";
+    }
+
+    [TestMethod]
     public void Parse_HostileNesting_IsRefusedInsteadOfEndingTheProcess()
     {
         string text = "SELECT * " + new string('{', 100_000);
