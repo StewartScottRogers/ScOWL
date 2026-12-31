@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,554 tests pass on Windows, 124 of them against a real SQL Server, 132 against a real PostgreSQL, 120 against a real MySQL, 120 against a real MariaDB, 128 against a real Firebird and 121 against a real DuckDB. All of them also pass on Linux, and there 132 more against a real Oracle Database. On macOS the 930 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,582 tests pass on Windows, 125 of them against a real SQL Server, 133 against a real PostgreSQL, 121 against a real MySQL, 121 against a real MariaDB, 129 against a real Firebird and 122 against a real DuckDB. All of them also pass on Linux, and there 133 more against a real Oracle Database. On macOS the 953 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
@@ -132,6 +132,7 @@ The question does not say that some buyers are people and others are stores, or 
 | `scowl describe [name]` | Says what a class, a table or a property means. Without a name, lists every class |
 | `scowl check` | Compares the ontology's links with the columns that the database really has |
 | `scowl ask` | Answers a SPARQL question |
+| `scowl explain` | Shows the SQL that a question becomes, [without running it](#seeing-the-sql-of-a-question) |
 | `scowl status`, `--version`, `--help` | About ScOWL itself |
 
 | Option | Meaning |
@@ -181,6 +182,29 @@ From MySQL and MariaDB, ScOWL reads only the tables of the database in `--connec
 
 Names are different: PostgreSQL usually keeps them in small letters, and Oracle and Firebird in capitals, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
+### Seeing the SQL of a question
+
+`scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. The command is new, and comes with the first release after 0.4.0-preview.3.
+
+It also warns about two mistakes that SPARQL allows. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
+
+```
+scowl explain --ontology Samples/AdventureWorks --database sqlserver --query "PREFIX aw: <http://example.com/adventureworks/> SELECT ?customer WHERE { ?customer a aw:Customer MINUS { ?custmer aw:buyer <http://example.com/adventureworks/party/292> } }"
+```
+
+```
+scowl explain: warning: MINUS shares no variable with what stands before it, so it takes nothing away. Inside it: ?custmer. Before it: ?customer.
+scowl explain: warning: ?custmer is mentioned only once, so nothing else in the question depends on it. Is it misspelled?
+SELECT q.s0
+FROM (
+SELECT DISTINCT t0.[CustomerID] AS s0
+FROM [Sales].[Customer] AS t0
+WHERE t0.[CustomerID] IS NOT NULL
+) AS q
+```
+
+A variable that is mentioned only once is not always a mistake. In `?order aw:placedBy ?customer`, a `?customer` that nothing else needs only says that there is one.
+
 ### No SQL in ontology files
 
 R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
@@ -202,7 +226,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with two tools, `describe` and `ask`. Both only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
+`scowl-mcp` is an MCP server with three tools, `describe`, `ask` and `explain`. All of them only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver

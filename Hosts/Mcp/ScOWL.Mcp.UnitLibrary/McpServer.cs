@@ -54,6 +54,13 @@ public sealed class McpServer
                 "The SPARQL question.",
                 IsRequired: true,
                 query => ["ask", .. options, "--most-answers", MostAnswers, "--query", query!]),
+            new McpTool(
+                "explain",
+                "Shows the SQL that a SPARQL question becomes, without running it, and warns about variables that look misspelled. Use it when an answer from 'ask' is surprising or empty.",
+                "query",
+                "The SPARQL question, as for 'ask'.",
+                IsRequired: true,
+                query => ["explain", .. options, "--query", query!]),
         ];
     }
 

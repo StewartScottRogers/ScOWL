@@ -7,6 +7,12 @@ public interface IDatabaseSession : IDisposable
     /// <returns>The columns.</returns>
     IReadOnlyList<DatabaseColumn> ReadColumns();
 
+    /// <summary>Writes the SQL of a query without running it. It may read the names and types of the columns.</summary>
+    /// <param name="query">The query.</param>
+    /// <returns>Exactly what <see cref="Run"/> sends.</returns>
+    /// <exception cref="DatabaseException">The query is too large for the database.</exception>
+    DatabaseStatement Explain(RelationalQuery query);
+
     /// <summary>Runs a query and hands over its rows one at a time, without holding them all in memory.</summary>
     /// <param name="query">The query.</param>
     /// <param name="cancellationToken">Stops between rows.</param>

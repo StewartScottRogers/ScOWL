@@ -20,14 +20,22 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
         .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
         .ToArray();
 
+    public DatabaseStatement Explain(RelationalQuery query)
+    {
+        SqlStatement statement = Write(query, _types ??= new ColumnTypes(ReadColumns()));
+        return new(statement.Text, statement.Parameters);
+    }
+
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
         _types ??= new ColumnTypes(ReadColumns());
-        SqlStatement statement = SqlQueryWriter.Write(query, new DuckDbDialect(_types));
+        SqlStatement statement = Write(query, _types);
         bool[] areExact = [.. query.Projection.Select(output => IsExact(output, query, _types))];
         return connection.Query(statement.Text, statement.Parameters, cancellationToken)
             .Select(row => row.Zip(areExact, (value, isExact) => isExact ? MakeExact(value) : value).ToArray());
     }
+
+    private static SqlStatement Write(RelationalQuery query, ColumnTypes types) => SqlQueryWriter.Write(query, new DuckDbDialect(types));
 
     public void Dispose() => connection.Dispose();
 

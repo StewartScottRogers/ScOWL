@@ -30,7 +30,16 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
 
+    public DatabaseStatement Explain(RelationalQuery query) => Write(query).Statement;
+
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
+    {
+        (DatabaseStatement statement, ColumnType[] wanted, bool hasLongTexts) = Write(query);
+        return connection.Query(statement.Text, statement.Values, cancellationToken)
+            .Select(row => row.Zip(wanted, (value, type) => Convert(value, type, hasLongTexts)).ToArray());
+    }
+
+    private (DatabaseStatement Statement, ColumnType[] Wanted, bool HasLongTexts) Write(RelationalQuery query)
     {
         _names ??= new NameResolver([.. Columns.Select(column => new VisibleColumn(column.Column, column.NeedsNoSchema))]);
         _types ??= new ColumnTypes(Columns);
@@ -52,8 +61,7 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
             bool truth => truth ? 1m : 0m,
             _ => value,
         })];
-        return connection.Query(text, parameters, cancellationToken)
-            .Select(row => row.Zip(wanted, (value, type) => Convert(value, type, hasLongTexts)).ToArray());
+        return (new DatabaseStatement(text, parameters), wanted, hasLongTexts);
     }
 
     public void Dispose() => connection.Dispose();

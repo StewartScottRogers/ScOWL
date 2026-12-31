@@ -25,15 +25,26 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
 
+    public DatabaseStatement Explain(RelationalQuery query)
+    {
+        SqlStatement statement = Write(query).Statement;
+        return new(statement.Text, statement.Parameters);
+    }
+
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
+    {
+        (SqlStatement statement, RelationalQuery resolved, ColumnTypes types) = Write(query);
+        ColumnType[] wanted = [.. resolved.Projection.Select(output => TypeOf(output, resolved, types))];
+        return connection.Query(statement.Text, statement.Parameters, cancellationToken)
+            .Select(row => row.Zip(wanted, Convert).ToArray());
+    }
+
+    private (SqlStatement Statement, RelationalQuery Resolved, ColumnTypes Types) Write(RelationalQuery query)
     {
         _names ??= new NameResolver([.. Columns.Select(column => new VisibleColumn(column.Column, NeedsNoSchema: true))]);
         _types ??= new ColumnTypes(Columns);
         RelationalQuery resolved = _names.Resolve(query);
-        SqlStatement statement = SqlQueryWriter.Write(resolved, new FirebirdDialect(_types));
-        ColumnType[] wanted = [.. resolved.Projection.Select(output => TypeOf(output, resolved, _types))];
-        return connection.Query(statement.Text, statement.Parameters, cancellationToken)
-            .Select(row => row.Zip(wanted, Convert).ToArray());
+        return (SqlQueryWriter.Write(resolved, new FirebirdDialect(_types)), resolved, _types);
     }
 
     public void Dispose() => connection.Dispose();

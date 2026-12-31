@@ -24,13 +24,21 @@ internal sealed class SqliteSession : IDatabaseSession
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns;
 
+    public DatabaseStatement Explain(RelationalQuery query)
+    {
+        SqlStatement statement = Write(query);
+        return new(statement.Text, statement.Parameters);
+    }
+
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
-        SqlStatement statement = SqlQueryWriter.Write(query, new SqliteDialect(_kinds));
+        SqlStatement statement = Write(query);
         ColumnKind[] kinds = query.Projection.Select(output => KindOf(output, query)).ToArray();
         return _connection.Query(statement.Text, statement.Parameters, cancellationToken)
             .Select(row => row.Zip(kinds, ColumnKinds.Convert).ToArray());
     }
+
+    private SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(query, new SqliteDialect(_kinds));
 
     public void Dispose() => _connection.Dispose();
 
