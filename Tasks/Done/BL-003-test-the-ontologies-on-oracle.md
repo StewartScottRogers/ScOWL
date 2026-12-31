@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Tests]
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-003: Test the ontologies on Oracle
 
@@ -20,7 +20,7 @@ Oracle was left out for now. See GF-0002.
 
 ## Acceptance criteria
 
-- [ ] A test project for each of the four passes against its Oracle image.
+- [x] A test project for each of the four passes against its Oracle image.
 
 ## Notes
 
@@ -30,3 +30,4 @@ Oracle was left out for now. See GF-0002.
 - 2026-12-30: Backlog -> Deferred. Stewart left Oracle out for now.
 - 2026-12-31: Deferred -> Backlog. Stewart said: try Oracle.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: e069db3f.
+- 2026-12-31: Doing -> Done. All four pass on Oracle on GitHub, at 3b0b43f.
