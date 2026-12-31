@@ -4,16 +4,16 @@ The MySQL team's DVD rental shop. The ontology covers all 15 tables. The words s
 
 | Class | What it is | Table | Properties |
 |---|---|---|---|
-| `sk:Film` | A film, not a disc | `film`, `film_category` | `sk:title`, `sk:inCategory`, `sk:inLanguage`, `sk:rating`, `sk:minutes`, `sk:rentalDays`, `sk:rentalPrice`, `sk:replacementCost` |
+| `sk:Film` | A film, not a disc | `film`, `film_category` | `sk:title`, `sk:inCategory`, `sk:inLanguage`, `sk:rating`, `sk:minutes`, `sk:rentalDays`, `sk:rentalPrice`, `sk:replacementCost`, `sk:description`, `sk:releaseYear`, `sk:specialFeatures` |
 | `sk:Category`, `sk:Language` | A kind of film, and a language | `category`, `language` | `sk:name` |
 | `sk:Actor` | A person who plays in films | `actor`, `film_actor` | `sk:firstName`, `sk:lastName`, `sk:playsIn`: a film |
 | `sk:Copy` | One disc, which belongs to a store | `inventory` | `sk:copyOf`: a film. `sk:ownedBy`: a store |
 | `sk:Store` | One of the two shops | `store` | `sk:managedBy`: a staff member. `sk:hasAddress` |
-| `sk:StaffMember` | A person who works in a store | `staff` | `sk:firstName`, `sk:lastName`, `sk:worksIn`: a store. `sk:hasAddress` |
-| `sk:Customer` | A person who rents | `customer` | `sk:firstName`, `sk:lastName`, `sk:memberOf`: a store. `sk:active`, `sk:hasAddress` |
+| `sk:StaffMember` | A person who works in a store | `staff` | `sk:firstName`, `sk:lastName`, `sk:worksIn`: a store. `sk:hasAddress`, `sk:email`, `sk:working` |
+| `sk:Customer` | A person who rents | `customer` | `sk:firstName`, `sk:lastName`, `sk:memberOf`: a store. `sk:active`, `sk:hasAddress`, `sk:email`, `sk:joinedOn` |
 | `sk:Rental` | One customer taking one copy home | `rental` | `sk:rentedBy`, `sk:ofCopy`, `sk:handledBy`: a staff member. `sk:rentedOn`, `sk:returnedOn` |
 | `sk:Payment` | Money that a customer paid | `payment` | `sk:paidBy`, `sk:receivedBy`, `sk:forRental`, `sk:amount`, `sk:paidOn` |
-| `sk:Address`, `sk:City`, `sk:Country` | Where somebody is | `address`, `city`, `country` | `sk:inCity`, `sk:inCountry`, `sk:name` |
+| `sk:Address`, `sk:City`, `sk:Country` | Where somebody is | `address`, `city`, `country` | `sk:inCity`, `sk:inCountry`, `sk:name`, `sk:district`, `sk:phone` |
 
 `sk:Person` is an actor, a customer or a staff member. It is a kind of thing that the tables do not name.
 
@@ -27,4 +27,4 @@ The MySQL team's DVD rental shop. The ontology covers all 15 tables. The words s
 - `sk:active` is the text "1" or "0", because that is what the table has.
 - Two cities are called London, one of them in Canada.
 
-Left out on purpose: the original language, which no film has, and the user names and passwords of the staff. Also not covered: descriptions, release years, special features, email addresses, and the street, district, postal code and phone of an address. ScOWL-Nest has the licence of the data.
+Left out on purpose: the original language, which no film has, and the user names and passwords of the staff. Also not covered: the street and postal code of an address, and the time of the last change to a row. ScOWL-Nest has the licence of the data.

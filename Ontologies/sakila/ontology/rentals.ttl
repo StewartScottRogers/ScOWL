@@ -142,3 +142,31 @@ sk:paidOn a owl:DatatypeProperty ;
     rdfs:label "paid on"@en ;
     rdfs:domain sk:Payment ;
     rdfs:range xsd:dateTime .
+
+sk:email a owl:DatatypeProperty ;
+    rdfs:label "email"@en ;
+    rdfs:range xsd:string .
+
+sk:joinedOn a owl:DatatypeProperty ;
+    rdfs:label "joined on"@en ;
+    rdfs:comment "When the customer was entered."@en ;
+    rdfs:domain sk:Customer ;
+    rdfs:range xsd:dateTime .
+
+sk:working a owl:DatatypeProperty ;
+    rdfs:label "working"@en ;
+    rdfs:comment "1 while the person works here, 0 after."@en ;
+    rdfs:domain sk:StaffMember ;
+    rdfs:range xsd:integer .
+
+sk:district a owl:DatatypeProperty ;
+    rdfs:label "district"@en ;
+    rdfs:comment "The state or province. Some are empty."@en ;
+    rdfs:domain sk:Address ;
+    rdfs:range xsd:string .
+
+sk:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:comment "The telephone at this address. Some are empty."@en ;
+    rdfs:domain sk:Address ;
+    rdfs:range xsd:string .

@@ -135,3 +135,57 @@ ct:listCost a owl:DatatypeProperty ;
     rdfs:comment "What one costs Contoso, in US dollars."@en ;
     rdfs:domain ct:Product ;
     rdfs:range xsd:decimal .
+
+ct:title a owl:DatatypeProperty ;
+    rdfs:label "title"@en ;
+    rdfs:comment "Such as Mr. or Dr."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:middleInitial a owl:DatatypeProperty ;
+    rdfs:label "middle initial"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:age a owl:DatatypeProperty ;
+    rdfs:label "age"@en ;
+    rdfs:comment "As stored when the data was made, not worked out from the birthday."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:integer .
+
+ct:vehicle a owl:DatatypeProperty ;
+    rdfs:label "vehicle"@en ;
+    rdfs:comment "The car, as year, make and model."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:latitude a owl:DatatypeProperty ;
+    rdfs:label "latitude"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:decimal .
+
+ct:longitude a owl:DatatypeProperty ;
+    rdfs:label "longitude"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:decimal .
+
+ct:customerFrom a owl:DatatypeProperty ;
+    rdfs:label "customer from"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:date .
+
+ct:customerUntil a owl:DatatypeProperty ;
+    rdfs:label "customer until"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:date .
+
+ct:weight a owl:DatatypeProperty ;
+    rdfs:label "weight"@en ;
+    rdfs:comment "In the unit of ct:weightUnit. Some products have none."@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:decimal .
+
+ct:weightUnit a owl:DatatypeProperty ;
+    rdfs:label "weight unit"@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .

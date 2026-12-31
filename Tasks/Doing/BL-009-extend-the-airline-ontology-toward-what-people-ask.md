@@ -1,18 +1,18 @@
 ---
-id: BL-007
-title: Extend the Sakila ontology toward what people ask
+id: BL-009
+title: Extend the Airline ontology toward what people ask
 priority: Normal
 assignee: Claude
 depends-on: [BL-004]
-touches: [Ontologies/sakila]
+touches: [Ontologies/airline]
 created: 2026-12-31
 completed:
 ---
-# BL-007: Extend the Sakila ontology toward what people ask
+# BL-009: Extend the Airline ontology toward what people ask
 
 ## Goal
 
-The Sakila ontology covers what people would ask about.
+The Airline ontology covers what people would ask about.
 
 ## Context
 
@@ -27,3 +27,4 @@ The Sakila ontology covers what people would ask about.
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: 30b5dcc0.

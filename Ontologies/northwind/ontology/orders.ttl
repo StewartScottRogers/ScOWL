@@ -113,3 +113,43 @@ nw:discount a owl:DatatypeProperty ;
     rdfs:comment "The part taken off the price: 0.15 is 15 percent."@en ;
     rdfs:domain nw:OrderLine ;
     rdfs:range xsd:decimal .
+
+nw:quantityPerUnit a owl:DatatypeProperty ;
+    rdfs:label "quantity per unit"@en ;
+    rdfs:comment "How one unit is packed, as text."@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range xsd:string .
+
+nw:unitsOnOrder a owl:DatatypeProperty ;
+    rdfs:label "units on order"@en ;
+    rdfs:comment "Ordered from the supplier and not yet in stock."@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range xsd:integer .
+
+nw:reorderLevel a owl:DatatypeProperty ;
+    rdfs:label "reorder level"@en ;
+    rdfs:comment "When the stock is this low, more should be ordered."@en ;
+    rdfs:domain nw:Product ;
+    rdfs:range xsd:integer .
+
+nw:shipName a owl:DatatypeProperty ;
+    rdfs:label "ship name"@en ;
+    rdfs:comment "Who the order is sent to."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:string .
+
+nw:shipCity a owl:DatatypeProperty ;
+    rdfs:label "ship city"@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:string .
+
+nw:shipStateOrRegion a owl:DatatypeProperty ;
+    rdfs:label "ship state or region"@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:string .
+
+nw:shipCountry a owl:DatatypeProperty ;
+    rdfs:label "ship country"@en ;
+    rdfs:comment "The country the order is sent to."@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:string .

@@ -1,0 +1,5 @@
+# What is each employee's job, and since when?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?lastName ?title ?hired WHERE {
+  ?employee a nw:Employee ; nw:lastName ?lastName ; nw:jobTitle ?title ; nw:hireDate ?hired
+} ORDER BY ?hired ?lastName

@@ -1,0 +1,5 @@
+# How many products are weighed in each unit?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?unit (COUNT(?product) AS ?products) WHERE {
+  ?product a ct:Product ; ct:weightUnit ?unit
+} GROUP BY ?unit ORDER BY DESC(?products) ?unit

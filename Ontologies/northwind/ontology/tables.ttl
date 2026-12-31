@@ -9,20 +9,31 @@ map:Customer
     rr:subjectMap [ rr:template "http://example.com/northwind/customer/{CustomerID}" ; rr:class nw:Customer ] ;
     rr:predicateObjectMap
         [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] ,
-        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] .
+        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] ,
+        [ rr:predicate nw:contactName ; rr:objectMap [ rr:column "ContactName" ] ] ,
+        [ rr:predicate nw:contactTitle ; rr:objectMap [ rr:column "ContactTitle" ] ] ,
+        [ rr:predicate nw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate nw:stateOrRegion ; rr:objectMap [ rr:column "Region" ] ] ,
+        [ rr:predicate nw:phone ; rr:objectMap [ rr:column "Phone" ] ] .
 
 map:Supplier
     rr:logicalTable [ rr:tableName "Suppliers" ] ;
     rr:subjectMap [ rr:template "http://example.com/northwind/supplier/{SupplierID}" ; rr:class nw:Supplier ] ;
     rr:predicateObjectMap
         [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] ,
-        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] .
+        [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] ,
+        [ rr:predicate nw:contactName ; rr:objectMap [ rr:column "ContactName" ] ] ,
+        [ rr:predicate nw:contactTitle ; rr:objectMap [ rr:column "ContactTitle" ] ] ,
+        [ rr:predicate nw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate nw:stateOrRegion ; rr:objectMap [ rr:column "Region" ] ] ,
+        [ rr:predicate nw:phone ; rr:objectMap [ rr:column "Phone" ] ] .
 
 map:Shipper
     rr:logicalTable [ rr:tableName "Shippers" ] ;
     rr:subjectMap [ rr:template "http://example.com/northwind/shipper/{ShipperID}" ; rr:class nw:Shipper ] ;
     rr:predicateObjectMap
-        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] .
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CompanyName" ] ] ,
+        [ rr:predicate nw:phone ; rr:objectMap [ rr:column "Phone" ] ] .
 
 map:Employee
     rr:logicalTable [ rr:tableName "Employees" ] ;
@@ -31,7 +42,16 @@ map:Employee
         [ rr:predicate nw:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
         [ rr:predicate nw:lastName ; rr:objectMap [ rr:column "LastName" ] ] ,
         [ rr:predicate nw:country ; rr:objectMap [ rr:column "Country" ] ] ,
-        [ rr:predicate nw:reportsTo ; rr:objectMap [ rr:template "http://example.com/northwind/employee/{ReportsTo}" ] ] .
+        [ rr:predicate nw:reportsTo ; rr:objectMap [ rr:template "http://example.com/northwind/employee/{ReportsTo}" ] ] ,
+        [ rr:predicate nw:jobTitle ; rr:objectMap [ rr:column "Title" ] ] ,
+        [ rr:predicate nw:courtesyTitle ; rr:objectMap [ rr:column "TitleOfCourtesy" ] ] ,
+        [ rr:predicate nw:birthDate ; rr:objectMap [ rr:column "BirthDate" ] ] ,
+        [ rr:predicate nw:hireDate ; rr:objectMap [ rr:column "HireDate" ] ] ,
+        [ rr:predicate nw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate nw:stateOrRegion ; rr:objectMap [ rr:column "Region" ] ] ,
+        [ rr:predicate nw:phone ; rr:objectMap [ rr:column "HomePhone" ] ] ,
+        [ rr:predicate nw:extension ; rr:objectMap [ rr:column "Extension" ] ] ,
+        [ rr:predicate nw:notes ; rr:objectMap [ rr:column "Notes" ] ] .
 
 map:EmployeeTerritory
     rr:logicalTable [ rr:tableName "EmployeeTerritories" ] ;
@@ -56,7 +76,8 @@ map:Category
     rr:logicalTable [ rr:tableName "Categories" ] ;
     rr:subjectMap [ rr:template "http://example.com/northwind/category/{CategoryID}" ; rr:class nw:Category ] ;
     rr:predicateObjectMap
-        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CategoryName" ] ] .
+        [ rr:predicate nw:name ; rr:objectMap [ rr:column "CategoryName" ] ] ,
+        [ rr:predicate nw:description ; rr:objectMap [ rr:column "Description" ] ] .
 
 map:Product
     rr:logicalTable [ rr:tableName "Products" ] ;
@@ -67,7 +88,10 @@ map:Product
         [ rr:predicate nw:inCategory ; rr:objectMap [ rr:template "http://example.com/northwind/category/{CategoryID}" ] ] ,
         [ rr:predicate nw:listPrice ; rr:objectMap [ rr:column "UnitPrice" ] ] ,
         [ rr:predicate nw:unitsInStock ; rr:objectMap [ rr:column "UnitsInStock" ] ] ,
-        [ rr:predicate nw:discontinued ; rr:objectMap [ rr:column "Discontinued" ] ] .
+        [ rr:predicate nw:discontinued ; rr:objectMap [ rr:column "Discontinued" ] ] ,
+        [ rr:predicate nw:quantityPerUnit ; rr:objectMap [ rr:column "QuantityPerUnit" ] ] ,
+        [ rr:predicate nw:unitsOnOrder ; rr:objectMap [ rr:column "UnitsOnOrder" ] ] ,
+        [ rr:predicate nw:reorderLevel ; rr:objectMap [ rr:column "ReorderLevel" ] ] .
 
 map:Order
     rr:logicalTable [ rr:tableName "Orders" ] ;
@@ -79,7 +103,11 @@ map:Order
         [ rr:predicate nw:orderDate ; rr:objectMap [ rr:column "OrderDate" ] ] ,
         [ rr:predicate nw:requiredDate ; rr:objectMap [ rr:column "RequiredDate" ] ] ,
         [ rr:predicate nw:shippedDate ; rr:objectMap [ rr:column "ShippedDate" ] ] ,
-        [ rr:predicate nw:freight ; rr:objectMap [ rr:column "Freight" ] ] .
+        [ rr:predicate nw:freight ; rr:objectMap [ rr:column "Freight" ] ] ,
+        [ rr:predicate nw:shipName ; rr:objectMap [ rr:column "ShipName" ] ] ,
+        [ rr:predicate nw:shipCity ; rr:objectMap [ rr:column "ShipCity" ] ] ,
+        [ rr:predicate nw:shipStateOrRegion ; rr:objectMap [ rr:column "ShipRegion" ] ] ,
+        [ rr:predicate nw:shipCountry ; rr:objectMap [ rr:column "ShipCountry" ] ] .
 
 map:OrderLine
     rr:logicalTable [ rr:tableName "\"Order Details\"" ] ;

@@ -17,7 +17,15 @@ map:Customer
         [ rr:predicate ct:continent ; rr:objectMap [ rr:column "Continent" ] ] ,
         [ rr:predicate ct:birthday ; rr:objectMap [ rr:column "Birthday" ] ] ,
         [ rr:predicate ct:occupation ; rr:objectMap [ rr:column "Occupation" ] ] ,
-        [ rr:predicate ct:company ; rr:objectMap [ rr:column "Company" ] ] .
+        [ rr:predicate ct:company ; rr:objectMap [ rr:column "Company" ] ] ,
+        [ rr:predicate ct:title ; rr:objectMap [ rr:column "Title" ] ] ,
+        [ rr:predicate ct:middleInitial ; rr:objectMap [ rr:column "MiddleInitial" ] ] ,
+        [ rr:predicate ct:age ; rr:objectMap [ rr:column "Age" ] ] ,
+        [ rr:predicate ct:vehicle ; rr:objectMap [ rr:column "Vehicle" ] ] ,
+        [ rr:predicate ct:latitude ; rr:objectMap [ rr:column "Latitude" ] ] ,
+        [ rr:predicate ct:longitude ; rr:objectMap [ rr:column "Longitude" ] ] ,
+        [ rr:predicate ct:customerFrom ; rr:objectMap [ rr:column "StartDT" ] ] ,
+        [ rr:predicate ct:customerUntil ; rr:objectMap [ rr:column "EndDT" ] ] .
 
 map:Store
     rr:logicalTable [ rr:tableName "store" ] ;
@@ -42,7 +50,9 @@ map:Product
         [ rr:predicate ct:category ; rr:objectMap [ rr:column "CategoryName" ] ] ,
         [ rr:predicate ct:subcategory ; rr:objectMap [ rr:column "SubCategoryName" ] ] ,
         [ rr:predicate ct:listPrice ; rr:objectMap [ rr:column "Price" ] ] ,
-        [ rr:predicate ct:listCost ; rr:objectMap [ rr:column "Cost" ] ] .
+        [ rr:predicate ct:listCost ; rr:objectMap [ rr:column "Cost" ] ] ,
+        [ rr:predicate ct:weight ; rr:objectMap [ rr:column "Weight" ] ] ,
+        [ rr:predicate ct:weightUnit ; rr:objectMap [ rr:column "WeightUnit" ] ] .
 
 map:Day
     rr:logicalTable [ rr:tableName "date" ] ;
@@ -52,7 +62,10 @@ map:Day
         [ rr:predicate ct:year ; rr:objectMap [ rr:column "Year" ] ] ,
         [ rr:predicate ct:month ; rr:objectMap [ rr:column "Month" ] ] ,
         [ rr:predicate ct:dayOfWeek ; rr:objectMap [ rr:column "DayofWeek" ] ] ,
-        [ rr:predicate ct:workingDay ; rr:objectMap [ rr:column "WorkingDay" ] ] .
+        [ rr:predicate ct:workingDay ; rr:objectMap [ rr:column "WorkingDay" ] ] ,
+        [ rr:predicate ct:quarter ; rr:objectMap [ rr:column "Quarter" ] ] ,
+        [ rr:predicate ct:yearMonth ; rr:objectMap [ rr:column "YearMonth" ] ] ,
+        [ rr:predicate ct:monthNumber ; rr:objectMap [ rr:column "MonthNumber" ] ] .
 
 map:Order
     rr:logicalTable [ rr:tableName "orders" ] ;

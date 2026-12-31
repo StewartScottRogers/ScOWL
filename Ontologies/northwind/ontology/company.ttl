@@ -70,3 +70,66 @@ nw:inRegion a owl:ObjectProperty ;
     rdfs:label "in region"@en ;
     rdfs:domain nw:Territory ;
     rdfs:range nw:Region .
+
+nw:contactName a owl:DatatypeProperty ;
+    rdfs:label "contact name"@en ;
+    rdfs:comment "The person to talk to at the company."@en ;
+    rdfs:range xsd:string .
+
+nw:contactTitle a owl:DatatypeProperty ;
+    rdfs:label "contact title"@en ;
+    rdfs:comment "The job of the contact person."@en ;
+    rdfs:range xsd:string .
+
+nw:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:range xsd:string .
+
+nw:stateOrRegion a owl:DatatypeProperty ;
+    rdfs:label "state or region"@en ;
+    rdfs:comment "The state, province or county. Often none. Not the same as nw:Region, which is a sales region."@en ;
+    rdfs:range xsd:string .
+
+nw:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:range xsd:string .
+
+nw:jobTitle a owl:DatatypeProperty ;
+    rdfs:label "job title"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:courtesyTitle a owl:DatatypeProperty ;
+    rdfs:label "courtesy title"@en ;
+    rdfs:comment "Such as Ms. or Dr."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:birthDate a owl:DatatypeProperty ;
+    rdfs:label "birth date"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:dateTime .
+
+nw:hireDate a owl:DatatypeProperty ;
+    rdfs:label "hire date"@en ;
+    rdfs:comment "When the employee started."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:dateTime .
+
+nw:extension a owl:DatatypeProperty ;
+    rdfs:label "extension"@en ;
+    rdfs:comment "The telephone extension at work."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:notes a owl:DatatypeProperty ;
+    rdfs:label "notes"@en ;
+    rdfs:comment "A few sentences about the employee."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:description a owl:DatatypeProperty ;
+    rdfs:label "description"@en ;
+    rdfs:comment "What is in the category."@en ;
+    rdfs:domain nw:Category ;
+    rdfs:range xsd:string .

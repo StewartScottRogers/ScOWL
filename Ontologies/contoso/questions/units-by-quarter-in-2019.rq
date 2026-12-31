@@ -1,0 +1,7 @@
+# How many units were ordered in each quarter of 2019?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?quarter (SUM(?quantity) AS ?units) WHERE {
+  ?line ct:partOf ?order ; ct:quantity ?quantity .
+  ?order ct:orderedOn ?day .
+  ?day ct:year 2019 ; ct:quarter ?quarter
+} GROUP BY ?quarter ORDER BY ?quarter

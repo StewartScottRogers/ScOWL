@@ -14,7 +14,10 @@ map:Film
         [ rr:predicate sk:minutes ; rr:objectMap [ rr:column "length" ] ] ,
         [ rr:predicate sk:rentalDays ; rr:objectMap [ rr:column "rental_duration" ] ] ,
         [ rr:predicate sk:rentalPrice ; rr:objectMap [ rr:column "rental_rate" ] ] ,
-        [ rr:predicate sk:replacementCost ; rr:objectMap [ rr:column "replacement_cost" ] ] .
+        [ rr:predicate sk:replacementCost ; rr:objectMap [ rr:column "replacement_cost" ] ] ,
+        [ rr:predicate sk:description ; rr:objectMap [ rr:column "description" ] ] ,
+        [ rr:predicate sk:releaseYear ; rr:objectMap [ rr:column "release_year" ] ] ,
+        [ rr:predicate sk:specialFeatures ; rr:objectMap [ rr:column "special_features" ] ] .
 
 map:FilmCategory
     rr:logicalTable [ rr:tableName "film_category" ] ;
@@ -69,7 +72,9 @@ map:Customer
         [ rr:predicate sk:lastName ; rr:objectMap [ rr:column "last_name" ] ] ,
         [ rr:predicate sk:memberOf ; rr:objectMap [ rr:template "http://example.com/sakila/store/{store_id}" ] ] ,
         [ rr:predicate sk:active ; rr:objectMap [ rr:column "active" ] ] ,
-        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] .
+        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] ,
+        [ rr:predicate sk:email ; rr:objectMap [ rr:column "email" ] ] ,
+        [ rr:predicate sk:joinedOn ; rr:objectMap [ rr:column "create_date" ] ] .
 
 map:StaffMember
     rr:logicalTable [ rr:tableName "staff" ] ;
@@ -78,13 +83,17 @@ map:StaffMember
         [ rr:predicate sk:firstName ; rr:objectMap [ rr:column "first_name" ] ] ,
         [ rr:predicate sk:lastName ; rr:objectMap [ rr:column "last_name" ] ] ,
         [ rr:predicate sk:worksIn ; rr:objectMap [ rr:template "http://example.com/sakila/store/{store_id}" ] ] ,
-        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] .
+        [ rr:predicate sk:hasAddress ; rr:objectMap [ rr:template "http://example.com/sakila/address/{address_id}" ] ] ,
+        [ rr:predicate sk:email ; rr:objectMap [ rr:column "email" ] ] ,
+        [ rr:predicate sk:working ; rr:objectMap [ rr:column "active" ] ] .
 
 map:Address
     rr:logicalTable [ rr:tableName "address" ] ;
     rr:subjectMap [ rr:template "http://example.com/sakila/address/{address_id}" ; rr:class sk:Address ] ;
     rr:predicateObjectMap
-        [ rr:predicate sk:inCity ; rr:objectMap [ rr:template "http://example.com/sakila/city/{city_id}" ] ] .
+        [ rr:predicate sk:inCity ; rr:objectMap [ rr:template "http://example.com/sakila/city/{city_id}" ] ] ,
+        [ rr:predicate sk:district ; rr:objectMap [ rr:column "district" ] ] ,
+        [ rr:predicate sk:phone ; rr:objectMap [ rr:column "phone" ] ] .
 
 map:City
     rr:logicalTable [ rr:tableName "city" ] ;

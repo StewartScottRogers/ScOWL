@@ -137,3 +137,21 @@ ct:rate a owl:DatatypeProperty ;
     rdfs:label "rate"@en ;
     rdfs:domain ct:ExchangeRate ;
     rdfs:range xsd:decimal .
+
+ct:quarter a owl:DatatypeProperty ;
+    rdfs:label "quarter"@en ;
+    rdfs:comment "Q1 to Q4, without the year."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:string .
+
+ct:yearMonth a owl:DatatypeProperty ;
+    rdfs:label "year and month"@en ;
+    rdfs:comment "Such as January 2015."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:string .
+
+ct:monthNumber a owl:DatatypeProperty ;
+    rdfs:label "month number"@en ;
+    rdfs:comment "1 to 12."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:integer .

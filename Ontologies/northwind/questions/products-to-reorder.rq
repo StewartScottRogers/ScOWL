@@ -1,0 +1,6 @@
+# Which products that are still bought are at or below their reorder level, with nothing on order?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?name ?stock ?level WHERE {
+  ?product a nw:Product ; nw:name ?name ; nw:unitsInStock ?stock ; nw:reorderLevel ?level ; nw:unitsOnOrder ?ordered ; nw:discontinued ?gone
+  FILTER(?stock <= ?level && ?ordered = 0 && ?gone = false)
+} ORDER BY ?name

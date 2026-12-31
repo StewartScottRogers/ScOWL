@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: [BL-004]
 touches: [Ontologies/contoso]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-008: Extend the Contoso ontology toward what people ask
 
@@ -20,10 +20,12 @@ The Contoso ontology covers what people would ask about.
 
 ## Acceptance criteria
 
-- [ ] New questions cover the new parts, each answer checked with plain SQL, and their tests pass.
+- [x] New questions cover the new parts, each answer checked with plain SQL, and their tests pass.
 
 ## Notes
 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: 30b5dcc0.
+- 2026-12-31: Doing -> Done. Extended, with new questions checked against SQL; all 374 tests pass.

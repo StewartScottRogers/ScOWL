@@ -92,3 +92,21 @@ sk:replacementCost a owl:DatatypeProperty ;
     rdfs:comment "What a customer pays for losing or breaking it, in US dollars."@en ;
     rdfs:domain sk:Film ;
     rdfs:range xsd:decimal .
+
+sk:description a owl:DatatypeProperty ;
+    rdfs:label "description"@en ;
+    rdfs:comment "One sentence about the story."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:string .
+
+sk:releaseYear a owl:DatatypeProperty ;
+    rdfs:label "release year"@en ;
+    rdfs:comment "As text, the way the table has it."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:string .
+
+sk:specialFeatures a owl:DatatypeProperty ;
+    rdfs:label "special features"@en ;
+    rdfs:comment "What is extra on the disc, as one text with commas. Often several."@en ;
+    rdfs:domain sk:Film ;
+    rdfs:range xsd:string .

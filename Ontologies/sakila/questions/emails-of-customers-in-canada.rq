@@ -1,0 +1,8 @@
+# What are the email addresses of the customers in Canada?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?lastName ?email WHERE {
+  ?customer a sk:Customer ; sk:lastName ?lastName ; sk:email ?email ; sk:hasAddress ?address .
+  ?address sk:inCity ?city .
+  ?city sk:inCountry ?country .
+  ?country sk:name "Canada"
+} ORDER BY ?lastName ?email
