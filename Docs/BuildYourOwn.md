@@ -30,7 +30,7 @@ Run every later command in this folder. In PowerShell or cmd, write `.\scowl-nes
 | Engine | Datasets |
 |---|---|
 | `sqlserver` | `gaps`, `names`, `chinook`, `northwind`, `sakila`, `contoso`, `adventureworks`, `wideworldimporters`, `airline` |
-| `oracle` | `gaps`, `names`, `chinook`, `northwind`, `sakila`, `contoso` |
+| `oracle` | `gaps`, `names`, `chinook`, `northwind`, `sakila`, `contoso`, `adventureworks`, `wideworldimporters`, `airline` |
 
 A database is written `<engine>/<dataset>`, such as `sqlserver/chinook`.
 

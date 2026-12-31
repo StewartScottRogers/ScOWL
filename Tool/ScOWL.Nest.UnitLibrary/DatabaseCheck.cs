@@ -219,7 +219,7 @@ public sealed class DatabaseCheck(IDatabaseEngine engine, Dataset dataset, Runni
         foreach (DatasetTable table in dataset.Tables)
         {
             ulong[] expected = new ulong[4];
-            foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table, engine.MomentDigits))
+            foreach (IReadOnlyList<string?> row in ExportRows.Read(zip, table, engine.MomentDigits, engine.EmptyIsMissing))
             {
                 Add(expected, Join(table.Columns.Select((column, number) => CellText.Of((object?)row[number], column.Type, approximate))));
             }

@@ -95,7 +95,7 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
     /// <param name="engine">The engine's name.</param>
     /// <returns>True for every engine; for a backup, its own engine and those that load its exported rows.</returns>
     public bool FitsEngine(string engine) =>
-        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres" or "mariadb" or "mysql" or "sqlserver" or "firebird");
+        Description.Backup is null || Description.Backup.Engine == engine || (Description.Export is not null && engine is "sqlite" or "duckdb" or "postgres" or "mariadb" or "mysql" or "sqlserver" or "firebird" or "oracle");
 
     /// <summary>
     /// Gives the dataset as one engine holds it. A backup's types become portable ones elsewhere, DuckDB takes only
@@ -120,9 +120,9 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
             held = KeepLinksToKeys(held);
         }
 
-        if (isExport && engine is "mariadb" or "mysql" or "sqlserver" or "firebird")
+        if (isExport && engine is "mariadb" or "mysql" or "sqlserver" or "firebird" or "oracle")
         {
-            if (engine == "firebird")
+            if (engine is "firebird" or "oracle")
             {
                 held = [.. held.Select(table => ShortenPostgresText(table, Tables.First(source => source.Name == table.Name)))];
             }
@@ -161,7 +161,7 @@ public sealed record Dataset(string Name, string Folder, DatasetDescription Desc
         ];
     }
 
-    // Firebird fetches each blob by itself, which takes hours for millions of rows. What PostgreSQL calls text, and
+    // Firebird and Oracle fetch each long text by itself, which takes hours for millions of rows. What PostgreSQL calls text, and
     // our rows of its own types, are short, so there they are ordinary text.
     private static DatasetTable ShortenPostgresText(DatasetTable table, DatasetTable source) => table with
     {

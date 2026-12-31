@@ -59,6 +59,52 @@ public sealed class OracleEngine(NestRepository repository, NestStorage storage,
     }
 
     /// <inheritdoc/>
+    public override bool EmptyIsMissing => true;
+
+    // SQL*Plus loads no file, but the server reads one beside it as a table of texts. A row ends with a character
+    // that no value holds, because a value may hold the end of a line.
+    /// <inheritdoc/>
+    protected override string WriteCopy(DatasetTable table, string file)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        string fields = string.Join(",\n", table.Columns.Select((_, number) => $"f{number}"));
+        string columns = string.Join(",\n", table.Columns.Select((column, number) => $"f{number} {(column.Type == "longtext" ? "CLOB" : "VARCHAR2(4000)")}"));
+        string sizes = string.Join(",\n", table.Columns.Select((column, number) => $"f{number} CHAR({(column.Type == "longtext" ? 10000000 : 4000)})"));
+        return string.Join(";\n",
+        [
+            $"CREATE OR REPLACE DIRECTORY nest_files AS '{Path.GetDirectoryName(file)!.Replace('\\', '/')}'",
+            "GRANT READ ON DIRECTORY nest_files TO nest",
+            $"CREATE TABLE nest_rows (\n{columns})\nORGANIZATION EXTERNAL (TYPE ORACLE_LOADER DEFAULT DIRECTORY nest_files\n"
+                + "ACCESS PARAMETERS (RECORDS DELIMITED BY 0X'1E0A' CHARACTERSET AL32UTF8 STRING SIZES ARE IN CHARACTERS\n"
+                + "READSIZE 41943040 NOBADFILE NOLOGFILE NODISCARDFILE\n"
+                + $"FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' NOTRIM MISSING FIELD VALUES ARE NULL (\n{sizes}))\n"
+                + $"LOCATION ('{Path.GetFileName(file)}')) REJECT LIMIT 0",
+            $"INSERT /*+ APPEND */ INTO {QuoteTable(table.Name)}\nSELECT {string.Join(",\n", fields.Split(",\n").Select((field, number) => Converted(field, table.Columns[number].Type)))}\nFROM nest_rows",
+            "COMMIT",
+            "DROP TABLE nest_rows",
+        ]);
+    }
+
+    private static string Converted(string field, string type) => type switch
+    {
+        "date" => $"TO_DATE({field}, 'YYYY-MM-DD')",
+        "moment" or "datetime" => $"TO_TIMESTAMP({field}, 'YYYY-MM-DD HH24:MI:SS.FF6')",
+        "bool" => $"TO_BOOLEAN({field})",
+        // An empty field makes an empty long text, which is not a missing value.
+        "longtext" => $"CASE WHEN DBMS_LOB.GETLENGTH({field}) > 0 THEN {field} END",
+        _ => field,
+    };
+
+    /// <inheritdoc/>
+    protected override void WriteExportRow(TextWriter csv, DatasetTable table, IReadOnlyList<string?> row)
+    {
+        ArgumentNullException.ThrowIfNull(csv);
+        using StringWriter line = new();
+        RowFiles.Write(line, row);
+        csv.Write($"{line.ToString().TrimEnd('\n')}\u001E\n");
+    }
+
+    /// <inheritdoc/>
     protected override RunningDatabase Connect(Dataset dataset, string container, string port)
     {
         ArgumentNullException.ThrowIfNull(dataset);
@@ -102,7 +148,7 @@ public sealed class OracleEngine(NestRepository repository, NestStorage storage,
         """);
 
     /// <inheritdoc/>
-    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "NUMBER(10)", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP(0)", ["text"] = "VARCHAR2{0}", ["decimal"] = "NUMBER{0}" }, type);
+    public override string CatalogType(string type) => CatalogTypes.Fill(new Dictionary<string, string> { ["int"] = "NUMBER(10)", ["bigint"] = "NUMBER(19)", ["moment"] = "TIMESTAMP(6)", ["longtext"] = "CLOB", ["bool"] = "BOOLEAN", ["date"] = "DATE", ["datetime"] = "TIMESTAMP(0)", ["text"] = "VARCHAR2{0}", ["decimal"] = "NUMBER{0}" }, type);
 
     /// <inheritdoc/>
     public override DbConnection CreateConnection(string connectionString) => new OracleConnection(connectionString);

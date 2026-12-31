@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: [BL-004]
 touches: [Datasets/wideworldimporters, Tool]
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-007: wideworldimporters loads in every engine
 
@@ -20,11 +20,13 @@ Stewart asked on 2026-12-30 for every dataset in every engine.
 
 ## Acceptance criteria
 
-- [ ] `scowl-nest verify <engine>/wideworldimporters` passes for every engine.
-- [ ] README.md lists the new images and files.
+- [x] `scowl-nest verify <engine>/wideworldimporters` passes for every engine.
+- [x] README.md lists the new images and files.
 
 ## Notes
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing. Last engines being added Criteria at claim: ee827732 fd16cc7a.
+- 2026-12-31: Doing -> Done. Verified in all eight engines; every row and known answer
