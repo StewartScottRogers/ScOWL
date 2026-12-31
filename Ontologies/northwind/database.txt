@@ -5,3 +5,4 @@ duckdb/northwind
 mariadb/northwind
 mysql/northwind
 firebird/northwind
+oracle/northwind

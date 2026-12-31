@@ -30,6 +30,7 @@
     <Project Path="Tests/Contoso.Firebird/Contoso.Firebird.csproj" />
     <Project Path="Tests/Contoso.MariaDb/Contoso.MariaDb.csproj" />
     <Project Path="Tests/Contoso.MySql/Contoso.MySql.csproj" />
+    <Project Path="Tests/Contoso.Oracle/Contoso.Oracle.csproj" />
     <Project Path="Tests/Contoso.Postgres/Contoso.Postgres.csproj" />
     <Project Path="Tests/Contoso.SqlServer/Contoso.SqlServer.csproj" />
     <Project Path="Tests/Contoso.Sqlite/Contoso.Sqlite.csproj" />
@@ -38,6 +39,7 @@
     <Project Path="Tests/Northwind.Firebird/Northwind.Firebird.csproj" />
     <Project Path="Tests/Northwind.MariaDb/Northwind.MariaDb.csproj" />
     <Project Path="Tests/Northwind.MySql/Northwind.MySql.csproj" />
+    <Project Path="Tests/Northwind.Oracle/Northwind.Oracle.csproj" />
     <Project Path="Tests/Northwind.Postgres/Northwind.Postgres.csproj" />
     <Project Path="Tests/Northwind.SqlServer/Northwind.SqlServer.csproj" />
     <Project Path="Tests/Northwind.Sqlite/Northwind.Sqlite.csproj" />
@@ -45,6 +47,7 @@
     <Project Path="Tests/Sakila.Firebird/Sakila.Firebird.csproj" />
     <Project Path="Tests/Sakila.MariaDb/Sakila.MariaDb.csproj" />
     <Project Path="Tests/Sakila.MySql/Sakila.MySql.csproj" />
+    <Project Path="Tests/Sakila.Oracle/Sakila.Oracle.csproj" />
     <Project Path="Tests/Sakila.Postgres/Sakila.Postgres.csproj" />
     <Project Path="Tests/Sakila.SqlServer/Sakila.SqlServer.csproj" />
     <Project Path="Tests/Sakila.Sqlite/Sakila.Sqlite.csproj" />

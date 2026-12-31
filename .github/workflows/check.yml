@@ -33,11 +33,14 @@ jobs:
       # The SQL Server images are private: the package scowl-nest-private gives this repository Read access.
       - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: dotnet test --solution Tests/Contracts.slnx --max-parallel-test-modules 4
-  # A trial (BL-003): it shows how it went, and does not fail the check.
+  # One runner for each ontology: the images are large, and Oracle needs its own driver.
   oracle:
+    strategy:
+      fail-fast: false
+      matrix:
+        ontology: [Chinook, Northwind, Sakila, Contoso]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     env:
       SCOWL_WISDOM_DOCKER: oracle
     steps:
@@ -63,4 +66,4 @@ jobs:
           sudo ldconfig
           printf '[Oracle ODBC Driver]\nDriver=/opt/oracle/instantclient_23_26/libsqora.so.23.1\n' | sudo tee -a /etc/odbcinst.ini
       - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - run: dotnet test --project Tests/Chinook.Oracle/Chinook.Oracle.csproj
+      - run: dotnet test --project Tests/${{ matrix.ontology }}.Oracle/${{ matrix.ontology }}.Oracle.csproj

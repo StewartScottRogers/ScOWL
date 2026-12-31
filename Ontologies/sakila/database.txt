@@ -5,3 +5,4 @@ duckdb/sakila
 mariadb/sakila
 mysql/sakila
 firebird/sakila
+oracle/sakila

@@ -5,3 +5,4 @@ duckdb/contoso
 mariadb/contoso
 mysql/contoso
 firebird/contoso
+oracle/contoso

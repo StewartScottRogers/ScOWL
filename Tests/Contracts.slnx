@@ -12,6 +12,7 @@
   <Project Path="Chinook.Sqlite/Chinook.Sqlite.csproj" />
   <Project Path="Contoso.DuckDb/Contoso.DuckDb.csproj" />
   <Project Path="Contoso.Firebird/Contoso.Firebird.csproj" />
+  <Project Path="Contoso.Oracle/Contoso.Oracle.csproj" />
   <Project Path="Contoso.MariaDb/Contoso.MariaDb.csproj" />
   <Project Path="Contoso.MySql/Contoso.MySql.csproj" />
   <Project Path="Contoso.Postgres/Contoso.Postgres.csproj" />
@@ -19,6 +20,7 @@
   <Project Path="Contoso.Sqlite/Contoso.Sqlite.csproj" />
   <Project Path="Northwind.DuckDb/Northwind.DuckDb.csproj" />
   <Project Path="Northwind.Firebird/Northwind.Firebird.csproj" />
+  <Project Path="Northwind.Oracle/Northwind.Oracle.csproj" />
   <Project Path="Northwind.MariaDb/Northwind.MariaDb.csproj" />
   <Project Path="Northwind.MySql/Northwind.MySql.csproj" />
   <Project Path="Northwind.Postgres/Northwind.Postgres.csproj" />
@@ -26,6 +28,7 @@
   <Project Path="Northwind.Sqlite/Northwind.Sqlite.csproj" />
   <Project Path="Sakila.DuckDb/Sakila.DuckDb.csproj" />
   <Project Path="Sakila.Firebird/Sakila.Firebird.csproj" />
+  <Project Path="Sakila.Oracle/Sakila.Oracle.csproj" />
   <Project Path="Sakila.MariaDb/Sakila.MariaDb.csproj" />
   <Project Path="Sakila.MySql/Sakila.MySql.csproj" />
   <Project Path="Sakila.Postgres/Sakila.Postgres.csproj" />

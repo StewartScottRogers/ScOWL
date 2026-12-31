@@ -22,3 +22,6 @@ ghcr.io/stewartscottrogers/scowl-nest:postgres-contoso-29110457efcc
 ghcr.io/stewartscottrogers/scowl-nest:postgres-northwind-26d430efbc35
 ghcr.io/stewartscottrogers/scowl-nest:postgres-sakila-12157cee7a08
 ghcr.io/stewartscottrogers/scowl-nest-private:oracle-chinook-f404f3c0acba
+ghcr.io/stewartscottrogers/scowl-nest-private:oracle-northwind-0445e56e641d
+ghcr.io/stewartscottrogers/scowl-nest-private:oracle-sakila-afd3c28aa835
+ghcr.io/stewartscottrogers/scowl-nest-private:oracle-contoso-69d9e26a35f7
