@@ -82,7 +82,7 @@ internal static class Container
 
             if (image.Contains("-private:", StringComparison.Ordinal) && (error.Contains("denied") || error.Contains("unauthorized") || error.Contains("403 Forbidden")))
             {
-                Assert.Inconclusive($"{image} is private. Sign in to ghcr.io as its owner to run this.");
+                Assert.Inconclusive($"{image} is private. Sign in to ghcr.io as its owner to run this. Docker said: {error.Trim()}");
             }
 
             await Task.Delay(TimeSpan.FromSeconds(5));
