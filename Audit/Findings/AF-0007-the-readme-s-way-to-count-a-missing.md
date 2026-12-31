@@ -1,6 +1,6 @@
 ---
 title: The README's way to count a missing number as zero fails for most number types
-status: accepted
+status: closed
 area: documents
 severity: Medium
 tasks: BL-043
@@ -16,3 +16,5 @@ SELECT (SUM(COALESCE(?p, 0)) AS ?s) WHERE { ?i e:n ?n OPTIONAL { ?i e:price ?p }
 - **Expected:** 13.75.
 
 The message also names `?value 1`, which is not in the question.
+
+**Checked again on 2026-12-31, after the fix:** gone. The question answers 13.75 for all five types, and the message names what stands in the question.

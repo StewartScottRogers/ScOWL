@@ -268,6 +268,22 @@ public sealed class QuestionPlannerTests
         Assert.AreEqual(NumberKind.Real, query.Blocks.Select(block => block.Slots[slot]).OfType<NumberSlot>().Single().Number.Kind);
     }
 
+    [TestMethod]
+    [DataRow("decimal")]
+    [DataRow("double")]
+    [DataRow("float")]
+    [DataRow("int")]
+    [DataRow("long")]
+    public void Plan_TotalWithAFixedZero_HasTheDatatypeOfTheTotalWithoutIt(string datatype)
+    {
+        QuestionPlanner planner = CreatePlanner(Tables.Replace("rr:datatype xsd:integer", $"rr:datatype xsd:{datatype}", StringComparison.Ordinal));
+
+        Assert.AreEqual(DatatypeOf("SUM(?n)"), DatatypeOf("SUM(COALESCE(?n, 0))"));
+
+        string? DatatypeOf(string total) =>
+            ((LiteralShape)Plan($"SELECT ({total} AS ?t) {{ ?s ex:motto ?m OPTIONAL {{ ?s ex:size ?n }} }}", planner).Variables.Single().Sources.Single().Shape).Datatype;
+    }
+
     // The largest one is answered as it is, so an xsd:integer 0 must not turn into an xsd:decimal.
     [TestMethod]
     [DataRow("SUM(COALESCE(?n, 0.5))", "What stands in SUM(...)")]
