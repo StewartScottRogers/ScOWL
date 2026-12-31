@@ -82,7 +82,7 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
             .SelectMany(map => map.Classes)
             .Distinct()
             .Where(iri => !declared.Contains(iri))
-            .Select(iri => new OntologyClass(iri, OntologyModel.LastPartOf(iri), null, []));
+            .Select(iri => new OntologyClass(iri, ontology.NameOf(iri), ontology.CommentOf(iri), []));
         return ontology.Classes
             .Concat(onlyLinked)
             .OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
@@ -96,7 +96,7 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
             .SelectMany(map => map.Classes)
             .ToHashSet();
         return AllClasses(ontology, mapping)
-            .Where(item => IsNameOf(item.Iri, item.Label, name) || classesOfTable.Contains(item.Iri))
+            .Where(item => item.Iri == name || ontology.IsCalled(item.Iri, name) || classesOfTable.Contains(item.Iri))
             .ToArray();
     }
 
@@ -108,17 +108,14 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
             .Select(map => map.Property)
             .Distinct()
             .Where(iri => !declared.Contains(iri))
-            .Select(iri => new OntologyProperty(iri, OntologyModel.LastPartOf(iri), null, [], [], []));
+            .Select(iri => new OntologyProperty(iri, ontology.NameOf(iri), ontology.CommentOf(iri), [], [], []));
         return ontology.Properties
             .Concat(onlyLinked)
-            .Where(property => IsNameOf(property.Iri, property.Label, name))
+            .Where(property => property.Iri == name || ontology.IsCalled(property.Iri, name))
             .ToArray();
     }
 
     private static bool IsNameOfTable(TableName table, string name) => IsSame(table.ToString(), name) || IsSame(table.Name, name);
-
-    private static bool IsNameOf(string iri, string label, string name) =>
-        iri == name || IsSame(label, name) || IsSame(OntologyModel.LastPartOf(iri), name);
 
     private static bool IsSame(string first, string second) => first.Equals(second, StringComparison.OrdinalIgnoreCase);
 

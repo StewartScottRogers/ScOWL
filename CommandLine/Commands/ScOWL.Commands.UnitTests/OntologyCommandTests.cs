@@ -105,6 +105,22 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow("rdfs:label \"Customer\" ; rdfs:comment \"Buys.\"", "Customer")]
+    [DataRow("a owl:Class ; rdfs:label \"Customer\", \"Buyer\" ; rdfs:comment \"Buys.\"", "customer")]
+    [DataRow("a owl:Class ; rdfs:label \"Customer\"@en, \"Klant\"@nl ; rdfs:comment \"Buys.\"", "Klant")]
+    public void Describe_AnyLabelOfAClass_FindsIt(string statements, string name)
+    {
+        _files.Add("cust.ttl", Prefixes + """ex:C rr:logicalTable [ rr:tableName "Cust" ] ; rr:subjectMap [ rr:template "y:/{ID}" ; rr:class ex:Cu ] .""");
+        _files.Add("labels.ttl", Prefixes + $"ex:Cu {statements} .");
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe(name, "--ontology", "cust.ttl", "--ontology", "labels.ttl"));
+
+        Assert.Contains("<http://example.com/Cu>", OutputLines()[0]);
+        Assert.AreEqual("  Buys.", OutputLines()[1]);
+        Assert.AreEqual("  In the database: Cust", OutputLines()[2]);
+    }
+
+    [TestMethod]
     public void Describe_NoNameAndOnlyLinks_ListsTheLinkedClasses()
     {
         Assert.AreEqual(ScOWLExitCodes.Success, Describe("--ontology", "shop/tables.ttl"));
@@ -288,6 +304,14 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    public void DiskFileSource_NothingThere_IsExplained()
+    {
+        ScOWLException exception = Assert.ThrowsExactly<ScOWLException>(() => new DiskFileSource().List("no such folder", [".rq"]));
+
+        Assert.AreEqual("There is no file or folder called no such folder.", exception.Message);
+    }
+
+    [TestMethod]
     public void DiskFileSource_Folder_ListsOnlyOntologyFiles()
     {
         DirectoryInfo folder = Directory.CreateTempSubdirectory("scowl");
@@ -366,7 +390,6 @@ public sealed class OntologyCommandTests
         Explain("SELECT ?s { ?s <http://example.com/name> ?name MINUS { ?z <http://example.com/name> \"x\" } FILTER(?name != \"y\") }");
 
         Assert.Contains("scowl explain: warning: MINUS shares no variable", _error.ToString());
-        Assert.Contains("scowl explain: warning: ?z is mentioned only once", _error.ToString());
     }
 
     [TestMethod]

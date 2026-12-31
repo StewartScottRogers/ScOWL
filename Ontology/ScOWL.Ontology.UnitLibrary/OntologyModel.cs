@@ -11,8 +11,11 @@ public sealed class OntologyModel
     private readonly ILookup<string, string> _narrowerClasses;
     private readonly ILookup<string, string> _narrowerProperties;
 
-    private OntologyModel(IReadOnlyList<OntologyClass> classes, IReadOnlyList<OntologyProperty> properties)
+    private readonly OntologyGraph _graph;
+
+    private OntologyModel(OntologyGraph graph, IReadOnlyList<OntologyClass> classes, IReadOnlyList<OntologyProperty> properties)
     {
+        _graph = graph;
         Classes = classes;
         Properties = properties;
         _narrowerClasses = classes
@@ -54,7 +57,7 @@ public sealed class OntologyModel
             .OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Iri, StringComparer.Ordinal)
             .ToArray();
-        return new OntologyModel(classes, properties);
+        return new OntologyModel(graph, classes, properties);
     }
 
     /// <summary>Finds a class and every kind of it, at any depth.</summary>
@@ -82,10 +85,24 @@ public sealed class OntologyModel
     /// <summary>Gets the name for people of any IRI: its label, or else the last part of the IRI.</summary>
     /// <param name="iri">The IRI.</param>
     /// <returns>The name.</returns>
-    public string NameOf(string iri) =>
-        Classes.FirstOrDefault(item => item.Iri == iri)?.Label
-        ?? Properties.FirstOrDefault(item => item.Iri == iri)?.Label
-        ?? LastPartOf(iri);
+    public string NameOf(string iri) => LabelOf(_graph, new Iri(iri));
+
+    /// <summary>Gets what the files say that an IRI means, also when none of them says that it is a class or a property.</summary>
+    /// <param name="iri">The IRI.</param>
+    /// <returns>The comment, or null when there is none.</returns>
+    public string? CommentOf(string iri) => TextOf(_graph, new Iri(iri), Vocabulary.RdfsComment);
+
+    /// <summary>Tells whether a text is one of the names of an IRI: any of its labels, in any language, or its last part.</summary>
+    /// <param name="iri">The IRI.</param>
+    /// <param name="name">The text. Capitals do not matter.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsCalled(string iri, string name) =>
+        _graph.About(new Iri(iri), Vocabulary.RdfsLabel)
+            .Select(sourced => sourced.Triple.Object)
+            .OfType<Literal>()
+            .Select(label => label.Text)
+            .Append(LastPartOf(iri))
+            .Contains(name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets the last part of an IRI, after its last <c>#</c> or <c>/</c>.</summary>
     /// <param name="iri">The IRI.</param>

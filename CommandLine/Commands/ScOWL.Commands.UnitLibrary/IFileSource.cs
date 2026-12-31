@@ -1,3 +1,5 @@
+using ScOWL.Foundation;
+
 namespace ScOWL.Commands;
 
 /// <summary>Where commands read files from.</summary>
@@ -7,6 +9,7 @@ public interface IFileSource
     /// <param name="path">The file or folder.</param>
     /// <param name="extensions">The file name endings to look for in a folder.</param>
     /// <returns>The files, in order of name.</returns>
+    /// <exception cref="ScOWLException">There is no such file or folder.</exception>
     IReadOnlyList<string> List(string path, IReadOnlyList<string> extensions);
 
     /// <summary>Opens a file.</summary>

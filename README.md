@@ -23,7 +23,7 @@
 ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite through an ontology. It understands three ontology formats and a small part of SPARQL so far.
 
 - **Size.** `ScOWL.slnx` lists 28 production projects and 28 test projects.
-- **Tests.** 1,638 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 1,004 that need no database server pass, and the others have not been tried.
+- **Tests.** 1,644 tests pass on Windows, 126 of them against a real SQL Server, 134 against a real PostgreSQL, 122 against a real MySQL, 122 against a real MariaDB, 130 against a real Firebird and 123 against a real DuckDB. All of them also pass on Linux, and there 134 more against a real Oracle Database. On macOS the 1,010 that need no database server pass, and the others have not been tried.
 - **Gates.** Every compiler warning is an error. GitHub builds every pull request on Linux, tests it, also against a real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle and Firebird, and checks its formatting. It does this on Windows too, without the last four, and on macOS without any server. All three use a real DuckDB. It does the same with `master` after each push. A change reaches `master` only through a pull request that passed.
 - **Releases.** [Downloads](#download) for Windows, Linux and macOS. [NuGet packages](#nuget-packages) are built and tried with every release, starting with 0.4.0-preview.1.
 
@@ -246,7 +246,7 @@ scowl explain --ontology Samples/AdventureWorks --database sqlserver --query "PR
 
 ```
 scowl explain: warning: MINUS shares no variable with what stands before it, so it takes nothing away. Inside it: ?custmer. Before it: ?customer.
-scowl explain: warning: ?custmer is mentioned only once, so nothing else in the question depends on it. Is it misspelled?
+scowl explain: warning: ?custmer is mentioned only once, and there is also ?customer. Is it misspelled?
 SELECT q.s0
 FROM (
 SELECT DISTINCT t0.[CustomerID] AS s0
@@ -255,7 +255,7 @@ WHERE t0.[CustomerID] IS NOT NULL
 ) AS q
 ```
 
-A variable that is mentioned only once is not always a mistake. In `?order aw:placedBy ?customer`, a `?customer` that nothing else needs only says that there is one.
+A variable that is mentioned only once is ordinary: in `?order aw:placedBy ?customer`, a `?customer` that nothing else needs only says that there is one. So `scowl explain` warns only when another variable has nearly the same name, or when no pattern mentions it.
 
 ### Testing saved questions
 

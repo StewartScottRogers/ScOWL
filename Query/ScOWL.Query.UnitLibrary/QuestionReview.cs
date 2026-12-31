@@ -11,11 +11,63 @@ public static class QuestionReview
     public static IReadOnlyList<string> FindDoubts(Question question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        IEnumerable<string> lonely = Mentions(question)
-            .CountBy(name => name)
-            .Where(mention => mention.Value == 1 && !question.Variables.Contains(mention.Key))
-            .Select(mention => $"?{mention.Key} is mentioned only once, so nothing else in the question depends on it. Is it misspelled?");
-        return [.. FindIdleMinus(question.Where), .. lonely];
+        return [.. FindIdleMinus(question.Where), .. FindMisspelled(question)];
+    }
+
+    // A variable that a pattern mentions once is ordinary: it says that there is something. It is only suspicious beside a name that looks like it.
+    private static IEnumerable<string> FindMisspelled(Question question)
+    {
+        string[] mentions = [.. Mentions(question)];
+        string[] names = [.. mentions.Concat(question.Variables).Distinct()];
+        HashSet<string> withValues = [.. VariablesWithValues(question.Where)];
+        foreach (string name in mentions.CountBy(name => name).Where(mention => mention.Value == 1).Select(mention => mention.Key).Except(question.Variables))
+        {
+            string? similar = names.FirstOrDefault(other => LooksLike(name, other));
+            if (similar is not null)
+            {
+                yield return $"?{name} is mentioned only once, and there is also ?{similar}. Is it misspelled?";
+            }
+            else if (!withValues.Contains(name))
+            {
+                yield return $"?{name} never gets a value, because no pattern mentions it. Is it misspelled?";
+            }
+        }
+    }
+
+    private static IEnumerable<string> VariablesWithValues(Group group) =>
+        group.Elements.SelectMany(element => element.Variables()).Concat(GroupsIn(group).SelectMany(VariablesWithValues));
+
+    // Short names, and names with a number such as ?order1 and ?order2, look alike on purpose.
+    private static bool LooksLike(string name, string other)
+    {
+        const int ShortestForOne = 4;
+        const int ShortestForTwo = 7;
+        int length = Math.Min(name.Length, other.Length);
+        int most = length >= ShortestForTwo ? 2 : length >= ShortestForOne ? 1 : 0;
+        bool differsOnlyInNumbers = string.Concat(name.Where(IsNoDigit)) == string.Concat(other.Where(IsNoDigit));
+        return !differsOnlyInNumbers && CountDifferences(name, other) <= most;
+    }
+
+    private static bool IsNoDigit(char character) => !char.IsDigit(character);
+
+    // The Levenshtein distance: how many letters to add, take out or change.
+    private static int CountDifferences(string first, string second)
+    {
+        int[] previous = [.. Enumerable.Range(0, second.Length + 1)];
+        for (int row = 1; row <= first.Length; row++)
+        {
+            int[] current = new int[second.Length + 1];
+            current[0] = row;
+            for (int column = 1; column <= second.Length; column++)
+            {
+                int changed = previous[column - 1] + (first[row - 1] == second[column - 1] ? 0 : 1);
+                current[column] = Math.Min(changed, Math.Min(previous[column], current[column - 1]) + 1);
+            }
+
+            previous = current;
+        }
+
+        return previous[^1];
     }
 
     // By SPARQL's rules, MINUS takes away only matches with which it shares a variable.

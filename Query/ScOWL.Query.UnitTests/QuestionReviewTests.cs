@@ -4,20 +4,24 @@ namespace ScOWL.Query;
 public sealed class QuestionReviewTests
 {
     [TestMethod]
-    [DataRow("SELECT ?a { ?a p:p ?b FILTER(?c > 1 && ?b > 1) }", "?c")]
-    [DataRow("SELECT ?a { ?a p:p ?b FILTER(?c IN (1, 2) && ?b > 1) }", "?c")]
-    [DataRow("SELECT ?a { ?a p:p ?b OPTIONAL { ?x p:q ?b } }", "?x")]
-    [DataRow("SELECT ?a { ?a p:p ?b FILTER(?b > 1) FILTER NOT EXISTS { ?x p:q 1 } }", "?x")]
-    [DataRow("SELECT ?a { { ?a p:p ?b FILTER(?b > 1) } UNION { ?a p:p ?x } }", "?x")]
-    [DataRow("SELECT ?a { ?a p:p ?b BIND(?b + 1 AS ?x) }", "?x")]
-    public void FindDoubts_VariableMentionedOnce_IsNamed(string question, string expected)
+    [DataRow("SELECT ?a { ?a p:p ?b FILTER(?c > 1 && ?b > 1) }", "?c never gets a value")]
+    [DataRow("SELECT ?a { ?a p:p ?b FILTER(?c IN (1, 2) && ?b > 1) }", "?c never gets a value")]
+    [DataRow("SELECT ?a { ?a p:p ?price OPTIONAL { ?a p:q ?x FILTER(?prise > 1 && ?price > ?x) } }", "?prise is mentioned only once, and there is also ?price.")]
+    [DataRow("SELECT ?customer { ?customer p:p ?a . ?customer p:q ?a . ?cusotmer p:r ?a }", "?cusotmer is mentioned only once, and there is also ?customer.")]
+    [DataRow("SELECT ?name { ?Store p:p ?name . ?store p:q ?a . ?store p:r ?a }", "?Store is mentioned only once, and there is also ?store.")]
+    public void FindDoubts_VariableThatIsProbablyMisspelled_IsNamed(string question, string expected)
     {
         string doubt = QuestionReview.FindDoubts(SparqlParser.Parse(Prefix + question)).Single();
 
-        Assert.StartsWith(expected + " is mentioned only once", doubt);
+        Assert.StartsWith(expected, doubt);
     }
 
     [TestMethod]
+    [DataRow("SELECT ?name { ?store p:p ?name }")]
+    [DataRow("SELECT ?name { ?order p:p ?name . ?name p:q ?order2 }")]
+    [DataRow("SELECT ?a { ?a p:p ?b OPTIONAL { ?x p:q ?b } }")]
+    [DataRow("SELECT ?a { ?a p:p ?b FILTER(?b > 1) FILTER NOT EXISTS { ?x p:q 1 } }")]
+    [DataRow("SELECT ?a { ?a p:p ?b BIND(?b + 1 AS ?x) }")]
     [DataRow("SELECT * { ?a p:p ?b }")]
     [DataRow("SELECT ?a { ?a p:p ?b } ORDER BY ?b")]
     [DataRow("SELECT (COUNT(?a) AS ?n) { ?a p:p ?b } GROUP BY ?b")]
