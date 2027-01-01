@@ -17,16 +17,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # macOS runners queue for hours, so a pull request does without them (Stewart, 2027-01-01). A tag or a run by hand
+  # has them all.
+  list:
+    name: List the machines
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pack: ${{ steps.list.outputs.pack }}
+      try: ${{ steps.list.outputs.try }}
+    steps:
+      - id: list
+        run: |
+          all='if env.EVENT == "pull_request" then map(select(.machine | startswith("macos") | not)) else . end'
+          pack='[
+            {"runtime": "win-x64", "machine": "windows-latest"},
+            {"runtime": "linux-x64", "machine": "ubuntu-latest"},
+            {"runtime": "linux-arm64", "machine": "ubuntu-24.04-arm"},
+            {"runtime": "osx-arm64", "machine": "macos-latest"}]'
+          machines='[
+            {"name": "win-x64", "machine": "windows-latest"},
+            {"name": "win-arm64", "machine": "windows-11-arm"},
+            {"name": "linux-x64", "machine": "ubuntu-latest"},
+            {"name": "linux-arm64", "machine": "ubuntu-24.04-arm"},
+            {"name": "osx-arm64", "machine": "macos-latest"},
+            {"name": "osx-x64", "machine": "macos-15-intel"}]'
+          # Only SQLite ships for .NET Framework and for Alpine.
+          extra='[
+            {"name": "net48", "machine": "windows-latest", "engine": "Sqlite", "framework": "net48"},
+            {"name": "alpine", "machine": "ubuntu-latest", "engine": "Sqlite", "container": "mcr.microsoft.com/dotnet/sdk:10.0-alpine"}]'
+          echo "pack=$(jq -c "$all" <<< "$pack")" >> "$GITHUB_OUTPUT"
+          echo "try=$(jq -c --argjson extra "$extra" "$all"' | [.[] as $on | ("Sqlite", "DuckDb") as $engine | $on + {engine: $engine}] + $extra' <<< "$machines")" >> "$GITHUB_OUTPUT"
+        env: { EVENT: "${{ github.event_name }}" }
+
   pack:
     name: Download for ${{ matrix.runtime }}
+    needs: list
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { runtime: win-x64, machine: windows-latest }
-          - { runtime: linux-x64, machine: ubuntu-latest }
-          - { runtime: linux-arm64, machine: ubuntu-24.04-arm }
-          - { runtime: osx-arm64, machine: macos-latest }
+        include: ${{ fromJSON(needs.list.outputs.pack) }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     defaults:
@@ -81,22 +111,11 @@ jobs:
 
   try:
     name: Install ${{ matrix.engine }} on ${{ matrix.name }}
-    needs: nuget
+    needs: [list, nuget]
     strategy:
       fail-fast: false
       matrix:
-        name: [win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64, osx-x64]
-        engine: [Sqlite, DuckDb]
-        include:
-          - { name: win-x64, machine: windows-latest }
-          - { name: win-arm64, machine: windows-11-arm }
-          - { name: linux-x64, machine: ubuntu-latest }
-          - { name: linux-arm64, machine: ubuntu-24.04-arm }
-          - { name: osx-arm64, machine: macos-latest }
-          - { name: osx-x64, machine: macos-15-intel }
-          # Only SQLite ships for .NET Framework and for Alpine.
-          - { name: net48, machine: windows-latest, engine: Sqlite, framework: net48 }
-          - { name: alpine, machine: ubuntu-latest, engine: Sqlite, container: 'mcr.microsoft.com/dotnet/sdk:10.0-alpine' }
+        include: ${{ fromJSON(needs.list.outputs.try) }}
     runs-on: ${{ matrix.machine }}
     container: ${{ matrix.container }}
     timeout-minutes: 20
