@@ -16,7 +16,7 @@ A made-up electronics retailer, from SQLBI's data generator. The ontology covers
 
 - **Prices are in US dollars**, whatever `ct:currency` says. Multiply by `ct:rateToOrderCurrency` for what the customer paid.
 - **A total of money can differ in its last digits between databases,** and ScOWL cannot round a total. Round each line: `SUM(ROUND(?price * ?quantity))`.
-- **Some brands are stored twice**, with and without spaces at the end. SQL Server takes them as one brand and the other engines as two. Ask with `STRSTARTS(?brand, "Contoso")`.
+- **Adventure Works, Contoso, Fabrikam and Litware are each stored twice**, with and without spaces at the end. SQL Server and MariaDB take the two as one brand, the others as two, so a count by brand differs. Ask with `STRSTARTS(?brand, "Fabrikam")`.
 - The category `"Cameras and camcorders "` ends in a space.
 - More than half of the customers never ordered.
 - Categories and brands are plain text, not things of their own.

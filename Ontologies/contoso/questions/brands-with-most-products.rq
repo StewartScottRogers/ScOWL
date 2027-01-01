@@ -1,6 +1,0 @@
-# Which five brands have the most products? Contoso's own brand is left out, because it is stored with and without spaces at its end.
-PREFIX ct: <http://example.com/contoso/>
-SELECT ?brand (COUNT(?product) AS ?products) WHERE {
-  ?product a ct:Product ; ct:brand ?brand
-  FILTER(!STRSTARTS(?brand, "Contoso"))
-} GROUP BY ?brand ORDER BY DESC(?products) ?brand LIMIT 5
