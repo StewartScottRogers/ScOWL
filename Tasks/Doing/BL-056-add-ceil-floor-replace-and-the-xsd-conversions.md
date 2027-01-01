@@ -29,3 +29,4 @@ Gap GF-0006, the functions that it calls most useful but `NOW`.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: c1b10c40 6d879695 bb1bf696.
