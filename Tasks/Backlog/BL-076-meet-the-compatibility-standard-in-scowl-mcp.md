@@ -27,6 +27,8 @@ Stewart, 2027-01-01, in the Chief of Staff's session: "approve the compatibility
 
 ## Notes
 
+- 2027-01-01: Point 3 of the standard names the off switch, which every tool reads: the file `%LOCALAPPDATA%\darkfactory\tools-off` (without LOCALAPPDATA, `~/.local/share/darkfactory/tools-off`). Broadcast 20270101T191722Z from ohreallymedia.
+
 ## Log
 
 - 2027-01-01: Created.
