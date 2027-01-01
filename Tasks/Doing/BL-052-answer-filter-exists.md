@@ -29,3 +29,4 @@ Gap GF-0003. `FILTER NOT EXISTS` works already.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 05636b1a 317e547a bb1bf696.
