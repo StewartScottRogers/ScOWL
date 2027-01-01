@@ -53,7 +53,7 @@ An answer holds what these statements say follows from the database:
 
 They work together, at any depth: the `rdfs:domain` of a property is also the `rdfs:range` of its inverse. `owl:equivalentClass`, `owl:equivalentProperty` and `owl:inverseOf` are used only between two things with names of their own, and `owl:inverseOf` only where the values are things, because a text can have no property.
 
-`scowl describe` does not yet list the tables that a class or a property gets from `owl:inverseOf`, `rdfs:domain` or `rdfs:range`.
+`scowl describe` lists these tables too. Columns after the table of a class, as in `Sales.Store (OwnerID)`, mean that the things of the class are the values in those columns. `read backwards` after the columns of a property means that the row's thing is its value.
 
 ### What ScOWL does not use
 

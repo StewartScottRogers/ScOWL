@@ -29,18 +29,19 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
         }
 
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
+        LinkedPlaces places = new(ontology, mapping);
         if (options.Others.Count == 0)
         {
-            foreach (OntologyClass item in AllClasses(ontology, mapping))
+            foreach (OntologyClass item in AllClasses(ontology, mapping, places))
             {
-                invocation.Output.WriteLine($"{item.Label}{TablesText(ontology, mapping, item.Iri)}");
+                invocation.Output.WriteLine($"{item.Label}{TablesText(places, item.Iri)}");
             }
 
             return ScOWLExitCodes.Success;
         }
 
         string name = options.Others[0];
-        OntologyClass[] classes = FindClasses(ontology, mapping, name);
+        OntologyClass[] classes = FindClasses(ontology, mapping, places, name);
         OntologyProperty[] properties = FindProperties(ontology, mapping, name);
         if (classes.Length + properties.Length == 0)
         {
@@ -49,12 +50,12 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
 
         foreach (OntologyClass item in classes)
         {
-            WriteClass(ontology, mapping, item, invocation.Output);
+            WriteClass(ontology, places, item, invocation.Output);
         }
 
         foreach (OntologyProperty property in properties)
         {
-            WriteProperty(ontology, mapping, property, invocation.Output);
+            WriteProperty(ontology, places, property, invocation.Output);
         }
 
         return ScOWLExitCodes.Success;
@@ -74,12 +75,14 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
             : nothing;
     }
 
-    // A file can link a class to a table when no file declares the class, for example because it was left out.
-    private static IEnumerable<OntologyClass> AllClasses(OntologyModel ontology, DatabaseMapping mapping)
+    // A file can link a class to a table when no file declares the class, for example because it was left out. A class
+    // can also get a table from rdfs:domain or rdfs:range without anything else naming it.
+    private static IEnumerable<OntologyClass> AllClasses(OntologyModel ontology, DatabaseMapping mapping, LinkedPlaces places)
     {
         HashSet<string> declared = ontology.Classes.Select(item => item.Iri).ToHashSet();
         IEnumerable<OntologyClass> onlyLinked = mapping.Tables
             .SelectMany(map => map.Classes)
+            .Concat(ontology.DomainsAndRanges().Where(iri => !declared.Contains(iri) && places.OfClass(iri).Length > 0))
             .Distinct()
             .Where(iri => !declared.Contains(iri))
             .Select(iri => new OntologyClass(iri, ontology.NameOf(iri), ontology.CommentOf(iri), []));
@@ -89,13 +92,23 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
             .ThenBy(item => item.Iri, StringComparer.Ordinal);
     }
 
-    private static OntologyClass[] FindClasses(OntologyModel ontology, DatabaseMapping mapping, string name)
+    private static OntologyClass[] FindClasses(OntologyModel ontology, DatabaseMapping mapping, LinkedPlaces places, string name)
     {
+        OntologyClass[] all = [.. AllClasses(ontology, mapping, places)];
         HashSet<string> classesOfTable = mapping.Tables
             .Where(map => IsNameOfTable(map.Table, name))
             .SelectMany(map => map.Classes)
             .ToHashSet();
-        return AllClasses(ontology, mapping)
+
+        // Without a class of their own, the rows can still get one from rdfs:domain or rdfs:range.
+        if (classesOfTable.Count == 0 && mapping.Tables.Any(map => IsNameOfTable(map.Table, name)))
+        {
+            classesOfTable.UnionWith(all
+                .Where(item => places.OfClass(item.Iri).Any(place => place.Value is null && IsNameOfTable(place.Table, name)))
+                .Select(item => item.Iri));
+        }
+
+        return all
             .Where(item => item.Iri == name || ontology.IsCalled(item.Iri, name) || classesOfTable.Contains(item.Iri))
             .ToArray();
     }
@@ -125,15 +138,15 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
         output.WriteLine($"  {comment ?? "The ontology files give no description of it."}");
     }
 
-    private static void WriteProperty(OntologyModel ontology, DatabaseMapping mapping, OntologyProperty property, TextWriter output)
+    private static void WriteProperty(OntologyModel ontology, LinkedPlaces places, OntologyProperty property, TextWriter output)
     {
         WriteHeading(property.Label, property.Iri, property.Comment, output);
         IReadOnlyList<string> kinds = ontology.PropertyAndKindsOf(property.Iri);
-        string[] places = mapping.Tables
-            .SelectMany(map => map.Properties.Where(link => kinds.Contains(link.Property)).Select(link => $"{map.Table} ({ColumnsText(link.Value)})"))
+        string[] columns = places.OfProperty(property.Iri)
+            .Select(place => $"{place.Table} ({ColumnsText(place.Value)}{(place.IsInverted ? ", read backwards" : string.Empty)})")
             .Distinct()
             .ToArray();
-        output.WriteLine($"  In the database: {(places.Length == 0 ? "not linked to a column" : string.Join(", ", places))}");
+        output.WriteLine($"  In the database: {(columns.Length == 0 ? "not linked to a column" : string.Join(", ", columns))}");
         WriteNames("Property of", property.Domains, ontology, output);
         WriteNames("Its value", property.Ranges, ontology, output);
         WriteNames("Kind of", property.Parents, ontology, output);
@@ -154,11 +167,14 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
         return string.Join(", ", columns);
     }
 
-    private static void WriteClass(OntologyModel ontology, DatabaseMapping mapping, OntologyClass item, TextWriter output)
+    private static void WriteClass(OntologyModel ontology, LinkedPlaces places, OntologyClass item, TextWriter output)
     {
         WriteHeading(item.Label, item.Iri, item.Comment, output);
-        TableName[] tables = TablesOf(ontology, mapping, item.Iri);
-        output.WriteLine(tables.Length == 0 ? "  In the database: not linked to a table" : $"  In the database: {string.Join(", ", tables.AsEnumerable())}");
+        string[] tables = places.OfClass(item.Iri)
+            .Select(place => place.Value is null ? $"{place.Table}" : $"{place.Table} ({ColumnsText(place.Value)})")
+            .Distinct()
+            .ToArray();
+        output.WriteLine($"  In the database: {(tables.Length == 0 ? "not linked to a table" : string.Join(", ", tables))}");
         WriteNames("Kind of", ontology.ClassAndParentsOf(item.Iri).Skip(1), ontology, output);
         WriteNames("Kinds of it", ontology.ClassAndKindsOf(item.Iri).Skip(1), ontology, output);
 
@@ -183,19 +199,9 @@ public sealed class DescribeCommand(IReadOnlyList<IRdfReader> readers, IFileSour
         }
     }
 
-    private static string TablesText(OntologyModel ontology, DatabaseMapping mapping, string iri)
+    private static string TablesText(LinkedPlaces places, string iri)
     {
-        string tables = string.Join(", ", TablesOf(ontology, mapping, iri).AsEnumerable());
+        string tables = string.Join(", ", places.OfClass(iri).Select(place => place.Table).Distinct());
         return tables.Length == 0 ? string.Empty : $"  ({tables})";
-    }
-
-    private static TableName[] TablesOf(OntologyModel ontology, DatabaseMapping mapping, string iri)
-    {
-        IReadOnlyList<string> kinds = ontology.ClassAndKindsOf(iri);
-        return mapping.Tables
-            .Where(map => map.Classes.Any(kinds.Contains))
-            .Select(map => map.Table)
-            .Distinct()
-            .ToArray();
     }
 }

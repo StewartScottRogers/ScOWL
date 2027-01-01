@@ -44,6 +44,14 @@ public sealed class OntologyTests
     }
 
     [TestMethod]
+    public void DomainsAndRanges_ListsEachNamedThingOnce()
+    {
+        OntologyModel model = OntologyModel.Build(OntologyText.Merge("ex:p rdfs:domain ex:B ; rdfs:range ex:A . ex:q rdfs:domain ex:A ; rdfs:range [ a owl:Class ] ."));
+
+        CollectionAssert.AreEqual(new[] { Example + "A", Example + "B" }, model.DomainsAndRanges().ToArray());
+    }
+
+    [TestMethod]
     public void Build_ClassDescribedInTwoFiles_IsOneClass()
     {
         string first = "ex:Store a owl:Class ; rdfs:subClassOf ex:Party .";

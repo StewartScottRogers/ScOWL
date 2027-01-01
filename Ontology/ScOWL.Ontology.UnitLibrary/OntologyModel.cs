@@ -113,6 +113,19 @@ public sealed class OntologyModel
     /// <returns>The IRIs of the properties.</returns>
     public IReadOnlyList<string> PropertiesWithRangeIn(IEnumerable<string> classes) => SubjectsWithObjectIn(Vocabulary.RdfsRange, classes);
 
+    /// <summary>
+    /// Finds everything that rdfs:domain or rdfs:range names. These are classes or datatypes, also when no statement
+    /// says which.
+    /// </summary>
+    /// <returns>The IRIs.</returns>
+    public IReadOnlyList<string> DomainsAndRanges() => [.. _graph.With(Vocabulary.RdfsDomain)
+        .Concat(_graph.With(Vocabulary.RdfsRange))
+        .Select(sourced => sourced.Triple.Object)
+        .OfType<Iri>()
+        .Select(iri => iri.Value)
+        .Distinct()
+        .Order(StringComparer.Ordinal)];
+
     /// <summary>Finds a property and every more exact or equivalent form of it, at any depth. Inverses are not among them.</summary>
     /// <param name="iri">The property.</param>
     /// <returns>The IRIs, starting with the property itself.</returns>
