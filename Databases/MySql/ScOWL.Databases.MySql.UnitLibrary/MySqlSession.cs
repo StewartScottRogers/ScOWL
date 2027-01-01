@@ -30,9 +30,13 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
         ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
         """;
 
+    // Of every database, so that a table in another one is not taken for a name with a dot in this one.
+    private const string TablesQuery = "SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES";
+
     // The other databases whose types are known.
     private readonly HashSet<string> _typed = new(StringComparer.Ordinal);
     private DatabaseColumn[]? _columns;
+    private NameResolver? _names;
     private ColumnTypes? _types;
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns ??= QueryColumns([]);
@@ -46,14 +50,21 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
+    private NameResolver Names => _names ??= new NameResolver(cancellation => connection.Query(TablesQuery, [], cancellation)
+        .Select(row => new TableName((string)row[0]!, (string)row[1]!))
+        .Select(table => (table, string.Equals(table.Schema, database, StringComparison.OrdinalIgnoreCase)))
+        .ToArray());
+
     public DatabaseStatement Explain(RelationalQuery query)
     {
+        query = Names.Resolve(query);
         SqlStatement statement = Write(query, TypesFor(query));
         return new(statement.Text, statement.Parameters);
     }
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
+        query = Names.Resolve(query, cancellationToken);
         ColumnTypes types = TypesFor(query);
         SqlStatement statement = Write(query, types);
         ColumnType[] wanted = [.. query.Projection.Select(output => TypeOf(output, query, types))];

@@ -522,6 +522,37 @@ public sealed class OntologyCommandTests
         Assert.Contains("There are no questions (.rq) in saved.", _error.ToString());
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Check_NameWithADot_IsAWholeNameOnlyWithoutSuchASchema(bool hasSchema)
+    {
+        TableName whole = new(null, "sales.store");
+        _database.Columns = [new(whole, "ID", "int"), new(whole, "Name", "text")];
+        if (hasSchema)
+        {
+            _database.Columns = [.. _database.Columns, new(new("Sales", "Store"), "ID", "int")];
+        }
+
+        Assert.AreEqual(hasSchema ? ScOWLExitCodes.Failure : ScOWLExitCodes.Success, Check("--connection", "x"), _error.ToString());
+
+        string[] expected = hasSchema
+            ? ["Missing: Sales.Store, column Name", "1 of 2 linked columns are in the database."]
+            : ["2 of 2 linked columns are in the database."];
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    public void Coverage_NameWithADot_IsLinkedToTheTableOfThatWholeName()
+    {
+        TableName whole = new(null, "Sales.Store");
+        _database.Columns = [new(whole, "ID", "int"), new(whole, "Name", "text"), new(whole, "Fax", "text")];
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Coverage(), _error.ToString());
+
+        CollectionAssert.AreEqual(new[] { "Not linked in Sales.Store: Fax", "2 of 3 columns linked, in 1 of 1 table." }, OutputLines());
+    }
+
     private void AddColumnsForCoverage()
     {
         TableName store = new("SALES", "store");

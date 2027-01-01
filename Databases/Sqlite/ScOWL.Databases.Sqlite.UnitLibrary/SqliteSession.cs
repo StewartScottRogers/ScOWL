@@ -33,6 +33,7 @@ internal sealed class SqliteSession : IDatabaseSession
     private readonly SqliteConnection _connection;
     private readonly DatabaseColumn[] _columns;
     private readonly ColumnKinds _kinds;
+    private readonly NameResolver _names;
 
     internal SqliteSession(SqliteConnection connection)
     {
@@ -41,6 +42,9 @@ internal sealed class SqliteSession : IDatabaseSession
             .Select(row => new DatabaseColumn(new TableName(null, (string)row[0]!), (string)row[1]!, (string)row[2]!))
             .ToArray();
         _kinds = new ColumnKinds(_columns);
+
+        // The file is the schema main to SQLite, so that main.Thing is the table Thing.
+        _names = new NameResolver(_ => _columns.Select(column => (column.Table with { Schema = "main" }, true)));
     }
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns;
@@ -50,13 +54,15 @@ internal sealed class SqliteSession : IDatabaseSession
 
     public DatabaseStatement Explain(RelationalQuery query)
     {
-        SqlStatement statement = Write(query);
+        SqlStatement statement = Write(_names.Resolve(query));
         _connection.RefuseTooLarge(statement.Text);
         return new(statement.Text, statement.Parameters);
     }
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
+        // The kinds of the values are those of the tables that the SQL reads, so both take the names from here.
+        query = _names.Resolve(query, cancellationToken);
         SqlStatement statement = Write(query);
         ColumnKind[] kinds = query.Projection.Select(output => KindOf(output, query)).ToArray();
         return _connection.Query(statement.Text, statement.Parameters, cancellationToken)

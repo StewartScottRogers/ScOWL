@@ -1,11 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Databases.DuckDb.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.Firebird.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.MySql.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.Oracle.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitLibrary" />
     <InternalsVisibleTo Include="ScOWL.Databases.PostgreSql.UnitTests" />
     <InternalsVisibleTo Include="ScOWL.Databases.Sql.UnitTests" />
+    <InternalsVisibleTo Include="ScOWL.Databases.Sqlite.UnitLibrary" />
+    <InternalsVisibleTo Include="ScOWL.Databases.SqlServer.UnitLibrary" />
   </ItemGroup>
 
   <ItemGroup>

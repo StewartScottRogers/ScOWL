@@ -43,11 +43,14 @@ internal sealed class SqlServerSession : IDatabaseSession
     private readonly OdbcConnection _connection;
     private readonly Lazy<Dictionary<(string? Schema, string Table, string Column), ColumnType>> _types;
     private readonly SqlServerDialect _dialect;
+    private IReadOnlyList<object?>[]? _objects;
+    private readonly NameResolver _names;
 
     internal SqlServerSession(OdbcConnection connection)
     {
         _connection = connection;
         _types = new(ReadTypes);
+        _names = new NameResolver(cancellation => ReadObjects(cancellation).Select(row => (new TableName((string)row[1]!, (string)row[2]!), (long)row[0]! == 1)));
         _dialect = new((table, column) => _types.Value.GetValueOrDefault(KeyOf(table.Schema, table.Name, column)));
     }
 
@@ -61,22 +64,26 @@ internal sealed class SqlServerSession : IDatabaseSession
 
     public DatabaseStatement Explain(RelationalQuery query)
     {
-        SqlStatement statement = SqlQueryWriter.Write(query, _dialect);
+        SqlStatement statement = SqlQueryWriter.Write(_names.Resolve(query), _dialect);
         return new(statement.Text, statement.Parameters);
     }
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
-        SqlStatement statement = SqlQueryWriter.Write(query, _dialect);
+        SqlStatement statement = SqlQueryWriter.Write(_names.Resolve(query, cancellationToken), _dialect);
         return _connection.Query(statement.Text, statement.Parameters, cancellationToken);
     }
 
     public void Dispose() => _connection.Dispose();
 
+    // The tables and columns that the names and the types come from.
+    private IReadOnlyList<object?>[] ReadObjects(CancellationToken cancellationToken) =>
+        _objects ??= [.. _connection.Query(TypesQuery, [], cancellationToken)];
+
     private Dictionary<(string? Schema, string Table, string Column), ColumnType> ReadTypes()
     {
         Dictionary<(string?, string, string), ColumnType> types = [];
-        foreach (IReadOnlyList<object?> row in _connection.Query(TypesQuery, [], CancellationToken.None))
+        foreach (IReadOnlyList<object?> row in ReadObjects(CancellationToken.None))
         {
             (string schema, string table, string column) = ((string)row[1]!, (string)row[2]!, (string)row[3]!);
             ColumnType type = ReadType((string)row[4]!);

@@ -80,6 +80,10 @@ public static class TestDatabase
         // The part of AdventureWorks that Samples/AdventureWorks describes. Without quotes, PostgreSQL makes every name small.
         "CREATE SCHEMA Person",
         "CREATE SCHEMA Sales",
+        "CREATE TABLE Person.Address (Word varchar(10))",
+        "INSERT INTO Person.Address VALUES ('schema')",
+        """CREATE TABLE "person.address" (Word varchar(10))""",
+        """INSERT INTO "person.address" VALUES ('whole')""",
         "CREATE TABLE Person.Person (BusinessEntityID int PRIMARY KEY, LastName varchar(50) NOT NULL)",
         "CREATE TABLE Sales.Store (BusinessEntityID int PRIMARY KEY, Name varchar(50) NOT NULL)",
         "CREATE TABLE Sales.Customer (CustomerID int PRIMARY KEY, PersonID int NULL, StoreID int NULL)",

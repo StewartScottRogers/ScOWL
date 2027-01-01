@@ -34,7 +34,7 @@ public abstract class ProviderContractTests
     /// <summary>Gets what it needs to connect to the test database.</summary>
     protected abstract string ConnectionInformation { get; }
 
-    /// <summary>Writes the statements that create the tables with keys, which every test database needs.</summary>
+    /// <summary>Writes the statements that create the tables with keys, and one with a dot in its name, which every test database needs.</summary>
     /// <param name="open">What stands before a name.</param>
     /// <param name="close">What stands after a name.</param>
     /// <returns>The statements, in the order to run them. "ScOWL Thing" must be there already.</returns>
@@ -45,7 +45,9 @@ public abstract class ProviderContractTests
             CREATE TABLE "ScOWL Visit" ("Code" int NOT NULL PRIMARY KEY, "Thing" int, "PlaceArea" int, "PlaceNumber" int,
                 FOREIGN KEY ("Thing") REFERENCES "ScOWL Thing" ("Id"), FOREIGN KEY ("PlaceNumber", "PlaceArea") REFERENCES "ScOWL Place" ("Number", "Area"))
             """;
-        return [.. new[] { Place, Visit }.Select(Quote)];
+        const string Dotted = "CREATE TABLE \"ScOWL.Dotted\" (\"Id\" int NOT NULL)";
+        const string Row = "INSERT INTO \"ScOWL.Dotted\" VALUES (7)";
+        return [.. new[] { Place, Visit, Dotted, Row }.Select(Quote)];
 
         string Quote(string sql) => string.Concat(sql.Split('"').Select((part, index) => index % 2 == 0 ? part : $"{open}{part}{close}"));
     }
@@ -83,6 +85,24 @@ public abstract class ProviderContractTests
         IReadOnlyList<DatabaseColumn> columns = session.ReadColumns();
         Assert.IsTrue(keys.PrimaryKeys.All(key => columns.Any(column => column.Table == key.Table)));
         Assert.IsTrue(keys.ForeignKeys.All(key => columns.Any(column => column.Table == key.Parent)));
+    }
+
+    // The ontology files say ScOWL.Dotted, which reads as a table Dotted in a schema ScOWL. There is neither.
+    [TestMethod]
+    public void Run_NameWithADotWithoutSuchASchema_IsTheTableOfThatWholeName()
+    {
+        SelectBlock block = new([new TableUse(new TableName("ScOWL", "Dotted"), "t0")], [], [new ColumnSlot(new ColumnReference("t0", "Id"))]);
+        RelationalQuery query = new([block], [new SlotOutput(0)], null, [], false, [], 0, null);
+
+        Assert.AreEqual(7L, Convert.ToInt64(Run(query).Single()[0], CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Reads the column word of the table that Person.Address means, where a schema and a whole name are both there.</summary>
+    protected string ReadPersonAddress()
+    {
+        SelectBlock block = new([new TableUse(new TableName("Person", "Address"), "t0")], [], [new ColumnSlot(new ColumnReference("t0", "Word"))]);
+        RelationalQuery query = new([block], [new SlotOutput(0)], null, [], false, [], 0, null);
+        return (string)Run(query).Single()[0]!;
     }
 
     [TestMethod]

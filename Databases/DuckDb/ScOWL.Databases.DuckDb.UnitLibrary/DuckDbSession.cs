@@ -27,6 +27,7 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
 
     private DatabaseColumn[]? _columns;
     private ColumnTypes? _types;
+    private NameResolver? _names;
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns ??= connection.Query(ColumnsQuery, [], CancellationToken.None)
         .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
@@ -35,14 +36,19 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
+    // A table is found without its schema in main, which is where a file that is opened alone looks.
+    private NameResolver Names => _names ??= new NameResolver(_ => ReadColumns().Select(column => (column.Table, column.Table.Schema == "main")));
+
     public DatabaseStatement Explain(RelationalQuery query)
     {
+        query = Names.Resolve(query);
         SqlStatement statement = Write(query, _types ??= new ColumnTypes(ReadColumns()));
         return new(statement.Text, statement.Parameters);
     }
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
+        query = Names.Resolve(query, cancellationToken);
         _types ??= new ColumnTypes(ReadColumns());
         SqlStatement statement = Write(query, _types);
         bool[] areExact = [.. query.Projection.Select(output => IsExact(output, query, _types))];
