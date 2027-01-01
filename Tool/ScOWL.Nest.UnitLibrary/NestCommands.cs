@@ -6,6 +6,9 @@ namespace ScOWL.Nest;
 /// <summary>The commands of scowl-nest. AGENTS.md describes them; change both together.</summary>
 public sealed class NestCommands
 {
+    // Room that stays free for everything else on the computer.
+    private const int SpareDiskMb = 2048;
+
     private const string Usage = "scowl-nest list | describe <database> [table] | prepare <database>... | up <database>... [--minutes 60] | status | down <id> | verify <database>";
     private const int LongestMinutes = 24 * 60;
     private static readonly TimeSpan LongestStart = TimeSpan.FromSeconds(90);
@@ -13,6 +16,7 @@ public sealed class NestCommands
     private readonly TextWriter _output;
     private readonly TextWriter _error;
     private readonly NestStorage _storage;
+    private readonly Func<long?> _freeDiskMb;
     private readonly IReadOnlyList<Dataset> _datasets;
     private readonly Dictionary<string, (IDatabaseEngine Engine, EngineDescription Description)> _engines;
 
@@ -21,12 +25,14 @@ public sealed class NestCommands
     /// <param name="output">Where results go.</param>
     /// <param name="error">Where errors go.</param>
     /// <param name="storage">Where files are kept. The usual folder when not given.</param>
-    public NestCommands(NestRepository repository, TextWriter output, TextWriter error, NestStorage? storage = null)
+    /// <param name="freeDiskMb">Gives the free disk, or null when it is not to be checked. Asks the drive when not given.</param>
+    public NestCommands(NestRepository repository, TextWriter output, TextWriter error, NestStorage? storage = null, Func<long?>? freeDiskMb = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         _output = output;
         _error = error;
         _storage = storage ?? NestStorage.Find();
+        _freeDiskMb = freeDiskMb ?? (() => FreeDiskMb(_storage));
         _datasets = repository.ReadDatasets();
 
         EngineDescription Describe(string name)
@@ -145,6 +151,7 @@ public sealed class NestCommands
                     database = $"{engine.Name}/{dataset.Name}",
                     prepared = isPrepared,
                     memoryMb = description.MemoryMb,
+                    diskMb = description.DiskFor(dataset.Name),
                     tables = dataset.Tables.Count,
                     rows = dataset.Tables.Sum(table => table.Rows),
                     about = dataset.Description.About,
@@ -172,6 +179,7 @@ public sealed class NestCommands
         {
             database = name,
             prepared = isPrepared,
+            diskMb = _engines[engine.Name].Description.DiskFor(dataset.Name),
             dataset.Description.About,
             goodFor = dataset.Description.Tests,
             dataset.Description.Licence,
@@ -193,10 +201,48 @@ public sealed class NestCommands
     {
         foreach ((IDatabaseEngine engine, Dataset dataset) in names.Distinct().Select(FindDatabase).ToList())
         {
+            if (!await engine.IsPreparedAsync(dataset).ConfigureAwait(false))
+            {
+                CheckDisk(engine.Name, dataset.Name);
+            }
+
             await engine.PrepareAsync(dataset).ConfigureAwait(false);
         }
 
         return new { prepared = names.Distinct(), next = $"scowl-nest up {string.Join(' ', names)}" };
+    }
+
+    // Asked again before each database, because the one before it took its room.
+    private void CheckDisk(string engine, string dataset)
+    {
+        int needed = _engines[engine].Description.DiskFor(dataset);
+        if (_freeDiskMb() is { } free && free < needed + SpareDiskMb)
+        {
+            throw new NestException(
+                NestExitCode.NoDiskLeft,
+                $"Preparing {engine}/{dataset} needs up to {needed} MB of disk and {SpareDiskMb} MB to spare, and {free} MB are free.",
+                "Free some disk space, and do not delete what is not yours. SCOWL_NEST_DISK_CHECK=0 switches this check off.");
+        }
+    }
+
+    // The drive with our own folder, which is also where Docker Desktop keeps its images unless it was moved.
+    private static long? FreeDiskMb(NestStorage storage)
+    {
+        // GitHub's runners are thrown away after each job, and hold large images with less room to spare than this asks.
+        if (Environment.GetEnvironmentVariable("SCOWL_NEST_DISK_CHECK") == "0" || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+        {
+            return null;
+        }
+
+        string folder = Directory.CreateDirectory(storage.Root).FullName;
+        try
+        {
+            return new DriveInfo(OperatingSystem.IsWindows() ? Path.GetPathRoot(folder)! : folder).AvailableFreeSpace / (1024 * 1024);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException)
+        {
+            return null; // A network folder has no drive to ask.
+        }
     }
 
     // Not in the usage text: only this repository's check on GitHub runs it, after the tests.

@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Tool, Engines, AGENTS.md, .github]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-015: prepare says how much disk it needs, and refuses when there is not enough
 
@@ -21,10 +21,10 @@ first of the next three pieces of work.
 
 ## Acceptance criteria
 
-- [ ] `list` and `describe` give `diskMb` for every database, and a unit test fails when an engine states none.
-- [ ] A unit test shows that `prepare` without room gives exit code 6 and JSON whose `error` names the need and the free space.
-- [ ] A unit test shows that a database that is prepared already is not refused.
-- [ ] AGENTS.md states the exit code and how to switch the check off.
+- [x] `list` and `describe` give `diskMb` for every database, and a unit test fails when an engine states none.
+- [x] A unit test shows that `prepare` without room gives exit code 6 and JSON whose `error` names the need and the free space.
+- [x] A unit test shows that a database that is prepared already is not refused.
+- [x] AGENTS.md states the exit code and how to switch the check off.
 
 ## Notes
 
@@ -32,3 +32,4 @@ first of the next three pieces of work.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 0d0cfa7b a1351dc1 d33bc066 d1c317e4.
+- 2027-01-01: Doing -> Done. list and describe give diskMb, and prepare refuses with exit code 6 when it does not fit

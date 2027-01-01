@@ -2,5 +2,6 @@
   "about": "Oracle Database Free, in a Linux container",
   "version": "26ai",
   "kind": "container",
-  "memoryMb": 3072
+  "memoryMb": 3072,
+  "diskMb": {"default": 10000, "contoso": 11000, "adventureworks": 12000, "wideworldimporters": 12000, "airline": 15000}
 }

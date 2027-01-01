@@ -9,8 +9,14 @@ namespace ScOWL.Nest;
 /// <param name="Registry">Where built images are published, for an engine whose licence allows it.</param>
 /// <param name="Skips">Datasets that this engine cannot hold as they are.</param>
 /// <param name="Version">For a server: its version, which is a tag of its images.</param>
-public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null, IReadOnlyList<string>? Skips = null, string? Version = null)
+/// <param name="DiskMb">The disk that preparing one database needs at most, by dataset; "default" for the others.</param>
+public sealed record EngineDescription(string About, string Kind, int MemoryMb, string? Registry = null, IReadOnlyList<string>? Skips = null, string? Version = null, IReadOnlyDictionary<string, int>? DiskMb = null)
 {
+    /// <summary>Gives the disk that preparing a dataset needs at most.</summary>
+    /// <param name="dataset">The dataset's name.</param>
+    /// <returns>Megabytes, or 0 when engine.json states none.</returns>
+    public int DiskFor(string dataset) => DiskMb?.GetValueOrDefault(dataset, DiskMb.GetValueOrDefault("default")) ?? 0;
+
     /// <summary>Tells whether this engine offers a dataset.</summary>
     /// <param name="engine">The engine's name.</param>
     /// <param name="dataset">The dataset.</param>

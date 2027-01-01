@@ -1,5 +1,6 @@
 {
   "about": "SQLite 3, a file read inside your own process. No Docker",
   "kind": "file",
-  "memoryMb": 0
+  "memoryMb": 0,
+  "diskMb": {"default": 100, "contoso": 100, "adventureworks": 200, "wideworldimporters": 700, "airline": 1100}
 }

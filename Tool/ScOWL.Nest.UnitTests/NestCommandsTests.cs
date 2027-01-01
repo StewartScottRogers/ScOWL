@@ -83,6 +83,44 @@ public sealed class NestCommandsTests
     }
 
     [TestMethod]
+    public async Task PrepareWithoutRoomIsRefusedAndSaysWhatItNeeds()
+    {
+        using StringWriter error = new();
+        NestCommands commands = new(NestRepository.Find(), TextWriter.Null, error, _storage, () => 5);
+
+        int exitCode = await commands.RunAsync(["prepare", "sqlite/gaps"]);
+
+        Assert.AreEqual((int)NestExitCode.NoDiskLeft, exitCode);
+        using JsonDocument report = JsonDocument.Parse(error.ToString());
+        string message = report.RootElement.GetProperty("error").GetString()!;
+        Assert.Contains("needs up to 100 MB", message);
+        Assert.Contains("5 MB are free", message);
+        Assert.AreEqual(0, Directory.GetFiles(_storage.Root, "*.sqlite", SearchOption.AllDirectories).Length);
+    }
+
+    [TestMethod]
+    public async Task ADatabaseThatIsPreparedAlreadyIsNotRefused()
+    {
+        await RunAsync(NestExitCode.Done, "prepare", "sqlite/gaps");
+        NestCommands commands = new(NestRepository.Find(), TextWriter.Null, TextWriter.Null, _storage, () => 0);
+
+        int exitCode = await commands.RunAsync(["prepare", "sqlite/gaps"]);
+
+        Assert.AreEqual((int)NestExitCode.Done, exitCode);
+    }
+
+    [TestMethod]
+    public async Task EveryDatabaseSaysHowMuchDiskItNeeds()
+    {
+        JsonElement result = await RunAsync(NestExitCode.Done, "list");
+
+        foreach (JsonElement database in result.GetProperty("databases").EnumerateArray())
+        {
+            Assert.IsGreaterThan(0, database.GetProperty("diskMb").GetInt32(), database.GetProperty("database").GetString());
+        }
+    }
+
+    [TestMethod]
     public async Task ASetWhoseTimeIsUpIsRemovedByTheNextCommand()
     {
         string copy = _storage.PathTo("copies", "old.sqlite");
