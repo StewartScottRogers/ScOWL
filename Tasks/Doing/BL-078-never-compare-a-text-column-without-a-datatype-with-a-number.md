@@ -31,3 +31,4 @@ A table `Fact` has `FactValue TEXT` with the rows `12` and `9.5`, linked with `r
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 7a0408ac d97df964 f3d1aef2.
