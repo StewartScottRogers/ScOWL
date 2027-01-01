@@ -23,7 +23,9 @@ public static class SqlQueryWriter
     private static string WriteQuery(RelationalQuery query, SqlDialect dialect, List<object> parameters, bool isInner)
     {
         string distinct = query.IsDistinct ? "DISTINCT " : string.Empty;
-        string projection = string.Join(", ", query.Projection.Select((output, number) => WriteOutput(output, dialect) + (isInner ? $" AS c{number}" : string.Empty)));
+        // The names of an inner query's columns are quoted, as where they are read. Oracle and Firebird turn others into capitals.
+        string projection = string.Join(", ", query.Projection.Select((output, number) =>
+            WriteOutput(output, dialect) + (isInner ? $" AS {dialect.QuoteIdentifier($"c{number}")}" : string.Empty)));
         string blocks = string.Join("\nUNION\n", query.Blocks.Select(block => WriteBlock(block, dialect, parameters)));
         string text = $"SELECT {distinct}{projection}\nFROM (\n{blocks}\n){dialect.BeforeTableAlias}q";
 
