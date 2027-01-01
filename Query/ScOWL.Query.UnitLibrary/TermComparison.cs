@@ -9,6 +9,14 @@ internal static class TermComparison
 {
     internal static bool IsNumeric(string? datatype) => NumberDatatypes.GeneralOf(datatype) is not null;
 
+    /// <summary>Tells whether a term is known to be a number.</summary>
+    internal static bool IsNumber(BoundTerm term) => term.Shape switch
+    {
+        LiteralShape { Language: null } literal => IsNumeric(literal.Datatype ?? term.KnownDatatype),
+        FixedShape { Term: Literal { Language: null } literal } => IsNumeric(literal.Datatype),
+        _ => false,
+    };
+
     internal static Truth Compare(BoundTerm left, ComparisonOperator comparison, BoundTerm right) => (left.Shape, right.Shape) switch
     {
         (FixedShape first, FixedShape second) => CompareFixed(first.Term, comparison, second.Term),

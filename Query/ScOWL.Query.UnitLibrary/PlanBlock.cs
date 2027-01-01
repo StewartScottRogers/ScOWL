@@ -68,14 +68,46 @@ internal sealed class PlanBlock
         {
             if (term.Shape is LiteralShape { Language: null } shape && TermComparison.IsNumeric(shape.Datatype ?? term.KnownDatatype))
             {
-                // What an inner SELECT calculates is no column of a table.
-                _columnUses.UnionWith(term.Values.OfType<ColumnOperand>()
-                    .Select(value => OriginOf(value.Column))
-                    .OfType<(TableName Table, string Column)>()
-                    .Select(origin => (origin.Table, origin.Column, false)));
+                NoteNumbers(term);
             }
         }
     }
+
+    /// <summary>
+    /// Notes that the question needs numbers here, whatever is known of the values. A column without a datatype can hold
+    /// texts, which the database would compare or calculate with in its own way.
+    /// </summary>
+    internal void NeedNumbers(params IEnumerable<BoundTerm> terms)
+    {
+        foreach (BoundTerm term in terms)
+        {
+            if (term.Shape is LiteralShape { Language: null } shape && (shape.Datatype is null || TermComparison.IsNumeric(shape.Datatype)))
+            {
+                NoteNumbers(term);
+            }
+        }
+    }
+
+    /// <summary>Notes what a comparison needs: what is compared with a number is one too.</summary>
+    internal void NoteComparison(BoundTerm left, BoundTerm right)
+    {
+        UseAsNumbers(left, right);
+        if (TermComparison.IsNumber(left))
+        {
+            NeedNumbers(right);
+        }
+
+        if (TermComparison.IsNumber(right))
+        {
+            NeedNumbers(left);
+        }
+    }
+
+    // What an inner SELECT calculates is no column of a table.
+    private void NoteNumbers(BoundTerm term) => _columnUses.UnionWith(term.Values.OfType<ColumnOperand>()
+        .Select(value => OriginOf(value.Column))
+        .OfType<(TableName Table, string Column)>()
+        .Select(origin => (origin.Table, origin.Column, false)));
 
     /// <summary>Notes that a text is converted, so that each column that it is made of must hold texts.</summary>
     internal void UseAsText(Operand text)
@@ -146,6 +178,11 @@ internal sealed class PlanBlock
     {
         string[] shared = [.. _variables.Keys.Where(name => variables.Contains(name) && first._variables.ContainsKey(name))];
         PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
+        foreach (string name in shared)
+        {
+            next.NoteComparison(first._variables[name], _variables[name]);
+        }
+
         bool canAgree = shared.Length > 0 && shared.All(name => next.RequireSame(first._variables[name], _variables[name]));
         return canAgree ? next : null;
     }
@@ -356,7 +393,9 @@ internal sealed class PlanBlock
         AddHasValues(found);
         if (wanted is Known known)
         {
-            return Require(TermComparison.Compare(found, ComparisonOperator.Equal, BoundTerm.Of(known.Term)));
+            BoundTerm fixedTerm = BoundTerm.Of(known.Term);
+            NoteComparison(found, fixedTerm);
+            return Require(TermComparison.Compare(found, ComparisonOperator.Equal, fixedTerm));
         }
 
         return Give(((Variable)wanted).Name, found);
@@ -371,8 +410,16 @@ internal sealed class PlanBlock
         }
     }
 
-    private bool Give(string name, BoundTerm value) =>
-        _variables.TryAdd(name, value) || RequireSame(_variables[name], value);
+    private bool Give(string name, BoundTerm value)
+    {
+        if (_variables.TryAdd(name, value))
+        {
+            return true;
+        }
+
+        NoteComparison(_variables[name], value);
+        return RequireSame(_variables[name], value);
+    }
 
     private bool RequireSame(BoundTerm first, BoundTerm second) =>
         TermComparison.CanBeSame(first, second) && Require(TermComparison.Compare(first, ComparisonOperator.Equal, second));

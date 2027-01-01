@@ -39,7 +39,7 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         // A comparison with a text is an error whatever the column holds, so the database is not asked.
         if (!Truth.IsNever(truth.Holds) || !Truth.IsNever(truth.Fails))
         {
-            block.UseAsNumbers(left, right);
+            block.NoteComparison(left, right);
         }
 
         return truth;
