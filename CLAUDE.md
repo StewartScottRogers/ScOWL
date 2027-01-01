@@ -35,6 +35,11 @@ Do not build, unpack, copy or scan on Stewart's computer any file that Windows D
 unless Stewart has first been told which alerts will appear and has said yes. Use a container or a GitHub runner.
 Nobody clicks Allow or Restore on a quarantined item, and nobody changes Defender settings.
 
+## Compatibility (Stewart, 2027-01-01)
+
+What plugs into another program, here `scowl-mcp`, may go off line but never takes its host down: follow
+`Standards/Compatibility.md` in ohreallymedia.
+
 ## Task board
 
 Work is tracked as Markdown files under `Tasks/`, one for each task. The folder a task is in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred` or `Done`. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. `/task-plan` files tasks, `/task-run` works on them, and `/task-status` and `/task-archive` keep the board tidy.
