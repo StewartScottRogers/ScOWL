@@ -16,6 +16,9 @@
     <File Path="Tests/Directory.Build.props" />
     <File Path="Tests/Directory.Packages.props" />
     <File Path="Tests/images.txt" />
+    <Project Path="Tests/AdventureWorks.Firebird/AdventureWorks.Firebird.csproj" />
+    <Project Path="Tests/AdventureWorks.MariaDb/AdventureWorks.MariaDb.csproj" />
+    <Project Path="Tests/AdventureWorks.MySql/AdventureWorks.MySql.csproj" />
     <Project Path="Tests/AdventureWorks.Postgres/AdventureWorks.Postgres.csproj" />
     <Project Path="Tests/AdventureWorks.SqlServer/AdventureWorks.SqlServer.csproj" />
     <Project Path="Tests/Airline.Postgres/Airline.Postgres.csproj" />

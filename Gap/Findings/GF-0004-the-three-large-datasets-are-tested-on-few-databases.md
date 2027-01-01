@@ -11,7 +11,7 @@ tasks: BL-015, BL-016, BL-017
 | Dataset | Tested here | Has an image too |
 |---|---|---|
 | `airline` | PostgreSQL | SQL Server, MariaDB, MySQL, Firebird, Oracle |
-| `adventureworks` | SQL Server, PostgreSQL | MariaDB, MySQL, Firebird, Oracle |
+| `adventureworks` | SQL Server, PostgreSQL, MariaDB, MySQL, Firebird | Oracle |
 | `wideworldimporters` | SQL Server, PostgreSQL | MariaDB, MySQL, Firebird, Oracle |
 
 Not in these tasks: Oracle, which needs jobs of its own on GitHub, and SQLite and DuckDB, which ScOWL-Nest's packages do not carry for these three.
@@ -28,3 +28,5 @@ AdventureWorks, tried on 2027-01-01 with ScOWL 0.4.0-preview.7:
 Wide World Importers maps schemas the same way, so BL-017 waits for the same. It was not run.
 
 Firebird and one mapping (BL-021, 2027-01-01, from ScOWL's source, not run): no, not with ScOWL 0.4.0-preview.7. `SqlIdentifier.ParseTable` reads `"Person.Address"` in quotes as one name, which would fit Firebird but not PostgreSQL or SQL Server. `Person.Address` without quotes is a schema and a name, and `NameResolver` looks for a table named `Address`. Missing: when a database has no table `Address` in a schema `Person` but has one named `Person.Address`, take that one. Asked of ScOWL.
+
+AdventureWorks, done on 2027-01-01 with ScOWL 0.4.0-preview.8 (BL-016): all 20 tests pass on MariaDB, MySQL and Firebird with no change to the mapping or to an answer. The two faults above are fixed (ScOWL #81 and #89).

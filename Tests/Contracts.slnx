@@ -1,5 +1,8 @@
 <Solution>
   <Project Path="Contracts/Contracts.csproj" />
+  <Project Path="AdventureWorks.Firebird/AdventureWorks.Firebird.csproj" />
+  <Project Path="AdventureWorks.MariaDb/AdventureWorks.MariaDb.csproj" />
+  <Project Path="AdventureWorks.MySql/AdventureWorks.MySql.csproj" />
   <Project Path="AdventureWorks.Postgres/AdventureWorks.Postgres.csproj" />
   <Project Path="AdventureWorks.SqlServer/AdventureWorks.SqlServer.csproj" />
   <Project Path="Airline.Postgres/Airline.Postgres.csproj" />
