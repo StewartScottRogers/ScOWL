@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [.github]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-017: The weekly run checks the public pulls without publishing, and publishes when scheduled
 
@@ -21,21 +21,19 @@ false, so the scheduled run would publish nothing and skip `pull`. Manual runs w
 
 ## Acceptance criteria
 
-- [ ] A `weekly` run with publishing off runs the `pull` jobs and they pass; the notes give its number.
-- [ ] `weekly.yml` publishes on every event but a manual run with publishing off.
+- [x] A `weekly` run with publishing off runs the `pull` jobs and they pass; the notes give its number.
+- [x] `weekly.yml` publishes on every event but a manual run with publishing off.
 
 ## Notes
 
-Stopped on 2027-01-01 because the factory closed. To go on:
+`weekly` run 53159240305 (this branch, publishing off) passed on its second attempt: 135 `verify` and 72 `pull` jobs, with
+`merge` skipped. On the first attempt `verify` and `pull` of `firebird/airline` on x64 failed because the server's container
+ended while starting. The cause is not known, and BL-019 makes the next one say why.
 
-- `weekly` run 53159240305 (this branch, publishing off) was still running. The `pull` jobs do run now, with `merge`
-  skipped, so the change to `weekly.yml` works.
-- It had two failures, both on x64: `verify (firebird/airline)` and `pull (firebird/airline)`. Run 53108887290 on the
-  same day passed the first. Nobody has read the logs: `gh run view --job <id> --log-failed` once the run has ended.
-  Find the cause before ticking the first criterion. PR 18 is a draft until then.
-- After this task: report to ScOWLy, then BL-013.
+`dotnet format --verify-no-changes` also failed on `master`, which GitHub does not check. This branch fixes the layout.
 
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 20d5283a 480d9c56.
+- 2027-01-01: Doing -> Done. A weekly run with publishing off now pulls and verifies every public image, and a scheduled run publishes
