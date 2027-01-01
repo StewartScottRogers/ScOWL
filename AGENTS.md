@@ -109,7 +109,7 @@ Stewart's approval.
 - Ask the Cookbook Author, not Stewart. The author decides routine matters: merges, rule files, tasks, audit findings
   and priorities. Their message, signed with their title, is that approval. What the author cannot decide goes to the
   Chief of Staff, Oh Really Media.
-- Only Stewart's matters reach Stewart: money, legal wording, accounts and secrets, deleting public content, releases
+- Only Stewart's matters reach Stewart: money, legal wording and licences, accounts and secrets, deleting public content, releases
   and anything sent outside the repositories, safety checks and test gates, new projects, products and names, and this
   delegation.
 - Stewart's answer comes back down the same chain and counts as Stewart's. For a release or a deletion it must quote the
