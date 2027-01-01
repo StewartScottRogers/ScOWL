@@ -260,14 +260,28 @@ public sealed class McpServer
         using StringWriter error = new();
         ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, cancellation);
         int exitCode = ScOWLCli.Run(_commands, invocation);
-        return CreateToolResult(output.ToString() + error, exitCode != ScOWLExitCodes.Success);
+        if (exitCode != ScOWLExitCodes.Success)
+        {
+            return CreateToolResult(output.ToString() + error, isError: true);
+        }
+
+        // Warnings get a block of their own, so that an answer such as draft's Turtle can be saved as it is.
+        string warnings = error.ToString();
+        return CreateToolResult(output.ToString(), isError: false, warnings.Length > 0 ? warnings : null);
     }
 
-    private static JsonObject CreateToolResult(string text, bool isError) => new()
+    private static JsonObject CreateToolResult(string text, bool isError, string? warnings = null)
     {
-        ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }),
-        ["isError"] = isError,
-    };
+        JsonArray content = new(TextBlock(text));
+        if (warnings is not null)
+        {
+            content.Add((JsonNode)TextBlock(warnings));
+        }
+
+        return new JsonObject { ["content"] = content, ["isError"] = isError };
+    }
+
+    private static JsonObject TextBlock(string text) => new() { ["type"] = "text", ["text"] = text };
 
     private static JsonObject CreateHandshake(JsonObject parameters)
     {

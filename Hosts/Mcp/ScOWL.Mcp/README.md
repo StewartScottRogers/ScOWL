@@ -16,4 +16,6 @@ scowl-mcp --ontology my-ontology --database sqlite
 
 Give ScOWL a database login that can only read.
 
+A tool's answer is the first text block of its result. When there are warnings, they are in a second block, so the Turtle that `draft` answers can be saved as it is.
+
 ScOWL is early. It understands a part of SPARQL, and refuses the rest with a message. SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. The [manual](https://github.com/StewartScottRogers/ScOWL#readme) has all the options, what works, and a sample ontology.

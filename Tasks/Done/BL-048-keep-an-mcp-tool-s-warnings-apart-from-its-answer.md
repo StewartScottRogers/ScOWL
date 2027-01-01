@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Hosts/Mcp]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-048: Keep an MCP tool's warnings apart from its answer
 
@@ -20,9 +20,9 @@ ScOWLy reported on 2026-12-31 that `scowl-mcp` puts the warnings of `draft` in t
 
 ## Acceptance criteria
 
-- [ ] When a tool succeeds, the first text block holds only its output, and its warnings are in a second block. A test shows both.
-- [ ] A tool that fails still says why.
-- [ ] The README of `scowl-mcp` says where the warnings are.
+- [x] When a tool succeeds, the first text block holds only its output, and its warnings are in a second block. A test shows both.
+- [x] A tool that fails still says why.
+- [x] The README of `scowl-mcp` says where the warnings are.
 
 ## Notes
 
@@ -30,3 +30,4 @@ ScOWLy reported on 2026-12-31 that `scowl-mcp` puts the warnings of `draft` in t
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: 3713cd70 3e14cf47 73d3700b.
+- 2026-12-31: Doing -> Done. A successful MCP tool call answers its output in the first block and its warnings in a second, so draft's Turtle can be saved as it is.
