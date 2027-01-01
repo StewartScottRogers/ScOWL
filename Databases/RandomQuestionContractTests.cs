@@ -443,8 +443,9 @@ public abstract class RandomQuestionContractTests
         List<GroupElement> elements = [CreatePathPattern(depth)];
         List<MatchCondition> filters = [];
 
-        // Inner groups are smaller: UNION within UNION soon makes a question that is too large for a database.
-        int more = _random.Next(depth == 0 ? 3 : 2);
+        // Groups are small: UNION within UNION soon makes a question that is too large for a database, such as Firebird with its
+        // 256 tables. A path within a path has no alternative, for the same reason.
+        int more = _random.Next(2);
         for (int count = 0; count < more; count++)
         {
             int kind = depth < 2 ? _random.Next(8) : 0;
@@ -472,10 +473,10 @@ public abstract class RandomQuestionContractTests
     private PathPattern CreatePathPattern(int group)
     {
         QuestionTerm subject = _random.Next(8) == 0 ? new Known(new Iri($"x:/{_random.Next(1, 7)}")) : CreateVariable();
-        return new PathPattern(subject, CreatePath(depth: Math.Min(group, 1)), CreateObject());
+        return new PathPattern(subject, CreatePath(depth: group == 0 ? 0 : 1 + _random.Next(2)), CreateObject());
     }
 
-    private StandardPath CreatePath(int depth) => (depth < 2 ? _random.Next(8) : 0) switch
+    private StandardPath CreatePath(int depth) => (depth < 2 ? _random.Next(depth == 0 ? 8 : 6) : 0) switch
     {
         < 3 => new StandardLink(Example + OneOf("owner", "owner", "owner", "owns", "near", "size", "size", "note", "label", "motto", "opened")),
         3 => new StandardInverse(CreatePath(depth + 1)),
