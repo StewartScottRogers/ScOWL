@@ -23,7 +23,7 @@ public sealed class InterruptTests : IDisposable
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             @prefix rr: <http://www.w3.org/ns/r2rml#> .
             @prefix ex: <http://example.com/> .
-            ex:A a owl:Class ; owl:equivalentClass ex:B .
+            ex:p a owl:ObjectProperty , owl:SymmetricProperty .
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
             ex:v a owl:DatatypeProperty ; rdfs:range xsd:integer .

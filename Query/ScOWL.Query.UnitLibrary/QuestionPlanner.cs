@@ -183,25 +183,54 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             : throw new QuestionException($"The ontology files link no table to {ontology.NameOf(iri)} <{iri}>.");
     }
 
-    // A row of a more exact class answers too: every store is a customer when the ontology says so.
+    // A row of a more exact class answers too: every store is a customer when the ontology says so. So does whatever has
+    // a property whose rdfs:domain is such a class, and every value of one whose rdfs:range is.
     private Candidate[] FindRowsOfClass(string iri)
     {
         IReadOnlyList<string> wanted = ontology.ClassAndKindsOf(iri);
-        return mapping.Tables
-            .Where(map => map.Classes.Any(wanted.Contains))
-            .Select(map => new Candidate(map, null, null))
-            .ToArray();
+        IEnumerable<Candidate> ofTables = mapping.Tables
+            .Where(map => IsIn(map, wanted))
+            .Select(map => new Candidate(map, null, CandidateRole.ClassOfThing));
+
+        // Read backwards, the subject of a property is the value in the row, and its object is the row's thing.
+        IEnumerable<Candidate> ofProperties = FindLinks(ontology.PropertiesWithDomainIn(wanted))
+            .Select(found => (found.Map, found.Value, IsValue: found.IsInverted))
+            .Concat(FindLinks(ontology.PropertiesWithRangeIn(wanted)).Select(found => (found.Map, found.Value, IsValue: !found.IsInverted)))
+            .Where(found => found.IsValue
+                ? IsThing(found.Value) && !LeadsToARowIn(found.Map, found.Value, wanted)
+                : !IsIn(found.Map, wanted))
+            .Select(found => new Candidate(found.Map, found.Value, found.IsValue ? CandidateRole.ClassOfValue : CandidateRole.ClassOfThing))
+            .Distinct();
+        return [.. ofTables, .. ofProperties];
     }
 
-    private Candidate[] FindRowsWithProperty(string iri)
-    {
-        IReadOnlyList<string> wanted = ontology.PropertyAndKindsOf(iri);
-        return mapping.Tables
-            .SelectMany(map => map.Properties
-                .Where(property => wanted.Contains(property.Property))
-                .Select(property => new Candidate(map, property.Value, FindDatatype(property.Property) ?? FindDatatype(iri))))
-            .ToArray();
-    }
+    private Candidate[] FindRowsWithProperty(string iri) => ontology.PropertyStatementsOf(iri)
+        .SelectMany(wanted => FindLinks(wanted).Select(found => new Candidate(
+            found.Map,
+            found.Value,
+            found.IsInverted ? CandidateRole.Inverse : CandidateRole.Property,
+            found.IsInverted ? null : FindDatatype(wanted.Iri) ?? FindDatatype(iri))))
+        .ToArray();
+
+    private IEnumerable<(TableMap Map, ValueMap Value, bool IsInverted)> FindLinks(IEnumerable<string> properties) =>
+        properties.SelectMany(ontology.PropertyStatementsOf).SelectMany(FindLinks);
+
+    // Read backwards, only a value that is a thing says something: a text can have no property.
+    private IEnumerable<(TableMap Map, ValueMap Value, bool IsInverted)> FindLinks(PropertyDirection wanted) => mapping.Tables
+        .SelectMany(map => map.Properties
+            .Where(link => link.Property == wanted.Iri && (!wanted.IsInverted || IsThing(link.Value)))
+            .Select(link => (map, link.Value, wanted.IsInverted)));
+
+    private static bool IsThing(ValueMap value) => value is TemplateValue or LinkValue or ConstantValue { Term: Iri };
+
+    private static bool IsIn(TableMap map, IReadOnlyList<string> classes) => map.Classes.Any(classes.Contains);
+
+    // A join finds a row of the other table, and that table's class answers for it already.
+    private bool LeadsToARowIn(TableMap map, ValueMap value, IReadOnlyList<string> classes) =>
+        value is LinkValue link
+        && mapping.Find(link.ParentId) is TableMap parent
+        && (link.Joins.Count > 0 || parent.Table == map.Table)
+        && IsIn(parent, classes);
 
     private string? FindDatatype(string property) =>
         Arithmetic.DatatypeAmong(ontology.Properties.Where(item => item.Iri == property).SelectMany(item => item.Ranges));

@@ -6,10 +6,18 @@ namespace ScOWL.Ontology;
 public sealed class OntologyModel
 {
     private static readonly string[] ClassTypes = [Vocabulary.OwlClass, Vocabulary.RdfsClass];
+    private static readonly string[] LanguageNamespaces =
+    [
+        "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+        "http://www.w3.org/2000/01/rdf-schema#",
+        "http://www.w3.org/2002/07/owl#",
+    ];
+
     private static readonly string[] PropertyTypes = [Vocabulary.OwlObjectProperty, Vocabulary.OwlDatatypeProperty, Vocabulary.RdfProperty];
 
     private readonly ILookup<string, string> _narrowerClasses;
     private readonly ILookup<string, string> _narrowerProperties;
+    private readonly ILookup<string, string> _inverses;
 
     private readonly OntologyGraph _graph;
 
@@ -24,6 +32,7 @@ public sealed class OntologyModel
         _narrowerProperties = properties
             .SelectMany(item => item.Parents.Select(parent => (parent, item.Iri)))
             .ToLookup(pair => pair.parent, pair => pair.Iri);
+        _inverses = NamedBothWays(graph, Vocabulary.OwlInverseOf);
     }
 
     /// <summary>Gets every class, in the order of their labels.</summary>
@@ -41,17 +50,22 @@ public sealed class OntologyModel
         ArgumentNullException.ThrowIfNull(graph);
         ThrowIfAPropertyIsBothKinds(graph);
 
+        ILookup<string, string> equalClasses = NamedBothWays(graph, Vocabulary.OwlEquivalentClass);
+        ILookup<string, string> equalProperties = NamedBothWays(graph, Vocabulary.OwlEquivalentProperty);
         OntologyClass[] classes = NamesOf(graph, ClassTypes, Vocabulary.RdfsSubClassOf)
-            .Select(iri => new OntologyClass(iri.Value, LabelOf(graph, iri), TextOf(graph, iri, Vocabulary.RdfsComment), IrisOf(graph, iri, Vocabulary.RdfsSubClassOf)))
+            .Union(NamedIn(graph, Vocabulary.OwlEquivalentClass))
+            .Select(iri => new OntologyClass(iri.Value, LabelOf(graph, iri), TextOf(graph, iri, Vocabulary.RdfsComment), ParentsOf(graph, iri, Vocabulary.RdfsSubClassOf, equalClasses)))
             .OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Iri, StringComparer.Ordinal)
             .ToArray();
         OntologyProperty[] properties = NamesOf(graph, PropertyTypes, Vocabulary.RdfsSubPropertyOf)
+            .Union(NamedIn(graph, Vocabulary.OwlEquivalentProperty))
+            .Union(NamedIn(graph, Vocabulary.OwlInverseOf))
             .Select(iri => new OntologyProperty(
                 iri.Value,
                 LabelOf(graph, iri),
                 TextOf(graph, iri, Vocabulary.RdfsComment),
-                IrisOf(graph, iri, Vocabulary.RdfsSubPropertyOf),
+                ParentsOf(graph, iri, Vocabulary.RdfsSubPropertyOf, equalProperties),
                 IrisOf(graph, iri, Vocabulary.RdfsDomain),
                 IrisOf(graph, iri, Vocabulary.RdfsRange)))
             .OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
@@ -60,12 +74,46 @@ public sealed class OntologyModel
         return new OntologyModel(graph, classes, properties);
     }
 
-    /// <summary>Finds a class and every kind of it, at any depth.</summary>
+    /// <summary>
+    /// Tells whether the model draws conclusions from a statement with owl:equivalentClass, owl:equivalentProperty or
+    /// owl:inverseOf. It does when both sides are named, and neither is a datatype or a term of RDF, RDFS or OWL.
+    /// </summary>
+    /// <param name="triple">The statement.</param>
+    /// <returns>Whether it does.</returns>
+    public bool Uses(Triple triple)
+    {
+        ArgumentNullException.ThrowIfNull(triple);
+        return Uses(_graph, triple);
+    }
+
+    /// <summary>Finds a class and every kind of it, at any depth. Equivalent classes are kinds of each other.</summary>
     /// <param name="iri">The class.</param>
     /// <returns>The IRIs, starting with the class itself.</returns>
     public IReadOnlyList<string> ClassAndKindsOf(string iri) => Closure(iri, item => _narrowerClasses[item]);
 
-    /// <summary>Finds a property and every more exact form of it, at any depth.</summary>
+    /// <summary>
+    /// Finds every property whose statements are statements of a property too, at any depth: the property itself, more exact
+    /// forms and equivalents of it, and the inverses of all of these, whose statements are to be read backwards.
+    /// </summary>
+    /// <param name="iri">The property.</param>
+    /// <returns>The properties and their directions, starting with the property itself.</returns>
+    public IReadOnlyList<PropertyDirection> PropertyStatementsOf(string iri) => Closure(
+        new PropertyDirection(iri, IsInverted: false),
+        item => _narrowerProperties[item.Iri]
+            .Select(narrower => item with { Iri = narrower })
+            .Concat(_inverses[item.Iri].Select(inverse => new PropertyDirection(inverse, !item.IsInverted))));
+
+    /// <summary>Finds the properties that rdfs:domain gives one of some classes: whatever has one is in that class.</summary>
+    /// <param name="classes">The classes.</param>
+    /// <returns>The IRIs of the properties.</returns>
+    public IReadOnlyList<string> PropertiesWithDomainIn(IEnumerable<string> classes) => SubjectsWithObjectIn(Vocabulary.RdfsDomain, classes);
+
+    /// <summary>Finds the properties that rdfs:range gives one of some classes: every value of one is in that class.</summary>
+    /// <param name="classes">The classes.</param>
+    /// <returns>The IRIs of the properties.</returns>
+    public IReadOnlyList<string> PropertiesWithRangeIn(IEnumerable<string> classes) => SubjectsWithObjectIn(Vocabulary.RdfsRange, classes);
+
+    /// <summary>Finds a property and every more exact or equivalent form of it, at any depth. Inverses are not among them.</summary>
     /// <param name="iri">The property.</param>
     /// <returns>The IRIs, starting with the property itself.</returns>
     public IReadOnlyList<string> PropertyAndKindsOf(string iri) => Closure(iri, item => _narrowerProperties[item]);
@@ -114,10 +162,10 @@ public sealed class OntologyModel
     }
 
     // Remembers what it has seen, so that files whose classes are kinds of each other do no harm.
-    private static List<string> Closure(string start, Func<string, IEnumerable<string>> next)
+    private static List<T> Closure<T>(T start, Func<T, IEnumerable<T>> next)
     {
-        List<string> found = [start];
-        HashSet<string> seen = [start];
+        List<T> found = [start];
+        HashSet<T> seen = [start];
         for (int index = 0; index < found.Count; index++)
         {
             found.AddRange(next(found[index]).Where(seen.Add));
@@ -125,6 +173,46 @@ public sealed class OntologyModel
 
         return found;
     }
+
+    private string[] SubjectsWithObjectIn(string predicate, IEnumerable<string> objects)
+    {
+        HashSet<string> wanted = [.. objects];
+        return [.. _graph.With(predicate)
+            .Where(sourced => sourced.Triple.Object is Iri iri && wanted.Contains(iri.Value))
+            .Select(sourced => sourced.Triple.Subject)
+            .OfType<Iri>()
+            .Select(iri => iri.Value)
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+    }
+
+    private static bool Uses(OntologyGraph graph, Triple triple) => IsOfTheOntology(graph, triple.Subject) && IsOfTheOntology(graph, triple.Object);
+
+    // owl:Thing holds everything, which ScOWL cannot say by making it the same as another class.
+    private static bool IsOfTheOntology(OntologyGraph graph, RdfTerm term) =>
+        term is Iri iri
+        && !LanguageNamespaces.Any(start => iri.Value.StartsWith(start, StringComparison.Ordinal))
+        && !graph.About(iri, Vocabulary.RdfType).Any(sourced => sourced.Triple.Object is Iri { Value: Vocabulary.RdfsDatatype });
+
+    private static IEnumerable<Iri> NamedIn(OntologyGraph graph, string predicate) =>
+        graph.With(predicate)
+            .Where(sourced => Uses(graph, sourced.Triple))
+            .SelectMany(sourced => new[] { (Iri)sourced.Triple.Subject, (Iri)sourced.Triple.Object });
+
+    // What these predicates say, they say from either side.
+    private static ILookup<string, string> NamedBothWays(OntologyGraph graph, string predicate) =>
+        graph.With(predicate)
+            .Where(sourced => Uses(graph, sourced.Triple))
+            .Select(sourced => (First: ((Iri)sourced.Triple.Subject).Value, Second: ((Iri)sourced.Triple.Object).Value))
+            .SelectMany(pair => new[] { pair, (First: pair.Second, Second: pair.First) })
+            .Distinct()
+            .ToLookup(pair => pair.First, pair => pair.Second);
+
+    // Two that are equivalent are each a kind of the other.
+    private static string[] ParentsOf(OntologyGraph graph, Iri iri, string predicate, ILookup<string, string> equals) =>
+        [.. IrisOf(graph, iri, predicate)
+            .Union(equals[iri.Value].Where(other => other != iri.Value))
+            .Order(StringComparer.Ordinal)];
 
     private static void ThrowIfAPropertyIsBothKinds(OntologyGraph graph)
     {
