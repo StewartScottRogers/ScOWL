@@ -31,3 +31,4 @@ Gap/Findings/GF-0004. `Docs/Adding.md` says how a test project is made.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 7b63a03a c6a7aa61 b8bee145 4eceb762.
+- 2027-01-01: Doing -> Blocked. ScOWL-Nest's copies of airline for other engines lack the views airports, airplanes and timetable, which the ontology maps. Needs ScOWL-Nest to carry them; asked through ScOWLy.

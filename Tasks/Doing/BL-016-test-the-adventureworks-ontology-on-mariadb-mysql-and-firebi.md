@@ -30,3 +30,4 @@ Gap/Findings/GF-0004. `Docs/Adding.md` says how a test project is made.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: e72b188f c6a7aa61 b8bee145 4eceb762.
