@@ -107,6 +107,8 @@ internal sealed class NameResolver
                 return comparison with { Left = Resolve(comparison.Left, visible), Right = Resolve(comparison.Right, visible) };
             case TextMatch match:
                 return match with { Whole = Resolve(match.Whole, visible), Part = Resolve(match.Part, visible) };
+            case IsWholeNumber whole:
+                return new IsWholeNumber(Resolve(whole.Number, visible));
             case IsNumberText number:
                 return number with { Text = Resolve(number.Text, visible) };
             case AllOf all:

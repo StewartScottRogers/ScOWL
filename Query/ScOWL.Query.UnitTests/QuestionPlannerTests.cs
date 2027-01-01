@@ -245,6 +245,10 @@ public sealed class QuestionPlannerTests
     [DataRow("YEAR(?n) = 5", false)]
     [DataRow("FLOOR(-2.5) = -3 && CEIL(-2.5) = -2 && FLOOR(2.5e0) = 2 && CEIL(2) = 2", true)]
     [DataRow("FLOOR(?m) = 1", false)]
+    [DataRow("xsd:decimal(\"0.00000000000000000000000000001\") = 0", false)]
+    [DataRow("xsd:decimal(0.00000000000000000000000000001) = 0", false)]
+    [DataRow("xsd:double(0.00000000000000000000000000001) = 0", false)]
+    [DataRow("xsd:decimal(\"0.0000000000000000000000000001\") > 0 && xsd:decimal(\"1.50000000000000000000000000000000\") = 1.5", true)]
     [DataRow("xsd:integer(\" -07 \") = -7 && xsd:integer(-2.9) = -2 && xsd:integer(2.9e0) = 2", true)]
     [DataRow("xsd:integer(true) = 1 && xsd:decimal(\"+.5\") = 0.5 && xsd:double(\"1e2\") = 100", true)]
     [DataRow("xsd:integer(\"1.5\") = 1", false)]
@@ -273,6 +277,8 @@ public sealed class QuestionPlannerTests
     [DataRow("xsd:string(?s)", "a thing")]
     [DataRow("xsd:integer(\"1\"^^<x:type>)", "a value of the datatype <x:type>")]
     [DataRow("xsd:double(\"INF\")", "INF, NaN")]
+    [DataRow("CEIL(0.00000000000000000000000000001)", "more digits than it keeps")]
+    [DataRow("SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(?k2))))))))))))))))))", "too large")]
     public void Plan_ConversionThatScOWLCannotBeSureOf_IsRefused(string value, string expected)
     {
         QuestionException exception = Assert.ThrowsExactly<QuestionException>(() =>

@@ -32,6 +32,29 @@ public sealed class OracleTests
     public void DriverLanguage_KeepsTheLanguageAndTakesEveryLetter(string? language, string expected) =>
         Assert.AreEqual(expected, DriverLanguage.Complete(language));
 
+    // Oracle names a text once, so that the SQL grows with the number of REPLACEs and does not double with each.
+    [TestMethod]
+    public void WriteReplacedText_InsideItself_WritesTheTextOnce()
+    {
+        OracleDialect dialect = new(new ColumnTypes([]), hasLongTexts: false);
+        int written = 0;
+        Func<string> text = () =>
+        {
+            written++;
+            return "t0.c";
+        };
+        for (int depth = 0; depth < 18; depth++)
+        {
+            Func<string> inner = text;
+            text = () => dialect.WriteReplacedText(inner, () => "?", () => "?");
+        }
+
+        string sql = text();
+
+        Assert.AreEqual(1, written);
+        Assert.IsLessThan(18 * 200, sql.Length);
+    }
+
     [TestMethod]
     public void Write_Query_NamesTablesWithoutAsAndPutsNullFirst()
     {

@@ -13,8 +13,8 @@ public sealed class ConversionTests : IDisposable
     private readonly TestFile _file = new(
         "CREATE TABLE Item (Id INTEGER PRIMARY KEY, Whole INTEGER, Exact DECIMAL(9,2), Real REAL, Written TEXT)",
         "INSERT INTO Item VALUES (1, 'abc', 'abc', 'abc', 'abc')",
-        "INSERT INTO Item VALUES (2, NULL, NULL, 9e999, '123456789012345678')",
-        "INSERT INTO Item VALUES (3, NULL, NULL, 1e30, '1234567890123456789')",
+        "INSERT INTO Item VALUES (2, 1.5, NULL, 9e999, '123456789012345678')",
+        "INSERT INTO Item VALUES (3, -2.5, NULL, 1e30, '1234567890123456789')",
         "INSERT INTO Item VALUES (4, 9223372036854775807, -2.5, -2.5, char(9) || ' +5' || char(13, 10))",
         "INSERT INTO Item VALUES (5, NULL, NULL, NULL, '0.1234567890')",
         "INSERT INTO Item VALUES (6, NULL, NULL, NULL, '0.12345678901')",
@@ -39,9 +39,10 @@ public sealed class ConversionTests : IDisposable
 
     // Each row of the expected text is the Id and the result. A row without a result is not there.
     [TestMethod]
-    [DataRow("FLOOR(?v)", "whole", "4,9223372036854775807")]
-    [DataRow("xsd:integer(?v)", "whole", "4,9223372036854775807")]
-    [DataRow("xsd:decimal(?v)", "whole", "4,9223372036854775807")]
+    [DataRow("FLOOR(?v)", "whole", "2,1 3,-3 4,9223372036854775807")]
+    [DataRow("CEIL(?v)", "whole", "2,2 3,-2 4,9223372036854775807")]
+    [DataRow("xsd:integer(?v)", "whole", "2,1 3,-2 4,9223372036854775807")]
+    [DataRow("xsd:decimal(?v)", "whole", "2,1.5 3,-2.5 4,9223372036854775807")]
     [DataRow("FLOOR(?v)", "exact", "4,-3")]
     [DataRow("CEIL(?v)", "exact", "4,-2")]
     [DataRow("xsd:integer(?v)", "exact", "4,-2")]

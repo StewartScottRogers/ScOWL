@@ -73,6 +73,14 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         IReadOnlyList<Case> cases = function is QuestionFunction.Ceiling or QuestionFunction.Floor
             ? Conversions.RoundTowards(value, isUp: function == QuestionFunction.Ceiling)
             : Conversions.Convert(value, function);
+
+        // What was not refused and is a text, or may be one, must come from columns of texts.
+        bool isText = value.Shape is LiteralShape { Language: null } shape && (shape.Datatype ?? value.KnownDatatype) is null or Vocabulary.XsdString;
+        if (isText && cases.Any(found => found.Value is not null))
+        {
+            block.UseAsText(value.Values[0]);
+        }
+
         return [.. cases.Select(found => found with { When = ThrowIfTooLarge(Here(found.When)) })];
     }
 

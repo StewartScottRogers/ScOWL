@@ -97,6 +97,7 @@ public static class SqlQueryWriter
         NoneExist none => $"NOT EXISTS (SELECT 1 {WriteTablesAndConditions(none.Tables, none.Conditions, visible, dialect, parameters)})",
         Comparison comparison => WriteComparison(comparison, visible, dialect, parameters),
         TextMatch match => dialect.WriteTextMatch(match.Place, () => WriteText(match.Whole, dialect, parameters), () => WriteText(match.Part, dialect, parameters)),
+        IsWholeNumber whole => dialect.WriteIsWholeNumber(() => WriteOperand(whole.Number, dialect, parameters)),
         IsNumberText number => dialect.WriteIsNumberText(() => WriteText(number.Text, dialect, parameters), number.Kind),
         AllOf all => $"({string.Join(" AND ", all.Conditions.Select(part => WriteCondition(part, visible, dialect, parameters)))})",
         AnyOf any => $"({string.Join(" OR ", any.Conditions.Select(part => WriteCondition(part, visible, dialect, parameters)))})",

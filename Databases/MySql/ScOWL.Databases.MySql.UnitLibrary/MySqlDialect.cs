@@ -84,7 +84,9 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
     public override string WriteIsNumberText(Func<string> writeText, NumberKind kind)
     {
         string pattern = kind == NumberKind.Whole ? "^[+-]?[0-9]{1,18}$" : "^[+-]?([0-9]{1,18}([.][0-9]{0,10})?|[.][0-9]{1,10})$";
-        return $"{WriteTrimmed(writeText())} REGEXP '{pattern}'";
+
+        // Here, $ also stands before a line break at the end, of any kind, so no other sign may be there at all.
+        return $"({WriteTrimmed(writeText())} REGEXP '{pattern}' AND {WriteTrimmed(writeText())} NOT REGEXP '[^0-9+.-]')";
     }
 
     public override string WriteTextNumber(Func<string> writeText, NumberKind kind) =>

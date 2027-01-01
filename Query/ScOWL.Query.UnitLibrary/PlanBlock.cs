@@ -23,16 +23,16 @@ internal sealed record BoundTerm(TermShape Shape, IReadOnlyList<Operand> Values)
 internal sealed class PlanBlock
 {
     // Every block of one question adds to the same set, so that it also keeps what the blocks of EXISTS and MINUS use.
-    private readonly HashSet<(TableName Table, string Column)> _numberColumns;
+    private readonly HashSet<(TableName Table, string Column, bool AsText)> _columnUses;
 
     private readonly List<TableUse> _tables;
     private readonly List<Condition> _conditions;
     private readonly Dictionary<string, BoundTerm> _variables;
 
-    private PlanBlock(IEnumerable<TableUse> tables, IEnumerable<Condition> conditions, IReadOnlyDictionary<string, BoundTerm> variables, string branch, HashSet<(TableName Table, string Column)> numberColumns)
+    private PlanBlock(IEnumerable<TableUse> tables, IEnumerable<Condition> conditions, IReadOnlyDictionary<string, BoundTerm> variables, string branch, HashSet<(TableName Table, string Column, bool AsText)> columnUses)
     {
         Branch = branch;
-        _numberColumns = numberColumns;
+        _columnUses = columnUses;
         _tables = [.. tables];
         _conditions = [.. conditions];
         _variables = new Dictionary<string, BoundTerm>(variables);
@@ -49,7 +49,10 @@ internal sealed class PlanBlock
     internal static PlanBlock Start() => new([], [], new Dictionary<string, BoundTerm>(), string.Empty, []);
 
     /// <summary>Gets the columns of numbers that the question compares, sorts or calculates with.</summary>
-    internal IReadOnlyCollection<(TableName Table, string Column)> NumberColumns => _numberColumns;
+    internal IReadOnlyCollection<(TableName Table, string Column)> NumberColumns => ColumnsUsed(asText: false);
+
+    /// <summary>Gets the columns of which the question uses the values as the texts that the database writes.</summary>
+    internal IReadOnlyCollection<(TableName Table, string Column)> TextColumns => ColumnsUsed(asText: true);
 
     /// <summary>Notes that the question uses these values as numbers, where the ontology files say that they are numbers.</summary>
     internal void UseAsNumbers(params IEnumerable<BoundTerm> terms)
@@ -58,19 +61,49 @@ internal sealed class PlanBlock
         {
             if (term.Shape is LiteralShape { Language: null } shape && TermComparison.IsNumeric(shape.Datatype ?? term.KnownDatatype))
             {
-                _numberColumns.UnionWith(term.Values.OfType<ColumnOperand>().Select(value => (TableOf(value.Column), value.Column.Column)));
+                _columnUses.UnionWith(term.Values.OfType<ColumnOperand>().Select(value => (TableOf(value.Column), value.Column.Column, false)));
             }
         }
     }
 
+    /// <summary>Notes that a text is converted, so that each column that it is made of must hold texts.</summary>
+    internal void UseAsText(Operand text)
+    {
+        switch (text)
+        {
+            case ColumnOperand value:
+                _columnUses.Add((TableOf(value.Column), value.Column.Column, true));
+                break;
+            case LetterCaseOperand letters:
+                UseAsText(letters.Text);
+                break;
+            case SubstringOperand part:
+                UseAsText(part.Text);
+                break;
+            case ReplacedTextOperand replaced:
+                UseAsText(replaced.Text);
+                break;
+            case JoinedTextOperand joined:
+                foreach (Operand part in joined.Parts)
+                {
+                    UseAsText(part);
+                }
+
+                break;
+        }
+    }
+
+    private IReadOnlyCollection<(TableName Table, string Column)> ColumnsUsed(bool asText) =>
+        [.. _columnUses.Where(use => use.AsText == asText).Select(use => (use.Table, use.Column))];
+
     /// <summary>Finds what a variable is, or null when it has no value here.</summary>
     internal BoundTerm? Find(string variable) => _variables.GetValueOrDefault(variable);
 
-    internal PlanBlock InBranch(int number) => new(_tables, _conditions, _variables, $"{Branch}/{number}", _numberColumns);
+    internal PlanBlock InBranch(int number) => new(_tables, _conditions, _variables, $"{Branch}/{number}", _columnUses);
 
     /// <summary>Makes sure that no row is there for any of the blocks that were made from this one.</summary>
     internal PlanBlock WithoutAny(IEnumerable<PlanBlock> extensions) =>
-        new(_tables, _conditions.Concat(Absences(extensions)), _variables, Branch, _numberColumns);
+        new(_tables, _conditions.Concat(Absences(extensions)), _variables, Branch, _columnUses);
 
     /// <summary>Makes the condition that holds where no row is there for any of the blocks that were made from this one.</summary>
     internal Condition NoneOf(IEnumerable<PlanBlock> extensions) => Truth.All(Absences(extensions));
@@ -79,7 +112,7 @@ internal sealed class PlanBlock
         new NoneExist([.. extension._tables.Skip(_tables.Count)], [.. extension._conditions.Skip(_conditions.Count)]));
 
     /// <summary>Starts a block that knows nothing of this one, except which names of tables are taken.</summary>
-    internal PlanBlock WithOnlyItsTables() => new(_tables, [], new Dictionary<string, BoundTerm>(), string.Empty, _numberColumns);
+    internal PlanBlock WithOnlyItsTables() => new(_tables, [], new Dictionary<string, BoundTerm>(), string.Empty, _columnUses);
 
     /// <summary>
     /// Makes sure that no row is there for any of the blocks that were started by <see cref="WithOnlyItsTables"/> and that
@@ -93,13 +126,13 @@ internal sealed class PlanBlock
             .Select(other => other.WhereItAgreesWith(this, variables))
             .OfType<PlanBlock>()
             .Select(other => new NoneExist([.. other._tables.Skip(_tables.Count)], other._conditions));
-        return new PlanBlock(_tables, _conditions.Concat(absences), _variables, Branch, _numberColumns);
+        return new PlanBlock(_tables, _conditions.Concat(absences), _variables, Branch, _columnUses);
     }
 
     private PlanBlock? WhereItAgreesWith(PlanBlock first, IReadOnlySet<string> variables)
     {
         string[] shared = [.. _variables.Keys.Where(name => variables.Contains(name) && first._variables.ContainsKey(name))];
-        PlanBlock next = new(_tables, _conditions, _variables, Branch, _numberColumns);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
         bool canAgree = shared.Length > 0 && shared.All(name => next.RequireSame(first._variables[name], _variables[name]));
         return canAgree ? next : null;
     }
@@ -113,7 +146,7 @@ internal sealed class PlanBlock
     /// <param name="pattern">The pattern.</param>
     internal PlanBlock? With(DatabaseMapping mapping, Candidate candidate, IReadOnlyList<Candidate> others, Pattern pattern)
     {
-        PlanBlock next = new(_tables, _conditions, _variables, Branch, _numberColumns);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
         (BoundTerm subject, BoundTerm? value) = next.AddRow(mapping, candidate);
         bool isPossible = next.Bind(pattern.Subject, subject) && (value is null || next.Bind(pattern.Object, value));
         return isPossible
@@ -128,7 +161,7 @@ internal sealed class PlanBlock
     /// </summary>
     private PlanBlock? WithSameStatement(DatabaseMapping mapping, Candidate other, BoundTerm subject, BoundTerm? value)
     {
-        PlanBlock next = new(_tables, _conditions, _variables, Branch, _numberColumns);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
         (BoundTerm otherSubject, BoundTerm? otherValue) = next.AddRow(mapping, other);
         bool isInOtherSlots = IsFixed(subject) != IsFixed(otherSubject) || IsFixed(value) != IsFixed(otherValue);
         if (!isInOtherSlots)
@@ -181,7 +214,7 @@ internal sealed class PlanBlock
     /// <summary>Gives variables the values of one row of a list. A variable that has a value already must have the same one.</summary>
     internal PlanBlock? With(IReadOnlyList<string> names, IReadOnlyList<RdfTerm?> row)
     {
-        PlanBlock next = new(_tables, _conditions, _variables, Branch, _numberColumns);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
         bool isPossible = names
             .Zip(row)
             .All(cell => cell.Second is null || next.Give(cell.First, BoundTerm.Of(cell.Second)));
@@ -193,7 +226,7 @@ internal sealed class PlanBlock
     /// <param name="absence">What holds where a group of EXISTS has no match for this block.</param>
     internal PlanBlock? With(Filter filter, Func<Group, Condition> absence)
     {
-        PlanBlock next = new(_tables, _conditions, _variables, Branch, _numberColumns);
+        PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
         return next.Require(new ExpressionReader(this, absence).Judge(filter.Expression)) ? next : null;
     }
 
@@ -205,7 +238,7 @@ internal sealed class PlanBlock
     {
         foreach (Case found in new ExpressionReader(this).Evaluate(assignment.Value))
         {
-            PlanBlock next = new(_tables, _conditions, _variables, Branch, _numberColumns);
+            PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
             if (!next.Require(found.When))
             {
                 continue;
@@ -234,7 +267,7 @@ internal sealed class PlanBlock
                     ? Arithmetic.AsNumberToAdd(pair.Value, other)
                     : Arithmetic.AsNumberOf(pair.Value, datatypes[pair.Key])),
             Branch,
-            _numberColumns);
+            _columnUses);
 
     // Each BIND can use the one before it twice, so fifty of them could make a text or a query that fills the memory.
     private static void ThrowIfTooLarge(Assignment assignment, BoundTerm value)

@@ -33,7 +33,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         }
 
         UseSortedNumbers(question, blocks);
-        return CreatePlan(question, blocks) with { NumberColumns = [.. start.NumberColumns] };
+        return CreatePlan(question, blocks) with { NumberColumns = [.. start.NumberColumns], TextColumns = [.. start.TextColumns] };
     }
 
     /// <summary>Lists the columns that the ontology files say hold numbers, whatever the database says.</summary>

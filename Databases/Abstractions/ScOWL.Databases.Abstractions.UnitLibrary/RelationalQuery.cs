@@ -169,6 +169,12 @@ public sealed record TextMatch(TextPlace Place, Operand Whole, Operand Part) : C
 /// <param name="Kind"><see cref="NumberKind.Whole"/> or <see cref="NumberKind.Exact"/>.</param>
 public sealed record IsNumberText(Operand Text, NumberKind Kind) : Condition;
 
+/// <summary>
+/// A number has no fraction. A column of whole numbers can hold one with a fraction in some databases, such as SQLite.
+/// </summary>
+/// <param name="Number">The number, which is not NULL.</param>
+public sealed record IsWholeNumber(Operand Number) : Condition;
+
 /// <summary>All of these hold.</summary>
 /// <param name="Conditions">The conditions. There is at least one.</param>
 public sealed record AllOf(IReadOnlyList<Condition> Conditions) : Condition;

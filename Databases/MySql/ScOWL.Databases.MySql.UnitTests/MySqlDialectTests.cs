@@ -44,4 +44,15 @@ public sealed class MySqlDialectTests
         Assert.AreEqual(("n", "CAST(? AS SIGNED)"), Dialect.WriteSides(number, ComparisonOperator.Equal, new ComparedSide("?", null, "7")));
         Assert.AreEqual(("CAST(n AS CHAR)", "CAST(? AS CHAR)"), Dialect.WriteSides(number, ComparisonOperator.Equal, new ComparedSide("?", null, "07")));
     }
+
+    // The pattern's $ also stands before a form feed or a line separator at the end, which XSD does not trim.
+    [TestMethod]
+    [DataRow(NumberKind.Whole)]
+    [DataRow(NumberKind.Exact)]
+    public void WriteIsNumberText_RefusesEverySignThatNoNumberHas(NumberKind kind)
+    {
+        string sql = Dialect.WriteIsNumberText(() => "t0.c", kind);
+
+        Assert.Contains("NOT REGEXP '[^0-9+.-]'", sql);
+    }
 }

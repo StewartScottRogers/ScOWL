@@ -16,7 +16,8 @@ internal static class QuerySize
         RoundedOperand rounded => 1 + Of(rounded.Number),
         DatePartOperand part => 1 + Of(part.Date),
         ReplacedTextOperand replaced => 3 + Of(replaced.Text),
-        TextNumberOperand number => 1 + Of(number.Text),
+        // A database can write the text up to three times: to see that it is a number, and to read it.
+        TextNumberOperand number => 1 + (3 * Of(number.Text)),
         _ => 1,
     };
 
@@ -24,7 +25,8 @@ internal static class QuerySize
     {
         Comparison comparison => 1 + Of(comparison.Left) + Of(comparison.Right),
         TextMatch match => 1 + Of(match.Whole) + Of(match.Part),
-        IsNumberText number => 1 + Of(number.Text),
+        IsNumberText number => 1 + (2 * Of(number.Text)),
+        IsWholeNumber whole => 1 + (2 * Of(whole.Number)),
         AllOf all => 1 + all.Conditions.Sum(Of),
         AnyOf any => 1 + any.Conditions.Sum(Of),
         Not not => 1 + Of(not.Condition),

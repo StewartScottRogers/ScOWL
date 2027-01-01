@@ -65,6 +65,9 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
     // Not every SQLite library has FLOOR.
     public override string WriteRounded(string number) => $"{RoundingFunction.Name}({number})";
 
+    // Not every SQLite library has FLOOR. A CAST keeps every digit of a whole number that has no more than 64 bits.
+    public override string WriteIsWholeNumber(Func<string> writeNumber) => $"{writeNumber()} = CAST({writeNumber()} AS INTEGER)";
+
     public override string WriteIsNumberText(Func<string> writeText, NumberKind kind) => $"{WriteTextNumber(writeText, kind)} IS NOT NULL";
 
     public override string WriteTextNumber(Func<string> writeText, NumberKind kind) =>

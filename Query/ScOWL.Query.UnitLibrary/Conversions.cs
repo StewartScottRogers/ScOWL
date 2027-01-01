@@ -38,7 +38,15 @@ internal static partial class Conversions
 
         if (term.Shape is FixedShape { Term: Literal literal })
         {
-            return [new Case(Truth.Always, Arithmetic.RoundTowards(literal, kind, isUp))];
+            return kind == NumberKind.Exact && ReadExact(literal.Text) is null
+                ? throw Refuse(isUp ? QuestionFunction.Ceiling : QuestionFunction.Floor, "a number of more digits than it keeps")
+                : [new Case(Truth.Always, Arithmetic.RoundTowards(literal, kind, isUp))];
+        }
+
+        // A column of whole numbers can hold 1.5, which its declared type does not prevent in every database.
+        if (kind == NumberKind.Whole && term.Values[0] is ColumnOperand)
+        {
+            return OfWholeColumn(term.Values[0], Step(term.Values[0], NumberKind.Exact, isUp).Select(AsWhole));
         }
 
         Condition isNumber = IsNumber(term.Values[0], kind);
@@ -116,6 +124,11 @@ internal static partial class Conversions
             return Truncate(value, from);
         }
 
+        if (target == NumberKind.Whole && value is ColumnOperand)
+        {
+            return OfWholeColumn(value, Truncate(value, NumberKind.Exact));
+        }
+
         Condition isNumber = target == NumberKind.Whole
             ? Truth.All([Compare(value, ComparisonOperator.GreaterOrEqual, long.MinValue), Compare(value, ComparisonOperator.LessOrEqual, long.MaxValue)])
             : IsNumber(value, from);
@@ -144,8 +157,24 @@ internal static partial class Conversions
         Condition isNegative = Compare(value, ComparisonOperator.Less, 0L);
         IEnumerable<Case> cases = new[] { false, true }.SelectMany(isUp => Step(value, kind, isUp).Select(found => new Case(
             Truth.All([fits, isUp ? isNegative : Truth.OppositeOf(isNegative), found.When]),
-            Arithmetic.CreateNumber(new ArithmeticOperand(found.Value!.Values[0], ArithmeticOperator.Add, new ValueOperand(0L), NumberKind.Whole)))));
+            AsWhole(found).Value)));
         return [.. cases, new Case(Truth.OppositeOf(fits), null)];
+    }
+
+    private static Case AsWhole(Case found) =>
+        found with { Value = Arithmetic.CreateNumber(new ArithmeticOperand(found.Value!.Values[0], ArithmeticOperator.Add, new ValueOperand(0L), NumberKind.Whole)) };
+
+    // A whole number is taken as it is, which keeps every digit of it. Only another one is worked out.
+    private static IReadOnlyList<Case> OfWholeColumn(Operand value, IEnumerable<Case> otherwise)
+    {
+        Condition fits = Truth.All([Compare(value, ComparisonOperator.GreaterOrEqual, long.MinValue), Compare(value, ComparisonOperator.LessOrEqual, long.MaxValue)]);
+        IsWholeNumber isWhole = new(value);
+        return
+        [
+            new Case(Truth.All([fits, isWhole]), Arithmetic.CreateNumber(value, NumberKind.Whole)),
+            .. otherwise.Select(found => found with { When = Truth.All([fits, Truth.OppositeOf(isWhole), found.When]) }),
+            new Case(Truth.OppositeOf(fits), null),
+        ];
     }
 
     // The nearest whole number, and one step back where that went the wrong way.
@@ -241,12 +270,18 @@ internal static partial class Conversions
             };
         }
 
-        // More digits than a decimal holds would be rounded away, which gives another number.
+        return ReadExact(text) is decimal exact ? Number(exact, function) : s_none;
+    }
+
+    // Digits that a decimal cannot hold would be rounded away, which gives another number: 0 for a very small one.
+    private static decimal? ReadExact(string text)
+    {
         const int MostDigits = 28;
-        int digits = text.TrimStart('+', '-', '0', '.').Count(char.IsAsciiDigit);
+        string[] parts = text.TrimStart('+', '-').Split('.');
+        int digits = parts[0].TrimStart('0').Length + (parts.Length > 1 ? parts[1].TrimEnd('0').Length : 0);
         return digits <= MostDigits && decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal exact)
-            ? Number(exact, function)
-            : s_none;
+            ? exact
+            : null;
     }
 
     private static IReadOnlyList<Case> Number(decimal number, QuestionFunction function) => function switch

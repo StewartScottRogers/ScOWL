@@ -16,7 +16,7 @@ On SQLite, arithmetic, `ABS`, `ROUND`, aggregates and comparisons give no answer
 
 ## Context
 
-SQLite keeps a word such as `abc` in a `DECIMAL` column, and `HoldsTexts` goes by the declared type, so BL-055 does not refuse it. Found during BL-056: `ABS` and `ROUND` of it answer 0. `CEIL`, `FLOOR` and the conversions guard against it (`Query/ScOWL.Query.UnitLibrary/Conversions.cs`, `IsNumber`). Start with `Databases/Sqlite/ScOWL.Databases.Sqlite.UnitTests/ConversionTests.cs`. Not checked: what `+`, `SUM` and `FILTER` answer.
+SQLite keeps a word such as `abc` in a `DECIMAL` column, and `HoldsTexts` goes by the declared type, so BL-055 does not refuse it. Found during BL-056: `ABS` and `ROUND` of it answer 0. `CEIL`, `FLOOR` and the conversions guard against it (`Query/ScOWL.Query.UnitLibrary/Conversions.cs`, `IsNumber`). Start with `Databases/Sqlite/ScOWL.Databases.Sqlite.UnitTests/ConversionTests.cs`. Not checked: what `+`, `SUM` and `FILTER` answer. Also not checked: arithmetic casts a column declared `xsd:integer` to a whole number, so a column of another type that holds 1.5 may count as 1 or 2 there.
 
 ## Acceptance criteria
 

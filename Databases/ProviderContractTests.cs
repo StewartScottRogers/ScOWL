@@ -47,7 +47,14 @@ public abstract class ProviderContractTests
             rr:predicateObjectMap [ rr:predicate ex:id ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:price ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:decimal ] ] ,
                 [ rr:predicate ex:size ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:double ] ] ,
-                [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ; rr:datatype xsd:string ] ] .
+                [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ; rr:datatype xsd:string ] ] ,
+                [ rr:predicate ex:priceAsWhole ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:sizeAsWhole ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:priceAsText ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:string ] ] ,
+                [ rr:predicate ex:anyName ; rr:objectMap [ rr:column "Name" ] ] ,
+                [ rr:predicate ex:anyPrice ; rr:objectMap [ rr:column "Price" ] ] ,
+                [ rr:predicate ex:anyOpen ; rr:objectMap [ rr:column "IsOpen" ] ] ,
+                [ rr:predicate ex:anyAt ; rr:objectMap [ rr:column "At" ] ] .
         ex:Texts rr:logicalTable [ rr:tableName "\"ScOWL Note\"" ] ; rr:subjectMap [ rr:template "http://example.com/note/{Id}" ; rr:class ex:Text ] ;
             rr:predicateObjectMap [ rr:predicate ex:textId ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:text ; rr:objectMap [ rr:column "Written" ; rr:datatype xsd:string ] ] .
@@ -779,6 +786,41 @@ public abstract class ProviderContractTests
         CollectionAssert.AreEqual(expected.Split(' '), answer.Select(Shorten).ToArray());
     }
 
+    // The declared type says whole numbers, but Price is 1.50, 20.00 and 300.25, and Size is 0.5, 2 and -1.
+    [TestMethod]
+    [DataRow("FLOOR(?price)", "1 20 300")]
+    [DataRow("CEIL(?price)", "2 20 301")]
+    [DataRow("xsd:integer(?price)", "1 20 300")]
+    [DataRow("FLOOR(?size)", "0 2 -1")]
+    [DataRow("CEIL(?size)", "1 2 -1")]
+    [DataRow("xsd:integer(?size)", "0 2 -1")]
+    [DataRow("FLOOR(FLOOR(?price))", "1 20 300")]
+    public void Answer_FractionInAColumnOfWholeNumbers_IsRoundedAway(string value, string expected)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        string[] answer = Answers(session, $"SELECT ({value} AS ?v) {{ ?t ex:id ?i ; ex:priceAsWhole ?price ; ex:sizeAsWhole ?size }} ORDER BY ?i");
+
+        CollectionAssert.AreEqual(expected.Split(' '), answer.Select(Shorten).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("xsd:string(?v)", "anyPrice")]
+    [DataRow("xsd:string(?v)", "priceAsText")]
+    [DataRow("xsd:string(?v)", "anyOpen")]
+    [DataRow("xsd:string(?v)", "anyAt")]
+    [DataRow("xsd:string(UCASE(?v))", "anyOpen")]
+    [DataRow("xsd:integer(?v)", "priceAsText")]
+    public void Answer_ConversionOfAColumnThatHoldsNoTexts_IsRefused(string value, string property)
+    {
+        QuestionPlan plan = PlanOfNotes($"SELECT ({value} AS ?r) {{ ?t ex:{property} ?v }}");
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => QuestionAnswerer.Answer(plan, session, CancellationToken.None));
+
+        Assert.Contains("of the table ScOWL Thing does not hold texts", exception.Message);
+    }
+
     [TestMethod]
     public void Answer_Replace_TellsCapitalsFromSmallLetters()
     {
@@ -796,6 +838,7 @@ public abstract class ProviderContractTests
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
 
         CollectionAssert.AreEqual(new[] { "soon" }, Answers(session, "SELECT (xsd:string(?w) AS ?v) { ?n ex:textId 4 ; ex:text ?w }"));
+        CollectionAssert.AreEqual(new[] { "Käse 'n' \"Co\"" }, Answers(session, "SELECT (xsd:string(?n) AS ?v) { ?t ex:id 1 ; ex:anyName ?n }"));
     }
 
     // Each text is made of the word soon or of a part of a date, so no database needs other rows.

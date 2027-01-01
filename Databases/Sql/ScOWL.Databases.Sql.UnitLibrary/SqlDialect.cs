@@ -184,6 +184,15 @@ public abstract class SqlDialect
         return $"REPLACE({writeText()}, {writePattern()}, {writeReplacement()})";
     }
 
+    /// <summary>Writes the condition of <see cref="IsWholeNumber"/>. It must be exact for every number.</summary>
+    /// <param name="writeNumber">Writes the number. Each call can add a parameter, so call it once for each time it is there.</param>
+    /// <returns>The SQL of a condition.</returns>
+    public virtual string WriteIsWholeNumber(Func<string> writeNumber)
+    {
+        ArgumentNullException.ThrowIfNull(writeNumber);
+        return $"FLOOR({writeNumber()}) = {writeNumber()}";
+    }
+
     /// <summary>Writes the condition of <see cref="IsNumberText"/>.</summary>
     /// <param name="writeText">Writes the text. Each call can add a parameter, so call it once for each time it is there.</param>
     /// <param name="kind">Whole or exact.</param>
