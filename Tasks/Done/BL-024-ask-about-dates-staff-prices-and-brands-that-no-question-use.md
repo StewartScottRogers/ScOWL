@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [[Ontologies/chinook, Ontologies/northwind, Ontologies/sakila, Ontologies/contoso]]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-024: Ask about dates, staff, prices and brands that no question uses
 
@@ -20,8 +20,8 @@ Proposal 3 to ScOWLy, which said to go ahead: words that no question used, such 
 
 ## Acceptance criteria
 
-- [ ] Each of these words is used by a question whose answer was worked out with plain SQL.
-- [ ] The `check` workflow passes on every database these ontologies list.
+- [x] Each of these words is used by a question whose answer was worked out with plain SQL.
+- [x] The `check` workflow passes on every database these ontologies list.
 
 ## Notes
 
@@ -29,3 +29,4 @@ Proposal 3 to ScOWLy, which said to go ahead: words that no question used, such 
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 50c8c216 0daf045f.
+- 2027-01-01: Doing -> Done. The new questions pass on every listed database (GitHub run 53135539952).
