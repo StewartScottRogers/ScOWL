@@ -80,6 +80,65 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow("owns", "In the database: Sales.Store (OwnerID, read backwards)")]
+    [DataRow("owner", "In the database: Sales.Store (OwnerID)")]
+    [DataRow("Owned", "In the database: Sales.Store")]
+    [DataRow("Person", "In the database: Sales.Store (OwnerID)")]
+    [DataRow("Seller", "In the database: Sales.Store (OwnerID)")]
+    [DataRow("Holding", "In the database: Sales.Store")]
+    public void Describe_TablesFromInverseDomainAndRange_AreNamed(string name, string expected)
+    {
+        AddOwners();
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe(name, "--ontology", "shop", "--ontology", "owners.ttl"), _error.ToString());
+
+        Assert.AreEqual("  " + expected, OutputLines()[2]);
+    }
+
+    [TestMethod]
+    public void Describe_NoName_ListsTheTablesFromDomainAndRange()
+    {
+        AddOwners();
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("--ontology", "shop", "--ontology", "owners.ttl"));
+
+        string[] expected =
+        [
+            "Holding  (Sales.Store)",
+            "Owned  (Sales.Store)",
+            "Party  (Sales.Store)",
+            "Person  (Sales.Store)",
+            "Seller  (Sales.Store)",
+            "Store  (Sales.Store)",
+        ];
+        CollectionAssert.AreEqual(expected, OutputLines());
+    }
+
+    [TestMethod]
+    public void Describe_TableWhoseClassComesFromADomain_FindsIt()
+    {
+        _files.Add("plain.ttl", Prefixes + """
+            ex:driver rdfs:domain ex:Vehicle .
+            ex:T rr:logicalTable [ rr:tableName "Truck" ] ; rr:subjectMap [ rr:template "x:/{ID}" ] ;
+                rr:predicateObjectMap [ rr:predicate ex:driver ; rr:objectMap [ rr:column "Driver" ] ] .
+            """);
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("truck", "--ontology", "plain.ttl"), _error.ToString());
+
+        Assert.AreEqual("  In the database: Truck", OutputLines()[2]);
+    }
+
+    [TestMethod]
+    public void Describe_PropertyThatIsATextReadBackwards_IsNotLinked()
+    {
+        _files.Add("inverse.ttl", Prefixes + "ex:nameOf owl:inverseOf ex:name .");
+
+        Assert.AreEqual(ScOWLExitCodes.Success, Describe("nameOf", "--ontology", "shop/tables.ttl", "--ontology", "inverse.ttl"));
+
+        Assert.Contains("not linked to a column", _output.ToString());
+    }
+
+    [TestMethod]
     public void Describe_PropertyThatIsALink_NamesTheColumnsOfItsRow()
     {
         _files.Add("links.ttl", Prefixes + """
@@ -477,6 +536,12 @@ public sealed class OntologyCommandTests
 
     private int Explain(string query) =>
         Run(new ExplainCommand([new TurtleReader()], _files, [_database], _ => null), "--ontology", "shop", "--database", "fake", "--connection", "x", "--query", query);
+
+    private void AddOwners() => _files.Add("owners.ttl", Prefixes + """
+        ex:owns owl:inverseOf ex:owner ; rdfs:domain ex:Seller ; rdfs:range ex:Holding .
+        ex:owner rdfs:domain ex:Owned ; rdfs:range ex:Person .
+        ex:S rr:predicateObjectMap [ rr:predicate ex:owner ; rr:objectMap [ rr:template "p:/{OwnerID}" ] ] .
+        """);
 
     private int Describe(params string[] arguments) => Run(new DescribeCommand([new TurtleReader()], _files), arguments);
 
