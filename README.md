@@ -200,7 +200,7 @@ Oracle's driver takes at most 64 KB of SQL for one question, and Oracle cannot c
 
 Firebird refuses every change too. It allows 256 tables in one question, and ScOWL can need more than one for each part of a large question. A text in an answer can have up to 32,765 bytes. ScOWL stops with an error at both limits, and never leaves part of an answer out.
 
-From MySQL and MariaDB, ScOWL reads only the tables of the database in `--connection`. A `TINYINT(1)`, which is also what they make of `BOOLEAN`, is answered as true or false.
+To MySQL and MariaDB, each database is a schema, and one server can hold many. `check` and `coverage` read the tables of the database in `--connection`, and those of each other database that the ontology files name, as in `Person.Address`. `coverage` lists every table of the databases it reads. `draft` has no ontology files, so it reads only the database in `--connection`. A table that is named without a database is looked for only there. A `TINYINT(1)`, which is also what they make of `BOOLEAN`, is answered as true or false.
 
 Names are different: PostgreSQL usually keeps them in small letters, and Oracle and Firebird in capitals, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
