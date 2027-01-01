@@ -44,4 +44,25 @@ public sealed class MySqlDialectTests
         Assert.AreEqual(("n", "CAST(? AS SIGNED)"), Dialect.WriteSides(number, ComparisonOperator.Equal, new ComparedSide("?", null, "7")));
         Assert.AreEqual(("CAST(n AS CHAR)", "CAST(? AS CHAR)"), Dialect.WriteSides(number, ComparisonOperator.Equal, new ComparedSide("?", null, "07")));
     }
+
+    // The pattern's $ also stands before a form feed or a line separator at the end, which XSD does not trim.
+    [TestMethod]
+    public void WriteIsNumberText_RefusesEverySignThatNoNumberHas()
+    {
+        string sql = Dialect.WriteIsNumberText(() => "t0.c", NumberKind.Whole);
+
+        Assert.Contains("REGEXP '^[+-]?[0-9]{1,18}$'", sql);
+        Assert.Contains("NOT REGEXP '[^0-9+.-]'", sql);
+    }
+
+    // On a server, the digits after the point were lost, which would answer 1 for 1.5.
+    [TestMethod]
+    public void WriteTextNumber_ToADecimal_IsRefused()
+    {
+        DatabaseException condition = Assert.ThrowsExactly<DatabaseException>(() => Dialect.WriteIsNumberText(() => "t0.c", NumberKind.Exact));
+        DatabaseException value = Assert.ThrowsExactly<DatabaseException>(() => Dialect.WriteTextNumber(() => "t0.c", NumberKind.Exact));
+
+        Assert.Contains("cannot convert a text from the database to xsd:decimal", condition.Message);
+        Assert.Contains("cannot convert a text from the database to xsd:decimal", value.Message);
+    }
 }

@@ -86,6 +86,22 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
 
     public override string WriteDatePart(string date, DatePart part) => $"EXTRACT({part.ToString().ToUpperInvariant()} FROM {date}::timestamp)";
 
+    // A collation of the database's own can take two texts for the same that are not. Every text already names a collation,
+    // and PostgreSQL stops at two that differ, so all three get the one of bytes.
+    public override string WriteReplacedText(Func<string> writeText, Func<string> writePattern, Func<string> writeReplacement) =>
+        $"replace({writeText()} COLLATE \"C\", {writePattern()} COLLATE \"C\", {writeReplacement()} COLLATE \"C\") COLLATE \"default\"";
+
+    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind)
+    {
+        string pattern = kind == NumberKind.Whole ? @"^[+-]?[0-9]{1,18}$" : @"^[+-]?([0-9]{1,18}(\.[0-9]{0,10})?|\.[0-9]{1,10})$";
+        return $"{WriteTrimmed(writeText())} ~ '{pattern}'";
+    }
+
+    public override string WriteTextNumber(Func<string> writeText, NumberKind kind) =>
+        $"{WriteTrimmed(writeText())}::{(kind == NumberKind.Whole ? "bigint" : "numeric")}";
+
+    private static string WriteTrimmed(string text) => $@"btrim({text}, E' \t\r\n')";
+
     private bool IsTextColumn(ComparedSide side) => side.Column is (TableName table, string column) && types.Find((table, column)) == ColumnType.Text;
 
     // PostgreSQL stops with an error at a text that is no time, unless it is asked first. ScOWL's connection is in UTC.

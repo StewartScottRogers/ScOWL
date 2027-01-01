@@ -111,6 +111,11 @@ internal sealed class OracleDialect(ColumnTypes types, bool hasLongTexts) : SqlD
         return $"(SELECT CASE WHEN {string.Join(" AND ", names.Select(name => $"{name} IS NOT NULL"))} THEN {string.Join(" || ", names)} END FROM (SELECT {parts} FROM DUAL) r)";
     }
 
+    // To Oracle, a text with nothing left in it can be NULL, which is no text at all.
+    // The text is named once: written twice, each REPLACE around another one would double the SQL.
+    public override string WriteReplacedText(Func<string> writeText, Func<string> writePattern, Func<string> writeReplacement) =>
+        $"(SELECT CASE WHEN r.t IS NOT NULL THEN NVL(REPLACE(r.t, r.p, r.w), EMPTY_CLOB()) END FROM (SELECT {writeText()} AS t, {writePattern()} AS p, {writeReplacement()} AS w FROM DUAL) r)";
+
     public override string WriteDatePart(string date, DatePart part) => $"EXTRACT({part.ToString().ToUpperInvariant()} FROM CAST({date} AS TIMESTAMP))";
 
     // Oracle finds an empty text nowhere. Only one place is left for a text that must be at the end.

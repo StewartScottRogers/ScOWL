@@ -80,6 +80,18 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
         _ => throw new NotSupportedException($"Unknown place {place}."),
     };
 
+    // Only whole numbers. Made of a text, a DECIMAL has lost its digits after the point on a server, so the base class
+    // refuses xsd:decimal. Here, $ also stands before a line break at the end, of any kind, so no other sign may be there.
+    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind) => kind == NumberKind.Whole
+        ? $"({WriteTrimmed(writeText())} REGEXP '^[+-]?[0-9]{{1,18}}$' AND {WriteTrimmed(writeText())} NOT REGEXP '[^0-9+.-]')"
+        : base.WriteIsNumberText(writeText, kind);
+
+    public override string WriteTextNumber(Func<string> writeText, NumberKind kind) => kind == NumberKind.Whole
+        ? $"CAST({WriteTrimmed(writeText())} AS SIGNED)"
+        : base.WriteTextNumber(writeText, kind);
+
+    private static string WriteTrimmed(string text) => $"REGEXP_REPLACE({text}, '^[ \\t\\r\\n]+|[ \\t\\r\\n]+$', '')";
+
     // MySQL cannot skip rows without a limit, and its manual says to use this one.
     public override string WritePaging(long offset, long? limit) =>
         $"LIMIT {limit?.ToString(CultureInfo.InvariantCulture) ?? "18446744073709551615"} OFFSET {offset}";

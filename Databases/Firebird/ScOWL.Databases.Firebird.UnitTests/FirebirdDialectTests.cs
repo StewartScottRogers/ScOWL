@@ -28,4 +28,19 @@ public sealed class FirebirdDialectTests
         Assert.Contains("WHERE t0.\"a\"\"b\" = CAST(? AS VARCHAR(8191) CHARACTER SET UTF8)", text);
         Assert.EndsWith("ORDER BY q.s0 NULLS FIRST, q.s0 DESC NULLS LAST\nOFFSET 3 ROWS FETCH NEXT 5 ROWS ONLY", text);
     }
+
+    // As a BIGINT, Firebird would give it the column's two digits after the point, which do not fit in 64 bits.
+    [TestMethod]
+    public void WriteSides_WholeNumberBesideADecimalColumn_IsADecimalFloat()
+    {
+        TableName table = new(null, "t");
+        FirebirdDialect dialect = new(new ColumnTypes([new TableColumn(new DatabaseColumn(table, "Price", "DECIMAL(9, 2)"), ColumnType.ExactNumber, 0)]));
+
+        (string _, string right) = dialect.WriteSides(
+            new ComparedSide("p", (table, "Price"), null),
+            ComparisonOperator.LessOrEqual,
+            new ComparedSide("CAST(? AS BIGINT)", null, long.MaxValue));
+
+        Assert.AreEqual("CAST(CAST(? AS BIGINT) AS DECFLOAT(34))", right);
+    }
 }

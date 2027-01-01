@@ -237,6 +237,25 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                 return ValueOf(number.Arguments[0], match) is Literal signed && IsNumber(signed) ? signed with { Text = ReadNumber(signed) is < 0 and decimal below ? WriteNumber(-below) : WriteNumber(ReadNumber(signed)) } : null;
             case FunctionExpression { Function: QuestionFunction.Round } number:
                 return ValueOf(number.Arguments[0], match) is Literal exact && IsNumber(exact) ? exact with { Text = WriteNumber(Math.Floor(ReadNumber(exact) + 0.5m)) } : null;
+            case FunctionExpression { Function: QuestionFunction.Ceiling or QuestionFunction.Floor } number:
+                return ValueOf(number.Arguments[0], match) is Literal fraction && IsNumber(fraction)
+                    ? fraction with { Text = WriteNumber(number.Function == QuestionFunction.Ceiling ? Math.Ceiling(ReadNumber(fraction)) : Math.Floor(ReadNumber(fraction))) }
+                    : null;
+            case FunctionExpression { Function: QuestionFunction.ToInteger or QuestionFunction.ToDecimal or QuestionFunction.ToDouble } cast:
+                return ValueOf(cast.Arguments[0], match) is Literal source ? Cast(source, cast.Function) : null;
+            case FunctionExpression { Function: QuestionFunction.ToText } cast:
+                return ValueOf(cast.Arguments[0], match) switch
+                {
+                    Iri iri => new Literal(iri.Value),
+                    Literal { Datatype: Vocabulary.XsdString } same => same,
+                    _ => null,
+                };
+            case FunctionExpression { Function: QuestionFunction.Replace } replace:
+                return TextOf(replace.Arguments[0], match) is (string all, string allLanguage)
+                    && TextOf(replace.Arguments[1], match) is ({ Length: > 0 } pattern, _)
+                    && TextOf(replace.Arguments[2], match) is (string replacement, _)
+                    ? CreateText(all.Replace(pattern, replacement, StringComparison.Ordinal), allLanguage)
+                    : null;
             case FunctionExpression { Function: QuestionFunction.Year or QuestionFunction.Month or QuestionFunction.Day } part:
                 return ValueOf(part.Arguments[0], match) is Literal { Datatype: Vocabulary.XsdDate } date
                     ? CreateWhole(int.Parse(date.Text.Split('-')[part.Function - QuestionFunction.Year], CultureInfo.InvariantCulture))
@@ -244,6 +263,27 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             default:
                 throw new NotSupportedException();
         }
+    }
+
+    // Section 17.5. A text is converted when it is written as the datatype writes it, with or without space around it. A
+    // text with a language and a date are no numbers.
+    private static Literal? Cast(Literal value, QuestionFunction function)
+    {
+        bool isText = value.Datatype == Vocabulary.XsdString;
+        string text = value.Text.Trim(' ', '\t', '\r', '\n');
+        string form = function == QuestionFunction.ToInteger ? "^[+-]?[0-9]+$" : "^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$";
+        if (!IsNumber(value) && !(isText && System.Text.RegularExpressions.Regex.IsMatch(text, form)))
+        {
+            return null;
+        }
+
+        decimal number = decimal.Parse(text, CultureInfo.InvariantCulture);
+        return function switch
+        {
+            QuestionFunction.ToInteger => new Literal(WriteNumber(Math.Truncate(number)), Vocabulary.XsdInteger),
+            QuestionFunction.ToDecimal => new Literal(WriteNumber(number), Vocabulary.XsdDecimal),
+            _ => new Literal(WriteNumber(number), Vocabulary.XsdDouble),
+        };
     }
 
     // XPath's substring: the characters at each place p for which start <= p < start + length.
@@ -302,10 +342,19 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
         }
 
         bool isWhole = operation != ArithmeticOperator.Divide && left.Datatype == Vocabulary.XsdInteger && right.Datatype == Vocabulary.XsdInteger;
-        return new Literal(result.ToString("0.#####", CultureInfo.InvariantCulture), isWhole ? Vocabulary.XsdInteger : Vocabulary.XsdDecimal);
+        bool isReal = left.Datatype == Vocabulary.XsdDouble || right.Datatype == Vocabulary.XsdDouble;
+
+        // A floating-point number keeps halves, quarters and so on exactly, and hardly any other fraction.
+        if (isReal && result * 1024 % 1 != 0)
+        {
+            throw new InexactAnswerException();
+        }
+
+        string datatype = isReal ? Vocabulary.XsdDouble : isWhole ? Vocabulary.XsdInteger : Vocabulary.XsdDecimal;
+        return new Literal(result.ToString("0.#####", CultureInfo.InvariantCulture), datatype);
     }
 
-    private static bool IsNumber(RdfTerm term) => term is Literal { Datatype: Vocabulary.XsdInteger or Vocabulary.XsdDecimal };
+    private static bool IsNumber(RdfTerm term) => term is Literal { Datatype: Vocabulary.XsdInteger or Vocabulary.XsdDecimal or Vocabulary.XsdDouble };
 
     private static (string Text, string Language)? TextOf(Expression expression, Match match) =>
         ValueOf(expression, match) is Literal { Datatype: Vocabulary.XsdString or Vocabulary.RdfLangString } text ? (text.Text, text.Language ?? string.Empty) : null;

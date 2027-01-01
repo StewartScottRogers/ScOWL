@@ -27,7 +27,8 @@ public static class QuestionAnswerer
 
     /// <summary>
     /// Refuses a question that a database would answer wrongly: one that compares, sorts or calculates with a column of texts
-    /// that the ontology files call numbers. As texts, 100 comes before 60, and as a number, a text can become 0.
+    /// that the ontology files call numbers. As texts, 100 comes before 60, and as a number, a text can become 0. It also
+    /// refuses one that converts a column which holds no texts, because each database writes such a value in its own way.
     /// </summary>
     /// <param name="plan">The plan.</param>
     /// <param name="session">The database.</param>
@@ -36,6 +37,14 @@ public static class QuestionAnswerer
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(session);
+        foreach ((TableName table, string column) in plan.TextColumns)
+        {
+            if (!session.HoldsTexts(table, column))
+            {
+                throw new QuestionException($"The column {column} of the table {table} does not hold texts, and each database writes its values in its own way. ScOWL uses xsd:string, and reads a number from a text, only with a column of texts.");
+            }
+        }
+
         foreach ((TableName table, string column) in plan.NumberColumns)
         {
             if (session.HoldsTexts(table, column))

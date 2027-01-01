@@ -166,6 +166,50 @@ public abstract class SqlDialect
     /// <returns>The SQL.</returns>
     public virtual string WriteJoinedText(IReadOnlyList<string> texts) => $"({string.Join(" || ", texts)})";
 
+    /// <summary>
+    /// Writes a text in which every place of another one is replaced. Capitals and small letters must differ.
+    /// </summary>
+    /// <param name="writeText">Writes the text.</param>
+    /// <param name="writePattern">Writes what to replace, which is not empty.</param>
+    /// <param name="writeReplacement">
+    /// Writes what to put there. Each call can add a parameter, so call these in the order of the SQL, once for each time it
+    /// is there.
+    /// </param>
+    /// <returns>The SQL.</returns>
+    public virtual string WriteReplacedText(Func<string> writeText, Func<string> writePattern, Func<string> writeReplacement)
+    {
+        ArgumentNullException.ThrowIfNull(writeText);
+        ArgumentNullException.ThrowIfNull(writePattern);
+        ArgumentNullException.ThrowIfNull(writeReplacement);
+        return $"REPLACE({writeText()}, {writePattern()}, {writeReplacement()})";
+    }
+
+    /// <summary>Writes the condition of <see cref="IsWholeNumber"/>. It must be exact for every number.</summary>
+    /// <param name="writeNumber">Writes the number. Each call can add a parameter, so call it once for each time it is there.</param>
+    /// <returns>The SQL of a condition.</returns>
+    public virtual string WriteIsWholeNumber(Func<string> writeNumber)
+    {
+        ArgumentNullException.ThrowIfNull(writeNumber);
+        return $"FLOOR({writeNumber()}) = {writeNumber()}";
+    }
+
+    /// <summary>Writes the condition of <see cref="IsNumberText"/>.</summary>
+    /// <param name="writeText">Writes the text. Each call can add a parameter, so call it once for each time it is there.</param>
+    /// <param name="kind">Whole or exact.</param>
+    /// <returns>The SQL of a condition.</returns>
+    /// <exception cref="DatabaseException">This database cannot do it rightly.</exception>
+    public virtual string WriteIsNumberText(Func<string> writeText, NumberKind kind) => throw CannotConvertTexts(kind);
+
+    /// <summary>Writes the number of a text for which <see cref="WriteIsNumberText"/> holds. It is asked only for those.</summary>
+    /// <param name="writeText">Writes the text. Each call can add a parameter, so call it once for each time it is there.</param>
+    /// <param name="kind">Whole or exact.</param>
+    /// <returns>The SQL.</returns>
+    /// <exception cref="DatabaseException">This database cannot do it rightly.</exception>
+    public virtual string WriteTextNumber(Func<string> writeText, NumberKind kind) => throw CannotConvertTexts(kind);
+
+    private static DatabaseException CannotConvertTexts(NumberKind kind) =>
+        new($"ScOWL cannot convert a text from the database to {(kind == NumberKind.Whole ? "xsd:integer" : "xsd:decimal")} with this database yet.");
+
     /// <summary>Writes the condition that a text contains another one, in which capitals and small letters differ.</summary>
     /// <param name="place">Where the other text must be.</param>
     /// <param name="writeWhole">Writes the text to look in.</param>

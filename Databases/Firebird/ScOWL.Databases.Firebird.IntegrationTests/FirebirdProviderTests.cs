@@ -5,6 +5,8 @@ namespace ScOWL.Databases.Firebird;
 [TestClass]
 public sealed class FirebirdProviderTests : ProviderContractTests
 {
+    protected override bool ConvertsTexts => false;
+
     protected override IDatabaseProvider Provider { get; } = new FirebirdProvider();
 
     protected override string ConnectionInformation => TestDatabase.ConnectionInformation;

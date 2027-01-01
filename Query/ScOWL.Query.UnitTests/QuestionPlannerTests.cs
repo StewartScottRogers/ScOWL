@@ -243,11 +243,48 @@ public sealed class QuestionPlannerTests
     [DataRow("YEAR(\"2025-01-02T03:04:05Z\"^^xsd:dateTime) + MONTH(\"2025-01-02\"^^xsd:date) = 2026", true)]
     [DataRow("DAY(\"2025-02-30\"^^xsd:date) = 30", false)]
     [DataRow("YEAR(?n) = 5", false)]
+    [DataRow("FLOOR(-2.5) = -3 && CEIL(-2.5) = -2 && FLOOR(2.5e0) = 2 && CEIL(2) = 2", true)]
+    [DataRow("FLOOR(?m) = 1", false)]
+    [DataRow("xsd:decimal(\"0.00000000000000000000000000001\") = 0", false)]
+    [DataRow("xsd:decimal(0.00000000000000000000000000001) = 0", false)]
+    [DataRow("xsd:double(0.00000000000000000000000000001) = 0", false)]
+    [DataRow("xsd:decimal(\"0.0000000000000000000000000001\") > 0 && xsd:decimal(\"1.50000000000000000000000000000000\") = 1.5", true)]
+    [DataRow("xsd:integer(\" -07 \") = -7 && xsd:integer(-2.9) = -2 && xsd:integer(2.9e0) = 2", true)]
+    [DataRow("xsd:integer(true) = 1 && xsd:decimal(\"+.5\") = 0.5 && xsd:double(\"1e2\") = 100", true)]
+    [DataRow("xsd:integer(\"1.5\") = 1", false)]
+    [DataRow("!(xsd:integer(\"x\") = 0)", false)]
+    [DataRow("xsd:integer(\"99999999999999999999\") > 0", false)]
+    [DataRow("xsd:decimal(\"1.0000000000000000000000000000001\") > 0", false)]
+    [DataRow("xsd:decimal(\"1e2\") = 100", false)]
+    [DataRow("xsd:integer(\"2025-01-02\"^^xsd:date) = 2025", false)]
+    [DataRow("xsd:integer(?m) = 1", false)]
+    [DataRow("xsd:string(true) = \"true\" && xsd:string(<x:/a>) = \"x:/a\"", true)]
+    [DataRow("REPLACE(\"abcABC\", \"b\", \"\") = \"acABC\" && REPLACE(\"aaa\", \"aa\", \"b\") = \"ba\"", true)]
+    [DataRow("REPLACE(\"abc\", \"\", \"x\") = \"abc\"", false)]
     public void Plan_Condition_IsDecidedBeforeTheDatabaseWherePossible(string condition, bool canHold)
     {
         QuestionPlan plan = Plan($"SELECT ?s {{ ?s ex:size ?n ; ex:motto ?m FILTER({condition}) }}");
 
         Assert.AreEqual(canHold, plan.Query is not null);
+    }
+
+    [TestMethod]
+    [DataRow("FLOOR(?w)", "ontology files call numbers")]
+    [DataRow("xsd:integer(?w)", "a value whose datatype the ontology files do not say")]
+    [DataRow("xsd:decimal(?r)", "an xsd:double or xsd:float from the database")]
+    [DataRow("xsd:double(?k2)", "a text from the database")]
+    [DataRow("xsd:string(?n)", "a number")]
+    [DataRow("xsd:string(?s)", "a thing")]
+    [DataRow("xsd:integer(\"1\"^^<x:type>)", "a value of the datatype <x:type>")]
+    [DataRow("xsd:double(\"INF\")", "INF, NaN")]
+    [DataRow("CEIL(0.00000000000000000000000000001)", "more digits than it keeps")]
+    [DataRow("SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(SUBSTR(?k2, xsd:integer(?k2))))))))))))))))))", "too large")]
+    public void Plan_ConversionThatScOWLCannotBeSureOf_IsRefused(string value, string expected)
+    {
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() =>
+            Plan($"SELECT ({value} AS ?v) {{ ?s ex:size ?n ; ex:rate ?r ; ex:note ?w . ?k a ex:Kiosk ; ex:ware ?k2 . }}"));
+
+        Assert.Contains(expected, exception.Message);
     }
 
     [TestMethod]

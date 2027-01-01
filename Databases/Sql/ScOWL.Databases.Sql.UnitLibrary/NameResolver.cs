@@ -107,6 +107,10 @@ internal sealed class NameResolver
                 return comparison with { Left = Resolve(comparison.Left, visible), Right = Resolve(comparison.Right, visible) };
             case TextMatch match:
                 return match with { Whole = Resolve(match.Whole, visible), Part = Resolve(match.Part, visible) };
+            case IsWholeNumber whole:
+                return new IsWholeNumber(Resolve(whole.Number, visible));
+            case IsNumberText number:
+                return number with { Text = Resolve(number.Text, visible) };
             case AllOf all:
                 return new AllOf([.. all.Conditions.Select(part => Resolve(part, visible))]);
             case AnyOf any:
@@ -132,6 +136,8 @@ internal sealed class NameResolver
         SubstringOperand part => new SubstringOperand(Resolve(part.Text, visible), Resolve(part.Start, visible), part.Length is null ? null : Resolve(part.Length, visible)),
         TextLengthOperand length => new TextLengthOperand(Resolve(length.Text, visible)),
         FixedNumberOperand => operand,
+        ReplacedTextOperand replaced => replaced with { Text = Resolve(replaced.Text, visible) },
+        TextNumberOperand number => number with { Text = Resolve(number.Text, visible) },
         AbsoluteOperand absolute => absolute with { Number = Resolve(absolute.Number, visible) },
         RoundedOperand rounded => rounded with { Number = Resolve(rounded.Number, visible) },
         DatePartOperand part => part with { Date = Resolve(part.Date, visible) },

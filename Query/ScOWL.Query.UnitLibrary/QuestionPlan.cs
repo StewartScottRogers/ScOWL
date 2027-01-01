@@ -14,6 +14,12 @@ public sealed record QuestionPlan(RelationalQuery? Query, IReadOnlyList<AnswerVa
     /// A database cannot answer rightly when one of them holds texts.
     /// </summary>
     public IReadOnlyList<(TableName Table, string Column)> NumberColumns { get; init; } = [];
+
+    /// <summary>
+    /// Gets the columns of which the question converts the texts, as <c>xsd:string</c> does. Only a database can tell
+    /// whether they hold texts.
+    /// </summary>
+    public IReadOnlyList<(TableName Table, string Column)> TextColumns { get; init; } = [];
 }
 
 /// <summary>A variable of the answer.</summary>
