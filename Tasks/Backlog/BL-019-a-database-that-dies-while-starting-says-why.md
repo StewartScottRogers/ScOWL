@@ -1,0 +1,33 @@
+---
+id: BL-019
+title: A database that dies while starting says why
+priority: Normal
+assignee: Claude
+depends-on: []
+touches: [Tool]
+created: 2027-01-01
+completed:
+---
+# BL-019: A database that dies while starting says why
+
+## Goal
+
+When a server's container ends before it answers, the error gives its exit code and the last lines of its log.
+
+## Context
+
+`weekly` run 53159240305, first attempt: `verify` and `pull` of `firebird/airline` on x64 failed with "did not start answering"
+14 seconds after starting, far inside the 90 seconds allowed, so the container had ended. The second attempt passed, and five
+starts on Stewart's computer did too. Nobody can tell why it ended: the server is started with `--rm`, which removes the
+container and its log. Start at `ContainerEngine.StartAsync` and `NestCommands.WaitAsync`.
+
+## Acceptance criteria
+
+- [ ] A test starts a server whose command fails, and the error holds its exit code and what it printed.
+- [ ] No container of a set is left after that test, and a set that stops itself after its minutes still removes its containers.
+
+## Notes
+
+## Log
+
+- 2027-01-01: Created.
