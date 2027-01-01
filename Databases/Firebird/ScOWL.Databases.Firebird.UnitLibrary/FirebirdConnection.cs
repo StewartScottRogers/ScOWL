@@ -477,20 +477,27 @@ internal sealed class FirebirdConnection : IDisposable
             return;
         }
 
-        if (wasStopped)
+        try
         {
-            // The request can arrive after the question has ended. Turning such requests off and on again forgets it.
-            const int Off = 1;
-            const int On = 2;
-            SendCancel(Off);
-            SendCancel(On);
-        }
+            if (wasStopped)
+            {
+                // The request can arrive after the question has ended. Turning such requests off and on again forgets it.
+                const int Off = 1;
+                const int On = 2;
+                SendCancel(Off);
+                SendCancel(On);
+            }
 
-        const int Drop = 2;
-        _ = Ask(new WireWriter().Number(FreeStatement).Number(statement).Number(Drop));
-        if (!_isReadOnly)
+            const int Drop = 2;
+            _ = Ask(new WireWriter().Number(FreeStatement).Number(statement).Number(Drop));
+            if (!_isReadOnly)
+            {
+                _ = Ask(new WireWriter().Number(CommitAndGoOn).Number(_transaction));
+            }
+        }
+        catch (DatabaseException) when (wasStopped)
         {
-            _ = Ask(new WireWriter().Number(CommitAndGoOn).Number(_transaction));
+            // A server that no longer answers has its connection closed. The caller hears that the question was stopped.
         }
     }
 
