@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -155,6 +156,64 @@ public sealed class PostgreSqlConnectionTests
 
                 Assert.AreEqual(1, _remembered);
             });
+    }
+
+    // Without encryption nobody listens for the second connection. With it, the server refuses to encrypt that one.
+    [TestMethod]
+    [DataRow("disable")]
+    [DataRow("require")]
+    public void Query_CancelledAndTheServerCannotBeTold_StopsWaiting(string mode)
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        bool encrypts = mode == "require";
+        using ManualResetEventSlim over = new();
+        Thread server = new(() =>
+        {
+            using TcpClient client = listener.AcceptTcpClient();
+            using Stream stream = encrypts ? Encrypt(client.GetStream()) : client.GetStream();
+            ReadBody(stream);
+            stream.Write(Accepted);
+            if (encrypts)
+            {
+                using TcpClient second = listener.AcceptTcpClient();
+                ReadBody(second.GetStream());
+                second.GetStream().WriteByte((byte)'N');
+            }
+            else
+            {
+                listener.Stop();
+            }
+
+            // Silent and open, as a server is that goes on with the question.
+            _ = over.Wait(TimeSpan.FromSeconds(60));
+        })
+        { IsBackground = true };
+        server.Start();
+        try
+        {
+            using PostgreSqlConnection connection = Open(((IPEndPoint)listener.LocalEndpoint).Port, mode);
+            using CancellationTokenSource cancellation = new();
+
+            // A thread of its own. A timer waits for the shared pool, which other tests can fill for many seconds.
+            Thread canceller = new(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1));
+                cancellation.Cancel();
+            })
+            { IsBackground = true };
+            canceller.Start();
+            Stopwatch time = Stopwatch.StartNew();
+
+            _ = Assert.ThrowsExactly<OperationCanceledException>(() => connection.Query("SELECT", [], cancellation.Token).ToArray());
+
+            Assert.IsLessThan(10, time.Elapsed.TotalSeconds);
+        }
+        finally
+        {
+            over.Set();
+            server.Join();
+        }
     }
 
     private int _remembered;
