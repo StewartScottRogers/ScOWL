@@ -180,8 +180,39 @@ jobs:
         if: success() || failure()
         run: dotnet format ScOWL.slnx --verify-no-changes
 
+  # GitHub has few Macs, so one is not asked for when only the task board or documents changed. A job that
+  # is skipped by its condition counts as passed, so the ruleset still requires it.
+  changes:
+    name: See what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.look.outputs.mac }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # A pull request is checked as a merge into its base, which is that merge's first parent. A push says
+      # what was there before it. Anything that leaves this unsure asks for the Mac. The packages hold the
+      # README files under Hosts/.
+      - id: look
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          mac=true
+          if [ -n "$BEFORE" ] && files=$(git diff --name-only --no-renames "$BEFORE" HEAD) && [ -n "$files" ] &&
+              ! grep -qvE '^Tasks/|\.md$' <<< "$files" && ! grep -qE '^Hosts/.*\.md$' <<< "$files"; then
+            mac=false
+          fi
+          echo "mac=$mac" | tee -a "$GITHUB_OUTPUT"
+
   macos:
     name: Build and test on macOS
+    needs: changes
+    # Also when the job above failed and so said nothing.
+    if: ${{ !cancelled() && needs.changes.outputs.mac != 'false' }}
     runs-on: macos-latest
     timeout-minutes: 20
     env:
