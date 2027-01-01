@@ -109,6 +109,32 @@ public sealed class ContainerTests
         }
     }
 
+    [TestMethod]
+    public async Task AServerThatEndsWhileStartingSaysWhy()
+    {
+        NestRepository repository = NestRepository.Find();
+        BrokenEngine engine = new(repository, NestStorage.Find(), new EngineDescription("test", "container", 512));
+        Dataset gaps = repository.ReadDatasets().Single(dataset => dataset.Name == "gaps");
+
+        // The image of postgres/gaps, with a command in place of the server that prints and fails.
+        string set = $"test{Environment.ProcessId}-broken";
+        RunningDatabase database = await engine.StartAsync(gaps, set, 1, TimeSpan.FromMinutes(5));
+        try
+        {
+            NestException error = await Assert.ThrowsExactlyAsync<NestException>(() => NestCommands.WaitAsync(engine, gaps, database));
+
+            Assert.Contains("exit code 7", error.Message);
+            Assert.Contains("nest-test-printed", error.Message);
+            Assert.Contains("nest-test-logged", error.Message);
+        }
+        finally
+        {
+            await engine.StopAsync(database);
+        }
+
+        Assert.IsEmpty(await ReadContainersAsync(set));
+    }
+
     private static IEnumerable<int> ReadPorts(JsonElement set) => set.GetProperty("databases").EnumerateArray()
         .Where(database => database.GetProperty("parts").TryGetProperty("port", out _))
         .Select(database => int.Parse(database.GetProperty("parts").GetProperty("port").GetString()!));

@@ -22,6 +22,9 @@ public sealed class FirebirdEngine(NestRepository repository, NestStorage storag
     protected override IReadOnlyList<string> ServerCommand => ["/opt/firebird/bin/firebird"];
 
     /// <inheritdoc/>
+    protected override string? LogFile => "/opt/firebird/firebird.log";
+
+    /// <inheritdoc/>
     protected override string WriteLoadScript(Dataset dataset, IEnumerable<string> statements)
     {
         ArgumentNullException.ThrowIfNull(dataset);

@@ -7,7 +7,7 @@ namespace ScOWL.Nest;
 /// <param name="repository">Where the Dockerfile is.</param>
 /// <param name="storage">Where downloads go.</param>
 /// <param name="description">What engine.json says.</param>
-public sealed class PostgresEngine(NestRepository repository, NestStorage storage, EngineDescription description) : ContainerEngine(repository, storage, description)
+public class PostgresEngine(NestRepository repository, NestStorage storage, EngineDescription description) : ContainerEngine(repository, storage, description)
 {
     /// <inheritdoc/>
     public override string Name => "postgres";

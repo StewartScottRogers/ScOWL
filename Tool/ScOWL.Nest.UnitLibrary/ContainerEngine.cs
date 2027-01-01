@@ -18,6 +18,23 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     /// <summary>The password of the login that can do everything. Not a secret: see decision 9.</summary>
     protected const string AdminPassword = "Nest-Admin-1";
 
+    private const string Ended = "scowl-nest: the server ended with exit code ";
+
+    // Runs the server until its time is up. One that ends sooner keeps its container a little longer, so that its exit
+    // code and log can still be read: --rm removes both. See decision 6.
+    private const string Supervise = $"""
+        seconds=$1; log=$2; shift 2
+        started=$(date +%s)
+        timeout --kill-after=20 "$seconds" "$@"
+        code=$?
+        if [ $(($(date +%s) - started)) -lt "$seconds" ]; then
+          [ -z "$log" ] || tail -n 15 "$log"
+          echo "{Ended}$code"
+          sleep 30
+        fi
+        exit $code
+        """;
+
     /// <inheritdoc/>
     public virtual int MomentDigits => 6;
 
@@ -191,8 +208,10 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
             "--memory", $"{Description.MemoryMb}m",
             .. RunArguments,
             "--publish", $"127.0.0.1::{Port}",
-            "--entrypoint", "timeout",
-            ImageName(dataset), "--kill-after=20", seconds, .. ServerCommand,
+            "--entrypoint", "sh",
+
+            // A checkout with Windows line ends would otherwise give the shell a script it cannot read.
+            ImageName(dataset), "-c", Supervise.ReplaceLineEndings("\n"), "sh", seconds, LogFile ?? "", .. ServerCommand,
         ]).ConfigureAwait(false);
 
         string address = (await Docker.RunAsync("port", container, $"{Port}/tcp").ConfigureAwait(false)).Split('\n')[0].Trim();
@@ -213,6 +232,23 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
     {
         ArgumentNullException.ThrowIfNull(database);
         return (await Docker.TryAsync("container", "inspect", "--format", "{{.Id}}", database.Handle).ConfigureAwait(false)).ExitCode == 0;
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> WhyEndedAsync(RunningDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        CommandOutcome outcome = await Docker.TryAsync("logs", "--tail", "15", database.Handle).ConfigureAwait(false);
+        string[] printed = outcome.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (outcome.ExitCode != 0 || printed.LastOrDefault(line => line.StartsWith(Ended, StringComparison.Ordinal)) is not { } end)
+        {
+            return null;
+        }
+
+        // Docker keeps what went to standard error apart, and most servers write their log there.
+        IEnumerable<string> lines = printed.Where(line => line != end)
+            .Concat(outcome.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).TakeLast(15));
+        return $"The server ended with exit code {end[Ended.Length..]}. Its last lines:\n{string.Join('\n', lines)}";
     }
 
     /// <inheritdoc/>
@@ -270,6 +306,9 @@ public abstract class ContainerEngine(NestRepository repository, NestStorage sto
 
     /// <summary>Gets the command that runs the server in the foreground.</summary>
     protected abstract IReadOnlyList<string> ServerCommand { get; }
+
+    /// <summary>Gets the file that the server writes its log to, when it does not print it.</summary>
+    protected virtual string? LogFile => null;
 
     /// <summary>Writes the statement that loads a table from a CSV file of <see cref="RowFiles"/>, while the image is built.</summary>
     /// <param name="table">The table.</param>
