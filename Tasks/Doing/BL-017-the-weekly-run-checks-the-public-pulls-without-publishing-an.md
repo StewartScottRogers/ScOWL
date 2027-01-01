@@ -26,6 +26,15 @@ false, so the scheduled run would publish nothing and skip `pull`. Manual runs w
 
 ## Notes
 
+Stopped on 2027-01-01 because the factory closed. To go on:
+
+- `weekly` run 53159240305 (this branch, publishing off) was still running. The `pull` jobs do run now, with `merge`
+  skipped, so the change to `weekly.yml` works.
+- It had two failures, both on x64: `verify (firebird/airline)` and `pull (firebird/airline)`. Run 53108887290 on the
+  same day passed the first. Nobody has read the logs: `gh run view --job <id> --log-failed` once the run has ended.
+  Find the cause before ticking the first criterion. PR 18 is a draft until then.
+- After this task: report to ScOWLy, then BL-013.
+
 ## Log
 
 - 2027-01-01: Created.
