@@ -106,8 +106,8 @@ public static class QuestionReview
             string[] inside = [.. Mentions(tested).Distinct()];
             if (inside.Length > 0 && !visible.Intersect(inside).Any())
             {
-                string effect = isNegated ? "NOT EXISTS shares no variable with what stands outside it, so it keeps every match or none" : "EXISTS shares no variable with what stands outside it, so it is true of every match or of none";
-                yield return $"{effect}. Inside it: {Join(inside)}. Outside it: {Join(visible)}.";
+                string word = isNegated ? "NOT EXISTS" : "EXISTS";
+                yield return $"{word} shares no variable with what stands outside it, so it is true of every match or false of every match. Inside it: {Join(inside)}. Outside it: {Join(visible)}.";
             }
         }
 

@@ -6,10 +6,18 @@ namespace ScOWL.Query;
 /// </summary>
 /// <param name="Outer">The variables that groups around this one have before it.</param>
 /// <param name="ForFilters">The variables of the group just outside that filters here can use.</param>
-/// <param name="Fixed">The variables that already have one value here, because the group stands in EXISTS or NOT EXISTS.</param>
+/// <param name="Fixed">
+/// The variables that EXISTS or NOT EXISTS around the group has settled: each has a value in every match, or nothing in the test can give it one.
+/// </param>
 internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<string> ForFilters, IReadOnlySet<string> Fixed)
 {
     private static readonly IReadOnlySet<string> None = new HashSet<string>();
+
+    /// <summary>Gets the variables that EXISTS or NOT EXISTS replaces by their values where they have one. MINUS cannot use them.</summary>
+    private IReadOnlySet<string> Replaced { get; init; } = None;
+
+    /// <summary>Gets those of <see cref="ForFilters"/> that have a value in every match.</summary>
+    private IReadOnlySet<string> Sure { get; init; } = None;
 
     /// <summary>Gets the words before the innermost EXISTS or NOT EXISTS that this group stands in.</summary>
     private string Test { get; init; } = string.Empty;
@@ -30,14 +38,21 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
             {
                 case Optional optional:
                     ThrowIfHidden(optional.Group, certain);
-                    new GroupScope(Union(Outer, possible), possible.ToHashSet(), Fixed) { Hidden = Hidden, Test = Test }.Visit(optional.Group);
+
+                    // A filter in the OPTIONAL sees what stands before it here. A value from further out must not take its place.
+                    foreach (string name in MentionedIn(optional.Group).Where(possible.Contains))
+                    {
+                        ThrowIfUncertainHere(name, certain);
+                    }
+
+                    new GroupScope(Union(Outer, possible), possible.ToHashSet(), Fixed) { Hidden = Hidden, Test = Test, Replaced = Replaced, Sure = certain.ToHashSet() }.Visit(optional.Group);
                     break;
                 case Minus minus:
                     ThrowIfMinusIsWrong(minus.Group, possible, certain);
                     new GroupScope(None, None, None) { Hidden = Union(Union(Outer, possible), Hidden), Test = Test }.Visit(minus.Group);
                     break;
                 case Alternatives alternatives:
-                    GroupScope inner = new(Union(Outer, possible), None, Fixed) { Hidden = Hidden, Test = Test };
+                    GroupScope inner = new(Union(Outer, possible), None, Fixed) { Hidden = Hidden, Test = Test, Replaced = Replaced };
                     HashSet<string>[] branches = alternatives.Branches.Select(inner.Visit).ToArray();
                     certain.UnionWith(branches.Aggregate((first, second) => [.. first.Intersect(second)]));
                     break;
@@ -77,8 +92,20 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
                 ThrowIfUncertainHere(name, certain);
             }
 
+            // A variable that may have no value here, and that the test itself can give one, is an ordinary variable there:
+            // only the filters of its outermost braces see the value from here. Further inside, SPARQL may see none.
+            HashSet<string> settled = Union(Union(certain, Sure), Fixed);
+            settled.UnionWith(visible.Except(CanBeGivenIn(tested)));
+
             // Names that stay outside are remembered, so that a group further inside cannot take them over.
-            new GroupScope(Outer.Except(visible).ToHashSet(), None, visible) { Hidden = Hidden, Test = isNegated ? "NOT EXISTS" : "EXISTS" }.Visit(tested);
+            GroupScope within = new(Outer.Except(visible).ToHashSet(), visible, settled)
+            {
+                Hidden = Hidden,
+                Test = isNegated ? "NOT EXISTS" : "EXISTS",
+                Replaced = Union(Replaced, visible),
+                Sure = settled,
+            };
+            within.Visit(tested);
         }
 
         return certain;
@@ -86,7 +113,7 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
 
     private void ThrowIfMinusIsWrong(Group group, HashSet<string> before, HashSet<string> certain)
     {
-        string? replaced = MentionedIn(group).FirstOrDefault(Fixed.Contains);
+        string? replaced = MentionedIn(group).FirstOrDefault(Replaced.Contains);
         if (replaced is not null)
         {
             throw new QuestionException($"MINUS inside {Test} cannot use ?{replaced} from outside the {Test}: by the SPARQL standard it would leave nothing out. Use NOT EXISTS instead of the MINUS.");
@@ -141,6 +168,17 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         .Concat(group.Filters.OfType<Filter>().SelectMany(filter => filter.Expression.Variables()))
         .Concat(group.TestedGroups().SelectMany(tested => MentionedIn(tested.Group)));
 
+    // The variables that some statement, list or BIND in the group, however deep, can give a value.
+    private static IEnumerable<string> CanBeGivenIn(Group group) => group.Elements
+        .SelectMany(element => element switch
+        {
+            Optional optional => CanBeGivenIn(optional.Group),
+            Minus minus => CanBeGivenIn(minus.Group),
+            Alternatives alternatives => alternatives.Branches.SelectMany(CanBeGivenIn),
+            _ => element.Variables(),
+        })
+        .Concat(group.TestedGroups().SelectMany(tested => CanBeGivenIn(tested.Group)));
+
     private static HashSet<string> Union(IEnumerable<string> first, IEnumerable<string> second) => [.. first, .. second];
 
     private void ThrowIfHidden(Group group, HashSet<string> alreadyHere)
@@ -155,7 +193,7 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
     private void ThrowIfAssignmentIsWrong(Assignment assignment, HashSet<string> before, HashSet<string> certain)
     {
         string target = assignment.Variable;
-        if (before.Contains(target) || Outer.Contains(target) || Fixed.Contains(target))
+        if (before.Contains(target) || Outer.Contains(target) || Replaced.Contains(target))
         {
             throw new QuestionException($"BIND cannot give ?{target} a value, because the question already uses it before. Choose another name after AS.");
         }

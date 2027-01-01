@@ -693,6 +693,7 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(!(?n + EXISTS { ?s ex:motto ?m } > 1)) }", "EXISTS and NOT EXISTS only in FILTER")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER EXISTS { ?s ex:motto ?m MINUS { ?s ex:note ?o } } }", "MINUS inside EXISTS cannot use ?s")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER EXISTS { } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT * { ?s ex:size ?x OPTIONAL { ?s ex:motto ?m } FILTER EXISTS { ?t ex:size ?y BIND(1 AS ?m) } }", "Choose another name")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER EXISTS { ?s ex:size ?x } } }", "may have none inside")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER NOT EXISTS { ?s ex:size ?x } } }", "may have none inside")]
     [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n FILTER EXISTS { ?s a ex:Store FILTER EXISTS { ?s ex:size ?x } } } }", "?x is used in an inner group and outside it")]
