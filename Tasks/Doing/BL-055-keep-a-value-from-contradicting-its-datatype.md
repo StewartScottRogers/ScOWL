@@ -37,3 +37,4 @@ A bug report, reproduced on SQLite: two text columns linked with `rr:datatype xs
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 6ca13c3e 329e6816 4b2e7db1.
 - 2027-01-01: Doing -> Backlog. The numbers-in-text fault is delivered; the other criteria are still open.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 6ca13c3e 329e6816 4b2e7db1.
