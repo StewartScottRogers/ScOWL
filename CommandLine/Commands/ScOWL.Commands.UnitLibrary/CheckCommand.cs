@@ -1,6 +1,8 @@
 using ScOWL.Command.Abstractions;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Mapping;
+using ScOWL.Ontology;
+using ScOWL.Query;
 using ScOWL.Rdf;
 
 namespace ScOWL.Commands;
@@ -32,7 +34,7 @@ public sealed class CheckCommand(
             throw new UsageException($"unexpected argument '{options.Others[0]}'.");
         }
 
-        (_, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
+        (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
         HashSet<TableName> own = [.. session.ReadColumns().Select(column => column.Table)];
         IReadOnlyList<DatabaseColumn> existing = session.ReadColumns(mapping.Tables.Select(map => map.Table));
@@ -52,7 +54,15 @@ public sealed class CheckCommand(
             invocation.Output.WriteLine($"Missing: {table}");
         }
 
+        (TableName Table, string Column)[] texts = new QuestionPlanner(ontology, mapping).FindNumberColumns()
+            .Where(link => session.HoldsTexts(link.Table, link.Column))
+            .ToArray();
+        foreach ((TableName table, string column) in texts)
+        {
+            invocation.Output.WriteLine($"Texts, not numbers: {table}, column {column}. A question cannot compare, sort or calculate with it.");
+        }
+
         invocation.Output.WriteLine($"{used.Length - missing.Length} of {used.Length} linked columns are in the database.");
-        return missing.Length + missingTables.Length == 0 ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure;
+        return missing.Length + missingTables.Length + texts.Length == 0 ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure;
     }
 }

@@ -272,6 +272,8 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { GRAPH <g:g> { ?s <p:p> 1 } }", "does not support GRAPH")]
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER NOT (?s = 1) }", "expected EXISTS")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (?s > 1)", "?s is not a calculation")]
+    [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s <p:p> 1 } GROUP BY ?s HAVING (?n = 2)", "before SELECT names ?n")]
+    [DataRow("SELECT ?s (SUM(?o) AS ?n) { ?s <p:p> ?o } GROUP BY ?s HAVING (COUNT(*) > 1 && ?n > 2)", "before SELECT names ?n")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (COUNT(*) > ?s)", "only a value here")]
     [DataRow("SELECT ?s { ?s ?p 1 }", "a variable as the property")]
     [DataRow("SELECT ?s { ?s <p:p>+ ?o }", "does not support a path with + yet")]

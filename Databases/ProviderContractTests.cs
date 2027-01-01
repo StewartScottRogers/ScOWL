@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
 using ScOWL.Databases.Abstractions;
+using ScOWL.Mapping;
+using ScOWL.Ontology;
+using ScOWL.Query;
+using ScOWL.Rdf;
 
 namespace ScOWL.Databases;
 
@@ -27,6 +31,15 @@ namespace ScOWL.Databases;
 public abstract class ProviderContractTests
 {
     private const string TableNameText = "ScOWL Thing";
+
+    // Written is a column of texts, and one of them is the word soon. As texts, 100 comes before 60.
+    private const string NumbersKeptAsTexts = """
+        ex:Notes rr:logicalTable [ rr:tableName "\"ScOWL Note\"" ] ; rr:subjectMap [ rr:template "http://example.com/note/{Id}" ; rr:class ex:Note ] ;
+            rr:predicateObjectMap [ rr:predicate ex:number ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:written ; rr:objectMap [ rr:column "Written" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:ranged ; rr:objectMap [ rr:column "Written" ] ] .
+        ex:ranged a owl:DatatypeProperty ; rdfs:range xsd:decimal .
+        """;
 
     /// <summary>Gets the provider.</summary>
     protected abstract IDatabaseProvider Provider { get; }
@@ -670,6 +683,67 @@ public abstract class ProviderContractTests
 
         Assert.IsTrue(counts.All(count => count == 3));
     }
+
+    [TestMethod]
+    public void HoldsTexts_TellsColumnsOfTextsFromOthers()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        TableName notes = new(null, "ScOWL Note");
+
+        Assert.IsTrue(session.HoldsTexts(notes, "Written"));
+        Assert.IsTrue(session.HoldsTexts(FindTable(), "Name"));
+        Assert.IsFalse(session.HoldsTexts(notes, "Id"));
+        Assert.IsFalse(session.HoldsTexts(FindTable(), "Price"));
+        Assert.IsFalse(session.HoldsTexts(FindTable(), "Size"));
+        Assert.IsFalse(session.HoldsTexts(notes, "Missing"));
+    }
+
+    [TestMethod]
+    [DataRow("SELECT ?n { ?n ex:written ?w FILTER(?w > 10) }")]
+    [DataRow("SELECT ?n { ?n ex:written ?w FILTER(?w = 10) }")]
+    [DataRow("SELECT ?n { ?n ex:written ?w ; ex:number ?i FILTER(?w < ?i) }")]
+    [DataRow("SELECT ?n { ?n ex:written ?w } ORDER BY ?w")]
+    [DataRow("SELECT (MIN(?w) AS ?m) { ?n ex:written ?w }")]
+    [DataRow("SELECT (MAX(?w) AS ?m) { ?n ex:written ?w }")]
+    [DataRow("SELECT (SUM(?w) AS ?m) { ?n ex:written ?w }")]
+    [DataRow("SELECT (AVG(?w) AS ?m) { ?n ex:written ?w }")]
+    [DataRow("SELECT ?n (COUNT(?w) AS ?c) { ?n ex:written ?w } GROUP BY ?n HAVING (MAX(?w) > 1)")]
+    [DataRow("SELECT ?n { ?n ex:written ?w FILTER(?w + 0 < 10) }")]
+    [DataRow("SELECT ?d { ?n ex:written ?w BIND(ABS(?w) AS ?d) }")]
+    [DataRow("SELECT ?n { ?n ex:number ?i FILTER EXISTS { ?n ex:written ?w FILTER(?w > 10) } }")]
+    [DataRow("SELECT ?n { ?n ex:number ?i OPTIONAL { ?n ex:written ?w } } ORDER BY ?w")]
+    [DataRow("SELECT ?n { ?n ex:ranged ?w FILTER(?w > 10) }")]
+    public void Answer_TextsUsedAsNumbers_IsRefusedAndNamesTheColumn(string question)
+    {
+        QuestionPlan plan = PlanOfNotes(question);
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => QuestionAnswerer.Answer(plan, session, CancellationToken.None));
+
+        Assert.Contains("column Written of the table ScOWL Note", exception.Message);
+    }
+
+    [TestMethod]
+    public void Answer_NumbersBesideSuchTexts_AreStillAnswered()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        string[] sorted = Answers(session, "SELECT ?i { ?n ex:number ?i ; ex:written ?w FILTER(?i > 2) } ORDER BY DESC(?i)");
+
+        CollectionAssert.AreEqual(new[] { "6", "5", "4", "3" }, sorted);
+        Assert.HasCount(6, Answers(session, "SELECT ?w { ?n ex:written ?w }"));
+        CollectionAssert.AreEqual(new[] { "6" }, Answers(session, "SELECT (COUNT(?w) AS ?c) { ?n ex:written ?w }"));
+    }
+
+    private static QuestionPlan PlanOfNotes(string question)
+    {
+        OntologyGraph graph = OntologyText.Merge(NumbersKeptAsTexts);
+        QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
+        return planner.Plan(SparqlParser.Parse($"PREFIX ex: <http://example.com/> {question}"));
+    }
+
+    private static string[] Answers(IDatabaseSession session, string question) =>
+        [.. QuestionAnswerer.Answer(PlanOfNotes(question), session, CancellationToken.None).Select(answer => ((Literal)answer[0]!).Text)];
 
     private static Comparison IdIs(long id) => Compare("Id", id);
 

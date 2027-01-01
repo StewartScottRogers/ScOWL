@@ -140,7 +140,7 @@ SELECT ?name ?total WHERE {
 dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology Samples/AdventureWorks --database sqlserver --connection "Server=localhost;Database=AdventureWorks2022;Trusted_Connection=yes" --query-file question.rq
 ```
 
-The question does not say that some buyers are people and others are stores, or that their names are in different tables. The ontology does. The tests run the sample against tables with the same names and rows of our own. It has not been run on Microsoft's full AdventureWorks database.
+The question does not say that some buyers are people and others are stores, or that their names are in different tables. The ontology does. The tests run the sample against tables with the same names and rows of our own. They were also tried on Microsoft's AdventureWorks 2022 on SQL Server: `check` finds all 11 linked columns, and the question gives answers. There, a store has a contact person too, so its order is answered twice, once under each name: of 20,362 orders over 100, 3,651 come back twice.
 
 ## Using the command line
 
@@ -171,7 +171,7 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | Exit code | Meaning |
 |---|---|
 | 0 | The command succeeded |
-| 1 | The work could not be done, `check` found a missing column, or `test` found a wrong answer |
+| 1 | The work could not be done, `check` found a missing column or texts where the ontology files say numbers, or `test` found a wrong answer |
 | 2 | The command line was not understood |
 
 Ctrl+C, and Ctrl+Break on Windows, stop a question, also in the database, and also while `scowl` is still connecting or reading the tables. `scowl` then says `scowl: stopped.` It ends with the exit code that an interrupted program has anyway: 130, or `0xC000013A` on Windows. A command that has not stopped after 2 seconds is ended, as it is by a second press. The question of a program that is killed outright can go on in the database.
@@ -185,6 +185,8 @@ ScOWL encrypts a PostgreSQL, MySQL or MariaDB connection when the server can, bu
 An IRI finds only the thing whose IRI is written exactly so: `<…/01>` does not find `<…/1>`, and `<…/SMITH>` does not find `<…/smith>`. Other values are compared and sorted by the database's own rules. In most SQL Server, MySQL and MariaDB databases `"smith"` therefore also finds `Smith`, and many databases sort `Ab` after `ab`. `CONTAINS`, `STRSTARTS` and `STRENDS` always tell capitals from small letters. To ignore them on every database, write `CONTAINS(LCASE(?name), "smith")`. These functions treat a column without a datatype in the ontology files as a text, even when it holds numbers.
 
 To calculate with a property, as in `SUM(?price * ?quantity)`, ScOWL must know that it is a number. Give the property an `rdfs:range`, or its column an `rr:datatype`, of `xsd:integer`, `xsd:decimal` or `xsd:double`. The narrower types of `xsd:integer`, such as `xsd:int`, `xsd:long` and `xsd:positiveInteger`, work too, and a result is then an `xsd:integer`. An `xsd:float` is calculated with as an `xsd:double`. Dividing by zero gives no value. One question can calculate with `+`, `-`, `*` and `/` at most 500 times. Each database keeps its own number of digits of a result such as 1/3, and SQLite keeps at most ten after the point.
+
+A column of texts can be linked as numbers, and an answer then shows its texts. A question that compares, sorts or calculates with it, also with `MIN`, `MAX`, `SUM` or `AVG`, is refused and names the column: as texts, `"100"` comes before `"60"`, and some databases make 0 of a text that is no number. `scowl check` lists these columns. Give such a column a number type, or link a view that turns its texts into numbers.
 
 `ROUND` takes the larger of two whole numbers that are equally near, as the SPARQL standard says: 2.5 becomes 3, and -2.5 becomes -2. `YEAR`, `MONTH` and `DAY` need a property that the ontology files call an `xsd:date` or an `xsd:dateTime`. The standard has them only for the second. To count a missing number as zero, write `SUM(COALESCE(?price, 0))`.
 

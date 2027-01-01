@@ -53,6 +53,7 @@ public sealed class ExplainCommand(
             return ScOWLExitCodes.Success;
         }
 
+        QuestionAnswerer.ThrowIfATextIsUsedAsANumber(plan, session);
         Write(session.Explain(plan.Query), invocation.Output);
         return ScOWLExitCodes.Success;
     }

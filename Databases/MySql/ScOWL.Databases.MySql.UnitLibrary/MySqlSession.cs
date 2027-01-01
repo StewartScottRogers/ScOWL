@@ -47,6 +47,12 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
         return others.Length == 0 ? ReadColumns() : QueryColumns(others);
     }
 
+    public bool HoldsTexts(TableName table, string column)
+    {
+        TableName resolved = Names.Resolve(table);
+        return TypesFor([resolved]).Find(resolved, column) == ColumnType.Text;
+    }
+
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
@@ -58,14 +64,14 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     public DatabaseStatement Explain(RelationalQuery query)
     {
         query = Names.Resolve(query);
-        SqlStatement statement = Write(query, TypesFor(query));
+        SqlStatement statement = Write(query, TypesFor(query.Blocks.SelectMany(TablesOf)));
         return new(statement.Text, statement.Parameters);
     }
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
         query = Names.Resolve(query, cancellationToken);
-        ColumnTypes types = TypesFor(query);
+        ColumnTypes types = TypesFor(query.Blocks.SelectMany(TablesOf));
         SqlStatement statement = Write(query, types);
         ColumnType[] wanted = [.. query.Projection.Select(output => TypeOf(output, query, types))];
         return connection.Query(statement.Text, statement.Parameters, cancellationToken)
@@ -95,9 +101,9 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     }
 
     // Without the types of a table's columns, 'a' would find the IRI of "A", so a query reads those of every database it names.
-    private ColumnTypes TypesFor(RelationalQuery query)
+    private ColumnTypes TypesFor(IEnumerable<TableName> tables)
     {
-        string[] unread = [.. OtherDatabases(query.Blocks.SelectMany(TablesOf)).Where(other => !_typed.Contains(other))];
+        string[] unread = [.. OtherDatabases(tables).Where(other => !_typed.Contains(other))];
         if (_types is null || unread.Length > 0)
         {
             _typed.UnionWith(unread);

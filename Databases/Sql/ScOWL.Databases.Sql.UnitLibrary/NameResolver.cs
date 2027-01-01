@@ -63,7 +63,7 @@ internal sealed class NameResolver
         .Distinct()
         .ToArray();
 
-    private string Resolve(TableName resolvedTable, string column)
+    internal string Resolve(TableName resolvedTable, string column)
     {
         if (_columns is null)
         {
