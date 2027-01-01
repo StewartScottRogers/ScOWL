@@ -14,21 +14,29 @@ namespace ScOWL.Databases.Sql;
 /// </summary>
 internal sealed class NameResolver
 {
-    private readonly Lazy<ILookup<string, (TableName Table, bool NeedsNoSchema)>> _tables;
+    private readonly Func<CancellationToken, IEnumerable<(TableName Table, bool NeedsNoSchema)>> _readTables;
+    private ILookup<string, (TableName Table, bool NeedsNoSchema)>? _tables;
+    private CancellationToken _cancellation;
 
     // Null for a database that reads names in its own way, so that only whole names with a dot are looked for.
     private readonly ILookup<string, VisibleColumn>? _columns;
 
     internal NameResolver(IReadOnlyList<VisibleColumn> columns)
-        : this(() => columns.Select(column => (column.Column.Table, column.NeedsNoSchema))) =>
+        : this(_ => columns.Select(column => (column.Column.Table, column.NeedsNoSchema))) =>
         _columns = columns.ToLookup(column => column.Column.Table.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>For a database that finds names itself, whatever their capitals. It changes nothing but a whole name with a dot.</summary>
-    /// <param name="readTables">Lists the tables, each with whether it is found without its schema. Asked only when a name has a schema.</param>
-    internal NameResolver(Func<IEnumerable<(TableName Table, bool NeedsNoSchema)>> readTables) =>
-        _tables = new(() => readTables().Distinct().ToLookup(table => table.Table.Name, StringComparer.OrdinalIgnoreCase));
+    /// <param name="readTables">
+    /// Lists the tables, each with whether it is found without its schema. Asked only when a name has a schema. It gets what stops
+    /// the question.
+    /// </param>
+    internal NameResolver(Func<CancellationToken, IEnumerable<(TableName Table, bool NeedsNoSchema)>> readTables) => _readTables = readTables;
 
-    internal RelationalQuery Resolve(RelationalQuery query) => query with { Blocks = [.. query.Blocks.Select(Resolve)] };
+    internal RelationalQuery Resolve(RelationalQuery query, CancellationToken cancellationToken = default)
+    {
+        _cancellation = cancellationToken;
+        return query with { Blocks = [.. query.Blocks.Select(Resolve)] };
+    }
 
     internal TableName Resolve(TableName table)
     {
@@ -48,7 +56,8 @@ internal sealed class NameResolver
         return _columns is null || candidates.Contains(table) || candidates.Length != 1 ? table : candidates[0];
     }
 
-    private TableName[] Find(TableName table) => _tables.Value[table.Name]
+    // A read that fails or is stopped is not kept, so the next question reads again.
+    private TableName[] Find(TableName table) => (_tables ??= _readTables(_cancellation).Distinct().ToLookup(found => found.Table.Name, StringComparer.OrdinalIgnoreCase))[table.Name]
         .Where(found => table.Schema is null ? found.NeedsNoSchema : IsSame(table.Schema, found.Table.Schema!))
         .Select(found => table.Schema is null ? new TableName(null, found.Table.Name) : found.Table)
         .Distinct()

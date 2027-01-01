@@ -101,6 +101,23 @@ public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
         Assert.AreEqual(expected, word);
     }
 
+    // Address has other types under the same names. None of them may reach the answer.
+    [TestMethod]
+    public void Run_NameWithADot_HasTheTypesOfThatTable()
+    {
+        using TestFile dotted = new(
+            "CREATE TABLE \"Person.Address\" (Id INTEGER PRIMARY KEY, Active BOOLEAN, Price DECIMAL(10,2), Born DATE)",
+            "INSERT INTO \"Person.Address\" VALUES (1, 1, 20, '2000-02-03')",
+            "CREATE TABLE Address (Id TEXT, Active TEXT, Price TEXT, Born TEXT)");
+        string[] columns = ["Active", "Price", "Born"];
+        SelectBlock block = new([new TableUse(new TableName("Person", "Address"), "t0")], [], [.. columns.Select(column => new ColumnSlot(new ColumnReference("t0", column)))]);
+        using IDatabaseSession session = Provider.Open(dotted.Path);
+
+        IReadOnlyList<object?> row = session.Run(new RelationalQuery([block], [new SlotOutput(0), new SlotOutput(1), new SlotOutput(2)], null, [], false, [], 0, null), CancellationToken.None).Single();
+
+        CollectionAssert.AreEqual(new object[] { true, 20m, new DateOnly(2000, 2, 3) }, row.ToArray());
+    }
+
     // SQLite keeps "PARENT" as it was written, and no column for a foreign key that names none.
     [TestMethod]
     public void ReadKeys_ForeignKeyWrittenInAnotherWay_HasTheRealNames()

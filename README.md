@@ -204,7 +204,7 @@ From MySQL and MariaDB, ScOWL reads only the tables of the database in `--connec
 
 Names are different: PostgreSQL usually keeps them in small letters, and Oracle and Firebird in capitals, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
-A dot in `rr:tableName` separates a schema from a name. Where the database has no such table in such a schema, but a table or view whose whole name is `Person.Address`, ScOWL reads that one. So the same ontology fits a SQLite or Firebird database that has no schema `Person`.
+A dot in `rr:tableName` separates a schema from a name. Where there is no table `Address` in a schema `Person`, ScOWL reads the table or view whose whole name is `Person.Address`, but only one that the database finds without a schema: in your search path, or in your own or default schema. A table that you may not read counts as absent. So the same ontology fits a SQLite or Firebird database, which has no schemas. `scowl check` and `scowl coverage` do not look at where a table is found: they also count such a table in another schema, where a question does not find it.
 
 ### Drafting a first ontology
 

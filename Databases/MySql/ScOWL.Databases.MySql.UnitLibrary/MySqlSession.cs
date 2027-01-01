@@ -42,7 +42,7 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
-    private NameResolver Names => _names ??= new NameResolver(() => connection.Query(TablesQuery, [], CancellationToken.None)
+    private NameResolver Names => _names ??= new NameResolver(cancellation => connection.Query(TablesQuery, [], cancellation)
         .Select(row => new TableName((string)row[0]!, (string)row[1]!))
         .Select(table => (table, string.Equals(table.Schema, database, StringComparison.OrdinalIgnoreCase)))
         .ToArray());
@@ -56,7 +56,7 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
-        query = Names.Resolve(query);
+        query = Names.Resolve(query, cancellationToken);
         _types ??= new ColumnTypes(ReadColumns(), database);
         SqlStatement statement = Write(query, _types);
         ColumnType[] wanted = [.. query.Projection.Select(output => TypeOf(output, query, _types))];

@@ -55,7 +55,7 @@ public sealed class NameResolverTests
     public void Resolve_OnlyForNamesWithADot_ChangesNothingElse()
     {
         int reads = 0;
-        NameResolver resolver = new(() =>
+        NameResolver resolver = new(_ =>
         {
             reads++;
             return [(new TableName("dbo", "Person.Address"), true), (new TableName("Sales", "Store"), false), (new TableName("dbo", "Thing"), true)];
@@ -66,6 +66,22 @@ public sealed class NameResolverTests
         Assert.AreEqual(new TableName("sales", "STORE"), resolver.Resolve(new TableName("sales", "STORE")));
         Assert.AreEqual(new TableName(null, "Person.Address"), resolver.Resolve(new TableName("Person", "Address")));
         Assert.AreEqual(1, reads);
+    }
+
+    [TestMethod]
+    public void Resolve_Stopped_StopsTheReadOfTheNamesAndReadsAgain()
+    {
+        NameResolver resolver = new(cancellation =>
+        {
+            cancellation.ThrowIfCancellationRequested();
+            return [(new TableName("dbo", "Person.Address"), true)];
+        });
+        SelectBlock block = new([new TableUse(new TableName("Person", "Address"), "t0")], [], []);
+        RelationalQuery query = new([block], [], null, [], false, [], 0, null);
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => resolver.Resolve(query, new CancellationToken(canceled: true)));
+
+        Assert.AreEqual(new TableName(null, "Person.Address"), resolver.Resolve(query).Blocks[0].Tables[0].Table);
     }
 
     [TestMethod]
