@@ -30,3 +30,4 @@ Stewart agreed on 2026-12-31. GitHub has few Macs for all the repositories, and 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: cd1903e8 78ea3828 ef96b571 1f4c990a.
