@@ -140,7 +140,7 @@ SELECT ?name ?total WHERE {
 dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology Samples/AdventureWorks --database sqlserver --connection "Server=localhost;Database=AdventureWorks2022;Trusted_Connection=yes" --query-file question.rq
 ```
 
-The question does not say that some buyers are people and others are stores, or that their names are in different tables. The ontology does. The tests run the sample against tables with the same names and rows of our own. It has not been run on Microsoft's full AdventureWorks database.
+The question does not say that some buyers are people and others are stores, or that their names are in different tables. The ontology does. The tests run the sample against tables with the same names and rows of our own. They were also tried on Microsoft's AdventureWorks 2022 on SQL Server: `check` finds all 11 linked columns, and the question gives answers. There, a store has a contact person too, so its order is answered twice, once under each name: of 20,362 orders over 100, 3,651 come back twice.
 
 ## Using the command line
 
