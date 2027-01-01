@@ -254,7 +254,12 @@ public sealed class SparqlParser
         do
         {
             RefuseExists("HAVING");
-            Calculation calculation = IsAtVariable() ? FindCalculation(_scanner.ReadVariable()) : ReadUnnamedCalculation();
+            if (IsAtVariable())
+            {
+                RefuseVariableInHaving(_scanner.ReadVariable());
+            }
+
+            Calculation calculation = ReadUnnamedCalculation();
             ComparisonOperator comparison = ReadOperator();
             if (!_scanner.IsAtLiteral)
             {
@@ -270,9 +275,11 @@ public sealed class SparqlParser
         return filters;
     }
 
-    private Calculation FindCalculation(string name) =>
-        _calculations.FirstOrDefault(calculation => calculation.Name == name)
-        ?? throw _scanner.Error($"?{name} is not a calculation. Use FILTER for it, inside the braces.");
+    // SPARQL 1.1 applies HAVING before SELECT names its results, so another engine would not know the name.
+    private void RefuseVariableInHaving(string name) =>
+        throw _scanner.Error(_calculations.Any(calculation => calculation.Name == name)
+            ? $"HAVING cannot use ?{name}, because SPARQL applies HAVING before SELECT names ?{name}. Write the calculation again, such as HAVING(COUNT(*) > 5)."
+            : $"?{name} is not a calculation. Use FILTER for it, inside the braces.");
 
     private void RefuseOr()
     {
