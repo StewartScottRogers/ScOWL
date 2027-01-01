@@ -14,6 +14,7 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
 {
     private static readonly Match Nothing = Match.Empty;
     private static readonly TermExpression One = new(new Known(new Literal("1", Vocabulary.XsdInteger)));
+    private int _middles;
 
     internal IEnumerable<Match> Answer(Group group) => Answer(group, Nothing).Where(match => group.Filters.All(filter => Holds(filter, match)));
 
@@ -26,6 +27,7 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             matches = element switch
             {
                 Pattern pattern => Join(matches, Find(pattern, @fixed)),
+                PathPattern path => Join(matches, Follow(path.Subject, path.Path, path.Object, @fixed)),
                 Alternatives alternatives => Join(matches, [.. alternatives.Branches.SelectMany(branch => AnswerWithFilters(branch, @fixed))]),
                 Assignment assignment => [.. matches.Select(match => ValueOf(assignment.Value, match.SetItems(@fixed)) is RdfTerm value ? match.SetItem(assignment.Variable, value) : match)],
                 Minus minus => TakeAway(matches, [.. AnswerWithFilters(minus.Group, @fixed)]),
@@ -74,6 +76,30 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             .Where(second => second.All(pair => !first.TryGetValue(pair.Key, out RdfTerm? other) || other == pair.Value))
             .Select(second => first.SetItems(second))),
     ];
+
+    // Section 18.4: a link is a statement, ^ swaps the ends, | gives the matches of both sides, and / joins on a variable
+    // that is then taken out again. No match is merged with an equal one.
+    private List<Match> Follow(QuestionTerm subject, StandardPath path, QuestionTerm value, Match @fixed)
+    {
+        switch (path)
+        {
+            case StandardLink link:
+                return Find(new Pattern(subject, link.Property, value), @fixed);
+            case StandardInverse inverse:
+                return Follow(value, inverse.Path, subject, @fixed);
+            case StandardAlternative either:
+                return [.. Follow(subject, either.Left, value, @fixed), .. Follow(subject, either.Right, value, @fixed)];
+            case StandardSequence sequence:
+                Variable middle = new($"middle {++_middles}");
+                return
+                [
+                    .. Join(Follow(subject, sequence.First, middle, @fixed), Follow(middle, sequence.Second, value, @fixed))
+                        .Select(match => match.Remove(middle.Name)),
+                ];
+            default:
+                throw new NotSupportedException();
+        }
+    }
 
     private List<Match> Find(Pattern pattern, Match @fixed)
     {
@@ -320,6 +346,28 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
         _ => order >= 0,
     };
 }
+
+/// <summary>A statement with a path of properties, as the question writes it.</summary>
+internal sealed record PathPattern(QuestionTerm Subject, StandardPath Path, QuestionTerm Object) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => new[] { Subject, Object }.OfType<Variable>().Select(variable => variable.Name);
+}
+
+/// <summary>A path of SPARQL 1.1 section 9.</summary>
+internal abstract record StandardPath;
+
+/// <summary>One property.</summary>
+internal sealed record StandardLink(string Property) : StandardPath;
+
+/// <summary><c>^</c>.</summary>
+internal sealed record StandardInverse(StandardPath Path) : StandardPath;
+
+/// <summary><c>/</c>.</summary>
+internal sealed record StandardSequence(StandardPath First, StandardPath Second) : StandardPath;
+
+/// <summary><c>|</c>.</summary>
+internal sealed record StandardAlternative(StandardPath Left, StandardPath Right) : StandardPath;
 
 /// <summary>An answer has more digits than every database keeps, so there is nothing exact to compare with.</summary>
 internal sealed class InexactAnswerException : Exception;

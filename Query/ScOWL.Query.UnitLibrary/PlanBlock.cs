@@ -225,7 +225,7 @@ internal sealed class PlanBlock
             : value.Values.Sum(QuerySize.Of) > MostParts;
         if (isTooLarge)
         {
-            throw new QuestionException(assignment.Variable.Contains(' ')
+            throw new QuestionException(!OwnNames.IsWritten(assignment.Variable)
                 ? "A value that the question calculates is too large."
                 : $"The value that BIND gives ?{assignment.Variable} is too large.");
         }

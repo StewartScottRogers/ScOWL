@@ -38,6 +38,7 @@ public sealed class QuestionReviewTests
     [DataRow("SELECT (LCASE(?b) AS ?small) { ?a p:p ?b ; p:q 1 }")]
     [DataRow("SELECT ?a { ?a p:p ?b VALUES ?b { 1 2 } }")]
     [DataRow("SELECT ?a { ?a p:p ?b MINUS { ?a p:q ?b } }")]
+    [DataRow("SELECT ?a { ?a p:p/p:q ?path_1 }")]
     [DataRow("SELECT ?a { ?a p:p 1 FILTER NOT EXISTS { ?a p:q 1 } }")]
     public void FindDoubts_QuestionWithoutAMistake_HasNone(string question) =>
         Assert.IsEmpty(QuestionReview.FindDoubts(SparqlParser.Parse(Prefix + question)));
@@ -58,6 +59,17 @@ public sealed class QuestionReviewTests
         const string Question = "SELECT ?a ?b { ?a p:p ?b OPTIONAL { ?a p:q ?b MINUS { ?x p:q ?x } } }";
 
         Assert.StartsWith("MINUS shares no variable", QuestionReview.FindDoubts(SparqlParser.Parse(Prefix + Question)).Single());
+    }
+
+    [TestMethod]
+    public void FindDoubts_MinusAndExistsWithPaths_NameNoVariableOfThePaths()
+    {
+        const string Question = "SELECT ?a { ?a p:p/p:q ?b FILTER EXISTS { p:x p:p/p:q p:y } MINUS { ?x p:p/p:q ?y } }";
+
+        string[] doubts = [.. QuestionReview.FindDoubts(SparqlParser.Parse(Prefix + Question))];
+
+        Assert.AreEqual("MINUS shares no variable with what stands before it, so it takes nothing away. Inside it: ?x, ?y. Before it: ?a, ?b.", doubts[0]);
+        Assert.IsFalse(doubts.Any(doubt => doubt.Contains("path ", StringComparison.Ordinal)), string.Join(' ', doubts));
     }
 
     private const string Prefix = "PREFIX p: <http://example.com/> ";

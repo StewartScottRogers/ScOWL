@@ -7,7 +7,7 @@ namespace ScOWL.Query;
 
 /// <summary>
 /// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with
-/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, numbers and dates, IF, COALESCE, FILTER EXISTS and NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
+/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c>, paths with <c>/</c>, <c>^</c> and <c>|</c>, and functions for texts, numbers and dates, IF, COALESCE, FILTER EXISTS and NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
 /// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
@@ -20,6 +20,9 @@ public sealed class SparqlParser
     // Each sign puts what stands before it one level deeper, and .NET ends the process when a stack is full. That happens
     // at about 1,500 levels on Windows.
     private const int MostSigns = 500;
+
+    // A path is written once and followed for each value after it, so a short question could name millions of steps.
+    private const int MostPathSteps = 500;
 
     private static readonly string[] OtherForms = ["ASK", "CONSTRUCT", "DESCRIBE"];
     private static readonly string[] Updates = ["INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD", "WITH"];
@@ -84,6 +87,11 @@ public sealed class SparqlParser
     private readonly List<Assignment> _assignments = [];
     private int _nesting;
     private int _signs;
+    private int _pathSteps;
+    private int _pathVariables;
+
+    // A '?' after a property in a path starts a variable or stands for "zero or one". Only reading on tells which.
+    private string? _variableAfterPath;
 
     private SparqlParser(string text) =>
         _scanner = new TermScanner(text, BaseIri, (line, column, problem) => new QuestionException($"The question, line {line}, column {column}: {problem}"));
@@ -143,7 +151,7 @@ public sealed class SparqlParser
         }
 
         where = where with { Elements = [.. where.Elements, .. _assignments] };
-        IReadOnlyList<string> answers = named.Count > 0 ? named : where.Variables();
+        IReadOnlyList<string> answers = named.Count > 0 ? named : [.. where.Variables().Where(OwnNames.IsWritten)];
         return new Question(answers, _calculations, groupBy, isDistinct, where, groupFilters, order, offset, limit);
     }
 
@@ -229,8 +237,7 @@ public sealed class SparqlParser
             return variable.Name;
         }
 
-        // Nobody can write a name with a space, so it is never the name of another variable.
-        string name = $"value {_assignments.Count + 1}";
+        string name = OwnNames.OfValue(_assignments.Count + 1);
         _assignments.Add(new Assignment(name, value));
         return name;
     }
@@ -474,14 +481,146 @@ public sealed class SparqlParser
                 throw _scanner.Error("ScOWL does not support a variable as the property yet.");
             }
 
-            string predicate = _scanner.TryTakeTypeKeyword() ? Vocabulary.RdfType : _scanner.ReadIri().Value;
+            PropertyPath path = ReadPath();
             do
             {
-                elements.Add(new Pattern(subject, predicate, ReadTerm()));
+                // A plain property is one statement, which the question may make as often as it likes.
+                _pathSteps += path is PathLink ? 0 : path.Length;
+                if (_pathSteps > MostPathSteps)
+                {
+                    throw _scanner.Error($"the paths of the question have more than {MostPathSteps} steps.");
+                }
+
+                Follow(elements, subject, path, ReadObject());
             }
             while (_scanner.TryTake(","));
         }
         while (_scanner.TryTake(";"));
+    }
+
+    private QuestionTerm ReadObject()
+    {
+        string? read = _variableAfterPath;
+        _variableAfterPath = null;
+        return read is null ? ReadTerm() : new Variable(read);
+    }
+
+    // Reads a path of SPARQL 1.1 section 9.1, from its loosest parts, joined by |, to its tightest.
+    private PropertyPath ReadPath()
+    {
+        List<PropertyPath> choices = [ReadPathSequence()];
+        while (_variableAfterPath is null && _scanner.TryTake("|"))
+        {
+            choices.Add(ReadPathSequence());
+        }
+
+        return choices is [PropertyPath only] ? only : new PathChoice(choices);
+    }
+
+    private PropertyPath ReadPathSequence()
+    {
+        List<PropertyPath> steps = [ReadPathStep()];
+        while (_variableAfterPath is null && _scanner.TryTake("/"))
+        {
+            steps.Add(ReadPathStep());
+        }
+
+        return steps is [PropertyPath only] ? only : new PathSequence(steps);
+    }
+
+    private PropertyPath ReadPathStep()
+    {
+        bool isBackwards = _scanner.TryTake("^");
+        PropertyPath step;
+        if (_scanner.TryTake("("))
+        {
+            // Only a bracket nests. A plain property counts as no level.
+            if (++_nesting > DeepestNesting)
+            {
+                throw _scanner.Error($"brackets are nested more than {DeepestNesting} deep.");
+            }
+
+            step = ReadPath();
+            _nesting--;
+            if (_variableAfterPath is not null)
+            {
+                throw _scanner.Error($"expected ')' before ?{_variableAfterPath}.");
+            }
+
+            _scanner.Take(")");
+        }
+        else if (_scanner.Next == '!')
+        {
+            throw UnsupportedPath('!');
+        }
+        else
+        {
+            step = new PathLink(_scanner.TryTakeTypeKeyword() ? Vocabulary.RdfType : _scanner.ReadIri().Value);
+        }
+
+        RefuseRepetition();
+        return isBackwards ? new PathBackwards(step) : step;
+    }
+
+    private void RefuseRepetition()
+    {
+        // A '+' before a digit is the sign of a number.
+        if (_scanner.Next == '*' || (_scanner.Next == '+' && !_scanner.IsAtLiteral))
+        {
+            throw UnsupportedPath(_scanner.Next);
+        }
+
+        if (_scanner.Next == '?')
+        {
+            try
+            {
+                _variableAfterPath = _scanner.ReadVariable();
+            }
+            catch (QuestionException)
+            {
+                throw UnsupportedPath('?');
+            }
+        }
+    }
+
+    private Exception UnsupportedPath(char sign) =>
+        _scanner.Error($"ScOWL does not support a path with {sign} yet. It supports paths with /, ^ and |.");
+
+    // Rewrites a path into statements and UNION, as SPARQL 1.1 sections 18.2.2.4 and 18.4 define it. A match counts once
+    // for each way along the path, so the things passed on the way stay variables, and each side of a | a side of a UNION.
+    private void Follow(List<GroupElement> elements, QuestionTerm subject, PropertyPath path, QuestionTerm value)
+    {
+        switch (path)
+        {
+            case PathLink link:
+                elements.Add(new Pattern(subject, link.Property, value));
+                break;
+            case PathBackwards backwards:
+                Follow(elements, value, backwards.Path, subject);
+                break;
+            case PathSequence sequence:
+                QuestionTerm from = subject;
+                for (int place = 0; place < sequence.Steps.Count; place++)
+                {
+                    QuestionTerm to = place == sequence.Steps.Count - 1 ? value : new Variable(OwnNames.OfPath(++_pathVariables));
+                    Follow(elements, from, sequence.Steps[place], to);
+                    from = to;
+                }
+
+                break;
+            case PathChoice choice:
+                elements.Add(new Alternatives([.. choice.Paths.Select(side => GroupAlong(subject, side, value))]));
+                break;
+            default:
+                throw new NotSupportedException($"Unknown path {path.GetType().Name}.");
+        }
+    }
+
+    private Group GroupAlong(QuestionTerm subject, PropertyPath path, QuestionTerm value)
+    {
+        List<GroupElement> elements = [];
+        Follow(elements, subject, path, value);
+        return new Group(elements, []);
     }
 
     private void ReadFilter(List<MatchCondition> filters)
