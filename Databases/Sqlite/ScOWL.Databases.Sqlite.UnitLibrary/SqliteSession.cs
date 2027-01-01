@@ -51,6 +51,7 @@ internal sealed class SqliteSession : IDatabaseSession
     public DatabaseStatement Explain(RelationalQuery query)
     {
         SqlStatement statement = Write(query);
+        _connection.RefuseTooLarge(statement.Text);
         return new(statement.Text, statement.Parameters);
     }
 

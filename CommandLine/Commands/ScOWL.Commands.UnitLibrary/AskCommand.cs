@@ -51,8 +51,24 @@ public sealed class AskCommand(
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
         IEnumerable<IReadOnlyList<RdfTerm?>> answers = QuestionAnswerer.Answer(plan, session, invocation.Cancellation);
-        writer.Write(question.Variables, mostAnswers is int most ? Shorten(answers, most, invocation.Error) : answers);
+        if (mostAnswers is int most)
+        {
+            answers = Shorten(answers, most, invocation.Error);
+        }
+
+        // A database that refuses the question says so on the way to the first answer, so nothing is printed before that.
+        using IEnumerator<IReadOnlyList<RdfTerm?>> answer = answers.GetEnumerator();
+        writer.Write(question.Variables, answer.MoveNext() ? FromCurrent(answer) : []);
         return ScOWLExitCodes.Success;
+    }
+
+    private static IEnumerable<IReadOnlyList<RdfTerm?>> FromCurrent(IEnumerator<IReadOnlyList<RdfTerm?>> answer)
+    {
+        do
+        {
+            yield return answer.Current;
+        }
+        while (answer.MoveNext());
     }
 
     private static int? ReadMostAnswers(CommandOptions options)

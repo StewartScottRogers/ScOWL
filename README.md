@@ -236,7 +236,7 @@ Give a table to see only that one, as in `scowl coverage Customer`. Leaving some
 
 ### Seeing the SQL of a question
 
-`scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. The command is new in 0.4.0-preview.4.
+`scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. SQLite is also handed the SQL to prepare, so that a question too large for it is refused here too. The command is new in 0.4.0-preview.4.
 
 It also warns about mistakes that SPARQL allows: a misspelled variable, and a `MINUS` or `NOT EXISTS` that has no variable in common with the rest of the question. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
 

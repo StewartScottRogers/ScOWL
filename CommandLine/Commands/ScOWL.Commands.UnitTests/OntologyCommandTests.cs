@@ -194,6 +194,19 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow("csv")]
+    [DataRow("json")]
+    public void Ask_DatabaseRefusesTheQuestion_PrintsNothing(string format)
+    {
+        _database.Refusal = "No such table.";
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, Ask("--connection", "here", "--format", format, "--query", Query));
+
+        Assert.AreEqual(string.Empty, _output.ToString());
+        Assert.Contains("No such table.", _error.ToString());
+    }
+
+    [TestMethod]
     public void Ask_MostAnswers_SaysThatThereAreMore()
     {
         _database.Rows = [["1", "a"], ["2", "b"], ["3", "c"]];
@@ -511,6 +524,8 @@ public sealed class OntologyCommandTests
 
         public object?[][] Rows { get; set; } = [];
 
+        public string? Refusal { get; set; }
+
         public IReadOnlyList<DatabaseColumn> Columns { get; set; } = [];
 
         public IDatabaseSession Open(string connectionInformation)
@@ -528,7 +543,18 @@ public sealed class OntologyCommandTests
         public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
         {
             HasRun = true;
-            return Rows;
+            return Refusal is null ? Rows : Refuse();
+        }
+
+        // A database refuses when the first row is asked for, not when the query is handed over.
+        private IEnumerable<object?[]> Refuse()
+        {
+            foreach (object?[] row in Rows)
+            {
+                yield return row;
+            }
+
+            throw new DatabaseException(Refusal!);
         }
 
         public void Dispose() => IsDisposed = true;
