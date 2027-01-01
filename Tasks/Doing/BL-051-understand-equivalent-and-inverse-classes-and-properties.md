@@ -30,3 +30,4 @@ Gap GF-0001. With `rdfs:subClassOf` and `rdfs:subPropertyOf`, which work, this i
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: bcd4ac15 536e0b8d b7de7b2d 9bfeee2f.
