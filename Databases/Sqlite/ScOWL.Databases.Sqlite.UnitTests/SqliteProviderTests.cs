@@ -81,6 +81,26 @@ public sealed class SqliteProviderTests : ProviderContractTests, IDisposable
         Assert.AreEqual((written, TimeSpan.FromMinutes(minutes.Value)), (((DateTimeOffset)moment!).DateTime, ((DateTimeOffset)moment).Offset));
     }
 
+    [TestMethod]
+    [DataRow("Person", "Address", "whole")]
+    [DataRow("main", "Thing", "plain")]
+    public void Run_NameWithADot_TakesTheSchemaOfSqliteFirst(string schema, string name, string expected)
+    {
+        using TestFile dotted = new(
+            "CREATE TABLE \"Person.Address\" (Word TEXT)",
+            "INSERT INTO \"Person.Address\" VALUES ('whole')",
+            "CREATE TABLE Thing (Word TEXT)",
+            "INSERT INTO Thing VALUES ('plain')",
+            "CREATE TABLE \"main.Thing\" (Word TEXT)",
+            "INSERT INTO \"main.Thing\" VALUES ('whole')");
+        SelectBlock block = new([new TableUse(new TableName(schema, name), "t0")], [], [new ColumnSlot(new ColumnReference("t0", "Word"))]);
+        using IDatabaseSession session = Provider.Open(dotted.Path);
+
+        object? word = session.Run(new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null), CancellationToken.None).Single()[0];
+
+        Assert.AreEqual(expected, word);
+    }
+
     // SQLite keeps "PARENT" as it was written, and no column for a foreign key that names none.
     [TestMethod]
     public void ReadKeys_ForeignKeyWrittenInAnotherWay_HasTheRealNames()

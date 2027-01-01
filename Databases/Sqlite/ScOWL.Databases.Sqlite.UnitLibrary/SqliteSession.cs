@@ -33,6 +33,7 @@ internal sealed class SqliteSession : IDatabaseSession
     private readonly SqliteConnection _connection;
     private readonly DatabaseColumn[] _columns;
     private readonly ColumnKinds _kinds;
+    private readonly NameResolver _names;
 
     internal SqliteSession(SqliteConnection connection)
     {
@@ -41,6 +42,9 @@ internal sealed class SqliteSession : IDatabaseSession
             .Select(row => new DatabaseColumn(new TableName(null, (string)row[0]!), (string)row[1]!, (string)row[2]!))
             .ToArray();
         _kinds = new ColumnKinds(_columns);
+
+        // The file is the schema main to SQLite, so that main.Thing is the table Thing.
+        _names = new NameResolver(() => _columns.Select(column => (column.Table with { Schema = "main" }, true)));
     }
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns;
@@ -63,7 +67,7 @@ internal sealed class SqliteSession : IDatabaseSession
             .Select(row => row.Zip(kinds, ColumnKinds.Convert).ToArray());
     }
 
-    private SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(query, new SqliteDialect(_kinds));
+    private SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(_names.Resolve(query), new SqliteDialect(_kinds));
 
     public void Dispose() => _connection.Dispose();
 

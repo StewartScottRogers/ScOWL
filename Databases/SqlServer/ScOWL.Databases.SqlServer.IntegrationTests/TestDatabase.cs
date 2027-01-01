@@ -95,6 +95,10 @@ public static class TestDatabase
         "CREATE SYNONYM Renamed FOR Marked",
         "CREATE SCHEMA Person",
         "CREATE SCHEMA Sales",
+        "CREATE TABLE Person.Address (Word varchar(10))",
+        "INSERT Person.Address VALUES ('schema')",
+        "CREATE TABLE [Person.Address] (Word varchar(10))",
+        "INSERT [Person.Address] VALUES ('whole')",
 
         // The part of AdventureWorks that Samples/AdventureWorks describes, with rows of our own.
         "CREATE TABLE Person.Person (BusinessEntityID int PRIMARY KEY, LastName nvarchar(50) NOT NULL)",

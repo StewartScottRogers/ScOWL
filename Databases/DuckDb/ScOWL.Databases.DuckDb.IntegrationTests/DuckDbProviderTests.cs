@@ -17,6 +17,11 @@ public sealed class DuckDbProviderTests : ProviderContractTests
             (3, repeat('x', 10000), 300.25, -1, true, '2025-03-04', '2025-03-04')
         """,
         .. CreateTablesWithKeys(),
+        "CREATE SCHEMA Person",
+        "CREATE TABLE Person.Address (Word VARCHAR)",
+        "INSERT INTO Person.Address VALUES ('schema')",
+        "CREATE TABLE \"Person.Address\" (Word VARCHAR)",
+        "INSERT INTO \"Person.Address\" VALUES ('whole')",
         "CREATE TABLE Link (Whole BIGINT, Words VARCHAR, Portion DECIMAL(5,2), Moment TIMESTAMP, Exact TIMESTAMPTZ, Mark UUID)",
         """
         INSERT INTO Link VALUES
@@ -36,6 +41,9 @@ public sealed class DuckDbProviderTests : ProviderContractTests
             SharedFile.Value.Dispose();
         }
     }
+
+    [TestMethod]
+    public void Run_NameWithADot_TakesTheTableOfThatSchemaWhenBothAreThere() => Assert.AreEqual("schema", ReadPersonAddress());
 
     [TestMethod]
     public void Open_MissingFile_FailsAndCreatesNothing()

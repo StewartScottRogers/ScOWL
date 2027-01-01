@@ -7,26 +7,61 @@ namespace ScOWL.Databases.Sql;
 /// are two tables. Names made without quotes are in small letters in the first, and in capitals in the second. So an ontology that names <c>Sales.Customer</c> would
 /// find nothing. A name that is there exactly is always taken. Otherwise, one that differs only in capitals is taken,
 /// if there is only one.
+/// <para>
+/// A name such as <c>Person.Address</c> reads as a table in a schema. Where there is no such table, the whole of it is looked
+/// for as the name of one table. Only names that the database itself listed are taken in its place.
+/// </para>
 /// </summary>
-internal sealed class NameResolver(IReadOnlyList<VisibleColumn> columns)
+internal sealed class NameResolver
 {
-    private readonly ILookup<string, VisibleColumn> _byTable = columns.ToLookup(column => column.Column.Table.Name, StringComparer.OrdinalIgnoreCase);
+    private readonly Lazy<ILookup<string, (TableName Table, bool NeedsNoSchema)>> _tables;
+
+    // Null for a database that reads names in its own way, so that only whole names with a dot are looked for.
+    private readonly ILookup<string, VisibleColumn>? _columns;
+
+    internal NameResolver(IReadOnlyList<VisibleColumn> columns)
+        : this(() => columns.Select(column => (column.Column.Table, column.NeedsNoSchema))) =>
+        _columns = columns.ToLookup(column => column.Column.Table.Name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>For a database that finds names itself, whatever their capitals. It changes nothing but a whole name with a dot.</summary>
+    /// <param name="readTables">Lists the tables, each with whether it is found without its schema. Asked only when a name has a schema.</param>
+    internal NameResolver(Func<IEnumerable<(TableName Table, bool NeedsNoSchema)>> readTables) =>
+        _tables = new(() => readTables().Distinct().ToLookup(table => table.Table.Name, StringComparer.OrdinalIgnoreCase));
 
     internal RelationalQuery Resolve(RelationalQuery query) => query with { Blocks = [.. query.Blocks.Select(Resolve)] };
 
     internal TableName Resolve(TableName table)
     {
-        TableName[] candidates = _byTable[table.Name]
-            .Where(column => table.Schema is null ? column.NeedsNoSchema : IsSame(table.Schema, column.Column.Table.Schema!))
-            .Select(column => table.Schema is null ? new TableName(null, column.Column.Table.Name) : column.Column.Table)
-            .Distinct()
-            .ToArray();
-        return candidates.Contains(table) || candidates.Length != 1 ? table : candidates[0];
+        if (_columns is null && table.Schema is null)
+        {
+            return table;
+        }
+
+        TableName[] candidates = Find(table);
+        if (candidates.Length == 0 && table.Schema is not null)
+        {
+            TableName whole = new(null, table.ToString());
+            TableName[] called = Find(whole);
+            return called.Contains(whole) ? whole : called.Length == 1 ? called[0] : table;
+        }
+
+        return _columns is null || candidates.Contains(table) || candidates.Length != 1 ? table : candidates[0];
     }
+
+    private TableName[] Find(TableName table) => _tables.Value[table.Name]
+        .Where(found => table.Schema is null ? found.NeedsNoSchema : IsSame(table.Schema, found.Table.Schema!))
+        .Select(found => table.Schema is null ? new TableName(null, found.Table.Name) : found.Table)
+        .Distinct()
+        .ToArray();
 
     private string Resolve(TableName resolvedTable, string column)
     {
-        string[] candidates = _byTable[resolvedTable.Name]
+        if (_columns is null)
+        {
+            return column;
+        }
+
+        string[] candidates = _columns[resolvedTable.Name]
             .Where(candidate => resolvedTable.Schema is null ? candidate.NeedsNoSchema : candidate.Column.Table.Schema == resolvedTable.Schema)
             .Where(candidate => candidate.Column.Table.Name == resolvedTable.Name && IsSame(candidate.Column.Name, column))
             .Select(candidate => candidate.Column.Name)

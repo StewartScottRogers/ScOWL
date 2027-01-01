@@ -204,6 +204,8 @@ From MySQL and MariaDB, ScOWL reads only the tables of the database in `--connec
 
 Names are different: PostgreSQL usually keeps them in small letters, and Oracle and Firebird in capitals, so ScOWL finds `sales.customer` when your ontology says `Sales.Customer`.
 
+A dot in `rr:tableName` separates a schema from a name. Where the database has no such table in such a schema, but a table or view whose whole name is `Person.Address`, ScOWL reads that one. So the same ontology fits a SQLite or Firebird database that has no schema `Person`.
+
 ### Drafting a first ontology
 
 `scowl draft` reads the tables, columns and keys of a database, and writes an ontology with its links to them. It changes no file and no database. The command is new in 0.4.0-preview.4.

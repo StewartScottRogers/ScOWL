@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Databases/Sql, Databases, README.md]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-067: Find a table by its whole dotted name where there is no such schema
 
@@ -20,7 +20,7 @@ Asked by ScOWL-Wisdom through ScOWLy: ScOWL-Nest's Firebird and file databases h
 
 ## Acceptance criteria
 
-- [ ] A test finds a table named `Person.Address` when no table `Address` in a schema `Person` exists, and takes the schema's table when both exist.
+- [x] A test finds a table named `Person.Address` when no table `Address` in a schema `Person` exists, and takes the schema's table when both exist.
 
 ## Notes
 
@@ -28,3 +28,4 @@ Asked by ScOWL-Wisdom through ScOWLy: ScOWL-Nest's Firebird and file databases h
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: ee39d1fa.
+- 2027-01-01: Doing -> Done. A table whose whole name has a dot is found where there is no such schema and table.

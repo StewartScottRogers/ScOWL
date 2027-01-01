@@ -30,6 +30,45 @@ public sealed class NameResolverTests
     }
 
     [TestMethod]
+    [DataRow("sales", "customer", "sales", "customer")]
+    [DataRow("Person", "Address", null, "Person.Address")]
+    [DataRow("person", "ADDRESS", null, "Person.Address")]
+    [DataRow("Two", "Cases", "Two", "Cases")]
+    [DataRow("Other", "Schema", "Other", "Schema")]
+    public void Resolve_NameWithADot_IsAWholeNameOnlyWithoutSuchASchema(string schema, string name, string? expectedSchema, string expectedName)
+    {
+        VisibleColumn[] columns =
+        [
+            Column("sales", "customer", "id", false),
+            Column("public", "sales.customer", "id", true),
+            Column("public", "Person.Address", "id", true),
+            Column("public", "two.cases", "id", true),
+            Column("public", "TWO.CASES", "id", true),
+            Column("hidden", "Other.Schema", "id", false),
+        ];
+        NameResolver resolver = new(columns);
+
+        Assert.AreEqual(new TableName(expectedSchema, expectedName), resolver.Resolve(new TableName(schema, name)));
+    }
+
+    [TestMethod]
+    public void Resolve_OnlyForNamesWithADot_ChangesNothingElse()
+    {
+        int reads = 0;
+        NameResolver resolver = new(() =>
+        {
+            reads++;
+            return [(new TableName("dbo", "Person.Address"), true), (new TableName("Sales", "Store"), false), (new TableName("dbo", "Thing"), true)];
+        });
+
+        Assert.AreEqual(new TableName(null, "thing"), resolver.Resolve(new TableName(null, "thing")));
+        Assert.AreEqual(0, reads);
+        Assert.AreEqual(new TableName("sales", "STORE"), resolver.Resolve(new TableName("sales", "STORE")));
+        Assert.AreEqual(new TableName(null, "Person.Address"), resolver.Resolve(new TableName("Person", "Address")));
+        Assert.AreEqual(1, reads);
+    }
+
+    [TestMethod]
     public void Resolve_Query_ReachesEveryNameInIt()
     {
         TableName customer = new("Sales", "Customer");

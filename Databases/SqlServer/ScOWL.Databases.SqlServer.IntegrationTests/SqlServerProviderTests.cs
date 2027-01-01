@@ -10,6 +10,9 @@ public sealed class SqlServerProviderTests : ProviderContractTests
     protected override string ConnectionInformation => TestDatabase.ConnectionInformation;
 
     [TestMethod]
+    public void Run_NameWithADot_TakesTheTableOfThatSchemaWhenBothAreThere() => Assert.AreEqual("schema", ReadPersonAddress());
+
+    [TestMethod]
     public void Open_WrongDatabase_FailsWithoutRepeatingThePassword()
     {
         DatabaseException exception = Assert.ThrowsExactly<DatabaseException>(
