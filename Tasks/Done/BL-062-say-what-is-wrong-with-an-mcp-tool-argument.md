@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Hosts/Mcp]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-062: Say what is wrong with an MCP tool argument
 
@@ -20,8 +20,8 @@ Seen by the Gap Analyst: `"query": 5` answers "'query' is missing", and unknown 
 
 ## Acceptance criteria
 
-- [ ] A test shows a message that names the type that was expected.
-- [ ] A test shows that an unknown argument is refused by name.
+- [x] A test shows a message that names the type that was expected.
+- [x] A test shows that an unknown argument is refused by name.
 
 ## Notes
 
@@ -29,3 +29,4 @@ Seen by the Gap Analyst: `"query": 5` answers "'query' is missing", and unknown 
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 3af8801b 0e739adb.
+- 2027-01-01: Doing -> Done. An MCP tool now names an unknown argument and the type that it expected.
