@@ -1,9 +1,9 @@
 ---
 title: Many functions of SPARQL 1.1 are missing
-status: proposed
+status: accepted
 area: SPARQL
 severity: Medium
-tasks:
+tasks: BL-056
 ---
 
 Each gives "ScOWL does not support … yet", but the conversions, whose message is "expected AS and a name for the result".
