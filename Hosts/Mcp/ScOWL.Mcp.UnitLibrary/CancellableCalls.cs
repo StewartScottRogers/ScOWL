@@ -36,6 +36,21 @@ internal sealed class CancellableCalls
         return hasCall;
     }
 
+    /// <summary>Cancels every call that waits or runs.</summary>
+    /// <returns>Whether there was one.</returns>
+    internal bool CancelAll()
+    {
+        lock (_gate)
+        {
+            foreach (CancellationTokenSource call in _calls.Values)
+            {
+                call.Cancel();
+            }
+
+            return _calls.Count > 0;
+        }
+    }
+
     /// <summary>Finds what says that a call was cancelled.</summary>
     internal CancellationToken Find(JsonNode? id)
     {

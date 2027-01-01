@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Hosts, CommandLine]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-061: Stop the question on Ctrl+C and when the MCP input closes
 
@@ -20,8 +20,8 @@ Audit finding AF-0014 and gap GF-0014.
 
 ## Acceptance criteria
 
-- [ ] A test closes the input of the MCP server during a question, and the server ends.
-- [ ] A test shows that Ctrl+C cancels the question of `scowl ask`.
+- [x] A test closes the input of the MCP server during a question, and the server ends.
+- [x] A test shows that Ctrl+C cancels the question of `scowl ask`.
 
 ## Notes
 
@@ -29,3 +29,4 @@ Audit finding AF-0014 and gap GF-0014.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: d6d866f5 6596f1e5.
+- 2027-01-01: Doing -> Done. Ctrl+C on scowl and closing the input of scowl-mcp now stop the question.

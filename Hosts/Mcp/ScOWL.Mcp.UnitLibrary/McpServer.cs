@@ -20,6 +20,10 @@ public sealed class McpServer
     // Far longer than any question. Without a limit, one endless line takes all memory and ends the server.
     private const int LongestMessage = 4 * 1024 * 1024;
 
+    // A script ends the input right after its questions, so the tools get a moment. A client that shuts the server
+    // down kills it after about 2 seconds, and a killed server cannot stop anything in the database.
+    private static readonly TimeSpan TimeToFinish = TimeSpan.FromSeconds(1);
+
     private const int ParseError = -32700;
     private const int InvalidRequest = -32600;
     private const int UnknownMethod = -32601;
@@ -92,14 +96,18 @@ public sealed class McpServer
         ];
     }
 
-    /// <summary>Serves until the input ends.</summary>
+    /// <summary>Serves until the input ends. Tools that have not finished 1 second later are stopped, without an answer.</summary>
     /// <param name="commands">The ScOWL commands.</param>
     /// <param name="arguments">The ontology and database to serve, as <c>scowl ask</c> takes them.</param>
     /// <param name="input">The messages from the agent.</param>
     /// <param name="output">Where the answers go. Nothing else may be written there.</param>
     /// <param name="error">Where messages for people go.</param>
     /// <returns>The exit code.</returns>
-    public static int Run(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> arguments, TextReader input, TextWriter output, TextWriter error)
+    public static int Run(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> arguments, TextReader input, TextWriter output, TextWriter error) =>
+        Run(commands, arguments, input, output, error, TimeToFinish);
+
+    // A test that is about something else gives the tools all the time that they need, however busy the computer is.
+    internal static int Run(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> arguments, TextReader input, TextWriter output, TextWriter error, TimeSpan timeToFinish)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(arguments);
@@ -114,12 +122,12 @@ public sealed class McpServer
             return ScOWLExitCodes.UsageError;
         }
 
-        new McpServer(commands, arguments, output, error).Serve(input);
+        new McpServer(commands, arguments, output, error).Serve(input, timeToFinish);
         return ScOWLExitCodes.Success;
     }
 
     // A tool can take long, so tools have a thread of their own. This one goes on reading, to answer a ping or to stop a tool.
-    private void Serve(TextReader input)
+    private void Serve(TextReader input, TimeSpan timeToFinish)
     {
         using BlockingCollection<JsonNode> toolCalls = [];
         Thread tools = new(() =>
@@ -147,6 +155,11 @@ public sealed class McpServer
         }
 
         toolCalls.CompleteAdding();
+        if (!tools.Join(timeToFinish) && _calls.CancelAll())
+        {
+            _error.WriteLine("scowl-mcp: the input has ended, so the tools that have not finished are stopped.");
+        }
+
         tools.Join();
     }
 
@@ -288,6 +301,11 @@ public sealed class McpServer
 
             JsonObject parameters = message["params"] as JsonObject ?? [];
             cancellation = method == CancellableCalls.Method ? _calls.Find(id) : cancellation;
+            if (cancellation.IsCancellationRequested)
+            {
+                return null;
+            }
+
             JsonObject result = CreateResult(method, parameters, cancellation);
             return cancellation.IsCancellationRequested ? null : CreateAnswer(id, "result", result);
         }
