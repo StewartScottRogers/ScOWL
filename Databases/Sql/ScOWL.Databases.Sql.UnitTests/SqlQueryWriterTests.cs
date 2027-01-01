@@ -98,6 +98,19 @@ public sealed class SqlQueryWriterTests
         Assert.Contains($"t0.<Name> {expected} ?", statement.Text);
     }
 
+    // Oracle and Firebird turn a name that is not quoted into capitals, and then find no column of it.
+    [TestMethod]
+    public void Write_InnerQuery_NamesItsColumnsAsTheyAreRead()
+    {
+        TableUse inner = new(new TableName(null, "inner"), "t0") { Query = CreateQuery() };
+        SelectBlock block = new([inner], [], [new ColumnSlot(new ColumnReference("t0", "c0"))]);
+
+        string sql = Write(new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null)).Text;
+
+        Assert.Contains("q.s0 AS <c0>", sql);
+        Assert.Contains("t0.<c0> AS s0", sql);
+    }
+
     private static SqlStatement Write(RelationalQuery query) => SqlQueryWriter.Write(query, new PlainDialect());
 
     private static RelationalQuery CreateQuery(params Condition[] conditions) => new([CreateBlock(conditions)], [new SlotOutput(0)], null, [], false, [], 0, null);

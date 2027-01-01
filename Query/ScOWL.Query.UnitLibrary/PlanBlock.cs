@@ -46,7 +46,14 @@ internal sealed class PlanBlock
     internal string Branch { get; }
 
     /// <summary>Starts the blocks of a question.</summary>
-    internal static PlanBlock Start() => new([], [], new Dictionary<string, BoundTerm>(), string.Empty, []);
+    internal static PlanBlock Start() => Start([]);
+
+    /// <summary>Starts the blocks of an inner question, which shares the columns that are used with the one around it.</summary>
+    internal static PlanBlock Start(HashSet<(TableName Table, string Column, bool AsText)> columnUses) =>
+        new([], [], new Dictionary<string, BoundTerm>(), string.Empty, columnUses);
+
+    /// <summary>Gets the columns that the question uses, to hand to an inner question.</summary>
+    internal HashSet<(TableName Table, string Column, bool AsText)> ColumnUses => _columnUses;
 
     /// <summary>Gets the columns of numbers that the question compares, sorts or calculates with.</summary>
     internal IReadOnlyCollection<(TableName Table, string Column)> NumberColumns => ColumnsUsed(asText: false);
@@ -61,7 +68,11 @@ internal sealed class PlanBlock
         {
             if (term.Shape is LiteralShape { Language: null } shape && TermComparison.IsNumeric(shape.Datatype ?? term.KnownDatatype))
             {
-                _columnUses.UnionWith(term.Values.OfType<ColumnOperand>().Select(value => (TableOf(value.Column), value.Column.Column, false)));
+                // What an inner SELECT calculates is no column of a table.
+                _columnUses.UnionWith(term.Values.OfType<ColumnOperand>()
+                    .Select(value => OriginOf(value.Column))
+                    .OfType<(TableName Table, string Column)>()
+                    .Select(origin => (origin.Table, origin.Column, false)));
             }
         }
     }
@@ -72,7 +83,9 @@ internal sealed class PlanBlock
         switch (text)
         {
             case ColumnOperand value:
-                _columnUses.Add((TableOf(value.Column), value.Column.Column, true));
+                (TableName table, string column) = OriginOf(value.Column)
+                    ?? throw new QuestionException("ScOWL does not support xsd:string, or reading a number from a text, on what an inner SELECT calculates yet.");
+                _columnUses.Add((table, column, true));
                 break;
             case LetterCaseOperand letters:
                 UseAsText(letters.Text);
@@ -137,7 +150,20 @@ internal sealed class PlanBlock
         return canAgree ? next : null;
     }
 
-    internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
+    /// <summary>Finds the column of a table whose values a column holds, or null when an inner SELECT calculates them.</summary>
+    internal (TableName Table, string Column)? OriginOf(ColumnReference column) => RelationalQuery.OriginOf(_tables, column);
+
+    /// <summary>Joins the rows of an inner question. Each of its results has a value in every one of them.</summary>
+    internal PlanBlock? With(InnerSelect inner)
+    {
+        PlanBlock next = new(_tables, _conditions, _variables, Branch, _columnUses);
+        string alias = $"t{next._tables.Count}";
+        next._tables.Add(new TableUse(new TableName(null, "inner"), alias) { Query = inner.Query });
+        bool isPossible = inner.Results.All(result => next.Give(result.Name, new BoundTerm(
+            result.Shape,
+            [.. Enumerable.Range(result.FirstPosition, result.Count).Select(position => new ColumnOperand(new ColumnReference(alias, $"c{position}")))])));
+        return isPossible ? next : null;
+    }
 
     /// <summary>Makes a row of a table say what a pattern asks.</summary>
     /// <param name="mapping">Every link to the tables.</param>

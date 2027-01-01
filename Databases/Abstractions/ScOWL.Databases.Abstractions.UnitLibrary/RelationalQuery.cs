@@ -30,10 +30,53 @@ public sealed record RelationalQuery(
     /// <returns>The table and column, or null when the slot holds a number that no column gives.</returns>
     public (TableName Table, string Column)? ColumnOf(int slot) => Blocks[0].Slots[slot] switch
     {
-        ColumnSlot filled => (Blocks[0].Tables.First(use => use.Alias == filled.Column.Alias).Table, filled.Column.Column),
+        ColumnSlot filled => OriginOf(Blocks[0].Tables, filled.Column),
         EmptySlot empty => (empty.Table, empty.Column),
         _ => null,
     };
+
+    /// <summary>Finds what an inner query returns as the value of a slot.</summary>
+    /// <param name="slot">The slot's number, from 0.</param>
+    /// <returns>The inner query and what it returns, or null when the slot is not filled by an inner query.</returns>
+    public (RelationalQuery Query, Output Output)? InnerOf(int slot) =>
+        Blocks[0].Slots[slot] is ColumnSlot filled ? InnerOf(Blocks[0].Tables, filled.Column) : null;
+
+    /// <summary>Finds what an inner query returns as a column.</summary>
+    /// <param name="tables">The tables that the column's alias is one of. The first with it counts.</param>
+    /// <param name="column">The column.</param>
+    /// <returns>The inner query and what it returns, or null for a column of a table.</returns>
+    public static (RelationalQuery Query, Output Output)? InnerOf(IEnumerable<TableUse> tables, ColumnReference column)
+    {
+        ArgumentNullException.ThrowIfNull(tables);
+        ArgumentNullException.ThrowIfNull(column);
+        return tables.First(use => use.Alias == column.Alias).Query is RelationalQuery query
+            ? (query, query.Projection[int.Parse(column.Column.AsSpan(1), System.Globalization.CultureInfo.InvariantCulture)])
+            : null;
+    }
+
+    /// <summary>
+    /// Finds the column of a table whose values a column holds. That is the column itself, unless an inner query gives it.
+    /// </summary>
+    /// <param name="tables">The tables that the column's alias is one of. The first with it counts.</param>
+    /// <param name="column">The column.</param>
+    /// <returns>The table and column, or null when an inner query calculates the values.</returns>
+    public static (TableName Table, string Column)? OriginOf(IEnumerable<TableUse> tables, ColumnReference column)
+    {
+        ArgumentNullException.ThrowIfNull(tables);
+        ArgumentNullException.ThrowIfNull(column);
+        TableUse use = tables.First(item => item.Alias == column.Alias);
+        if (InnerOf([use], column) is not (RelationalQuery query, Output output))
+        {
+            return (use.Table, column.Column);
+        }
+
+        return output switch
+        {
+            SlotOutput plain => query.ColumnOf(plain.Slot),
+            AggregateOutput { Function: AggregateFunction.Minimum or AggregateFunction.Maximum } aggregate => query.ColumnOf(aggregate.Slot),
+            _ => null,
+        };
+    }
 }
 
 /// <summary>One alternative: tables joined by conditions that must all hold.</summary>
@@ -45,7 +88,14 @@ public sealed record SelectBlock(IReadOnlyList<TableUse> Tables, IReadOnlyList<C
 /// <summary>A table in a block. The same table can be there more than once.</summary>
 /// <param name="Table">The table.</param>
 /// <param name="Alias">Its name in this block: letters and digits only.</param>
-public sealed record TableUse(TableName Table, string Alias);
+public sealed record TableUse(TableName Table, string Alias)
+{
+    /// <summary>
+    /// Gets the query whose rows this is, instead of a table's. Its columns are <c>c0</c>, <c>c1</c> and so on, one for each
+    /// thing that it returns. It has no order, offset or limit. <see cref="Table"/> then names no table of the database.
+    /// </summary>
+    public RelationalQuery? Query { get; init; }
+}
 
 /// <summary>A column of a table in a block.</summary>
 /// <param name="Alias">The table's alias.</param>
@@ -98,7 +148,14 @@ public sealed record RowCountOutput : Output;
 /// <param name="Function">The calculation.</param>
 /// <param name="Slot">The slot's number, from 0.</param>
 /// <param name="IsDistinct">Whether equal values count once.</param>
-public sealed record AggregateOutput(AggregateFunction Function, int Slot, bool IsDistinct) : Output;
+public sealed record AggregateOutput(AggregateFunction Function, int Slot, bool IsDistinct) : Output
+{
+    /// <summary>
+    /// Gets a value indicating whether a total or an average without any value is 0 instead of null. An inner query needs
+    /// that, because the query around it compares what it returns.
+    /// </summary>
+    public bool IsZeroWhenEmpty { get; init; }
+}
 
 /// <summary>A calculation over many values.</summary>
 public enum AggregateFunction

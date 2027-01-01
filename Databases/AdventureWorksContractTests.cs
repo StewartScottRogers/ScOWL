@@ -53,6 +53,16 @@ public abstract class AdventureWorksContractTests
     }
 
     [TestMethod]
+    public void Ask_WhoOrderedForMoreThanTheAverageBuyer_ComparesWithATotalOfTotals()
+    {
+        const string Totals = "?o aw:placedBy ?c ; aw:total ?total . ?c aw:buyer ?b";
+
+        string[] answers = Ask($"SELECT ?name ?spent WHERE {{ {{ SELECT ?b (SUM(?total) AS ?spent) WHERE {{ {Totals} }} GROUP BY ?b }} {{ SELECT (AVG(?each) AS ?average) WHERE {{ {{ SELECT ?b (SUM(?total) AS ?each) WHERE {{ {Totals} }} GROUP BY ?b }} }} }} ?b aw:name ?name FILTER(?spent > ?average) }}");
+
+        CollectionAssert.AreEqual(new[] { "name,spent", "Bike World,1020.5" }, answers);
+    }
+
+    [TestMethod]
     public void Ask_HowManyParties_CountsAcrossTables()
     {
         CollectionAssert.AreEqual(new[] { "n", "3" }, Ask("SELECT (COUNT(*) AS ?n) WHERE { ?p a aw:Party }"));

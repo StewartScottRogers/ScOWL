@@ -77,6 +77,16 @@ public abstract record GroupElement
     public abstract IEnumerable<string> Variables();
 }
 
+/// <summary>
+/// A SELECT inside braces. It is answered by itself, and only what it selects is seen outside it.
+/// </summary>
+/// <param name="Question">The inner question.</param>
+public sealed record SubSelect(Question Question) : GroupElement
+{
+    /// <inheritdoc/>
+    public override IEnumerable<string> Variables() => Question.Variables;
+}
+
 /// <summary>A group that adds to a match where it fits, and otherwise leaves the match as it is.</summary>
 /// <param name="Group">The group.</param>
 public sealed record Optional(Group Group) : GroupElement

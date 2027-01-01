@@ -915,6 +915,25 @@ public abstract class ProviderContractTests
         return planner.Plan(SparqlParser.Parse($"PREFIX ex: <http://example.com/> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> {question}"));
     }
 
+    // Prices are 1.50, 20.00 and 300.25, and the first and last things are open.
+    [TestMethod]
+    [DataRow("SELECT ?total { { SELECT ?open (SUM(?p) AS ?total) { ?t ex:anyOpen ?open ; ex:price ?p } GROUP BY ?open } } ORDER BY ?total", "20 301.75")]
+    [DataRow("SELECT ?i { { SELECT (AVG(?p) AS ?average) { ?t ex:price ?p } } ?t ex:id ?i ; ex:price ?price FILTER(?price > ?average) }", "3")]
+    [DataRow("SELECT ?i { ?t ex:id ?i { SELECT ?t (MAX(?p) AS ?most) { ?t ex:price ?p } GROUP BY ?t } FILTER(?most > 10) } ORDER BY ?i", "2 3")]
+    [DataRow("SELECT (AVG(?n) AS ?a) { { SELECT ?open (COUNT(?t) AS ?n) { ?t ex:anyOpen ?open } GROUP BY ?open } }", "1.5")]
+    [DataRow("SELECT (SUM(?n) AS ?all) { { SELECT ?open (COUNT(*) AS ?n) { ?t ex:anyOpen ?open } GROUP BY ?open HAVING(COUNT(*) > 1) } }", "2")]
+    [DataRow("SELECT ?i { { SELECT (SUM(?p) AS ?none) { ?t ex:price ?p FILTER(?p > 1000) } } ?t ex:id ?i FILTER(?i > ?none) } ORDER BY ?i", "1 2 3")]
+    [DataRow("SELECT ?i { { SELECT DISTINCT ?t { ?t ex:price ?p FILTER(?p > 10) } } ?t ex:id ?i } ORDER BY ?i", "2 3")]
+    [DataRow("SELECT ?name { { SELECT DISTINCT ?t ?name { ?t ex:name ?name } } ?t ex:id 1 }", "Käse 'n' \"Co\"")]
+    public void Answer_SelectInsideAQuestion_IsAnsweredByItself(string question, string expected)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        string[] answers = Answers(session, question);
+
+        Assert.AreEqual(expected, string.Join(' ', answers.Select(answer => answer.Contains('.') ? Shorten(answer) : answer)));
+    }
+
     private static string[] Answers(IDatabaseSession session, string question) =>
         [.. QuestionAnswerer.Answer(PlanOfNotes(question), session, CancellationToken.None).Select(answer => ((Literal)answer[0]!).Text)];
 

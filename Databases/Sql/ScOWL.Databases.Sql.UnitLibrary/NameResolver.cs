@@ -80,12 +80,16 @@ internal sealed class NameResolver
 
     private SelectBlock Resolve(SelectBlock block)
     {
-        TableUse[] tables = [.. block.Tables.Select(use => use with { Table = Resolve(use.Table) })];
+        TableUse[] tables = [.. block.Tables.Select(ResolveUse)];
         return new SelectBlock(
             tables,
             [.. block.Conditions.Select(condition => Resolve(condition, tables))],
             [.. block.Slots.Select(slot => Resolve(slot, tables))]);
     }
+
+    private TableUse ResolveUse(TableUse use) => use.Query is null
+        ? use with { Table = Resolve(use.Table) }
+        : use with { Query = use.Query with { Blocks = [.. use.Query.Blocks.Select(Resolve)] } };
 
     private Slot Resolve(Slot slot, TableUse[] visible) => slot switch
     {
@@ -118,7 +122,7 @@ internal sealed class NameResolver
             case Not not:
                 return new Not(Resolve(not.Condition, visible));
             case NoneExist none:
-                TableUse[] inner = [.. none.Tables.Select(use => use with { Table = Resolve(use.Table) })];
+                TableUse[] inner = [.. none.Tables.Select(ResolveUse)];
 
                 // The inner tables come first, because their aliases hide the outer ones.
                 TableUse[] visibleInside = [.. inner, .. visible];
@@ -146,8 +150,12 @@ internal sealed class NameResolver
         _ => throw new NotSupportedException($"Unknown operand {operand.GetType().Name}."),
     };
 
-    private ColumnReference Resolve(ColumnReference column, TableUse[] visible) =>
-        column with { Column = Resolve(visible.First(use => use.Alias == column.Alias).Table, column.Column) };
+    // The columns of an inner query are named by ScOWL.
+    private ColumnReference Resolve(ColumnReference column, TableUse[] visible)
+    {
+        TableUse found = visible.First(use => use.Alias == column.Alias);
+        return found.Query is null ? column with { Column = Resolve(found.Table, column.Column) } : column;
+    }
 
     private static bool IsSame(string first, string second) => first.Equals(second, StringComparison.OrdinalIgnoreCase);
 }

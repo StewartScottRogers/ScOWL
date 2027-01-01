@@ -90,15 +90,17 @@ internal sealed class SqliteSession : IDatabaseSession
             AggregateOutput { Function: not AggregateFunction.Count } aggregate => aggregate.Slot,
             _ => null,
         };
+        // A count, which an average around an inner query must know to be a whole number.
         if (slot is null)
         {
-            return ColumnKind.AsStored;
+            return ColumnKind.Whole;
         }
 
         ColumnKind kind = query.Blocks[0].Slots[slot.Value] switch
         {
             NumberSlot { Number.Kind: NumberKind number } => KindOf(number),
             EmptyNumberSlot { Kind: NumberKind number } => KindOf(number),
+            _ when query.InnerOf(slot.Value) is (RelationalQuery inner, Output found) => KindOf(found, inner),
             _ => query.ColumnOf(slot.Value) is (TableName table, string column) ? _kinds.Find(table, column) : ColumnKind.AsStored,
         };
         bool isAverageOfWholeNumbers = kind == ColumnKind.Whole && output is AggregateOutput { Function: AggregateFunction.Average };
