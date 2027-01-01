@@ -49,6 +49,16 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
 
+    public bool HoldsTexts(TableName table, string column)
+    {
+        TableName resolved = Names.Resolve(table);
+        return IsText(Types.Find(resolved, Names.Resolve(resolved, column)));
+    }
+
+    private NameResolver Names => _names ??= new NameResolver([.. Columns.Select(column => new VisibleColumn(column.Column, column.NeedsNoSchema))]);
+
+    private ColumnTypes Types => _types ??= new ColumnTypes(Columns);
+
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
@@ -63,12 +73,11 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
 
     private (DatabaseStatement Statement, ColumnType[] Wanted, bool HasLongTexts) Write(RelationalQuery query)
     {
-        _names ??= new NameResolver([.. Columns.Select(column => new VisibleColumn(column.Column, column.NeedsNoSchema))]);
-        _types ??= new ColumnTypes(Columns);
-        RelationalQuery resolved = _names.Resolve(query);
-        bool hasLongTexts = resolved.Blocks.Any(block => block.Slots.Any(slot => IsLongText(slot, block, _types)));
-        SqlStatement statement = SqlQueryWriter.Write(resolved, new OracleDialect(_types, hasLongTexts));
-        ColumnType[] wanted = [.. resolved.Projection.Select(output => TypeOf(output, resolved, _types))];
+        ColumnTypes types = Types;
+        RelationalQuery resolved = Names.Resolve(query);
+        bool hasLongTexts = resolved.Blocks.Any(block => block.Slots.Any(slot => IsLongText(slot, block, types)));
+        SqlStatement statement = SqlQueryWriter.Write(resolved, new OracleDialect(types, hasLongTexts));
+        ColumnType[] wanted = [.. resolved.Projection.Select(output => TypeOf(output, resolved, types))];
 
         string text = hasLongTexts ? WriteLongTexts(statement.Text, wanted) : statement.Text;
         if (Encoding.UTF8.GetByteCount(text) > LongestStatement)

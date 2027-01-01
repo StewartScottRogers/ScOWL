@@ -33,6 +33,8 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
         .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
         .ToArray();
 
+    public bool HoldsTexts(TableName table, string column) => (_types ??= new ColumnTypes(ReadColumns())).HoldsTexts(Names.Resolve(table), column);
+
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 

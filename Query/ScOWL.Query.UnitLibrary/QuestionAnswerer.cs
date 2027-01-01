@@ -15,6 +15,7 @@ public static class QuestionAnswerer
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(session);
+        ThrowIfATextIsUsedAsANumber(plan, session);
         if (plan.Query is null)
         {
             return plan.AlwaysHasAnAnswer ? [[.. plan.Variables.Select(variable => variable.WhenEmpty)]] : [];
@@ -22,6 +23,26 @@ public static class QuestionAnswerer
 
         return session.Run(plan.Query, cancellationToken)
             .Select(row => (IReadOnlyList<RdfTerm?>)[.. plan.Variables.Select(variable => ReadTerm(variable, row))]);
+    }
+
+    /// <summary>
+    /// Refuses a question that a database would answer wrongly: one that compares, sorts or calculates with a column of texts
+    /// that the ontology files call numbers. As texts, 100 comes before 60, and as a number, a text can become 0.
+    /// </summary>
+    /// <param name="plan">The plan.</param>
+    /// <param name="session">The database.</param>
+    /// <exception cref="QuestionException">The question uses such a column. The message names it.</exception>
+    public static void ThrowIfATextIsUsedAsANumber(QuestionPlan plan, IDatabaseSession session)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(session);
+        foreach ((TableName table, string column) in plan.NumberColumns)
+        {
+            if (session.HoldsTexts(table, column))
+            {
+                throw new QuestionException($"The column {column} of the table {table} holds texts, but the ontology files say that it holds numbers. ScOWL does not compare, sort or calculate with it, because '100' would come before '60', and a text could count as 0. Give the column a number type, or link a view that turns its texts into numbers.");
+            }
+        }
     }
 
     private static RdfTerm? ReadTerm(AnswerVariable variable, IReadOnlyList<object?> row)

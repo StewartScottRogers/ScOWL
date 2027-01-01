@@ -15,6 +15,15 @@ public interface IDatabaseSession : IDisposable
     /// <returns>The columns.</returns>
     IReadOnlyList<DatabaseColumn> ReadColumns(IEnumerable<TableName> named) => ReadColumns();
 
+    /// <summary>
+    /// Tells whether a column holds texts, which the database compares and sorts letter by letter, so that 100 comes before
+    /// 60. It finds the column as a query would. A column that it does not find holds none.
+    /// </summary>
+    /// <param name="table">The table, as a mapping names it.</param>
+    /// <param name="column">The column, as a mapping names it.</param>
+    /// <returns>Whether it does.</returns>
+    bool HoldsTexts(TableName table, string column);
+
     /// <summary>Reads the primary keys and foreign keys of every table.</summary>
     /// <returns>The keys.</returns>
     DatabaseKeys ReadKeys();

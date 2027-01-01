@@ -25,10 +25,38 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         ArgumentNullException.ThrowIfNull(question);
         ThrowIfAVariableIsUnknown(question);
 
-        List<PlanBlock> blocks = Extend([PlanBlock.Empty], question.Where);
-        return blocks.Count == 0
-            ? CreateEmptyPlan(question)
-            : CreatePlan(question, blocks);
+        PlanBlock start = PlanBlock.Start();
+        List<PlanBlock> blocks = Extend([start], question.Where);
+        if (blocks.Count == 0)
+        {
+            return CreateEmptyPlan(question);
+        }
+
+        UseSortedNumbers(question, blocks);
+        return CreatePlan(question, blocks) with { NumberColumns = [.. start.NumberColumns] };
+    }
+
+    /// <summary>Lists the columns that the ontology files say hold numbers, whatever the database says.</summary>
+    /// <returns>The tables and columns, once each.</returns>
+    public IEnumerable<(TableName Table, string Column)> FindNumberColumns() => mapping.Tables
+        .SelectMany(map => map.Properties.Select(link => link.Value is ColumnValue { Language: null } value && TermComparison.IsNumeric(value.Datatype ?? FindDatatype(link.Property))
+            ? (map.Table, value.Column)
+            : ((TableName Table, string Column)?)null))
+        .OfType<(TableName Table, string Column)>()
+        .Distinct();
+
+    // Sorting, and every calculation but counting, needs the numbers themselves.
+    private static void UseSortedNumbers(Question question, List<PlanBlock> blocks)
+    {
+        string[] variables = [.. question.Order.Select(order => order.Variable)
+            .Concat(question.Calculations.Concat(question.GroupFilters.Select(filter => filter.Calculation))
+                .Where(calculation => calculation.Function != AggregateFunction.Count)
+                .Select(calculation => calculation.Variable)
+                .OfType<string>())];
+        foreach (PlanBlock block in blocks)
+        {
+            block.UseAsNumbers(variables.Select(block.Find).OfType<BoundTerm>());
+        }
     }
 
     private List<PlanBlock> Extend(List<PlanBlock> starts, Group group)

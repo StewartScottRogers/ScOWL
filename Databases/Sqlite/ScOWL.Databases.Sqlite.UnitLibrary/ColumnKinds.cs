@@ -7,16 +7,31 @@ namespace ScOWL.Databases.Sqlite;
 internal sealed class ColumnKinds
 {
     private readonly Dictionary<(string Table, string Column), ColumnKind> _kinds = [];
+    private readonly HashSet<(string Table, string Column)> _texts = [];
 
     internal ColumnKinds(IEnumerable<DatabaseColumn> columns)
     {
         foreach (DatabaseColumn column in columns)
         {
             _kinds[KeyOf(column.Table, column.Name)] = KindOf(column.DataType);
+            if (IsText(column.DataType))
+            {
+                _texts.Add(KeyOf(column.Table, column.Name));
+            }
         }
     }
 
     internal ColumnKind Find(TableName table, string column) => _kinds.GetValueOrDefault(KeyOf(table, column));
+
+    internal bool HoldsTexts(TableName table, string column) => _texts.Contains(KeyOf(table, column));
+
+    // SQLite's own rule for which columns keep what they get as a text.
+    private static bool IsText(string dataType)
+    {
+        string name = dataType.ToUpperInvariant();
+        return !name.Contains("INT", StringComparison.Ordinal)
+            && (name.Contains("CHAR", StringComparison.Ordinal) || name.Contains("CLOB", StringComparison.Ordinal) || name.Contains("TEXT", StringComparison.Ordinal));
+    }
 
     internal static ColumnKind KindOf(string dataType)
     {

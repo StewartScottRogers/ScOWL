@@ -7,7 +7,14 @@ namespace ScOWL.Query;
 /// <param name="Query">What to ask the database, or null when it is already certain that there is no answer.</param>
 /// <param name="Variables">How to read each variable of the answer from a row.</param>
 /// <param name="AlwaysHasAnAnswer">Whether there is one answer even when nothing matches, as for "how many".</param>
-public sealed record QuestionPlan(RelationalQuery? Query, IReadOnlyList<AnswerVariable> Variables, bool AlwaysHasAnAnswer);
+public sealed record QuestionPlan(RelationalQuery? Query, IReadOnlyList<AnswerVariable> Variables, bool AlwaysHasAnAnswer)
+{
+    /// <summary>
+    /// Gets the columns that the question compares, sorts or calculates with, and that the ontology files say hold numbers.
+    /// A database cannot answer rightly when one of them holds texts.
+    /// </summary>
+    public IReadOnlyList<(TableName Table, string Column)> NumberColumns { get; init; } = [];
+}
 
 /// <summary>A variable of the answer.</summary>
 /// <param name="Name">Its name.</param>

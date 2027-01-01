@@ -22,7 +22,7 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         OrExpression or => Truth.Or([.. or.Parts.Select(Judge)]),
         NotExpression not => Judge(not.Part).Opposite(),
         ExistsExpression exists => JudgeAbsence(absence!(exists.Group)).Opposite(),
-        ComparisonExpression comparison => JudgeValues([comparison.Left, comparison.Right], values => TermComparison.Compare(values[0], comparison.Operator, values[1])),
+        ComparisonExpression comparison => JudgeValues([comparison.Left, comparison.Right], values => Compare(values[0], comparison.Operator, values[1])),
         FunctionExpression { Function: QuestionFunction.HasValue } bound => Truth.Of(Evaluate(bound.Arguments[0])[0].Value is not null),
         FunctionExpression { Function: QuestionFunction.Contains } text => JudgeValues(text.Arguments, values => Match(TextPlace.Anywhere, values)),
         FunctionExpression { Function: QuestionFunction.StartsWith } text => JudgeValues(text.Arguments, values => Match(TextPlace.Start, values)),
@@ -31,6 +31,19 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         FunctionExpression { Function: QuestionFunction.FirstValue } first => JudgeFirst(first),
         _ => JudgeValues([expression], values => JudgeValue(values[0])),
     };
+
+    private Truth Compare(BoundTerm left, ComparisonOperator comparison, BoundTerm right)
+    {
+        Truth truth = TermComparison.Compare(left, comparison, right);
+
+        // A comparison with a text is an error whatever the column holds, so the database is not asked.
+        if (!Truth.IsNever(truth.Holds) || !Truth.IsNever(truth.Fails))
+        {
+            block.UseAsNumbers(left, right);
+        }
+
+        return truth;
+    }
 
     // EXISTS is the opposite of finding no match, and is never an error.
     private static Truth JudgeAbsence(Condition none) => new(none, Truth.OppositeOf(none));
@@ -44,9 +57,20 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         FunctionExpression { Function: QuestionFunction.Choose } choice => Choose(choice),
         FunctionExpression { Function: QuestionFunction.FirstValue } first => TakeFirst(first),
         FunctionExpression { Function: not (QuestionFunction.HasValue or QuestionFunction.Contains or QuestionFunction.StartsWith or QuestionFunction.EndsWith) } function =>
-            WorkOut(function.Arguments, values => [new Case(Truth.Always, Apply(function.Function, values))]),
+            WorkOut(function.Arguments, values => [new Case(Truth.Always, Apply(function.Function, UseNumbersOf(function.Function, values)))]),
         _ => throw new QuestionException("ScOWL can use a comparison, or a function that gives true or false, only as a condition in FILTER or IF."),
     };
+
+    // ABS and ROUND work on a number, and SUBSTR counts its places with numbers.
+    private IReadOnlyList<BoundTerm> UseNumbersOf(QuestionFunction function, IReadOnlyList<BoundTerm> values)
+    {
+        if (function is QuestionFunction.Absolute or QuestionFunction.Round or QuestionFunction.Substring)
+        {
+            block.UseAsNumbers(function == QuestionFunction.Substring ? values.Skip(1) : values);
+        }
+
+        return values;
+    }
 
     private static BoundTerm? Apply(QuestionFunction function, IReadOnlyList<BoundTerm> values) => function switch
     {
@@ -215,6 +239,11 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
     private IReadOnlyList<Case> Calculate(BoundTerm left, ArithmeticOperator operation, BoundTerm right)
     {
         BoundTerm? number = Arithmetic.Calculate(left, operation, right);
+        if (number is not null)
+        {
+            block.UseAsNumbers(left, right);
+        }
+
         if (number?.Values is not [ArithmeticOperand { Operator: ArithmeticOperator.Divide, Right: not ValueOperand and Operand divisor }])
         {
             return [new Case(Truth.Always, number)];

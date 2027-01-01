@@ -49,6 +49,8 @@ internal sealed class SqliteSession : IDatabaseSession
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns;
 
+    public bool HoldsTexts(TableName table, string column) => _kinds.HoldsTexts(_names.Resolve(table), column);
+
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(_connection.Query(PrimaryKeysQuery, [], CancellationToken.None), _connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
