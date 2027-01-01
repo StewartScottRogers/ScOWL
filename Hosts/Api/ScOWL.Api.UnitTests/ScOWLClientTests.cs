@@ -15,6 +15,37 @@ public sealed class ScOWLClientTests
     }
 
     [TestMethod]
+    public async Task RunAsync_ExplainATextValueWithoutReflection_ShowsTheSqlAndTheValue()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("scowl");
+        try
+        {
+            string ontology = Path.Combine(folder.FullName, "shop.ttl");
+            await File.WriteAllTextAsync(ontology, """
+                @prefix ex: <http://example.com/> . @prefix rr: <http://www.w3.org/ns/r2rml#> .
+                ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/{ID}" ] ;
+                    rr:predicateObjectMap [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ] ] .
+                """);
+
+            // An empty file is an empty SQLite database, and nothing is run in it.
+            string database = Path.Combine(folder.FullName, "shop.db");
+            await File.WriteAllBytesAsync(database, []);
+            const string Question = """SELECT ?s { ?s <http://example.com/name> ?name FILTER(?name = "Bill's \"Bikes\"\nHill") }""";
+
+            ScOWLResult result = await ScOWLClients.CreateDefault().RunAsync(
+                ["explain", "--ontology", ontology, "--database", "sqlite", "--connection", database, "--query", Question]);
+
+            Assert.AreEqual(ScOWLExitCodes.Success, result.ExitCode, result.StandardError);
+            Assert.Contains("SELECT", result.StandardOutput);
+            Assert.Contains("-- 1: \"Bill's \\\"Bikes\\\"\\nHill\"" + Environment.NewLine, result.StandardOutput);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
     public async Task RunAsync_UnknownCommand_ReturnsTheErrorInsteadOfThrowing()
     {
         ScOWLResult result = await ScOWLClients.CreateDefault().RunAsync(["nonsense"]);

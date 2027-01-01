@@ -21,9 +21,6 @@ public sealed class ExplainCommand(
     IReadOnlyList<IDatabaseProvider> providers,
     Func<string, string?> readVariable) : OntologyCommand(readers, files)
 {
-    // Writes a line break as \n, so that a value cannot end the comment it stands in and look like SQL.
-    private static readonly JsonSerializerOptions TextOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
     /// <inheritdoc/>
     public override string Name => "explain";
 
@@ -78,7 +75,9 @@ public sealed class ExplainCommand(
 
     private static string WriteValue(object value) => value switch
     {
-        string text => JsonSerializer.Serialize(text, TextOptions),
+        // Writes a line break as \n, so that a value cannot end the comment it stands in and look like SQL.
+        // JsonSerializer would need reflection, which file-based apps and programs published ahead of time turn off.
+        string text => $"\"{JsonEncodedText.Encode(text, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"",
         bool truth => truth ? "true" : "false",
         IFormattable other => other.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString()!,
