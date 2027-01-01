@@ -27,3 +27,4 @@ Found in the review of BL-051.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: f0bb5237.
