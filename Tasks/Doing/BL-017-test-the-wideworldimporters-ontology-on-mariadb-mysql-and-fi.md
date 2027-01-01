@@ -31,3 +31,5 @@ Gap/Findings/GF-0004. `Docs/Adding.md` says how a test project is made.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Blocked. Same cause as BL-016: schema-qualified tables on MariaDB, MySQL and Firebird.
+- 2027-01-01: Blocked -> Backlog. ScOWL 0.4.0-preview.8 fixes both causes (ScOWL #81 and #89).
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 8ba1aabf c6a7aa61 b8bee145 4eceb762.
