@@ -24,6 +24,35 @@ public sealed class PostgreSqlConnectionTests
         Assert.IsNull(serverFault);
     }
 
+    // It takes every thread of the shared pool, so no other test may run beside it.
+    [TestMethod]
+    [DoNotParallelize]
+    public void Open_NoFreeThreadInThePool_NeedsNone()
+    {
+        ThreadPool.GetMinThreads(out int fewest, out _);
+        ThreadPool.GetMaxThreads(out int most, out int mostForPorts);
+        // Never disposed: a thread that starts late still waits on it.
+        ManualResetEventSlim release = new();
+        int few = Math.Max(fewest, Environment.ProcessorCount);
+        try
+        {
+            Assert.IsTrue(ThreadPool.SetMaxThreads(few, mostForPorts));
+            for (int taken = 0; taken < few; taken++)
+            {
+                _ = ThreadPool.UnsafeQueueUserWorkItem(_ => release.Wait(), null);
+            }
+
+            Exception? serverFault = Serve(stream => stream.Write(Accepted), encrypts: true, port => Open(port, "require").Dispose());
+
+            Assert.IsNull(serverFault);
+        }
+        finally
+        {
+            release.Set();
+            _ = ThreadPool.SetMaxThreads(most, mostForPorts);
+        }
+    }
+
     [TestMethod]
     public void Open_CertificateNobodyKnows_IsRefusedWhenItMustBeValid()
     {
@@ -153,21 +182,28 @@ public sealed class PostgreSqlConnectionTests
     {
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
-        Task<Exception?> server = Task.Run(() =>
-        {
-            try
+
+        // A thread of its own. With Task.Run, the server waits for the shared pool, which other tests can fill
+        // for longer than the client waits for an answer.
+        Task<Exception?> server = Task.Factory.StartNew<Exception?>(
+            () =>
             {
-                using TcpClient client = listener.AcceptTcpClient();
-                using Stream stream = encrypts ? Encrypt(client.GetStream()) : client.GetStream();
-                ReadBody(stream);
-                behaviour(stream);
-                return null;
-            }
-            catch (Exception exception) when (exception is IOException or System.Security.Authentication.AuthenticationException)
-            {
-                return exception;
-            }
-        });
+                try
+                {
+                    using TcpClient client = listener.AcceptTcpClient();
+                    using Stream stream = encrypts ? Encrypt(client.GetStream()) : client.GetStream();
+                    ReadBody(stream);
+                    behaviour(stream);
+                    return null;
+                }
+                catch (Exception exception) when (exception is IOException or System.Security.Authentication.AuthenticationException)
+                {
+                    return exception;
+                }
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
 
         useClient(((IPEndPoint)listener.LocalEndpoint).Port);
         return server.GetAwaiter().GetResult();
