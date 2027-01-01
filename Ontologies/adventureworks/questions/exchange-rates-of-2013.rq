@@ -1,0 +1,7 @@
+# What were the lowest and highest end-of-day rates of the euro, the British pound and the yen in 2013?
+PREFIX aw: <http://example.com/adventureworks/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?currency (MIN(?value) AS ?lowest) (MAX(?value) AS ?highest) WHERE {
+  ?rate a aw:ExchangeRate ; aw:toCurrency ?currency ; aw:rateDate ?date ; aw:endOfDayRate ?value
+  FILTER(?currency IN ("EUR", "GBP", "JPY") && ?date >= "2013-01-01T00:00:00"^^xsd:dateTime && ?date < "2014-01-01T00:00:00"^^xsd:dateTime)
+} GROUP BY ?currency ORDER BY ?currency

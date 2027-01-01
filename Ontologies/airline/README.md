@@ -20,6 +20,7 @@ Three months of bookings and four of flights, about 11 million rows, from Postgr
 - **Cancelled flights have no trips,** so no passengers or income can be found through them.
 - **The data stops in the middle of things.** Flights are planned until the end of January 2026, but about half have not left yet. Those have no `air:departedAt`, and many of their trips have no boarding pass.
 - **5,428 of the 5,501 airports have no route.** Count flights, not airports.
+- **ScOWL cannot subtract one time from another,** so no question can say how late a flight left. Ask for both times.
 - A flight has each time twice: in UTC, and by the clock at the airport (`Local`). Do not take one from the other.
 - The data does not say in which currency the prices are.
 

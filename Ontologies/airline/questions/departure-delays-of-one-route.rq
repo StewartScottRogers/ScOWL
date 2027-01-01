@@ -1,0 +1,7 @@
+# When should the flights of route PG0168 have left in the first half of October 2025, and when did they, by the clock there?
+PREFIX air: <http://example.com/airline/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?scheduled ?departed WHERE {
+  ?flight air:routeNumber "PG0168" ; air:scheduledDepartureLocal ?scheduled ; air:departedAtLocal ?departed
+  FILTER(?scheduled >= "2025-10-01T00:00:00"^^xsd:dateTime && ?scheduled < "2025-10-16T00:00:00"^^xsd:dateTime)
+} ORDER BY ?scheduled
