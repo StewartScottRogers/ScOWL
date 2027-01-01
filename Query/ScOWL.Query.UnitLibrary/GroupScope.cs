@@ -6,10 +6,13 @@ namespace ScOWL.Query;
 /// </summary>
 /// <param name="Outer">The variables that groups around this one have before it.</param>
 /// <param name="ForFilters">The variables of the group just outside that filters here can use.</param>
-/// <param name="Fixed">The variables that already have one value here, because the group stands in NOT EXISTS.</param>
+/// <param name="Fixed">The variables that already have one value here, because the group stands in EXISTS or NOT EXISTS.</param>
 internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<string> ForFilters, IReadOnlySet<string> Fixed)
 {
     private static readonly IReadOnlySet<string> None = new HashSet<string>();
+
+    /// <summary>Gets the words before the innermost EXISTS or NOT EXISTS that this group stands in.</summary>
+    private string Test { get; init; } = string.Empty;
 
     /// <summary>Gets the variables outside the MINUS that this group stands in. Nothing in the group can see them.</summary>
     private IReadOnlySet<string> Hidden { get; init; } = None;
@@ -27,14 +30,14 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
             {
                 case Optional optional:
                     ThrowIfHidden(optional.Group, certain);
-                    new GroupScope(Union(Outer, possible), possible.ToHashSet(), Fixed) { Hidden = Hidden }.Visit(optional.Group);
+                    new GroupScope(Union(Outer, possible), possible.ToHashSet(), Fixed) { Hidden = Hidden, Test = Test }.Visit(optional.Group);
                     break;
                 case Minus minus:
                     ThrowIfMinusIsWrong(minus.Group, possible, certain);
-                    new GroupScope(None, None, None) { Hidden = Union(Union(Outer, possible), Hidden) }.Visit(minus.Group);
+                    new GroupScope(None, None, None) { Hidden = Union(Union(Outer, possible), Hidden), Test = Test }.Visit(minus.Group);
                     break;
                 case Alternatives alternatives:
-                    GroupScope inner = new(Union(Outer, possible), None, Fixed) { Hidden = Hidden };
+                    GroupScope inner = new(Union(Outer, possible), None, Fixed) { Hidden = Hidden, Test = Test };
                     HashSet<string>[] branches = alternatives.Branches.Select(inner.Visit).ToArray();
                     certain.UnionWith(branches.Aggregate((first, second) => [.. first.Intersect(second)]));
                     break;
@@ -42,6 +45,7 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
                     certain.UnionWith(values.CertainVariables());
                     break;
                 case Assignment assignment:
+                    ThrowIfExistsIsBuried(HasExists(assignment.Value));
                     ThrowIfAssignmentIsWrong(assignment, possible, certain);
                     break;
                 default:
@@ -53,6 +57,7 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         }
 
         HashSet<string> visible = Union(Union(possible, ForFilters), Fixed);
+        ThrowIfExistsIsBuried(group.Filters.OfType<Filter>().Any(filter => !IsCondition(filter.Expression)));
         foreach (string name in group.Filters.OfType<Filter>().SelectMany(filter => filter.Expression.Variables()))
         {
             ThrowIfNotVisible(name, visible);
@@ -62,10 +67,18 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
             }
         }
 
-        foreach (NotExists filter in group.Filters.OfType<NotExists>())
+        foreach ((Group tested, bool isNegated) in group.TestedGroups())
         {
-            ThrowIfHidden(filter.Group, visible);
-            new GroupScope(None, None, visible) { Hidden = Hidden }.Visit(filter.Group);
+            ThrowIfHidden(tested, visible);
+
+            // What has a value only outside these braces must not be replaced by it inside EXISTS.
+            foreach (string name in MentionedIn(tested).Where(name => visible.Contains(name) && !ForFilters.Contains(name)))
+            {
+                ThrowIfUncertainHere(name, certain);
+            }
+
+            // Names that stay outside are remembered, so that a group further inside cannot take them over.
+            new GroupScope(Outer.Except(visible).ToHashSet(), None, visible) { Hidden = Hidden, Test = isNegated ? "NOT EXISTS" : "EXISTS" }.Visit(tested);
         }
 
         return certain;
@@ -76,7 +89,7 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         string? replaced = MentionedIn(group).FirstOrDefault(Fixed.Contains);
         if (replaced is not null)
         {
-            throw new QuestionException($"MINUS inside NOT EXISTS cannot use ?{replaced} from outside the NOT EXISTS: by the SPARQL standard it would leave nothing out. Use NOT EXISTS instead of the MINUS.");
+            throw new QuestionException($"MINUS inside {Test} cannot use ?{replaced} from outside the {Test}: by the SPARQL standard it would leave nothing out. Use NOT EXISTS instead of the MINUS.");
         }
 
         foreach (string name in group.Variables().Where(before.Contains))
@@ -85,8 +98,38 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
         }
     }
 
+    // Whether EXISTS stands only where it says by itself whether the filter holds, or under !, && and ||.
+    private static bool IsCondition(Expression expression) => expression switch
+    {
+        ExistsExpression => true,
+        NotExpression not => IsCondition(not.Part),
+        AndExpression all => all.Parts.All(IsCondition),
+        OrExpression any => any.Parts.All(IsCondition),
+        _ => !HasExists(expression),
+    };
+
+    private static bool HasExists(Expression expression) => expression switch
+    {
+        ExistsExpression => true,
+        NotExpression not => HasExists(not.Part),
+        AndExpression all => all.Parts.Any(HasExists),
+        OrExpression any => any.Parts.Any(HasExists),
+        ComparisonExpression comparison => HasExists(comparison.Left) || HasExists(comparison.Right),
+        ArithmeticExpression arithmetic => HasExists(arithmetic.Left) || HasExists(arithmetic.Right),
+        FunctionExpression function => function.Arguments.Any(HasExists),
+        _ => false,
+    };
+
+    private static void ThrowIfExistsIsBuried(bool isBuried)
+    {
+        if (isBuried)
+        {
+            throw new QuestionException("ScOWL supports EXISTS and NOT EXISTS only in FILTER, by themselves or with !, && and ||. It cannot use them in BIND, SELECT, IF, COALESCE, a calculation, a comparison or a function yet.");
+        }
+    }
+
     // Every variable, also those that cannot get a value from the group.
-    private static IEnumerable<string> MentionedIn(Group group) => group.Elements
+    internal static IEnumerable<string> MentionedIn(Group group) => group.Elements
         .SelectMany(element => element switch
         {
             Optional optional => MentionedIn(optional.Group),
@@ -95,12 +138,8 @@ internal sealed record GroupScope(IReadOnlySet<string> Outer, IReadOnlySet<strin
             Assignment assignment => assignment.Value.Variables().Append(assignment.Variable),
             _ => element.Variables(),
         })
-        .Concat(group.Filters.SelectMany(filter => filter switch
-        {
-            NotExists absent => MentionedIn(absent.Group),
-            Filter expression => expression.Expression.Variables(),
-            _ => [],
-        }));
+        .Concat(group.Filters.OfType<Filter>().SelectMany(filter => filter.Expression.Variables()))
+        .Concat(group.TestedGroups().SelectMany(tested => MentionedIn(tested.Group)));
 
     private static HashSet<string> Union(IEnumerable<string> first, IEnumerable<string> second) => [.. first, .. second];
 

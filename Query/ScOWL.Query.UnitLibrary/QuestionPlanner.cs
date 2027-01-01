@@ -61,7 +61,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         {
             blocks = filter switch
             {
-                Filter expression => blocks.Select(block => block.With(expression)).OfType<PlanBlock>().ToList(),
+                Filter expression => blocks.Select(block => block.With(expression, tested => block.NoneOf(Extend([block], tested)))).OfType<PlanBlock>().ToList(),
                 NotExists absent => blocks.Select(block => block.WithoutAny(Extend([block], absent.Group))).ToList(),
                 _ => throw new NotSupportedException($"Unknown filter {filter.GetType().Name}."),
             };
@@ -99,7 +99,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
                 Alternatives alternatives => alternatives.Branches,
                 _ => Enumerable.Empty<Group>(),
             })
-            .Concat(group.Filters.OfType<NotExists>().Select(filter => filter.Group));
+            .Concat(group.TestedGroups().Select(tested => tested.Group));
         foreach (Group item in inner)
         {
             ThrowIfAGroupIsEmpty(item);

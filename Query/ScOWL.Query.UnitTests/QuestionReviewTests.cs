@@ -10,6 +10,8 @@ public sealed class QuestionReviewTests
     [DataRow("SELECT ?customer { ?customer p:p ?a . ?customer p:q ?a . ?cusotmer p:r ?a }", "?cusotmer is mentioned only once, and there is also ?customer.")]
     [DataRow("SELECT ?name { ?store p:p ?name . ?store p:q ?a . ?stroe p:r ?a }", "?stroe is mentioned only once, and there is also ?store.")]
     [DataRow("SELECT ?a { ?a p:p ?b FILTER NOT EXISTS { ?x p:q 1 } }", "NOT EXISTS shares no variable with what stands outside it, so it keeps every match or none. Inside it: ?x. Outside it: ?a, ?b.")]
+    [DataRow("SELECT ?a { ?a p:p ?b FILTER(!EXISTS { ?x p:q 1 }) }", "NOT EXISTS shares no variable with what stands outside it, so it keeps every match or none. Inside it: ?x. Outside it: ?a, ?b.")]
+    [DataRow("SELECT ?a { ?a p:p ?b FILTER(EXISTS { ?x p:q 1 } || ?b = 1) }", "EXISTS shares no variable with what stands outside it, so it is true of every match or of none. Inside it: ?x. Outside it: ?a, ?b.")]
     [DataRow("SELECT ?name { ?Store p:p ?name . ?store p:q ?a . ?store p:r ?a }", "?Store is mentioned only once, and there is also ?store.")]
     public void FindDoubts_ProbableMistake_IsNamed(string question, string expected)
     {
@@ -23,6 +25,7 @@ public sealed class QuestionReviewTests
     [DataRow("SELECT ?name { ?order p:p ?name . ?name p:q ?order2 }")]
     [DataRow("SELECT ?a { ?a p:p ?b OPTIONAL { ?x p:q ?b } }")]
     [DataRow("SELECT ?a { ?a p:p ?b FILTER NOT EXISTS { ?x p:q ?a } }")]
+    [DataRow("SELECT ?a { ?a p:p ?b FILTER EXISTS { ?x p:q ?a } }")]
     [DataRow("SELECT ?a { ?a p:p ?b FILTER NOT EXISTS { ?x p:q ?y FILTER(?y > ?b) } }")]
     [DataRow("SELECT ?a { ?a p:p ?b FILTER NOT EXISTS { ?a p:q ?x FILTER NOT EXISTS { ?b p:q ?y } } }")]
     [DataRow("SELECT ?a { ?a p:p ?b OPTIONAL { ?b p:q ?c FILTER NOT EXISTS { ?a p:q 1 } } }")]

@@ -596,6 +596,15 @@ public sealed class QuestionPlannerTests
         Assert.Contains(new Comparison(new ColumnOperand(new("t0", "SID")), ComparisonOperator.Equal, new ColumnOperand(new("t1", "SID"))), absent.Conditions);
     }
 
+    [TestMethod]
+    public void Plan_Exists_AsksForARowOfAnotherTable()
+    {
+        SelectBlock block = Plan("SELECT ?s { ?s ex:size ?n FILTER EXISTS { ?s ex:motto ?m } }").Query!.Blocks.Single();
+
+        NoneExist absent = (NoneExist)block.Conditions.OfType<Not>().Single().Condition;
+        Assert.AreEqual("Store", absent.Tables.Single().Table.Name);
+    }
+
     // NOT EXISTS would leave out everything in the first of these. The others share a variable that has no value on one of the sides,
     // that only a group around the MINUS knows, or that can never be the same.
     [TestMethod]
@@ -675,6 +684,19 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER NOT EXISTS { ?s ex:motto ?m MINUS { ?s ex:note ?o } } }", "MINUS inside NOT EXISTS cannot use ?s")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } MINUS { ?x2 ex:size ?x } } }", "may have none inside")]
     [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n BIND(?x AS ?y) } }", "Move the BIND below")]
+    [DataRow("SELECT ?n { ?s ex:size ?n BIND(EXISTS { ?s ex:motto ?m } AS ?b) }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT (EXISTS { ?s ex:motto ?m } AS ?b) { ?s ex:size ?n }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT (SUM(IF(EXISTS { ?s ex:motto ?m }, 1, 0)) AS ?b) { ?s ex:size ?n }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(IF(EXISTS { ?s ex:motto ?m }, true, false)) }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(COALESCE(NOT EXISTS { ?s ex:motto ?m })) }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(EXISTS { ?s ex:motto ?m } = true) }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER(!(?n + EXISTS { ?s ex:motto ?m } > 1)) }", "EXISTS and NOT EXISTS only in FILTER")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER EXISTS { ?s ex:motto ?m MINUS { ?s ex:note ?o } } }", "MINUS inside EXISTS cannot use ?s")]
+    [DataRow("SELECT ?n { ?s ex:size ?n FILTER EXISTS { } }", "not in OPTIONAL, MINUS, BIND or VALUES")]
+    [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER EXISTS { ?s ex:size ?x } } }", "may have none inside")]
+    [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER NOT EXISTS { ?s ex:size ?x } } }", "may have none inside")]
+    [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n FILTER EXISTS { ?s a ex:Store FILTER EXISTS { ?s ex:size ?x } } } }", "?x is used in an inner group and outside it")]
+    [DataRow("SELECT * { ?s ex:size ?x { ?s ex:note ?n FILTER NOT EXISTS { ?s a ex:Store FILTER NOT EXISTS { ?s ex:size ?x } } } }", "?x is used in an inner group and outside it")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } FILTER(?x > 1) } }", "may have none inside")]
     [DataRow("SELECT * { ?s ex:size ?x { { ?s ex:note ?n } UNION { ?s ex:size ?x } BIND(?x AS ?y) } }", "may have none inside")]
     [DataRow("SELECT (MAX(?k) AS ?m) { ?s ex:size ?x BIND(1 AS ?k) }", "Only COUNT works on it")]

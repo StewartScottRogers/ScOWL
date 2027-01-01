@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Query]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-052: Answer FILTER EXISTS
 
@@ -20,9 +20,9 @@ Gap GF-0003. `FILTER NOT EXISTS` works already.
 
 ## Acceptance criteria
 
-- [ ] Tests answer `FILTER EXISTS`, alone and with `!`, `&&` and `||`, or refuse the combination by name.
-- [ ] `RandomQuestionTests` asks it.
-- [ ] The README says what now works.
+- [x] Tests answer `FILTER EXISTS`, alone and with `!`, `&&` and `||`, or refuse the combination by name.
+- [x] `RandomQuestionTests` asks it.
+- [x] The README says what now works.
 
 ## Notes
 
@@ -30,3 +30,4 @@ Gap GF-0003. `FILTER NOT EXISTS` works already.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 05636b1a 317e547a bb1bf696.
+- 2027-01-01: Doing -> Done. FILTER EXISTS is answered, and NOT EXISTS forms that could answer wrongly are refused.

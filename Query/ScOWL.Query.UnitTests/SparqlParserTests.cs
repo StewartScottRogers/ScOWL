@@ -63,6 +63,17 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    public void Parse_Exists_IsAnExpression()
+    {
+        Question question = SparqlParser.Parse("SELECT * { ?a <p:p> ?b FILTER EXISTS { ?a <p:q> ?c } FILTER(!EXISTS { ?a <p:r> ?d } || ?b = 1) }");
+
+        Filter[] filters = [.. question.Where.Filters.Cast<Filter>()];
+        Assert.IsInstanceOfType<ExistsExpression>(filters[0].Expression);
+        Assert.IsInstanceOfType<ExistsExpression>(((NotExpression)((OrExpression)filters[1].Expression).Parts[0]).Part);
+        CollectionAssert.AreEqual(new[] { "a", "b" }, question.Variables.ToArray());
+    }
+
+    [TestMethod]
     public void Parse_Minus_GivesNoVariablesToTheAnswer()
     {
         Question question = SparqlParser.Parse("SELECT * { ?a <p:p> ?b MINUS { ?a <p:q> ?c } . ?b <p:r> ?d }");
@@ -205,7 +216,13 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY 1", "expected a variable to group by")]
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER ?s = 1 }", "expected '('")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(COUNT(*) > 1 || COUNT(*) < 5)", "does not support || in HAVING")]
-    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER EXISTS { ?s <p:q> 1 } }", "does not support EXISTS")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(NOT ?o) }", "expected EXISTS after NOT")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(EXISTS { ?s <p:q> 1 })", "does not support EXISTS in HAVING")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(NOT EXISTS { ?s <p:q> 1 })", "does not support EXISTS in HAVING")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER BY EXISTS { ?s <p:q> 1 }", "does not support EXISTS in ORDER BY")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER BY DESC(EXISTS { ?s <p:q> 1 })", "does not support EXISTS in ORDER BY")]
+    [DataRow("SELECT (?o AS ?x) { ?s <p:p> ?o FILTER EXISTS { ?s <p:q> ?x } }", "SELECT cannot give ?x a value")]
+    [DataRow("SELECT (?o AS ?x) { ?s <p:p> ?o FILTER NOT EXISTS { ?s <p:q> ?x } }", "SELECT cannot give ?x a value")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(CEIL(?o) > 1) }", "does not support CEIL")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(SUBSTR(?o) = 'a') }", "SUBSTR needs 2 or 3 in its brackets, not 1")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(IF(?o, 1) = 1) }", "IF needs 3")]

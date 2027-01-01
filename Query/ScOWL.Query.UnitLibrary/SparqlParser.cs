@@ -7,7 +7,7 @@ namespace ScOWL.Query;
 
 /// <summary>
 /// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with
-/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, numbers and dates, IF, COALESCE, FILTER NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
+/// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c> and functions for texts, numbers and dates, IF, COALESCE, FILTER EXISTS and NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
 /// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
 public sealed class SparqlParser
@@ -69,7 +69,7 @@ public sealed class SparqlParser
 
     private static readonly string[] OtherFunctions =
     [
-        "EXISTS", "NOT", "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
+        "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
         "REPLACE", "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
         "CEIL", "FLOOR", "RAND", "NOW", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
         "MD5", "SHA1", "SHA256", "SHA384", "SHA512", "COUNT", "SUM", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT",
@@ -132,6 +132,14 @@ public sealed class SparqlParser
         if (!_scanner.IsAtEnd)
         {
             throw _scanner.Error("expected the question to end here.");
+        }
+
+        // SELECT works out its values after the filters. Here they are worked out before, which a FILTER must not notice.
+        string? early = GroupScope.MentionedIn(new Group([], where.Filters))
+            .FirstOrDefault(name => _assignments.Any(assignment => assignment.Variable == name));
+        if (early is not null)
+        {
+            throw _scanner.Error($"SELECT cannot give ?{early} a value, because a FILTER in the question already uses that name. Choose another name after AS.");
         }
 
         where = where with { Elements = [.. where.Elements, .. _assignments] };
@@ -238,6 +246,7 @@ public sealed class SparqlParser
         _scanner.Take("(");
         do
         {
+            RefuseExists("HAVING");
             Calculation calculation = IsAtVariable() ? FindCalculation(_scanner.ReadVariable()) : ReadUnnamedCalculation();
             ComparisonOperator comparison = ReadOperator();
             if (!_scanner.IsAtLiteral)
@@ -263,6 +272,20 @@ public sealed class SparqlParser
         if (_scanner.TryTake("||"))
         {
             throw _scanner.Error("ScOWL does not support || in HAVING yet.");
+        }
+    }
+
+    private void RefuseExists(string place)
+    {
+        bool isNegated = _scanner.TryTakeKeyword("NOT");
+        if (_scanner.TryTakeKeyword("EXISTS"))
+        {
+            throw _scanner.Error($"ScOWL does not support EXISTS in {place}.");
+        }
+
+        if (isNegated)
+        {
+            throw _scanner.Error($"expected EXISTS after NOT, which ScOWL does not support in {place}.");
         }
     }
 
@@ -635,6 +658,16 @@ public sealed class SparqlParser
 
     private Expression? TryReadFunction()
     {
+        if (_scanner.TryTakeKeyword("EXISTS"))
+        {
+            return new ExistsExpression(ReadGroup());
+        }
+
+        if (_scanner.TryTakeKeyword("NOT"))
+        {
+            return _scanner.TryTakeKeyword("EXISTS") ? new NotExpression(new ExistsExpression(ReadGroup())) : throw _scanner.Error("expected EXISTS after NOT.");
+        }
+
         Refuse(OtherFunctions);
         if (_scanner.TryTakeKeyword("REGEX"))
         {
@@ -742,10 +775,12 @@ public sealed class SparqlParser
 
         while (true)
         {
+            RefuseExists("ORDER BY");
             bool isDescending = _scanner.TryTakeKeyword("DESC");
             if (isDescending || _scanner.TryTakeKeyword("ASC"))
             {
                 _scanner.Take("(");
+                RefuseExists("ORDER BY");
                 order.Add(new VariableOrder(_scanner.ReadVariable(), isDescending));
                 _scanner.Take(")");
             }

@@ -8,7 +8,8 @@ namespace ScOWL.Query;
 
 /// <summary>Works out what an expression means in one block, where it is certain which variables have a value, and of which kind.</summary>
 /// <param name="block">The block.</param>
-internal sealed class ExpressionReader(PlanBlock block)
+/// <param name="absence">What holds where a group of EXISTS has no match. Only a FILTER can have EXISTS.</param>
+internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? absence = null)
 {
     // Each IF inside another multiplies the cases and what must hold for them. No useful question comes near these.
     private const int MostCases = 100;
@@ -20,6 +21,7 @@ internal sealed class ExpressionReader(PlanBlock block)
         AndExpression and => Truth.And([.. and.Parts.Select(Judge)]),
         OrExpression or => Truth.Or([.. or.Parts.Select(Judge)]),
         NotExpression not => Judge(not.Part).Opposite(),
+        ExistsExpression exists => JudgeAbsence(absence!(exists.Group)).Opposite(),
         ComparisonExpression comparison => JudgeValues([comparison.Left, comparison.Right], values => TermComparison.Compare(values[0], comparison.Operator, values[1])),
         FunctionExpression { Function: QuestionFunction.HasValue } bound => Truth.Of(Evaluate(bound.Arguments[0])[0].Value is not null),
         FunctionExpression { Function: QuestionFunction.Contains } text => JudgeValues(text.Arguments, values => Match(TextPlace.Anywhere, values)),
@@ -29,6 +31,9 @@ internal sealed class ExpressionReader(PlanBlock block)
         FunctionExpression { Function: QuestionFunction.FirstValue } first => JudgeFirst(first),
         _ => JudgeValues([expression], values => JudgeValue(values[0])),
     };
+
+    // EXISTS is the opposite of finding no match, and is never an error.
+    private static Truth JudgeAbsence(Condition none) => new(none, Truth.OppositeOf(none));
 
     /// <summary>Finds the values of an expression, and when it has each of them. There is at least one case.</summary>
     internal IReadOnlyList<Case> Evaluate(Expression expression) => expression switch
