@@ -102,6 +102,20 @@ public sealed class McpServerTests
     }
 
     [TestMethod]
+    public void ToolsCall_SucceedingWithWarnings_KeepsThemApartFromTheAnswer()
+    {
+        JsonArray content = (JsonArray)Call("draft", """{"base":"warn"}""")["content"]!;
+
+        Assert.HasCount(2, content);
+        Assert.AreEqual("--database|db|--connection|here|--base|warn", (string?)content[0]!["text"]);
+        Assert.AreEqual("warning: something is left out", (string?)content[1]!["text"]);
+    }
+
+    [TestMethod]
+    public void ToolsCall_SucceedingWithoutWarnings_HasOneBlock() =>
+        Assert.HasCount(1, (JsonArray)Call("draft", "{}")["content"]!);
+
+    [TestMethod]
     public void ToolsCall_MissingQuery_IsAnErrorResult()
     {
         Assert.IsTrue((bool)Call("ask", "{}")["isError"]!);
@@ -285,6 +299,9 @@ public sealed class McpServerTests
                 case "fail":
                     invocation.Error.Write("it failed");
                     return ScOWLExitCodes.Failure;
+                case "warn":
+                    invocation.Error.Write("warning: something is left out");
+                    goto default;
                 default:
                     invocation.Output.Write(string.Join('|', invocation.Arguments));
                     return ScOWLExitCodes.Success;
