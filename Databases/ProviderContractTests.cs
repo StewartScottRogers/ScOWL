@@ -63,6 +63,9 @@ public abstract class ProviderContractTests
     /// <summary>Gets whether the database reads numbers from texts. One that does not must refuse such a question.</summary>
     protected virtual bool ConvertsTexts => true;
 
+    /// <summary>Whether it can also make a number with digits after the point of one.</summary>
+    protected virtual bool ConvertsTextsToDecimals => ConvertsTexts;
+
     /// <summary>Gets the provider.</summary>
     protected abstract IDatabaseProvider Provider { get; }
 
@@ -864,7 +867,7 @@ public abstract class ProviderContractTests
     {
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
         QuestionPlan plan = PlanOfNotes($"SELECT ({datatype}({text}) AS ?v) {{ ?n ex:textId 1 ; ex:text ?w }}");
-        if (!ConvertsTexts)
+        if (datatype == "xsd:decimal" ? !ConvertsTextsToDecimals : !ConvertsTexts)
         {
             DatabaseException refusal = Assert.ThrowsExactly<DatabaseException>(() => QuestionAnswerer.Answer(plan, session, CancellationToken.None).ToArray());
             Assert.Contains($"cannot convert a text from the database to {datatype}", refusal.Message);

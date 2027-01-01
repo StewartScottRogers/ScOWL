@@ -76,6 +76,9 @@ public abstract class RandomQuestionContractTests
     /// <summary>Gets whether the database reads numbers from texts. One that does not must refuse such a question.</summary>
     protected virtual bool ConvertsTexts => true;
 
+    /// <summary>Whether it can also make an xsd:decimal of one.</summary>
+    protected virtual bool ConvertsTextsToDecimals => ConvertsTexts;
+
     /// <summary>Connects to a database in which <see cref="Statements"/> have run.</summary>
     /// <returns>The session.</returns>
     protected abstract IDatabaseSession Open();
@@ -117,6 +120,10 @@ public abstract class RandomQuestionContractTests
             Questions / 5,
             Questions / 20);
     }
+
+    private bool IsRefusedConversion(DatabaseException exception) =>
+        exception.Message.StartsWith("ScOWL cannot convert a text", StringComparison.Ordinal)
+        && (!ConvertsTexts || (!ConvertsTextsToDecimals && exception.Message.Contains("to xsd:decimal", StringComparison.Ordinal)));
 
     private void AskRandomQuestions(Func<Group> create, int fewestAnswered, int fewestWithMatches)
     {
@@ -168,7 +175,7 @@ public abstract class RandomQuestionContractTests
                 tooLarge++;
                 continue;
             }
-            catch (DatabaseException exception) when (!ConvertsTexts && exception.Message.StartsWith("ScOWL cannot convert a text", StringComparison.Ordinal))
+            catch (DatabaseException exception) when (IsRefusedConversion(exception))
             {
                 continue;
             }

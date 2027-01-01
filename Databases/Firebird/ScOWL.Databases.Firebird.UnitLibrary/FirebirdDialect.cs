@@ -158,7 +158,10 @@ internal sealed class FirebirdDialect(ColumnTypes types) : SqlDialect
     private string WriteSide(ComparedSide side, ComparedSide other) => (side.Value, FindType(other)) switch
     {
         (string, ColumnType.WholeNumber) => $"CAST({side.Sql} AS BIGINT)",
-        (string, ColumnType.ExactNumber) => $"CAST({side.Sql} AS {Exact})",
+
+        // Beside a DECIMAL column, Firebird gives a whole number the digits that the column has after the point, and stops
+        // when 64 bits do not hold them all. CEIL, FLOOR and xsd:integer compare with the largest whole number there is.
+        (string or long, ColumnType.ExactNumber) => $"CAST({side.Sql} AS {Exact})",
         (string or decimal, ColumnType.RealNumber) => $"CAST({side.Sql} AS DOUBLE PRECISION)",
         (string text, ColumnType.Moment) => WriteMoment(side.Sql, text),
         _ => side.Sql,

@@ -80,17 +80,15 @@ internal class MySqlDialect(ColumnTypes types) : SqlDialect
         _ => throw new NotSupportedException($"Unknown place {place}."),
     };
 
-    // In a text of MySQL, a backslash before a point is lost, so the point stands in brackets.
-    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind)
-    {
-        string pattern = kind == NumberKind.Whole ? "^[+-]?[0-9]{1,18}$" : "^[+-]?([0-9]{1,18}([.][0-9]{0,10})?|[.][0-9]{1,10})$";
+    // Only whole numbers. Made of a text, a DECIMAL has lost its digits after the point on a server, so the base class
+    // refuses xsd:decimal. Here, $ also stands before a line break at the end, of any kind, so no other sign may be there.
+    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind) => kind == NumberKind.Whole
+        ? $"({WriteTrimmed(writeText())} REGEXP '^[+-]?[0-9]{{1,18}}$' AND {WriteTrimmed(writeText())} NOT REGEXP '[^0-9+.-]')"
+        : base.WriteIsNumberText(writeText, kind);
 
-        // Here, $ also stands before a line break at the end, of any kind, so no other sign may be there at all.
-        return $"({WriteTrimmed(writeText())} REGEXP '{pattern}' AND {WriteTrimmed(writeText())} NOT REGEXP '[^0-9+.-]')";
-    }
-
-    public override string WriteTextNumber(Func<string> writeText, NumberKind kind) =>
-        $"CAST({WriteTrimmed(writeText())} AS {(kind == NumberKind.Whole ? "SIGNED" : "DECIMAL(28, 10)")})";
+    public override string WriteTextNumber(Func<string> writeText, NumberKind kind) => kind == NumberKind.Whole
+        ? $"CAST({WriteTrimmed(writeText())} AS SIGNED)"
+        : base.WriteTextNumber(writeText, kind);
 
     private static string WriteTrimmed(string text) => $"REGEXP_REPLACE({text}, '^[ \\t\\r\\n]+|[ \\t\\r\\n]+$', '')";
 

@@ -86,9 +86,10 @@ internal sealed class PostgreSqlDialect(ColumnTypes types) : SqlDialect
 
     public override string WriteDatePart(string date, DatePart part) => $"EXTRACT({part.ToString().ToUpperInvariant()} FROM {date}::timestamp)";
 
-    // A collation of the database's own can take two texts for the same that are not.
+    // A collation of the database's own can take two texts for the same that are not. Every text already names a collation,
+    // and PostgreSQL stops at two that differ, so all three get the one of bytes.
     public override string WriteReplacedText(Func<string> writeText, Func<string> writePattern, Func<string> writeReplacement) =>
-        $"replace({writeText()} COLLATE \"C\", {writePattern()}, {writeReplacement()}) COLLATE \"default\"";
+        $"replace({writeText()} COLLATE \"C\", {writePattern()} COLLATE \"C\", {writeReplacement()} COLLATE \"C\") COLLATE \"default\"";
 
     public override string WriteIsNumberText(Func<string> writeText, NumberKind kind)
     {
