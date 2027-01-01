@@ -703,6 +703,7 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT (MAX(?k) AS ?m) { ?s ex:size ?x BIND(1 AS ?k) }", "Only COUNT works on it")]
     [DataRow("SELECT DISTINCT ?n { ?s ex:size ?n } ORDER BY ?s", "With DISTINCT, ?s")]
     [DataRow("SELECT * { <x:/party/1> ex:size 5 }", "with a variable in it")]
+    [DataRow("SELECT * { <x:/party/1> ex:owner/ex:note 5 }", "with a variable in it")]
     [DataRow("SELECT ?s { ?s ex:size \"five\"^^xsd:integer }", "not a number")]
     [DataRow("SELECT ?a { ?a a ex:Party . ?b a ex:Party . ?c a ex:Party . ?d a ex:Party . ?e a ex:Party . ?f a ex:Party . ?g a ex:Party . ?h a ex:Party . ?i a ex:Party }", "more than 500 ways")]
     public void Plan_UnusableQuestion_SaysWhy(string query, string expected)

@@ -115,7 +115,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     {
         ThrowIfAGroupIsEmpty(question.Where);
         HashSet<string> known = [.. question.Where.Variables()];
-        if (!question.Where.Elements.Any(element => element is not Optional && element.Variables().Any()))
+        if (!question.Where.Elements.Any(element => element is not Optional && element.Variables().Any(OwnNames.IsWritten)))
         {
             throw new QuestionException("The question needs at least one statement with a variable in it, outside OPTIONAL.");
         }
@@ -403,7 +403,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     }
 
     // A calculation that stands inside another one, as in SUM(?a * ?b), has a name that the question does not know.
-    private static string NameOf(Calculation calculation) => calculation.Variable?.Contains(' ') == true
+    private static string NameOf(Calculation calculation) => calculation.Variable is string name && !OwnNames.IsWritten(name)
         ? $"What stands in {WordOf(calculation.Function)}(...)"
         : $"?{calculation.Variable}";
 
