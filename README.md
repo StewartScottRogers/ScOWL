@@ -322,7 +322,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
 ```
 
-It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It works on one tool at a time. An agent can cancel a question, and the database then stops working on it. It was tested with Claude Code and with the official C# and TypeScript client libraries.
+It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It works on one tool at a time. An agent can cancel a question, and ScOWL then tells the database to stop working on it. MySQL, MariaDB and PostgreSQL can be told only over a second connection. If ScOWL cannot make one, for example because the user may not have two at once, it stops waiting and closes its own, and the question may go on in the database until it ends by itself. It was tested with Claude Code and with the official C# and TypeScript client libraries.
 
 ## Build and test
 

@@ -26,6 +26,6 @@ public interface IDatabaseSession : IDisposable
     /// <see cref="byte"/>. A moment in UTC can be a <see cref="DateTime"/> of that kind. One of no known zone has no kind.
     /// </returns>
     /// <exception cref="DatabaseException">The database refused the query.</exception>
-    /// <exception cref="OperationCanceledException">The query was cancelled. The session can run another one, unless the database could not be told to stop.</exception>
+    /// <exception cref="OperationCanceledException">The query was cancelled. The session can run another one, unless the database could not be told to stop. Then the session is lost, and the database may go on with the query.</exception>
     IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken);
 }
