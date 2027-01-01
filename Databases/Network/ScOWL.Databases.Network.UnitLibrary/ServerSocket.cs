@@ -58,7 +58,7 @@ internal static class ServerSocket
 
     /// <summary>
     /// Watches for a cancellation, and then asks the server to stop. When it cannot be asked, this closes the connection
-    /// instead, so that nobody waits for an answer that no longer matters.
+    /// instead, so that nobody waits for an answer that no longer matters. The server may go on with the question.
     /// </summary>
     internal static Interruption StopWhenCancelled(Socket socket, Action askToStop, CancellationToken cancellationToken)
     {
@@ -73,20 +73,10 @@ internal static class ServerSocket
             }
             catch (Exception exception) when (exception is DatabaseException or IOException or SocketException or ObjectDisposedException)
             {
-                Close(socket);
+                // Only closing ends a receive that already waits on every system. On Windows, shutting down does not.
+                // The thread that waits gets an IOException, and closing twice does no harm.
+                socket.Dispose();
             }
-        }
-    }
-
-    private static void Close(Socket socket)
-    {
-        try
-        {
-            socket.Shutdown(SocketShutdown.Both);
-        }
-        catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
-        {
-            // It is closed already.
         }
     }
 }

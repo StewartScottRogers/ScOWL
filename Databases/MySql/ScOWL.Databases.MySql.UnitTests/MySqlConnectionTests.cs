@@ -1,0 +1,91 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace ScOWL.Databases.MySql;
+
+/// <summary>What happens with a server that does not do what it should. A small server here plays it.</summary>
+[TestClass]
+public sealed class MySqlConnectionTests
+{
+    private static readonly byte[] Fine = [0, 0, 0, 2, 0, 0, 0];
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Query_CancelledAndTheSecondSignInFails_StopsWaiting(bool isMariaDb)
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using ManualResetEventSlim over = new();
+        Thread server = new(() => Play(listener, isMariaDb, over)) { IsBackground = true };
+        server.Start();
+        string information = $"Host=127.0.0.1;Port={((IPEndPoint)listener.LocalEndpoint).Port};Database=shop;Username=me;Password=secret;SslMode=disable";
+        try
+        {
+            using MySqlConnection connection = MySqlConnection.Open(MySqlProvider.ReadSettings(information), isMariaDb, isReadOnly: true);
+            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(1));
+            Stopwatch time = Stopwatch.StartNew();
+
+            _ = Assert.ThrowsExactly<OperationCanceledException>(() => connection.Query("SELECT 1", [], cancellation.Token).ToArray());
+
+            Assert.IsLessThan(10, time.Elapsed.TotalSeconds);
+        }
+        finally
+        {
+            over.Set();
+            server.Join();
+        }
+    }
+
+    // Lets the first sign in and then never answers its question. Refuses the second, as a server does at a user's limit.
+    private static void Play(TcpListener listener, bool isMariaDb, ManualResetEventSlim over)
+    {
+        using TcpClient first = listener.AcceptTcpClient();
+        NetworkStream stream = first.GetStream();
+        Greet(stream, isMariaDb);
+        Send(stream, 2, Fine);
+
+        // The statements that set up a session that only reads.
+        const int SetUpStatements = 5;
+        for (int statement = 0; statement < SetUpStatements; statement++)
+        {
+            ReadPacket(stream);
+            Send(stream, 1, Fine);
+        }
+
+        using TcpClient second = listener.AcceptTcpClient();
+        Greet(second.GetStream(), isMariaDb);
+        Send(second.GetStream(), 2, [0xFF, 0xB3, 0x04, .. "#42000Too many connections for this user."u8]);
+
+        // Silent and open, as a server is that goes on with the question.
+        _ = over.Wait(TimeSpan.FromSeconds(60));
+    }
+
+    private static void Greet(NetworkStream stream, bool isMariaDb)
+    {
+        byte[] version = Encoding.ASCII.GetBytes(isMariaDb ? "11.4.0-MariaDB\0" : "8.4.0\0");
+        byte[] hello =
+        [
+            10, .. version, 7, 0, 0, 0,
+            .. "12345678"u8, 0,
+            0x00, 0x82, 45, 2, 0, 0x08, 0x00, 21,
+            .. new byte[10],
+            .. "123456789012"u8, 0,
+            .. "mysql_native_password\0"u8,
+        ];
+        Send(stream, 0, hello);
+        ReadPacket(stream);
+    }
+
+    private static void Send(NetworkStream stream, byte number, byte[] content) =>
+        stream.Write([(byte)content.Length, (byte)(content.Length >> 8), 0, number, .. content]);
+
+    private static void ReadPacket(NetworkStream stream)
+    {
+        byte[] header = new byte[4];
+        stream.ReadExactly(header);
+        stream.ReadExactly(new byte[header[0] | (header[1] << 8)]);
+    }
+}
