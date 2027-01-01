@@ -23,6 +23,7 @@ public abstract class RandomQuestionContractTests
         ex:near owl:inverseOf ex:near .
         ex:opened rdfs:domain ex:Keeper .
         ex:owns rdfs:domain ex:Keeper .
+        ex:owner rdfs:range ex:Holder .
         """;
 
     private const string Tables = """
@@ -148,6 +149,7 @@ public abstract class RandomQuestionContractTests
         [
             new Pattern(thing, Vocabulary.RdfType, new Known(new Iri(Example + "Shop"))),
             new Pattern(thing, Vocabulary.RdfType, new Known(new Iri(Example + "Keeper"))),
+            new Pattern(thing, Vocabulary.RdfType, new Known(new Iri(Example + "Holder"))),
             new Pattern(thing, Example + "label", new Variable("b")),
             new Pattern(thing, Example + "owns", new Variable("b")),
             new Pattern(thing, Example + "near", new Variable("b")),
@@ -225,6 +227,7 @@ public abstract class RandomQuestionContractTests
             case Example + "owner":
                 yield return new Triple(triple.Object, new Iri(Example + "owns"), triple.Subject, 1);
                 yield return new Triple(triple.Object, new Iri(Vocabulary.RdfType), new Iri(Example + "Keeper"), 1);
+                yield return new Triple(triple.Object, new Iri(Vocabulary.RdfType), new Iri(Example + "Holder"), 1);
                 yield return triple with { Predicate = new Iri(Example + "near") };
                 yield return new Triple(triple.Object, new Iri(Example + "near"), triple.Subject, 1);
                 break;
@@ -333,7 +336,7 @@ public abstract class RandomQuestionContractTests
         return _random.Next(7) switch
         {
             6 => new Pattern(subject, Example + "size", CreateObject()),
-            0 => new Pattern(subject, Vocabulary.RdfType, new Known(new Iri(Example + OneOf("Store", "Person", "Shop", "Keeper")))),
+            0 => new Pattern(subject, Vocabulary.RdfType, new Known(new Iri(Example + OneOf("Store", "Person", "Shop", "Keeper", "Holder")))),
             1 => new Pattern(subject, Example + "size", CreateObject()),
             2 => new Pattern(subject, Example + OneOf("note", "note", "label"), CreateObject()),
             3 => new Pattern(subject, Example + "motto", CreateObject()),
