@@ -1,0 +1,41 @@
+---
+id: BL-025
+title: The session-start hook meets the compatibility standard
+priority: Normal
+assignee: Claude
+depends-on: []
+touches: [.claude/settings.json, Messages]
+created: 2027-01-01
+completed:
+---
+# BL-025: The session-start hook meets the compatibility standard
+
+## Goal
+
+The one thing of ours that plugs into a host, the `SessionStart` hook in `.claude/settings.json`, meets the
+[compatibility standard](https://github.com/StewartScottRogers/ohreallymedia/blob/main/Standards/Compatibility.md).
+
+## Context
+
+Stewart approved the standard on 2027-01-01 ("approve the compatibility standard"). This repository has no plugin, mod,
+MCP server or herdr plugin of its own. The hook runs `Messages/messages.sh sync`, which is the same file in every
+repository, so the change is made once for all of them, with the shared test kit to be built in AgentJig.Claude.
+
+What the hook has now: a time limit (60 s), a limit on the fetch, it never fails the host (`|| true`), and a message
+when GitHub is not reached or the checkout is not updated. What it lacks: one switch outside the host that turns our
+tools off, turning itself off after three failures, a record of the Claude Code releases it was tested on, and tests
+that inject faults. Holding back host updates in the start script is built once and shared; the script is not changed here.
+
+## Acceptance criteria
+
+- [ ] With the shared switch set, the hook does nothing and the session starts.
+- [ ] After three failures in a row the hook stops trying and says so, until it is reset or the tool or host changes.
+- [ ] The shared test kit runs the hook with a missing `sh`, a missing script, a hang and a failing fetch, and the session starts each time.
+- [ ] A file in the repository names the Claude Code releases the hook was tested on.
+
+## Notes
+
+## Log
+
+- 2027-01-01: Created.
+- 2027-01-01: Backlog -> Blocked. Waits for the shared test kit (AgentJig.Claude, when Stewart directs it) and one change to the shared Messages files.

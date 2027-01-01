@@ -65,6 +65,7 @@ The tests use what is published: the ScOWL package and ScOWL-Nest's packages (ve
 - Keep this file true: change it in the same commit as what it describes.
 - Never delete with a wildcard or a variable. Name each file.
 - Never build, unpack, copy or scan on Stewart's computer a file that Windows Defender detects, or a variant of one, unless Stewart was first told which alerts will appear and said yes. Use a container or a GitHub runner. Nobody clicks Allow or Restore on a quarantined item, and nobody changes Defender's settings.
+- Whatever of ours plugs into another program (a hook, plugin, mod or MCP server) follows the [compatibility standard](https://github.com/StewartScottRogers/ohreallymedia/blob/main/Standards/Compatibility.md): it may go off line, and never takes its host down.
 
 ## Task board
 
