@@ -9,6 +9,7 @@ internal sealed class WireStream(Stream stream) : IDisposable
     // No text or value of Firebird is longer. A length above it can only come from something else than Firebird.
     private const int LongestPart = 1 << 24;
 
+    private readonly Lock _outgoing = new();
     private readonly BufferedStream _incoming = new(stream, 65_536);
     private ChaChaCipher? _sending;
     private ChaChaCipher? _receiving;
@@ -22,18 +23,22 @@ internal sealed class WireStream(Stream stream) : IDisposable
         _receiving = new ChaChaCipher(key, nonce);
     }
 
+    /// <summary>Sends a message. Another thread may send one meanwhile, to stop a question.</summary>
     internal void Send(WireWriter message)
     {
         byte[] content = message.ToArray();
-        _sending?.Apply(content);
-        try
+        lock (_outgoing)
         {
-            stream.Write(content);
-            stream.Flush();
-        }
-        catch (IOException exception)
-        {
-            throw Lose(exception);
+            _sending?.Apply(content);
+            try
+            {
+                stream.Write(content);
+                stream.Flush();
+            }
+            catch (IOException exception)
+            {
+                throw Lose(exception);
+            }
         }
     }
 

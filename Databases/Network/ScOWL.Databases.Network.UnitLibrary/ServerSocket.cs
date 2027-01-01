@@ -55,4 +55,38 @@ internal static class ServerSocket
     /// <summary>Tells whether nobody but the right server can read what is sent. Only then may a password go out as it is.</summary>
     internal static bool IsServerKnown(Socket socket, bool isEncrypted, ConnectionSettings settings) =>
         IPAddress.IsLoopback(((IPEndPoint)socket.RemoteEndPoint!).Address) || (isEncrypted && settings.Encryption == Encryption.VerifyFull);
+
+    /// <summary>
+    /// Watches for a cancellation, and then asks the server to stop. When it cannot be asked, this closes the connection
+    /// instead, so that nobody waits for an answer that no longer matters.
+    /// </summary>
+    internal static Interruption StopWhenCancelled(Socket socket, Action askToStop, CancellationToken cancellationToken)
+    {
+        // Asking can mean to sign in once more, so it leaves the server some time.
+        return new Interruption(AskOrClose, TimeSpan.FromSeconds(1), cancellationToken);
+
+        void AskOrClose()
+        {
+            try
+            {
+                askToStop();
+            }
+            catch (Exception exception) when (exception is DatabaseException or IOException or SocketException or ObjectDisposedException)
+            {
+                Close(socket);
+            }
+        }
+    }
+
+    private static void Close(Socket socket)
+    {
+        try
+        {
+            socket.Shutdown(SocketShutdown.Both);
+        }
+        catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+        {
+            // It is closed already.
+        }
+    }
 }

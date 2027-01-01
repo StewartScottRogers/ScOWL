@@ -99,13 +99,13 @@ public sealed class OdbcConnection : IDisposable
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
     /// <param name="sql">The statement, with a question mark for each value.</param>
     /// <param name="parameters">The values.</param>
-    /// <param name="cancellationToken">Stops between rows.</param>
+    /// <param name="cancellationToken">Stops the statement, also while the database is still looking for the next row.</param>
     /// <returns>The rows.</returns>
     public IEnumerable<IReadOnlyList<object?>> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(parameters);
-        return ReadRows(sql, parameters, cancellationToken);
+        return Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
     }
 
     /// <summary>Runs a statement that returns no rows.</summary>
@@ -208,6 +208,7 @@ public sealed class OdbcConnection : IDisposable
         ObjectDisposedException.ThrowIf(!_isConnected, this);
         cancellationToken.ThrowIfCancellationRequested();
         using OdbcStatement statement = OdbcStatement.Create(_connection);
+        using Interruption interruption = new(statement.Cancel, TimeSpan.FromMilliseconds(100), cancellationToken);
         statement.Execute(sql, parameters, _hasLongRealNumbers);
         while (statement.ReadRow() is object?[] row)
         {

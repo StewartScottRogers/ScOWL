@@ -19,12 +19,13 @@ public interface IDatabaseSession : IDisposable
 
     /// <summary>Runs a query and hands over its rows one at a time, without holding them all in memory.</summary>
     /// <param name="query">The query.</param>
-    /// <param name="cancellationToken">Stops between rows.</param>
+    /// <param name="cancellationToken">Stops the query, also while the database is still looking for the next row.</param>
     /// <returns>
     /// The rows. A value is null, <see cref="string"/>, <see cref="long"/>, <see cref="decimal"/>, <see cref="double"/>,
     /// <see cref="bool"/>, <see cref="DateOnly"/>, <see cref="DateTime"/>, <see cref="DateTimeOffset"/> or an array of
     /// <see cref="byte"/>. A moment in UTC can be a <see cref="DateTime"/> of that kind. One of no known zone has no kind.
     /// </returns>
     /// <exception cref="DatabaseException">The database refused the query.</exception>
+    /// <exception cref="OperationCanceledException">The query was cancelled. The session can run another one, unless the database could not be told to stop.</exception>
     IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken);
 }

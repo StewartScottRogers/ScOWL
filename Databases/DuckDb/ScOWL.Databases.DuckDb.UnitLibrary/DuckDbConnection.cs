@@ -37,11 +37,15 @@ internal sealed class DuckDbConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
+        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+
+    private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_connection == nint.Zero, this);
         cancellationToken.ThrowIfCancellationRequested();
         nint statement = PrepareReadable(sql);
+        using Interruption interruption = new(() => NativeDuckDb.duckdb_interrupt(_connection), TimeSpan.FromMilliseconds(100), cancellationToken);
         NativeDuckDb.Answer answer = default;
         try
         {

@@ -51,6 +51,9 @@ internal sealed class OdbcStatement : IDisposable
         _columnTypes = Enumerable.Range(1, count).Select(number => ReadColumnType((ushort)number, hasLongRealNumbers)).ToArray();
     }
 
+    /// <summary>Tells the database to stop. This is the one thing that another thread may do meanwhile.</summary>
+    internal void Cancel() => _ = NativeOdbc.SQLCancel(_statement);
+
     /// <summary>Reads the next row, or returns null after the last one.</summary>
     internal object?[]? ReadRow()
     {

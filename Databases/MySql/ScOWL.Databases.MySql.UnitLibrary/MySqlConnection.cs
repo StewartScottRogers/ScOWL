@@ -43,23 +43,47 @@ internal sealed class MySqlConnection : IDisposable
     private const int RowsAtOnce = 500;
 
     private readonly PacketStream _packets;
+    private readonly Socket _socket;
+    private readonly ConnectionSettings _settings;
+    private readonly bool _isMariaDb;
+    private uint _number;
     private bool _isBusy;
     private bool _isWaiting;
 
-    private MySqlConnection(PacketStream packets) => _packets = packets;
+    private MySqlConnection(Socket socket, ConnectionSettings settings, bool isMariaDb)
+    {
+        _packets = new PacketStream(new NetworkStream(socket, ownsSocket: true));
+        _socket = socket;
+        _settings = settings;
+        _isMariaDb = isMariaDb;
+    }
 
     internal static MySqlConnection Open(ConnectionSettings settings, bool isMariaDb, bool isReadOnly)
+    {
+        MySqlConnection connection = SignIn(settings, isMariaDb);
+        try
+        {
+            connection.SetUp(isReadOnly);
+
+            // From here on, a slow answer is only a slow question.
+            connection._socket.ReceiveTimeout = 0;
+            return connection;
+        }
+        catch
+        {
+            connection._packets.Dispose();
+            throw;
+        }
+    }
+
+    private static MySqlConnection SignIn(ConnectionSettings settings, bool isMariaDb)
     {
         Socket socket = ServerSocket.Connect(settings, isMariaDb ? "MariaDB" : "MySQL");
         try
         {
             socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
-            MySqlConnection connection = new(new PacketStream(new NetworkStream(socket, ownsSocket: true)));
-            connection.SignIn(settings, socket, isMariaDb);
-            connection.SetUp(isReadOnly);
-
-            // From here on, a slow answer is only a slow question.
-            socket.ReceiveTimeout = 0;
+            MySqlConnection connection = new(socket, settings, isMariaDb);
+            connection.SignIn();
             return connection;
         }
         catch
@@ -70,7 +94,10 @@ internal sealed class MySqlConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
+        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+
+    private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_isBusy)
@@ -80,6 +107,7 @@ internal sealed class MySqlConnection : IDisposable
 
         _isBusy = true;
         uint statement = 0;
+        Interruption interruption = ServerSocket.StopWhenCancelled(_socket, AskToStop, cancellationToken);
         try
         {
             (statement, bool hasRows) = PrepareStatement(sql);
@@ -122,7 +150,8 @@ internal sealed class MySqlConnection : IDisposable
         }
         finally
         {
-            Finish(statement);
+            interruption.Dispose();
+            Finish(statement, interruption.WasUsed);
             _isBusy = false;
         }
     }
@@ -144,7 +173,7 @@ internal sealed class MySqlConnection : IDisposable
         _packets.Dispose();
     }
 
-    private void SignIn(ConnectionSettings settings, Socket socket, bool isMariaDb)
+    private void SignIn()
     {
         PacketReader hello = new(ReceiveOrThrow());
         const int KnownProtocol = 10;
@@ -153,25 +182,26 @@ internal sealed class MySqlConnection : IDisposable
             throw new DatabaseException("The server does not answer as MySQL does.");
         }
 
-        if (hello.ReadText().Contains("MariaDB", StringComparison.OrdinalIgnoreCase) != isMariaDb)
+        if (hello.ReadText().Contains("MariaDB", StringComparison.OrdinalIgnoreCase) != _isMariaDb)
         {
-            throw new DatabaseException(isMariaDb ? "This server is MySQL, not MariaDB. Use --database mysql." : "This server is MariaDB, not MySQL. Use --database mariadb.");
+            throw new DatabaseException(_isMariaDb ? "This server is MySQL, not MariaDB. Use --database mysql." : "This server is MariaDB, not MySQL. Use --database mariadb.");
         }
 
+        _number = hello.ReadNumber();
         (byte[] challenge, uint serverAbilities, string kind) = ReadHello(hello);
-        bool isEncrypted = StartEncryption(settings, (serverAbilities & CanEncrypt) != 0);
-        bool isServerKnown = ServerSocket.IsServerKnown(socket, isEncrypted, settings);
+        bool isEncrypted = StartEncryption(_settings, (serverAbilities & CanEncrypt) != 0);
+        bool isServerKnown = ServerSocket.IsServerKnown(_socket, isEncrypted, _settings);
 
         // For a kind that ScOWL does not know, the server gets an empty proof and then names one that suits the user.
-        byte[] proof = PasswordProof.Create(kind, settings.Password ?? string.Empty, challenge) ?? [];
+        byte[] proof = PasswordProof.Create(kind, _settings.Password ?? string.Empty, challenge) ?? [];
         _packets.Send(WriteAbilities(isEncrypted)
-            .Text(settings.User)
+            .Text(_settings.User)
             .Byte(proof.Length)
             .Bytes(proof)
-            .Text(settings.Database)
+            .Text(_settings.Database)
             .Text(kind)
             .ToArray());
-        FinishSignIn(settings.Password ?? string.Empty, kind, challenge, isEncrypted, isServerKnown);
+        FinishSignIn(_settings.Password ?? string.Empty, kind, challenge, isEncrypted, isServerKnown);
     }
 
     private static (byte[] Challenge, uint Abilities, string Kind) ReadHello(PacketReader hello)
@@ -179,7 +209,6 @@ internal sealed class MySqlConnection : IDisposable
         const int FirstLength = 8;
         const int SecondLength = 12;
         const int Reserved = 10;
-        _ = hello.ReadNumber();
         byte[] first = hello.ReadBytes(FirstLength).ToArray();
         _ = hello.ReadByte();
         uint abilities = hello.ReadShortNumber();
@@ -438,8 +467,15 @@ internal sealed class MySqlConnection : IDisposable
         return new DatabaseException(text.StartsWith('#') && text.Length > StateLength ? text[StateLength..] : text);
     }
 
+    // A busy connection hears nothing, so another one has to say it. The server lets every user stop their own questions.
+    private void AskToStop()
+    {
+        using MySqlConnection other = SignIn(_settings, _isMariaDb);
+        other.RunOnly($"KILL QUERY {_number}");
+    }
+
     // Throws away the rows that are still on their way, and lets the server forget the statement.
-    private void Finish(uint statement)
+    private void Finish(uint statement, bool wasStopped)
     {
         if (_packets.IsLost)
         {
@@ -456,6 +492,12 @@ internal sealed class MySqlConnection : IDisposable
             if (statement != 0)
             {
                 _packets.SendCommand(new PacketWriter().Byte(CloseStatement).Number(statement).ToArray());
+            }
+
+            if (wasStopped)
+            {
+                // The request can arrive after the question has ended. This takes it, instead of the next question.
+                RunOnly("DO 0");
             }
         }
         catch (DatabaseException)
