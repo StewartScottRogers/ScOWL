@@ -32,3 +32,5 @@ Gap/Findings/GF-0004. `Docs/Adding.md` says how a test project is made.
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: e72b188f c6a7aa61 b8bee145 4eceb762.
 - 2027-01-01: Doing -> Blocked. scowl check does not see other schemas on MariaDB and MySQL (ScOWL, reported through ScOWLy); Firebird has no schemas. The 15 questions pass on MariaDB and MySQL.
+- 2027-01-01: Blocked -> Backlog. ScOWL 0.4.0-preview.8 fixes both causes (ScOWL #81 and #89).
+- 2027-01-01: Backlog -> Doing. Criteria at claim: e72b188f c6a7aa61 b8bee145 4eceb762.
