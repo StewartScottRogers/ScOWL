@@ -29,3 +29,4 @@ Gap GF-0002. `/`, `^` and `|` rewrite to what works already. `+` and `*` need re
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: b4090b94 54f9a0cd bb1bf696.
