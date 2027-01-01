@@ -663,7 +663,7 @@ public sealed class QuestionPlannerTests
     [DataRow("SELECT * { ?s ex:size ?x OPTIONAL { ?s ex:note ?n OPTIONAL { ?t ex:size ?x } } }", "?x is used in an inner group and outside it")]
     [DataRow("SELECT * { ?s ex:size ?x FILTER NOT EXISTS { ?s ex:note ?n FILTER(?y > 1) } }", "mentions ?y")]
     [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?s HAVING(COUNT(*) > \"many\")", "of another kind")]
-    [DataRow("SELECT (COUNT(*) AS ?n) { ?s ex:size ?x } HAVING(?n > 1)", "HAVING needs GROUP BY")]
+    [DataRow("SELECT (COUNT(*) AS ?n) { ?s ex:size ?x } HAVING(COUNT(*) > 1)", "HAVING needs GROUP BY")]
     [DataRow("SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?s HAVING(SUM(?y) > 1)", "mentions ?y")]
     [DataRow("SELECT ?t { ?s a ?t }", "asking for the class")]
     [DataRow("SELECT ?n { ?s ex:size ?n FILTER(?n) }", "is no condition")]
