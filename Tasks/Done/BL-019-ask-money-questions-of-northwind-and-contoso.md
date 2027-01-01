@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [[Ontologies/northwind, Ontologies/contoso]]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-019: Ask money questions of Northwind and Contoso
 
@@ -20,9 +20,9 @@ The gap pass of 2027-01-01: no question used `priceAsked`, `discount`, `netPrice
 
 ## Acceptance criteria
 
-- [ ] Each of these words is used by a question whose answer was worked out with plain SQL.
-- [ ] Both READMEs say that ScOWL cannot round a total.
-- [ ] The `check` workflow passes on every database.
+- [x] Each of these words is used by a question whose answer was worked out with plain SQL.
+- [x] Both READMEs say that ScOWL cannot round a total.
+- [x] The `check` workflow passes on every database.
 
 ## Notes
 
@@ -30,3 +30,4 @@ The gap pass of 2027-01-01: no question used `priceAsked`, `discount`, `netPrice
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 50c8c216 c854618d 2299d0c3.
+- 2027-01-01: Doing -> Done. The new questions pass on GitHub (run 53117852017).
