@@ -165,6 +165,17 @@ sk:district a owl:DatatypeProperty ;
     rdfs:domain sk:Address ;
     rdfs:range xsd:string .
 
+sk:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:comment "Some are missing."@en ;
+    rdfs:domain sk:Address ;
+    rdfs:range xsd:string .
+
+sk:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:domain sk:Address ;
+    rdfs:range xsd:string .
+
 sk:phone a owl:DatatypeProperty ;
     rdfs:label "phone"@en ;
     rdfs:comment "The telephone at this address. In ScOWL-Nest's data every one is a single space, so it says nothing."@en ;

@@ -1,0 +1,3 @@
+order,street,postalCode,city
+http://example.com/northwind/order/11051,1 rue Alsace-Lorraine,31000,Toulouse
+http://example.com/northwind/order/11076,"12, rue des Bouchers",13008,Marseille

@@ -85,6 +85,14 @@ nw:city a owl:DatatypeProperty ;
     rdfs:label "city"@en ;
     rdfs:range xsd:string .
 
+nw:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:range xsd:string .
+
+nw:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:range xsd:string .
+
 nw:stateOrRegion a owl:DatatypeProperty ;
     rdfs:label "state or region"@en ;
     rdfs:comment "The state, province or county. Often none. Not the same as nw:Region, which is a sales region."@en ;

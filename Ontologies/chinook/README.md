@@ -1,6 +1,6 @@
 # Chinook
 
-A made-up music store. The ontology covers all 11 tables, and every column but street addresses, postal codes and fax numbers. The words start with `ch:`, which is `http://example.com/chinook/`.
+A made-up music store. The ontology covers all 11 tables, and every column but fax numbers. The words start with `ch:`, which is `http://example.com/chinook/`.
 
 | Class | What it is | Table | Properties |
 |---|---|---|---|
@@ -10,9 +10,9 @@ A made-up music store. The ontology covers all 11 tables, and every column but s
 | `ch:MediaType` | The kind of file | `MediaType` | `ch:name` |
 | `ch:Genre` | A kind of music | `Genre` | `ch:name` |
 | `ch:Playlist` | Tracks that go together | `Playlist`, `PlaylistTrack` | `ch:name`, `ch:contains`: a track |
-| `ch:Employee` | A person who works here | `Employee` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:city`, `ch:state`, `ch:email`, `ch:phone`, `ch:jobTitle`, `ch:birthDate`, `ch:hireDate`, `ch:reportsTo`: an employee |
-| `ch:Customer` | A person who buys | `Customer` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:city`, `ch:state`, `ch:email`, `ch:phone`, `ch:company`, `ch:helpedBy`: an employee |
-| `ch:Invoice` | One purchase | `Invoice` | `ch:billedTo`: a customer. `ch:invoiceDate`, `ch:total`, `ch:billingCity`, `ch:billingState`, `ch:billingCountry` |
+| `ch:Employee` | A person who works here | `Employee` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:street`, `ch:postalCode`, `ch:city`, `ch:state`, `ch:email`, `ch:phone`, `ch:jobTitle`, `ch:birthDate`, `ch:hireDate`, `ch:reportsTo`: an employee |
+| `ch:Customer` | A person who buys | `Customer` | `ch:firstName`, `ch:lastName`, `ch:country`, `ch:street`, `ch:postalCode`, `ch:city`, `ch:state`, `ch:email`, `ch:phone`, `ch:company`, `ch:helpedBy`: an employee |
+| `ch:Invoice` | One purchase | `Invoice` | `ch:billedTo`: a customer. `ch:invoiceDate`, `ch:total`, `ch:billingStreet`, `ch:billingPostalCode`, `ch:billingCity`, `ch:billingState`, `ch:billingCountry` |
 | `ch:Sale` | One line of an invoice | `InvoiceLine` | `ch:onInvoice`, `ch:sold`: a track. `ch:quantity`, `ch:salePrice` |
 
 `ch:Person` is an employee or a customer.

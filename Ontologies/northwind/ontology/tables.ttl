@@ -13,6 +13,8 @@ map:Customer
         [ rr:predicate nw:contactName ; rr:objectMap [ rr:column "ContactName" ] ] ,
         [ rr:predicate nw:contactTitle ; rr:objectMap [ rr:column "ContactTitle" ] ] ,
         [ rr:predicate nw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate nw:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
+        [ rr:predicate nw:street ; rr:objectMap [ rr:column "Address" ] ] ,
         [ rr:predicate nw:stateOrRegion ; rr:objectMap [ rr:column "Region" ] ] ,
         [ rr:predicate nw:phone ; rr:objectMap [ rr:column "Phone" ] ] .
 
@@ -25,6 +27,8 @@ map:Supplier
         [ rr:predicate nw:contactName ; rr:objectMap [ rr:column "ContactName" ] ] ,
         [ rr:predicate nw:contactTitle ; rr:objectMap [ rr:column "ContactTitle" ] ] ,
         [ rr:predicate nw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate nw:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
+        [ rr:predicate nw:street ; rr:objectMap [ rr:column "Address" ] ] ,
         [ rr:predicate nw:stateOrRegion ; rr:objectMap [ rr:column "Region" ] ] ,
         [ rr:predicate nw:phone ; rr:objectMap [ rr:column "Phone" ] ] .
 
@@ -48,6 +52,8 @@ map:Employee
         [ rr:predicate nw:birthDate ; rr:objectMap [ rr:column "BirthDate" ] ] ,
         [ rr:predicate nw:hireDate ; rr:objectMap [ rr:column "HireDate" ] ] ,
         [ rr:predicate nw:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate nw:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
+        [ rr:predicate nw:street ; rr:objectMap [ rr:column "Address" ] ] ,
         [ rr:predicate nw:stateOrRegion ; rr:objectMap [ rr:column "Region" ] ] ,
         [ rr:predicate nw:phone ; rr:objectMap [ rr:column "HomePhone" ] ] ,
         [ rr:predicate nw:extension ; rr:objectMap [ rr:column "Extension" ] ] ,
@@ -106,6 +112,8 @@ map:Order
         [ rr:predicate nw:freight ; rr:objectMap [ rr:column "Freight" ] ] ,
         [ rr:predicate nw:shipName ; rr:objectMap [ rr:column "ShipName" ] ] ,
         [ rr:predicate nw:shipCity ; rr:objectMap [ rr:column "ShipCity" ] ] ,
+        [ rr:predicate nw:shipPostalCode ; rr:objectMap [ rr:column "ShipPostalCode" ] ] ,
+        [ rr:predicate nw:shipStreet ; rr:objectMap [ rr:column "ShipAddress" ] ] ,
         [ rr:predicate nw:shipStateOrRegion ; rr:objectMap [ rr:column "ShipRegion" ] ] ,
         [ rr:predicate nw:shipCountry ; rr:objectMap [ rr:column "ShipCountry" ] ] .
 

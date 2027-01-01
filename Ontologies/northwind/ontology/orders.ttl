@@ -143,6 +143,16 @@ nw:shipCity a owl:DatatypeProperty ;
     rdfs:domain nw:Order ;
     rdfs:range xsd:string .
 
+nw:shipPostalCode a owl:DatatypeProperty ;
+    rdfs:label "ship postal code"@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:string .
+
+nw:shipStreet a owl:DatatypeProperty ;
+    rdfs:label "ship street"@en ;
+    rdfs:domain nw:Order ;
+    rdfs:range xsd:string .
+
 nw:shipStateOrRegion a owl:DatatypeProperty ;
     rdfs:label "ship state or region"@en ;
     rdfs:domain nw:Order ;

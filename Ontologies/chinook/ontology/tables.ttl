@@ -57,6 +57,8 @@ map:Employee
         [ rr:predicate ch:country ; rr:objectMap [ rr:column "Country" ] ] ,
         [ rr:predicate ch:reportsTo ; rr:objectMap [ rr:template "http://example.com/chinook/employee/{ReportsTo}" ] ] ,
         [ rr:predicate ch:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate ch:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
+        [ rr:predicate ch:street ; rr:objectMap [ rr:column "Address" ] ] ,
         [ rr:predicate ch:state ; rr:objectMap [ rr:column "State" ] ] ,
         [ rr:predicate ch:email ; rr:objectMap [ rr:column "Email" ] ] ,
         [ rr:predicate ch:phone ; rr:objectMap [ rr:column "Phone" ] ] ,
@@ -73,6 +75,8 @@ map:Customer
         [ rr:predicate ch:country ; rr:objectMap [ rr:column "Country" ] ] ,
         [ rr:predicate ch:helpedBy ; rr:objectMap [ rr:template "http://example.com/chinook/employee/{SupportRepId}" ] ] ,
         [ rr:predicate ch:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate ch:postalCode ; rr:objectMap [ rr:column "PostalCode" ] ] ,
+        [ rr:predicate ch:street ; rr:objectMap [ rr:column "Address" ] ] ,
         [ rr:predicate ch:state ; rr:objectMap [ rr:column "State" ] ] ,
         [ rr:predicate ch:email ; rr:objectMap [ rr:column "Email" ] ] ,
         [ rr:predicate ch:phone ; rr:objectMap [ rr:column "Phone" ] ] ,
@@ -86,6 +90,8 @@ map:Invoice
         [ rr:predicate ch:invoiceDate ; rr:objectMap [ rr:column "InvoiceDate" ] ] ,
         [ rr:predicate ch:total ; rr:objectMap [ rr:column "Total" ] ] ,
         [ rr:predicate ch:billingCity ; rr:objectMap [ rr:column "BillingCity" ] ] ,
+        [ rr:predicate ch:billingPostalCode ; rr:objectMap [ rr:column "BillingPostalCode" ] ] ,
+        [ rr:predicate ch:billingStreet ; rr:objectMap [ rr:column "BillingAddress" ] ] ,
         [ rr:predicate ch:billingState ; rr:objectMap [ rr:column "BillingState" ] ] ,
         [ rr:predicate ch:billingCountry ; rr:objectMap [ rr:column "BillingCountry" ] ] .
 

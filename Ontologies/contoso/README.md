@@ -1,10 +1,10 @@
 # Contoso
 
-A made-up electronics retailer, from SQLBI's data generator. The ontology covers all 8 of its tables. It leaves out street addresses, postal codes, keys and codes, and columns that repeat another. The words start with `ct:`, which is `http://example.com/contoso/`.
+A made-up electronics retailer, from SQLBI's data generator. The ontology covers all 8 of its tables. It leaves out keys and codes, and columns that repeat another. The words start with `ct:`, which is `http://example.com/contoso/`.
 
 | Class | What it is | Table | Properties |
 |---|---|---|---|
-| `ct:Customer` | A person who can buy | `customer` | `ct:givenName`, `ct:surname`, `ct:gender`, `ct:city`, `ct:state`, `ct:country`, `ct:continent`, `ct:birthday`, `ct:occupation`, `ct:company`, `ct:title`, `ct:middleInitial`, `ct:age`, `ct:vehicle`, `ct:latitude`, `ct:longitude`, `ct:customerFrom`, `ct:customerUntil` |
+| `ct:Customer` | A person who can buy | `customer` | `ct:givenName`, `ct:surname`, `ct:gender`, `ct:street`, `ct:postalCode`, `ct:city`, `ct:state`, `ct:country`, `ct:continent`, `ct:birthday`, `ct:occupation`, `ct:company`, `ct:title`, `ct:middleInitial`, `ct:age`, `ct:vehicle`, `ct:latitude`, `ct:longitude`, `ct:customerFrom`, `ct:customerUntil` |
 | `ct:Store` | A shop, or the online shop | `store` | `ct:name`, `ct:state`, `ct:country`, `ct:openDate`, `ct:closeDate`, `ct:status`, `ct:squareMeters` |
 | `ct:Product` | One thing for sale | `product` | `ct:name`, `ct:brand`, `ct:manufacturer`, `ct:color`, `ct:category`, `ct:subcategory`, `ct:listPrice`, `ct:listCost`, `ct:weight`, `ct:weightUnit` |
 | `ct:Order` | One purchase | `orders` | `ct:placedBy`: a customer. `ct:soldBy`: a store. `ct:orderedOn`: a day. `ct:orderDate`, `ct:deliveryDate`, `ct:currency` |

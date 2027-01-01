@@ -93,6 +93,8 @@ map:Address
     rr:predicateObjectMap
         [ rr:predicate sk:inCity ; rr:objectMap [ rr:template "http://example.com/sakila/city/{city_id}" ] ] ,
         [ rr:predicate sk:district ; rr:objectMap [ rr:column "district" ] ] ,
+        [ rr:predicate sk:postalCode ; rr:objectMap [ rr:column "postal_code" ] ] ,
+        [ rr:predicate sk:street ; rr:objectMap [ rr:column "address" ] ] ,
         [ rr:predicate sk:phone ; rr:objectMap [ rr:column "phone" ] ] .
 
 map:City

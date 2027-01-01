@@ -101,6 +101,16 @@ ch:billingCity a owl:DatatypeProperty ;
     rdfs:domain ch:Invoice ;
     rdfs:range xsd:string .
 
+ch:billingPostalCode a owl:DatatypeProperty ;
+    rdfs:label "billing postal code"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingStreet a owl:DatatypeProperty ;
+    rdfs:label "billing street"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
 ch:billingState a owl:DatatypeProperty ;
     rdfs:label "billing state"@en ;
     rdfs:comment "The state or province. Many invoices have none."@en ;
@@ -115,6 +125,16 @@ ch:billingCountry a owl:DatatypeProperty ;
 
 ch:city a owl:DatatypeProperty ;
     rdfs:label "city"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
     rdfs:domain ch:Person ;
     rdfs:range xsd:string .
 

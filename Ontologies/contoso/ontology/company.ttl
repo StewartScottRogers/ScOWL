@@ -42,6 +42,16 @@ ct:city a owl:DatatypeProperty ;
     rdfs:domain ct:Customer ;
     rdfs:range xsd:string .
 
+ct:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
 ct:state a owl:DatatypeProperty ;
     rdfs:label "state"@en ;
     rdfs:comment "The state or region of a customer or store."@en ;

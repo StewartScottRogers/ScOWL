@@ -12,6 +12,8 @@ map:Customer
         [ rr:predicate ct:surname ; rr:objectMap [ rr:column "Surname" ] ] ,
         [ rr:predicate ct:gender ; rr:objectMap [ rr:column "Gender" ] ] ,
         [ rr:predicate ct:city ; rr:objectMap [ rr:column "City" ] ] ,
+        [ rr:predicate ct:postalCode ; rr:objectMap [ rr:column "ZipCode" ] ] ,
+        [ rr:predicate ct:street ; rr:objectMap [ rr:column "StreetAddress" ] ] ,
         [ rr:predicate ct:state ; rr:objectMap [ rr:column "StateFull" ] ] ,
         [ rr:predicate ct:country ; rr:objectMap [ rr:column "CountryFull" ] ] ,
         [ rr:predicate ct:continent ; rr:objectMap [ rr:column "Continent" ] ] ,

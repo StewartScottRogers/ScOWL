@@ -13,7 +13,7 @@ The MySQL team's DVD rental shop. The ontology covers all 15 tables. The words s
 | `sk:Customer` | A person who rents | `customer` | `sk:firstName`, `sk:lastName`, `sk:memberOf`: a store. `sk:active`, `sk:hasAddress`, `sk:email`, `sk:joinedOn` |
 | `sk:Rental` | One customer taking one copy home | `rental` | `sk:rentedBy`, `sk:ofCopy`, `sk:handledBy`: a staff member. `sk:rentedOn`, `sk:returnedOn` |
 | `sk:Payment` | Money that a customer paid | `payment` | `sk:paidBy`, `sk:receivedBy`, `sk:forRental`, `sk:amount`, `sk:paidOn` |
-| `sk:Address`, `sk:City`, `sk:Country` | Where somebody is | `address`, `city`, `country` | `sk:inCity`, `sk:inCountry`, `sk:name`, `sk:district`, `sk:phone` |
+| `sk:Address`, `sk:City`, `sk:Country` | Where somebody is | `address`, `city`, `country` | `sk:inCity`, `sk:inCountry`, `sk:name`, `sk:district`, `sk:phone`, `sk:street`, `sk:postalCode` |
 
 `sk:Person` is an actor, a customer or a staff member. It is a kind of thing that the tables do not name.
 
@@ -28,4 +28,4 @@ The MySQL team's DVD rental shop. The ontology covers all 15 tables. The words s
 - `sk:active` is the text "1" or "0", because that is what the table has.
 - Two cities are called London, one of them in Canada.
 
-Left out on purpose: the original language, which no film has, and the user names and passwords of the staff. Also not covered: the street and postal code of an address, and the time of the last change to a row. ScOWL-Nest has the licence of the data.
+Left out on purpose: the original language, which no film has, and the user names and passwords of the staff. Also not covered: the second line of an address, and the time of the last change to a row. ScOWL-Nest has the licence of the data.
