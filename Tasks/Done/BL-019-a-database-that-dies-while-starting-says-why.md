@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Tool]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-019: A database that dies while starting says why
 
@@ -23,11 +23,13 @@ container and its log. Start at `ContainerEngine.StartAsync` and `NestCommands.W
 
 ## Acceptance criteria
 
-- [ ] A test starts a server whose command fails, and the error holds its exit code and what it printed.
-- [ ] No container of a set is left after that test, and a set that stops itself after its minutes still removes its containers.
+- [x] A test starts a server whose command fails, and the error holds its exit code and what it printed.
+- [x] No container of a set is left after that test, and a set that stops itself after its minutes still removes its containers.
 
 ## Notes
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 62a01dc0 9e62327f.
+- 2027-01-01: Doing -> Done. A server that ends while starting now gives its exit code and last log lines in the error

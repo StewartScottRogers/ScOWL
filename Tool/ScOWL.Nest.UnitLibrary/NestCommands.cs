@@ -413,15 +413,26 @@ public sealed class NestCommands
         }
     }
 
-    private static async Task WaitAsync(IDatabaseEngine engine, Dataset dataset, RunningDatabase database)
+    /// <summary>Waits until a copy answers a query.</summary>
+    /// <param name="engine">Its engine.</param>
+    /// <param name="dataset">Its dataset.</param>
+    /// <param name="database">The copy.</param>
+    /// <returns>A task that ends when it answers. It fails when the server ends first, or takes too long.</returns>
+    public static async Task WaitAsync(IDatabaseEngine engine, Dataset dataset, RunningDatabase database)
     {
+        ArgumentNullException.ThrowIfNull(engine);
+        ArgumentNullException.ThrowIfNull(dataset);
+        ArgumentNullException.ThrowIfNull(database);
+
         // A dataset that is being added has no tables in its files yet, and starting it is how they are found.
         string question = dataset.Tables.Count == 0 ? "SELECT 1" : $"SELECT COUNT(*) FROM {engine.QuoteTable(dataset.Tables[0].Name)}";
         for (DateTimeOffset end = DateTimeOffset.UtcNow + LongestStart; await engine.AskAsync(dataset, database, question).ConfigureAwait(false) is null;)
         {
-            if (DateTimeOffset.UtcNow > end || !await engine.IsThereAsync(database).ConfigureAwait(false))
+            string? why = await engine.WhyEndedAsync(database).ConfigureAwait(false);
+            if (why is not null || DateTimeOffset.UtcNow > end || !await engine.IsThereAsync(database).ConfigureAwait(false))
             {
-                throw new NestException(NestExitCode.Failed, $"{database.Database} did not start answering.", "The computer may be too busy. Try again, or with fewer databases.");
+                string wrong = $"{database.Database} did not start answering.";
+                throw new NestException(NestExitCode.Failed, why is null ? wrong : $"{wrong} {why}", "The computer may be too busy. Try again, or with fewer databases.");
             }
 
             await Task.Delay(500).ConfigureAwait(false);

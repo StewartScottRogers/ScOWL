@@ -80,6 +80,11 @@ public interface IDatabaseEngine
     /// <returns>False once it stopped itself or was stopped.</returns>
     Task<bool> IsThereAsync(RunningDatabase database);
 
+    /// <summary>Says how the server of a copy ended, when it ended before its time.</summary>
+    /// <param name="database">The copy.</param>
+    /// <returns>Its exit code and last lines, or null while it runs or when nothing is left to ask.</returns>
+    Task<string?> WhyEndedAsync(RunningDatabase database);
+
     /// <summary>Stops a copy and removes it. Does nothing when it is gone already.</summary>
     /// <param name="database">The copy.</param>
     /// <returns>A task that ends when it is gone.</returns>

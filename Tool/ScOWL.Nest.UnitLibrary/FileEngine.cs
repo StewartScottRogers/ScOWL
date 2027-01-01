@@ -138,6 +138,9 @@ public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
     }
 
     /// <inheritdoc/>
+    public Task<string?> WhyEndedAsync(RunningDatabase database) => Task.FromResult<string?>(null);
+
+    /// <inheritdoc/>
     public Task StopAsync(RunningDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
