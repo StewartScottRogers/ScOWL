@@ -138,6 +138,54 @@ public sealed class McpServerTests
         Assert.AreEqual(2, (int)answers.Single(answer => answer["result"] is not null)["id"]!);
     }
 
+    // The first six are the lines of audit finding AF-0010, each of which ended the server.
+    [TestMethod]
+    [DataRow("""{"jsonrpc":"2.0","id":1,"method":"ping","method":"ping"}""")]
+    [DataRow("""{"jsonrpc":"2.0","id":1,"method":"ping","a":1,"a":2}""")]
+    [DataRow("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1,"requestId":1}}""")]
+    [DataRow("""{"jsonrpc":"2.0","id":1,"method":"\ud800"}""")]
+    [DataRow("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"\ud800"}}""")]
+    [DataRow("""{"jsonrpc":"2.0","id":"\ud800","method":"tools/call","params":{"name":"describe","arguments":{}}}""")]
+    [DataRow("""{"id":1,"method":"ping","params":{"_meta":{"a":1,"a":2}}}""")]
+    [DataRow("""{"id":{"a":1,"a":2},"method":"ping"}""")]
+    [DataRow("""{"id":1,"method":"ping","\udc00":1}""")]
+    [DataRow("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":["\ud800"]}}}""")]
+    [DataRow("""[{"id":1,"method":"ping"},{"id":3,"method":"ping","method":"ping"}]""")]
+    public void Run_MessageThatCannotBeRead_GetsAnErrorAndTheServerGoesOn(string message)
+    {
+        JsonNode[] answers = SendAll(message, """{"id":2,"method":"ping"}""");
+
+        Assert.HasCount(2, answers);
+        Assert.AreEqual(-32600, (int)answers[0]["error"]!["code"]!);
+        Assert.IsNull(answers[0]["id"]);
+        Assert.AreEqual(2, (int)answers[1]["id"]!);
+        Assert.AreEqual(string.Empty, _error.ToString());
+    }
+
+    // A test runner does not keep half a character in the data of a row, so it is made here.
+    [TestMethod]
+    public void Run_TextThatIsNotUnicode_GetsAnErrorAndTheServerGoesOn()
+    {
+        JsonNode[] answers = SendAll("{\"id\":1,\"method\":\"" + (char)0xD800 + "\"}", """{"id":2,"method":"ping"}""");
+
+        Assert.AreEqual(-32700, (int)answers[0]["error"]!["code"]!);
+        Assert.AreEqual(2, (int)answers[1]["id"]!);
+    }
+
+    [TestMethod]
+    public void Run_MessageThatIsTooLong_GetsAnErrorAndTheServerGoesOn()
+    {
+        const int Longest = 4 * 1024 * 1024;
+        string longest = """{"id":1,"method":"ping"}""".PadRight(Longest);
+
+        JsonNode[] answers = SendAll(longest, longest + " ", """{"id":2,"method":"ping"}""");
+
+        Assert.HasCount(3, answers);
+        Assert.AreEqual(1, (int)answers[0]["id"]!);
+        Assert.AreEqual(-32600, (int)answers[1]["error"]!["code"]!);
+        Assert.AreEqual(2, (int)answers[2]["id"]!);
+    }
+
     [TestMethod]
     public void Run_Notification_GetsNoAnswer()
     {
