@@ -11,8 +11,19 @@ public static class QuestionReview
     public static IReadOnlyList<string> FindDoubts(Question question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        return [.. FindIdleMinus(question.Where), .. FindIdleExists(question.Where, []), .. FindMisspelled(question)];
+        return
+        [
+            .. FindIdleMinus(question.Where),
+            .. FindIdleExists(question.Where, []),
+            .. FindMisspelled(question),
+            .. InnerQuestions(question.Where).SelectMany(FindDoubts),
+        ];
     }
+
+    private static IEnumerable<Question> InnerQuestions(Group group) => group.Elements
+        .OfType<SubSelect>()
+        .Select(inner => inner.Question)
+        .Concat(GroupsIn(group).SelectMany(InnerQuestions));
 
     // A variable that a pattern mentions once is ordinary: it says that there is something. It is only suspicious beside a name that looks like it.
     private static IEnumerable<string> FindMisspelled(Question question)
@@ -147,7 +158,7 @@ public static class QuestionReview
         .. group.Elements.SelectMany(element => element switch
         {
             Assignment assignment => [assignment.Variable, .. Mentions(assignment.Value)],
-            Pattern or ValueList => element.Variables(),
+            Pattern or ValueList or SubSelect => element.Variables(),
             _ => [],
         }),
         .. group.Filters.OfType<Filter>().SelectMany(filter => Mentions(filter.Expression)),

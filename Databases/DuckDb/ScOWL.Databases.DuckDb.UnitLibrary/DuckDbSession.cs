@@ -63,7 +63,7 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
     public void Dispose() => connection.Dispose();
 
     // DuckDB divides exact numbers, and takes their average, as real numbers. The question knows better.
-    private static bool IsExact(Output output, RelationalQuery query, ColumnTypes types)
+    private static bool IsExact(Output output, RelationalQuery query, ColumnTypes types, bool isAveraged = false)
     {
         int? slot = output switch
         {
@@ -71,16 +71,18 @@ internal sealed class DuckDbSession(DuckDbConnection connection) : IDatabaseSess
             AggregateOutput { Function: not AggregateFunction.Count } aggregate => aggregate.Slot,
             _ => null,
         };
+        // A count is a whole number, and an average of whole numbers is exact.
         if (slot is null)
         {
-            return false;
+            return isAveraged;
         }
 
-        bool isAverage = output is AggregateOutput { Function: AggregateFunction.Average };
+        bool isAverage = isAveraged || output is AggregateOutput { Function: AggregateFunction.Average };
         return query.Blocks[0].Slots[slot.Value] switch
         {
             NumberSlot { Number.Kind: NumberKind kind } => IsExact(kind, isAverage),
             EmptyNumberSlot { Kind: NumberKind kind } => IsExact(kind, isAverage),
+            _ when query.InnerOf(slot.Value) is (RelationalQuery inner, Output found) => IsExact(found, inner, types, isAverage),
             _ when query.ColumnOf(slot.Value) is (TableName table, string column) => types.Find(table, column) is ColumnType type
                 && (type == ColumnType.ExactNumber || (isAverage && type == ColumnType.WholeNumber)),
             _ => false,

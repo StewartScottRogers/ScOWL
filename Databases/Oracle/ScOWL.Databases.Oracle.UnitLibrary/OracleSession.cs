@@ -75,7 +75,7 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
     {
         ColumnTypes types = Types;
         RelationalQuery resolved = Names.Resolve(query);
-        bool hasLongTexts = resolved.Blocks.Any(block => block.Slots.Any(slot => IsLongText(slot, block, types)));
+        bool hasLongTexts = HasLongTexts(resolved, types);
         SqlStatement statement = SqlQueryWriter.Write(resolved, new OracleDialect(types, hasLongTexts));
         ColumnType[] wanted = [.. resolved.Projection.Select(output => TypeOf(output, resolved, types))];
 
@@ -109,10 +109,15 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
 
     private static bool IsText(ColumnType type) => type is ColumnType.Text or ColumnType.PaddedText or ColumnType.LongText;
 
+    // The texts of an inner query are written for the whole question, so its long texts count too.
+    private static bool HasLongTexts(RelationalQuery query, ColumnTypes types) => query.Blocks.Any(block =>
+        block.Slots.Any(slot => IsLongText(slot, block, types))
+        || block.Tables.Any(use => use.Query is not null && HasLongTexts(use.Query, types)));
+
     private static bool IsLongText(Slot slot, SelectBlock block, ColumnTypes types) => slot switch
     {
         TextSlot or EmptyTextSlot => true,
-        ColumnSlot filled => types.Find(block.Tables.First(use => use.Alias == filled.Column.Alias).Table, filled.Column.Column) == ColumnType.LongText,
+        ColumnSlot filled => RelationalQuery.OriginOf(block.Tables, filled.Column) is (TableName table, string column) && types.Find(table, column) == ColumnType.LongText,
         EmptySlot empty => types.Find(empty.Table, empty.Column) == ColumnType.LongText,
         _ => false,
     };
@@ -137,6 +142,7 @@ internal sealed class OracleSession(OdbcConnection connection) : IDatabaseSessio
             TextSlot or EmptyTextSlot => ColumnType.LongText,
             NumberSlot { Number.Kind: NumberKind kind } => TypeOf(kind),
             EmptyNumberSlot { Kind: NumberKind kind } => TypeOf(kind),
+            _ when query.InnerOf(slot.Value) is (RelationalQuery inner, Output found) => TypeOf(found, inner, types),
             _ when query.ColumnOf(slot.Value) is (TableName table, string column) => types.Find(table, column),
             _ => ColumnType.Other,
         };

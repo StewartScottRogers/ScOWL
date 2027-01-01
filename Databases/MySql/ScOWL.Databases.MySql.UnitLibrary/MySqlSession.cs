@@ -115,7 +115,7 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
 
     // A column of a condition or of a slot belongs to one of these tables.
     private static IEnumerable<TableName> TablesOf(SelectBlock block) => block.Tables
-        .Select(use => use.Table)
+        .SelectMany(use => use.Query is null ? [use.Table] : use.Query.Blocks.SelectMany(TablesOf))
         .Concat(block.Conditions.SelectMany(TablesOf))
         .Concat(block.Slots.OfType<EmptySlot>().Select(empty => empty.Table));
 
@@ -137,15 +137,17 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
             AggregateOutput { Function: not AggregateFunction.Count } aggregate => aggregate.Slot,
             _ => null,
         };
+        // A count, which an average around an inner query must know to be a whole number.
         if (slot is null)
         {
-            return ColumnType.Other;
+            return ColumnType.WholeNumber;
         }
 
         ColumnType type = query.Blocks[0].Slots[slot.Value] switch
         {
             NumberSlot { Number.Kind: NumberKind kind } => TypeOf(kind),
             EmptyNumberSlot { Kind: NumberKind kind } => TypeOf(kind),
+            _ when query.InnerOf(slot.Value) is (RelationalQuery inner, Output found) => TypeOf(found, inner, types),
             _ when query.ColumnOf(slot.Value) is (TableName table, string column) => types.Find(table, column) switch
             {
                 // These arrive as what they are: a decimal, or a double.

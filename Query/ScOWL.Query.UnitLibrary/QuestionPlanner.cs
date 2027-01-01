@@ -23,6 +23,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     public QuestionPlan Plan(Question question)
     {
         ArgumentNullException.ThrowIfNull(question);
+        ThrowIfAnInnerSelectIsMisplaced(question.Where);
         ThrowIfAVariableIsUnknown(question);
 
         PlanBlock start = PlanBlock.Start();
@@ -34,6 +35,128 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
         UseSortedNumbers(question, blocks);
         return CreatePlan(question, blocks) with { NumberColumns = [.. start.NumberColumns], TextColumns = [.. start.TextColumns] };
+    }
+
+    // An inner SELECT stands in the braces of a question, also with braces of its own. Anywhere else, SPARQL's rules and
+    // the planner's way from the outside in could give different answers.
+    private static void ThrowIfAnInnerSelectIsMisplaced(Group group)
+    {
+        foreach (GroupElement element in group.Elements)
+        {
+            switch (element)
+            {
+                case Alternatives { Branches: [Group only] }:
+                    ThrowIfAnInnerSelectIsMisplaced(only);
+                    break;
+                case Optional optional:
+                    ThrowIfItHoldsAnInnerSelect(optional.Group, "OPTIONAL");
+                    break;
+                case Minus minus:
+                    ThrowIfItHoldsAnInnerSelect(minus.Group, "MINUS");
+                    break;
+                case Alternatives alternatives:
+                    foreach (Group branch in alternatives.Branches)
+                    {
+                        ThrowIfItHoldsAnInnerSelect(branch, "UNION");
+                    }
+
+                    break;
+            }
+        }
+
+        foreach ((Group tested, bool isNegated) in group.TestedGroups())
+        {
+            ThrowIfItHoldsAnInnerSelect(tested, isNegated ? "NOT EXISTS" : "EXISTS");
+        }
+    }
+
+    private static void ThrowIfItHoldsAnInnerSelect(Group group, string place)
+    {
+        bool holdsOne = group.Elements.Any(element => element is SubSelect)
+            || group.Elements.Any(element => element is Alternatives { Branches: [Group only] } && only.Elements.Any(inner => inner is SubSelect));
+        if (holdsOne)
+        {
+            throw new QuestionException($"ScOWL does not support an inner SELECT inside {place} yet.");
+        }
+
+        ThrowIfAnInnerSelectIsMisplaced(group);
+    }
+
+    // Plans an inner question, and refuses what the query around it could not join rightly. Null means that it has no rows.
+    private InnerSelect? PlanInner(Question question, HashSet<(TableName Table, string Column, bool AsText)> columnUses)
+    {
+        ThrowIfAnInnerSelectIsMisplaced(question.Where);
+        ThrowIfAVariableIsUnknown(question);
+
+        List<PlanBlock> blocks = Extend([PlanBlock.Start(columnUses)], question.Where);
+        bool isOverAll = question.IsGrouped && question.GroupBy.Count == 0;
+        if (blocks.Count == 0)
+        {
+            return isOverAll
+                ? throw new QuestionException("No row can match an inner SELECT that calculates without GROUP BY, which ScOWL does not support yet.")
+                : null;
+        }
+
+        ThrowIfRowsCanRepeat(question, blocks);
+        ThrowIfAResultCanBeUnbound(question, blocks, isOverAll);
+        UseSortedNumbers(question, blocks);
+        QuestionPlan plan = CreatePlan(question, blocks);
+        RelationalQuery query = plan.Query!;
+
+        List<InnerResult> results = [];
+        foreach (AnswerVariable variable in plan.Variables)
+        {
+            if (variable.Sources is not [AnswerSource source])
+            {
+                throw new QuestionException($"The inner SELECT takes ?{variable.Name} from different kinds of columns, which ScOWL does not support yet.");
+            }
+
+            if (source.Shape is ChoiceShape)
+            {
+                throw new QuestionException($"The inner SELECT gives ?{variable.Name} a fixed value from the question or the ontology files, which ScOWL does not support yet.");
+            }
+
+            results.Add(new InnerResult(variable.Name, source.Shape, source.FirstPosition, source.Count));
+        }
+
+        Output[] outputs = [.. query.Projection.Select(output => output is AggregateOutput { Function: AggregateFunction.Sum or AggregateFunction.Average } total
+            ? total with { IsZeroWhenEmpty = true }
+            : output)];
+        return new InnerSelect(query with { Projection = outputs }, results);
+    }
+
+    // SPARQL keeps equal rows of an inner SELECT, and the query around it returns each different row once.
+    private static void ThrowIfRowsCanRepeat(Question question, List<PlanBlock> blocks)
+    {
+        IEnumerable<string> unique = question.IsGrouped ? question.GroupBy : question.Where.Variables();
+        bool isEachRowDifferent = question.IsDistinct
+            || (unique.All(question.Variables.Contains) && (question.IsGrouped || blocks.Select(block => block.Branch).Distinct().Count() == 1));
+        if (!isEachRowDifferent)
+        {
+            throw new QuestionException(question.IsGrouped
+                ? "ScOWL supports an inner SELECT with GROUP BY only when it selects every variable that it groups by, or says DISTINCT."
+                : "ScOWL does not support an inner SELECT that can give the same row twice yet. Add DISTINCT or GROUP BY, or select every variable in its braces.");
+        }
+    }
+
+    // A value that is missing would fit any value around the inner SELECT. A database fits it with none.
+    private static void ThrowIfAResultCanBeUnbound(Question question, List<PlanBlock> blocks, bool isOverAll)
+    {
+        foreach (string name in question.Variables)
+        {
+            Calculation? calculation = question.Calculations.FirstOrDefault(item => item.Name == name);
+            bool isSmallestOrLargest = calculation?.Function is AggregateFunction.Minimum or AggregateFunction.Maximum;
+            if (isSmallestOrLargest && isOverAll)
+            {
+                throw new QuestionException($"ScOWL does not support MIN or MAX without GROUP BY in an inner SELECT yet, because ?{name} has no value when nothing matches.");
+            }
+
+            string? needed = calculation is null ? name : isSmallestOrLargest ? calculation.Variable : null;
+            if (needed is not null && blocks.Any(block => block.Find(needed) is null))
+            {
+                throw new QuestionException($"The inner SELECT can leave ?{name} without a value, which ScOWL does not support yet.");
+            }
+        }
     }
 
     /// <summary>Lists the columns that the ontology files say hold numbers, whatever the database says.</summary>
@@ -72,6 +195,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
                 Optional optional => blocks.SelectMany(block => ExtendWhereItFits(block, optional.Group)),
                 Minus minus => blocks.Select(block => block.WithoutAnyLike(Extend([block.WithOnlyItsTables()], minus.Group), before)),
                 ValueList values => blocks.SelectMany(block => ExtendWithEachRow(block, values)),
+                SubSelect inner => ExtendWithInnerSelect(blocks, inner),
                 Alternatives { Branches: [Group only] } => Extend(blocks, only),
                 Alternatives alternatives => alternatives.Branches.SelectMany((branch, number) => Extend(blocks, branch).Select(block => block.InBranch(number))),
                 _ => throw new NotSupportedException($"Unknown part {element.GetType().Name}."),
@@ -104,6 +228,12 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         return blocks
             .SelectMany(block => candidates.Select((candidate, number) => block.With(mapping, candidate, candidates[..number], pattern)))
             .OfType<PlanBlock>();
+    }
+
+    private IEnumerable<PlanBlock> ExtendWithInnerSelect(List<PlanBlock> blocks, SubSelect inner)
+    {
+        InnerSelect? planned = blocks.Count > 0 ? PlanInner(inner.Question, blocks[0].ColumnUses) : null;
+        return planned is null ? [] : blocks.Select(block => block.With(planned)).OfType<PlanBlock>();
     }
 
     // Two rows can give the same answer, which then counts twice, just as it does when two sides of a UNION give it.
@@ -309,8 +439,18 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         GroupCondition[] groupConditions = question.GroupFilters
             .Select(filter => CreateGroupCondition(filter, groups, blocks))
             .ToArray();
+
+        // The SQL repeats an inner SELECT in every block around it, so inner ones inside each other multiply.
+        if (selects.Sum(CountBlocks) > MostBlocks)
+        {
+            throw new QuestionException($"This question and its inner SELECTs are answered in more than {MostBlocks} ways together. Name more exact classes or properties, or use fewer inner SELECTs inside each other.");
+        }
+
         return new QuestionPlan(new RelationalQuery(selects, projection, grouping, groupConditions, question.IsDistinct, order, question.Offset, question.Limit), answers, AlwaysHasAnAnswer(question));
     }
+
+    private static int CountBlocks(SelectBlock block) =>
+        1 + block.Tables.Sum(use => use.Query?.Blocks.Sum(CountBlocks) ?? 0);
 
     // In SUM(COALESCE(?price, 0)), the 0 must share a slot with the prices. In a slot of its own, nothing could add them up.
     private static List<PlanBlock> AlignNumbers(Question question, List<PlanBlock> blocks)
@@ -493,7 +633,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
 
     private static Slot EmptySlotLike(Operand value, PlanBlock block) => value switch
     {
-        ColumnOperand { Column: ColumnReference column } => new EmptySlot(block.TableOf(column), column.Column),
+        ColumnOperand { Column: ColumnReference column } => block.OriginOf(column) is (TableName table, string name) ? new EmptySlot(table, name) : new EmptyTextSlot(),
         NumberOperand number => new EmptyNumberSlot(number.Kind),
         _ => new EmptyTextSlot(),
     };

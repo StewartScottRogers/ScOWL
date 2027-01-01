@@ -31,7 +31,7 @@ ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Fir
 |---|---|---|
 | Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order. ScOWL uses classes, properties, `rdfs:subClassOf`, `rdfs:subPropertyOf`, `owl:equivalentClass`, `owl:equivalentProperty`, `owl:inverseOf`, labels, comments, `rdfs:domain` and `rdfs:range`. [What it makes of them](#what-scowl-does-with-them) | Drawing conclusions from [other OWL statements](#what-scowl-does-not-use). Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `CEIL`, `FLOOR`, `REPLACE` for plain texts, `xsd:integer`, `xsd:decimal`, `xsd:double`, `xsd:string`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER EXISTS` and `NOT EXISTS`, also with `!`, `&&` and `\|\|`, paths of properties with `/`, `^` and `\|`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, also [inside a question](#a-question-inside-a-question), triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `CEIL`, `FLOOR`, `REPLACE` for plain texts, `xsd:integer`, `xsd:decimal`, `xsd:double`, `xsd:string`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER EXISTS` and `NOT EXISTS`, also with `!`, `&&` and `\|\|`, paths of properties with `/`, `^` and `\|`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
@@ -302,6 +302,32 @@ right  questions\spent.rq
 ```
 
 The exit code is 0 only when every answer is right. A question without a `.csv` file counts as wrong, and a folder without questions is a failure. Values are compared as texts, so `1.50` is not `1.5`. The order of the rows counts only when the question has `ORDER BY`. Rows that are equal in everything that `ORDER BY` names can come in any order, so name enough to tell all rows apart.
+
+### A question inside a question
+
+A `SELECT` inside braces is answered by itself, and the question around it uses what it selects. So a question can be about a total. This one asks for the buyers who spent more than the average buyer:
+
+```sparql
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?name ?spent WHERE {
+  { SELECT ?buyer (SUM(?total) AS ?spent) WHERE { ?order aw:placedBy ?customer ; aw:total ?total . ?customer aw:buyer ?buyer } GROUP BY ?buyer }
+  { SELECT (AVG(?each) AS ?average) WHERE {
+      { SELECT ?buyer (SUM(?total) AS ?each) WHERE { ?order aw:placedBy ?customer ; aw:total ?total . ?customer aw:buyer ?buyer } GROUP BY ?buyer } } }
+  ?buyer aw:name ?name
+  FILTER(?spent > ?average)
+}
+```
+
+The inner `SELECT` can group, calculate, use `HAVING` and `DISTINCT`, and hold more of them. ScOWL refuses by name what it cannot answer exactly:
+
+- `ORDER BY`, `LIMIT`, `OFFSET` or `VALUES` after the braces of an inner `SELECT`.
+- An inner `SELECT` inside `OPTIONAL`, `UNION`, `MINUS`, `EXISTS` or `NOT EXISTS`.
+- One that could give the same row twice. Add `DISTINCT`, or `GROUP BY` and select every variable that it groups by.
+- A result that could be missing or a fixed term, or that comes from different kinds of columns.
+- `MIN` or `MAX` without `GROUP BY`, which has no value when nothing matches.
+- `xsd:string`, or reading a number from a text, on what an inner `SELECT` calculates.
+
+It is not in a release yet.
 
 ### No SQL in ontology files
 

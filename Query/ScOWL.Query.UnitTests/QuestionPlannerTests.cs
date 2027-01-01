@@ -40,6 +40,55 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    public void Plan_SelectInsideAQuestion_IsATableOfItsOwn()
+    {
+        QuestionPlan plan = Plan("SELECT ?s ?n { { SELECT ?s (COUNT(*) AS ?n) { ?s ex:size ?x } GROUP BY ?s } ?s ex:motto ?m }");
+
+        SelectBlock block = plan.Query!.Blocks.Single();
+        RelationalQuery inner = block.Tables[0].Query!;
+        Assert.AreEqual("Store", inner.Blocks.Single().Tables.Single().Table.Name);
+        Assert.AreEqual("Store", block.Tables[1].Table.Name);
+        Assert.IsNotNull(inner.Grouping);
+    }
+
+    [TestMethod]
+    public void Plan_InnerSelectsThatMultiply_AreRefusedInsteadOfFillingTheMemory()
+    {
+        // A party is in two tables, so each level writes the one inside it twice.
+        string query = "?p a ex:Party";
+        for (int level = 0; level < 20; level++)
+        {
+            query = $"?p a ex:Party {{ SELECT DISTINCT ?p {{ {query} }} }}";
+        }
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => Plan($"SELECT ?p {{ {query} }}"));
+
+        Assert.Contains("more than 500 ways", exception.Message);
+    }
+
+    [TestMethod]
+    [DataRow("SELECT ?x { { SELECT ?x { ?i ex:size ?x } ORDER BY ?x } }", "ORDER BY in an inner SELECT")]
+    [DataRow("SELECT ?x { { SELECT ?x { ?i ex:size ?x } LIMIT 1 } }", "LIMIT in an inner SELECT")]
+    [DataRow("SELECT ?x { { SELECT ?x { ?i ex:size ?x } OFFSET 1 } }", "OFFSET in an inner SELECT")]
+    [DataRow("SELECT ?x { { SELECT ?x { ?i ex:size ?x } VALUES ?x { 1 } } }", "VALUES in an inner SELECT")]
+    [DataRow("SELECT ?x { ?i ex:size ?y OPTIONAL { SELECT ?i ?x { ?i ex:size ?x } } }", "inside OPTIONAL")]
+    [DataRow("SELECT ?i { ?i ex:size ?y MINUS { SELECT ?i { ?i ex:size ?x } } }", "inside MINUS")]
+    [DataRow("SELECT ?i { { SELECT DISTINCT ?i { ?i ex:size ?x } } UNION { ?i ex:motto ?m } }", "inside UNION")]
+    [DataRow("SELECT ?i { ?i ex:size ?y FILTER EXISTS { SELECT ?i { ?i ex:size ?x } } }", "inside EXISTS")]
+    [DataRow("SELECT ?i { ?i ex:size ?y FILTER NOT EXISTS { { SELECT ?i { ?i ex:size ?x } } } }", "inside NOT EXISTS")]
+    [DataRow("SELECT ?x { { SELECT ?x { ?i ex:size ?x } } }", "same row twice")]
+    [DataRow("SELECT ?n { { SELECT (COUNT(*) AS ?n) { ?i ex:size ?x } GROUP BY ?x } }", "every variable that it groups by")]
+    [DataRow("SELECT ?x { { SELECT DISTINCT ?i ?x { ?i ex:size ?y OPTIONAL { ?i ex:motto ?x } } } }", "?x without a value")]
+    [DataRow("SELECT ?m { { SELECT (MAX(?x) AS ?m) { ?i ex:size ?x } } }", "MIN or MAX without GROUP BY")]
+    [DataRow("SELECT ?t { { SELECT ?i (xsd:string(?n) AS ?t) { { SELECT ?i (SUM(?x) AS ?n) { ?i ex:rate ?x } GROUP BY ?i } } } }", "what an inner SELECT calculates")]
+    public void Plan_InnerSelectThatScOWLCannotAnswerRightly_IsRefusedByName(string query, string expected)
+    {
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => Plan(query));
+
+        Assert.Contains(expected, exception.Message);
+    }
+
+    [TestMethod]
     [DataRow("ex:Q owl:equivalentClass ex:Person .", "SELECT ?i { ?i a ex:Q }", "Person")]
     [DataRow("ex:Person owl:equivalentClass ex:Q .", "SELECT ?i { ?i a ex:Q }", "Person")]
     [DataRow("ex:Q owl:equivalentClass ex:R . ex:R owl:equivalentClass ex:Person . ex:Person owl:equivalentClass ex:Q .", "SELECT ?i { ?i a ex:Q }", "Person")]

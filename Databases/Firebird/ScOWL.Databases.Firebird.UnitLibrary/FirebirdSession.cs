@@ -89,9 +89,10 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
             AggregateOutput { Function: not AggregateFunction.Count } aggregate => aggregate.Slot,
             _ => null,
         };
+        // A count, which an average around an inner query must know to be a whole number.
         if (slot is null)
         {
-            return ColumnType.Other;
+            return ColumnType.WholeNumber;
         }
 
         ColumnType type = query.Blocks[0].Slots[slot.Value] switch
@@ -99,6 +100,7 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
             TextSlot or EmptyTextSlot => ColumnType.Text,
             NumberSlot { Number.Kind: NumberKind kind } => TypeOf(kind),
             EmptyNumberSlot { Kind: NumberKind kind } => TypeOf(kind),
+            _ when query.InnerOf(slot.Value) is (RelationalQuery inner, Output found) => TypeOf(found, inner, types),
             _ when query.ColumnOf(slot.Value) is (TableName table, string column) => types.Find(table, column),
             _ => ColumnType.Other,
         };

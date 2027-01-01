@@ -6,7 +6,7 @@ using ScOWL.Rdf.Syntax;
 namespace ScOWL.Query;
 
 /// <summary>
-/// Reads the part of SPARQL that ScOWL supports: SELECT with triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with
+/// Reads the part of SPARQL that ScOWL supports: SELECT, also inside braces, with triple patterns, OPTIONAL, UNION, MINUS, BIND, VALUES, FILTER with
 /// comparisons, IN, arithmetic, <c>&amp;&amp;</c>, <c>||</c>, <c>!</c>, paths with <c>/</c>, <c>^</c> and <c>|</c>, and functions for texts, numbers and dates, IF, COALESCE, FILTER EXISTS and NOT EXISTS, COUNT, SUM, AVG, MIN and MAX,
 /// GROUP BY, HAVING, DISTINCT, ORDER BY, LIMIT and OFFSET. It names anything else and refuses it.
 /// </summary>
@@ -92,10 +92,11 @@ public sealed class SparqlParser
     private static readonly SearchValues<char> RegularExpressionSigns = SearchValues.Create(@"\.+*?()[]{}|^$");
 
     private readonly TermScanner _scanner;
-    private readonly List<Calculation> _calculations = [];
+    // Those of the SELECT that is being read.
+    private List<Calculation> _calculations = [];
 
     // What SELECT and HAVING work out for each match, which is the same as a BIND at the end of the question's braces.
-    private readonly List<Assignment> _assignments = [];
+    private List<Assignment> _assignments = [];
     private int _nesting;
     private int _signs;
     private int _pathSteps;
@@ -131,6 +132,12 @@ public sealed class SparqlParser
             throw _scanner.Error("expected SELECT.");
         }
 
+        return ReadSelect(isInner: false);
+    }
+
+    // What follows the word SELECT: the whole question, or a question inside braces, which ends before the closing one.
+    private Question ReadSelect(bool isInner)
+    {
         bool isDistinct = _scanner.TryTakeKeyword("DISTINCT");
         List<string> named = ReadVariables();
         _scanner.TryTakeKeyword("WHERE");
@@ -138,6 +145,11 @@ public sealed class SparqlParser
 
         List<string> groupBy = ReadGroupBy();
         List<GroupFilter> groupFilters = ReadHaving();
+        if (isInner)
+        {
+            RefuseInInnerSelect("ORDER", "LIMIT", "OFFSET", "VALUES");
+        }
+
         IReadOnlyList<VariableOrder> order = ReadOrder();
         (long offset, long? limit) = ReadPaging();
         if (_scanner.TryTakeKeyword("VALUES"))
@@ -148,7 +160,7 @@ public sealed class SparqlParser
                 : throw _scanner.Error("ScOWL does not support VALUES after the last brace together with a calculation or GROUP BY. Move it inside the braces.");
         }
 
-        if (!_scanner.IsAtEnd)
+        if (!isInner && !_scanner.IsAtEnd)
         {
             throw _scanner.Error("expected the question to end here.");
         }
@@ -164,6 +176,26 @@ public sealed class SparqlParser
         where = where with { Elements = [.. where.Elements, .. _assignments] };
         IReadOnlyList<string> answers = named.Count > 0 ? named : [.. where.Variables().Where(OwnNames.IsWritten)];
         return new Question(answers, _calculations, groupBy, isDistinct, where, groupFilters, order, offset, limit);
+    }
+
+    private void RefuseInInnerSelect(params string[] keywords)
+    {
+        string? found = keywords.FirstOrDefault(_scanner.IsAtKeyword);
+        if (found is not null)
+        {
+            throw _scanner.Error($"ScOWL does not support {(found == "ORDER" ? "ORDER BY" : found)} in an inner SELECT yet.");
+        }
+    }
+
+    // The braces have been opened. The inner SELECT has results and calculations of its own.
+    private SubSelect ReadInnerSelect()
+    {
+        (List<Calculation> calculations, List<Assignment> assignments) = (_calculations, _assignments);
+        (_calculations, _assignments) = ([], []);
+        Question question = ReadSelect(isInner: true);
+        (_calculations, _assignments) = (calculations, assignments);
+        _scanner.Take("}");
+        return new SubSelect(question);
     }
 
     private void ReadPrologue()
@@ -358,6 +390,13 @@ public sealed class SparqlParser
         List<GroupElement> elements = [];
         List<MatchCondition> filters = [];
         _scanner.Take("{");
+        if (_scanner.TryTakeKeyword("SELECT"))
+        {
+            SubSelect inner = ReadInnerSelect();
+            _nesting--;
+            return new Group([inner], []);
+        }
+
         while (!_scanner.TryTake("}"))
         {
             Refuse(OtherClauses);

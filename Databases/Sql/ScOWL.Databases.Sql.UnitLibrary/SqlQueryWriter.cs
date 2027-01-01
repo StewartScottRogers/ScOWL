@@ -16,8 +16,14 @@ public static class SqlQueryWriter
         ArgumentNullException.ThrowIfNull(dialect);
 
         List<object> parameters = [];
+        string text = WriteQuery(query, dialect, parameters, isInner: false);
+        return new SqlStatement(text, parameters);
+    }
+
+    private static string WriteQuery(RelationalQuery query, SqlDialect dialect, List<object> parameters, bool isInner)
+    {
         string distinct = query.IsDistinct ? "DISTINCT " : string.Empty;
-        string projection = string.Join(", ", query.Projection.Select(output => WriteOutput(output, dialect)));
+        string projection = string.Join(", ", query.Projection.Select((output, number) => WriteOutput(output, dialect) + (isInner ? $" AS c{number}" : string.Empty)));
         string blocks = string.Join("\nUNION\n", query.Blocks.Select(block => WriteBlock(block, dialect, parameters)));
         string text = $"SELECT {distinct}{projection}\nFROM (\n{blocks}\n){dialect.BeforeTableAlias}q";
 
@@ -41,7 +47,7 @@ public static class SqlQueryWriter
             text += "\nORDER BY 1";
         }
 
-        return new SqlStatement(hasPaging ? $"{text}\n{dialect.WritePaging(query.Offset, query.Limit)}" : text, parameters);
+        return hasPaging ? $"{text}\n{dialect.WritePaging(query.Offset, query.Limit)}" : text;
     }
 
     private static string WriteSlotName(int slot) => $"q.s{slot}";
@@ -50,6 +56,7 @@ public static class SqlQueryWriter
     {
         SlotOutput slot => WriteSlotName(slot.Slot),
         RowCountOutput => dialect.WriteRowCount(),
+        AggregateOutput { IsZeroWhenEmpty: true } aggregate => $"COALESCE({dialect.WriteAggregate(aggregate.Function, WriteSlotName(aggregate.Slot), aggregate.IsDistinct)}, 0)",
         AggregateOutput aggregate => dialect.WriteAggregate(aggregate.Function, WriteSlotName(aggregate.Slot), aggregate.IsDistinct),
         _ => throw new NotSupportedException($"Unknown output {output.GetType().Name}."),
     };
@@ -64,7 +71,8 @@ public static class SqlQueryWriter
     {
         // The inner tables come first, because their aliases hide the outer ones.
         TableUse[] visible = [.. tables, .. outerTables];
-        string from = "FROM " + string.Join(", ", tables.Select(use => $"{WriteTable(use.Table, dialect)}{dialect.BeforeTableAlias}{use.Alias}"));
+        // Values go with the SQL in the order they stand there, so the FROM is written before the conditions.
+        string from = "FROM " + string.Join(", ", tables.Select(use => $"{WriteSource(use, dialect, parameters)}{dialect.BeforeTableAlias}{use.Alias}"));
         return conditions.Count == 0
             ? from
             : $"{from}\nWHERE {string.Join("\n  AND ", conditions.Select(condition => WriteCondition(condition, visible, dialect, parameters)))}";
@@ -72,6 +80,8 @@ public static class SqlQueryWriter
 
     private static string WriteSlot(Slot slot, IReadOnlyList<TableUse> tables, SqlDialect dialect, List<object> parameters) => slot switch
     {
+        // An inner query has written its values for an answer already.
+        ColumnSlot filled when RelationalQuery.InnerOf(tables, filled.Column) is not null => WriteColumn(filled.Column, dialect),
         ColumnSlot filled => dialect.WriteColumnSlot(WriteColumn(filled.Column, dialect), tables.First(use => use.Alias == filled.Column.Alias).Table, filled.Column.Column),
         ConstantSlot { Number: int number } => number.ToString(CultureInfo.InvariantCulture),
         ConstantSlot => "CASE WHEN 1 = 0 THEN 0 END",
@@ -82,6 +92,9 @@ public static class SqlQueryWriter
         EmptySlot empty => dialect.WriteEmptySlot(WriteTable(empty.Table, dialect), empty.Table, empty.Column),
         _ => throw new NotSupportedException($"Unknown slot {slot.GetType().Name}."),
     };
+
+    private static string WriteSource(TableUse use, SqlDialect dialect, List<object> parameters) =>
+        use.Query is null ? WriteTable(use.Table, dialect) : $"(\n{WriteQuery(use.Query, dialect, parameters, isInner: true)}\n)";
 
     private static string WriteTable(TableName table, SqlDialect dialect) =>
         table.Schema is null
@@ -121,7 +134,8 @@ public static class SqlQueryWriter
 
     private static KeyMatch FindMatch(Comparison comparison, TableUse[] visible, SqlDialect dialect) =>
         comparison is { AreKeys: true, Left: ColumnOperand { Column: ColumnReference column }, Right: ValueOperand { Value: string text } }
-            ? dialect.MatchKey(visible.First(use => use.Alias == column.Alias).Table, column.Column, text)
+            && RelationalQuery.OriginOf(visible, column) is (TableName table, string name)
+            ? dialect.MatchKey(table, name, text)
             : KeyMatch.ByValue;
 
     // The comparison itself stays, so that the database can still use an index. A text that is equal but for capitals or
@@ -152,7 +166,7 @@ public static class SqlQueryWriter
     {
         string sql = WriteOperand(operand, dialect, parameters);
         return operand is ColumnOperand { Column: ColumnReference column }
-            ? new ComparedSide(sql, (visible.First(use => use.Alias == column.Alias).Table, column.Column), null)
+            ? new ComparedSide(sql, RelationalQuery.OriginOf(visible, column), null, IsOutput: RelationalQuery.InnerOf(visible, column) is not null)
             : new ComparedSide(sql, null, (operand as ValueOperand)?.Value, IsMadeText: IsMadeText(operand));
     }
 
