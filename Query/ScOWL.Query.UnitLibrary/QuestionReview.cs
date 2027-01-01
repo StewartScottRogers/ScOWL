@@ -11,14 +11,14 @@ public static class QuestionReview
     public static IReadOnlyList<string> FindDoubts(Question question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        return [.. FindIdleMinus(question.Where), .. FindIdleNotExists(question.Where, []), .. FindMisspelled(question)];
+        return [.. FindIdleMinus(question.Where), .. FindIdleExists(question.Where, []), .. FindMisspelled(question)];
     }
 
     // A variable that a pattern mentions once is ordinary: it says that there is something. It is only suspicious beside a name that looks like it.
     private static IEnumerable<string> FindMisspelled(Question question)
     {
         string[] mentions = [.. Mentions(question)];
-        string[] names = [.. mentions.Concat(question.Variables).Distinct()];
+        string[] names = [.. mentions.Concat(question.Variables).Where(OwnNames.IsWritten).Distinct()];
         HashSet<string> withValues = [.. VariablesWithValues(question.Where)];
         foreach (string name in mentions.CountBy(name => name).Where(mention => mention.Value == 1).Select(mention => mention.Key).Except(question.Variables))
         {
@@ -97,26 +97,31 @@ public static class QuestionReview
         }
     }
 
-    // Without a shared variable, the answer to NOT EXISTS is the same for every match, so it keeps all of them or none.
-    private static IEnumerable<string> FindIdleNotExists(Group group, IReadOnlyList<string> outside)
+    // Without a shared variable, the answer to EXISTS or NOT EXISTS is the same for every match.
+    private static IEnumerable<string> FindIdleExists(Group group, IReadOnlyList<string> outside)
     {
         string[] visible = [.. outside.Concat(group.Variables()).Distinct()];
-        foreach (Group tested in group.Filters.OfType<NotExists>().Select(filter => filter.Group))
+        foreach ((Group tested, bool isNegated) in group.TestedGroups())
         {
-            string[] inside = [.. Mentions(tested).Distinct()];
+            string[] inside = [.. Mentions(tested).Where(OwnNames.IsWritten).Distinct()];
             if (inside.Length > 0 && !visible.Intersect(inside).Any())
             {
-                yield return $"NOT EXISTS shares no variable with what stands outside it, so it keeps every match or none. Inside it: {Join(inside)}. Outside it: {Join(visible)}.";
+                string word = isNegated ? "NOT EXISTS" : "EXISTS";
+                yield return $"{word} shares no variable with what stands outside it, so it is true of every match or false of every match. Inside it: {Join(inside)}. Outside it: {Join(visible)}.";
             }
         }
 
-        foreach (string doubt in GroupsIn(group).SelectMany(inner => FindIdleNotExists(inner, visible)))
+        foreach (string doubt in GroupsIn(group).SelectMany(inner => FindIdleExists(inner, visible)))
         {
             yield return doubt;
         }
     }
 
-    private static string Join(IReadOnlyList<string> names) => names.Count == 0 ? "none" : string.Join(", ", names.Select(name => $"?{name}"));
+    private static string Join(IReadOnlyList<string> names)
+    {
+        string[] written = [.. names.Where(OwnNames.IsWritten)];
+        return written.Length == 0 ? "none" : string.Join(", ", written.Select(name => $"?{name}"));
+    }
 
     private static IEnumerable<Group> GroupsIn(Group group) => group.Elements
         .SelectMany(element => element switch
@@ -126,7 +131,7 @@ public static class QuestionReview
             Minus minus => [minus.Group],
             _ => Enumerable.Empty<Group>(),
         })
-        .Concat(group.Filters.OfType<NotExists>().Select(filter => filter.Group));
+        .Concat(group.TestedGroups().Select(tested => tested.Group));
 
     private static IEnumerable<string> Mentions(Question question) =>
     [
@@ -152,7 +157,7 @@ public static class QuestionReview
     private static IEnumerable<string> Mentions(Expression expression) => expression switch
     {
         TermExpression { Term: Variable variable } => [variable.Name],
-        TermExpression => [],
+        TermExpression or ExistsExpression => [],
         ComparisonExpression comparison => [.. Mentions(comparison.Left), .. Mentions(comparison.Right)],
         ArithmeticExpression arithmetic => [.. Mentions(arithmetic.Left), .. Mentions(arithmetic.Right)],
         AndExpression all => all.Parts.SelectMany(Mentions),

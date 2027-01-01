@@ -31,7 +31,7 @@ ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Fir
 |---|---|---|
 | Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order. ScOWL uses classes, properties, `rdfs:subClassOf`, `rdfs:subPropertyOf`, `owl:equivalentClass`, `owl:equivalentProperty`, `owl:inverseOf`, labels, comments, `rdfs:domain` and `rdfs:range`. [What it makes of them](#what-scowl-does-with-them) | Drawing conclusions from [other OWL statements](#what-scowl-does-not-use). Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER EXISTS` and `NOT EXISTS`, also with `!`, `&&` and `\|\|`, paths of properties with `/`, `^` and `\|`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
@@ -53,7 +53,7 @@ An answer holds what these statements say follows from the database:
 
 They work together, at any depth: the `rdfs:domain` of a property is also the `rdfs:range` of its inverse. `owl:equivalentClass`, `owl:equivalentProperty` and `owl:inverseOf` are used only between two things with names of their own, and `owl:inverseOf` only where the values are things, because a text can have no property.
 
-`scowl describe` does not yet list the tables that a class or a property gets from `owl:inverseOf`, `rdfs:domain` or `rdfs:range`.
+`scowl describe` lists these tables too. Columns after the table of a class, as in `Sales.Store (OwnerID)`, mean that the things of the class are the values in those columns. `read backwards` after the columns of a property means that the row's thing is its value.
 
 ### What ScOWL does not use
 
@@ -174,6 +174,8 @@ Answers go to standard output, and messages go to standard error. The exit codes
 | 1 | The work could not be done, `check` found a missing column, or `test` found a wrong answer |
 | 2 | The command line was not understood |
 
+Ctrl+C, and Ctrl+Break on Windows, stop a question, also in the database, and `scowl` says `scowl: stopped.` It ends with the exit code that an interrupted program has anyway: 130, or `0xC000013A` on Windows. A command that has not stopped after 2 seconds is ended, as it is by a second press. The question of a program that is killed outright can go on in the database.
+
 SQL Server needs Microsoft's ODBC Driver 17 or 18, and on Linux and macOS also unixODBC. PostgreSQL needs nothing: ScOWL speaks its network protocol itself. It was tested with versions 17, 18 and 19. MySQL needs nothing either, and was tested with versions 8.0, 8.4 and 9.7. MariaDB needs nothing, and was tested with versions 10.6, 11.8 and 12.3. ScOWL cannot sign in to MariaDB as a user whose sign-in is `ed25519` or `parsec`. Oracle needs Oracle Database 23ai or later, and [Oracle's Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html): the Basic Light package and the ODBC package of the same version. On Windows, run `odbc_install.exe` from its folder as an administrator. Elsewhere it also needs unixODBC, and `odbc_update_ini.sh` from its folder registers the driver. It was tested on Linux with Oracle Database Free 26ai and driver 23.26, and has not been tried on Windows and macOS. Firebird needs nothing, and was tested with versions 4 and 5. ScOWL signs in with Firebird's Srp, not with the older `Legacy_Auth`. DuckDB needs [its own library](https://duckdb.org/install), the one for C and C++: `duckdb.dll`, `libduckdb.so` or `libduckdb.dylib`. Put it beside `scowl`, or in a folder of the `PATH` on Windows and in `/usr/local/lib` elsewhere. It was tested with versions 1.5 and 2.0. SQLite needs nothing on Windows and macOS, and on Linux the SQLite library (`libsqlite3`).
 
 > **Give ScOWL a database login that can only read.** ScOWL writes nothing but `SELECT` statements and sends every value in a question separately from the SQL. The login is the protection that does not depend on ScOWL being free of mistakes.
@@ -185,6 +187,8 @@ An IRI finds only the thing whose IRI is written exactly so: `<…/01>` does not
 To calculate with a property, as in `SUM(?price * ?quantity)`, ScOWL must know that it is a number. Give the property an `rdfs:range`, or its column an `rr:datatype`, of `xsd:integer`, `xsd:decimal` or `xsd:double`. The narrower types of `xsd:integer`, such as `xsd:int`, `xsd:long` and `xsd:positiveInteger`, work too, and a result is then an `xsd:integer`. An `xsd:float` is calculated with as an `xsd:double`. Dividing by zero gives no value. One question can calculate with `+`, `-`, `*` and `/` at most 500 times. Each database keeps its own number of digits of a result such as 1/3, and SQLite keeps at most ten after the point.
 
 `ROUND` takes the larger of two whole numbers that are equally near, as the SPARQL standard says: 2.5 becomes 3, and -2.5 becomes -2. `YEAR`, `MONTH` and `DAY` need a property that the ontology files call an `xsd:date` or an `xsd:dateTime`. The standard has them only for the second. To count a missing number as zero, write `SUM(COALESCE(?price, 0))`.
+
+A path follows one property after another, as `?person e:parent/e:name ?name` does. `^` goes from the value back to the thing, as `?parent ^e:parent ?child` does, and `e:name|e:title` takes either property. Brackets group them. As the SPARQL standard says, an answer is there once for each way along a path: a grandparent who is reached through two parents is there twice, unless you write `DISTINCT`. Paths that repeat a property, with `+`, `*` or `?`, and paths with `!` are not supported yet. The paths of one question have at most 500 steps, counted again for each value after a path.
 
 A time is answered with the offset that it is stored with, such as `2026-01-31T23:30:00+02:00`. PostgreSQL's `timestamptz` and the `TIMESTAMP` of MySQL and MariaDB keep no offset, so they are answered in UTC, with a `Z`. When the ontology calls a column of texts an `xsd:dateTime`, `FILTER` and `HAVING` compare the texts as moments on every database, with a space or a `T` between date and time, and take one without an offset for UTC. A text that is no date with a time is then in no answer. Firebird stops with an error at one that only looks like it, such as February 30. SQLite also compares its `TIMESTAMP` and `DATETIME` columns as moments. `ORDER BY`, `MIN` and `MAX` compare the stored texts there, so they are only right when all times of a column have the same offset and are written in one way.
 
@@ -257,7 +261,7 @@ Give a table to see only that one, as in `scowl coverage Customer`. Leaving some
 
 `scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. SQLite is also handed the SQL to prepare, so that a question too large for it is refused here too. The command is new in 0.4.0-preview.4.
 
-It also warns about mistakes that SPARQL allows: a misspelled variable, and a `MINUS` or `NOT EXISTS` that has no variable in common with the rest of the question. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
+It also warns about mistakes that SPARQL allows: a misspelled variable, and a `MINUS`, `EXISTS` or `NOT EXISTS` that has no variable in common with the rest of the question. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
 
 ```
 scowl explain --ontology Samples/AdventureWorks --database sqlserver --query "PREFIX aw: <http://example.com/adventureworks/> SELECT ?customer WHERE { ?customer a aw:Customer MINUS { ?custmer aw:buyer <http://example.com/adventureworks/party/292> } }"
@@ -316,13 +320,13 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
+`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. Each takes at most one argument, a text: `name` for `describe`, `query` for `ask` and `explain`, `base` for `draft` and `table` for `coverage`. Only `query` must be there. An argument that the tool does not have, or that is not a text, gets an error result that names it. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
 ```
 
-It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It works on one tool at a time. An agent can cancel a question, and ScOWL then tells the database to stop working on it. MySQL, MariaDB and PostgreSQL can be told only over a second connection. If ScOWL cannot make one, for example because the user may not have two at once, it stops waiting and closes its own, and the question may go on in the database until it ends by itself. It was tested with Claude Code and with the official C# and TypeScript client libraries.
+It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It answers a message that it cannot read with an error and goes on: one that is not JSON, names a member twice, has half of a Unicode character such as `\ud800`, or is longer than 4,194,304 characters. It works on one tool at a time. An agent can cancel a question, and ScOWL then tells the database to stop working on it. MySQL, MariaDB and PostgreSQL can be told only over a second connection. If ScOWL cannot make one, for example because the user may not have two at once, it stops waiting and closes its own, and the question may go on in the database until it ends by itself. When the input ends, the server gives its tools 1 second to finish, then cancels them, sends no answer for them, and ends. It was tested with Claude Code and with the official C# and TypeScript client libraries.
 
 ## Build and test
 

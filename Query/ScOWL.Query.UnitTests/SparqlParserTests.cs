@@ -63,6 +63,17 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    public void Parse_Exists_IsAnExpression()
+    {
+        Question question = SparqlParser.Parse("SELECT * { ?a <p:p> ?b FILTER EXISTS { ?a <p:q> ?c } FILTER(!EXISTS { ?a <p:r> ?d } || ?b = 1) }");
+
+        Filter[] filters = [.. question.Where.Filters.Cast<Filter>()];
+        Assert.IsInstanceOfType<ExistsExpression>(filters[0].Expression);
+        Assert.IsInstanceOfType<ExistsExpression>(((NotExpression)((OrExpression)filters[1].Expression).Parts[0]).Part);
+        CollectionAssert.AreEqual(new[] { "a", "b" }, question.Variables.ToArray());
+    }
+
+    [TestMethod]
     public void Parse_Minus_GivesNoVariablesToTheAnswer()
     {
         Question question = SparqlParser.Parse("SELECT * { ?a <p:p> ?b MINUS { ?a <p:q> ?c } . ?b <p:r> ?d }");
@@ -165,6 +176,62 @@ public sealed class SparqlParserTests
         Assert.AreEqual("?b Equal x:q", Write(((Filter)question.Where.Filters.Single()).Expression));
     }
 
+    // SPARQL 1.1 section 18.2.2.4. The names with a space are ScOWL's own, which no question can write.
+    [TestMethod]
+    [DataRow("?a <p:p>/<p:q> ?b", "?a p:p ?path 1 . ?path 1 p:q ?b")]
+    [DataRow("?a ^<p:p> ?b", "?b p:p ?a")]
+    [DataRow("?a ^<p:p>/<p:q> ?b", "?path 1 p:p ?a . ?path 1 p:q ?b")]
+    [DataRow("?a ^(<p:p>/<p:q>) ?b", "?b p:p ?path 1 . ?path 1 p:q ?a")]
+    [DataRow("?a <p:p>|<p:q>/<p:r> ?b", "{ ?a p:p ?b } UNION { ?a p:q ?path 1 . ?path 1 p:r ?b }")]
+    [DataRow("?a (<p:p>|<p:q>)/<p:r> ?b", "{ ?a p:p ?path 1 } UNION { ?a p:q ?path 1 } . ?path 1 p:r ?b")]
+    [DataRow("?a <p:p>/<p:q> ?b, ?c", "?a p:p ?path 1 . ?path 1 p:q ?b . ?a p:p ?path 2 . ?path 2 p:q ?c")]
+    [DataRow("?a <p:p>?b", "?a p:p ?b")]
+    [DataRow("?a <p:p>/<p:q>?b; <p:r> ?c", "?a p:p ?path 1 . ?path 1 p:q ?b . ?a p:r ?c")]
+    [DataRow("?a <p:p> +5", "?a p:p +5")]
+    public void Parse_Path_BecomesStatements(string pattern, string expected)
+    {
+        Question question = SparqlParser.Parse($"SELECT * {{ {pattern} }}");
+
+        Assert.AreEqual(expected, WritePatterns(question.Where));
+    }
+
+    [TestMethod]
+    public void Parse_StarWithAPath_LeavesOutTheVariablesOfThePath()
+    {
+        Question question = SparqlParser.Parse("SELECT * { ?a <p:p>/<p:q>/<p:r> ?b }");
+
+        CollectionAssert.AreEqual(new[] { "a", "b" }, question.Variables.ToArray());
+    }
+
+    [TestMethod]
+    public void Parse_PathsWithTooManySteps_AreRefused()
+    {
+        string path = string.Join('/', Enumerable.Repeat("<p:p>", 101));
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse($"SELECT ?a {{ ?a {path} ?b, ?c, ?d, ?e, ?f }}"));
+
+        Assert.Contains("more than 500 steps", exception.Message);
+    }
+
+    [TestMethod]
+    public void Parse_PathInTooManyBrackets_IsRefused()
+    {
+        string path = $"{new string('(', 10_000)}<p:p>{new string(')', 10_000)}";
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse($"SELECT ?a {{ ?a {path} ?b }}"));
+
+        Assert.Contains("nested more than 50 deep", exception.Message);
+    }
+
+    private static string WritePatterns(Group group) => string.Join(" . ", group.Elements.Select(element => element switch
+    {
+        Pattern pattern => $"{WriteTerm(pattern.Subject)} {pattern.Predicate} {WriteTerm(pattern.Object)}",
+        Alternatives alternatives => string.Join(" UNION ", alternatives.Branches.Select(branch => $"{{ {WritePatterns(branch)} }}")),
+        _ => throw new NotSupportedException(),
+    }));
+
+    private static string WriteTerm(QuestionTerm term) => Write(new TermExpression(term));
+
     private static string Write(Expression expression) => expression switch
     {
         TermExpression { Term: Variable variable } => $"?{variable.Name}",
@@ -186,6 +253,14 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    public void Parse_BracesNestedAsDeepAsAllowed_AreAccepted()
+    {
+        string question = "SELECT ?a " + new string('{', 50) + " ?a <x:/p> ?b " + new string('}', 50);
+
+        Assert.IsNotNull(SparqlParser.Parse(question));
+    }
+
+    [TestMethod]
     [DataRow("DELETE WHERE { ?s ?p ?o }", "ScOWL only reads")]
     [DataRow("INSERT DATA { <a:a> <b:b> 1 }", "ScOWL only reads")]
     [DataRow("ASK { ?s <p:p> 1 }", "does not support ASK")]
@@ -199,13 +274,31 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (?s > 1)", "?s is not a calculation")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING (COUNT(*) > ?s)", "only a value here")]
     [DataRow("SELECT ?s { ?s ?p 1 }", "a variable as the property")]
+    [DataRow("SELECT ?s { ?s <p:p>+ ?o }", "does not support a path with + yet")]
+    [DataRow("SELECT ?s { ?s <p:p>* ?o }", "does not support a path with * yet")]
+    [DataRow("SELECT ?s { ?s <p:p>? ?o }", "does not support a path with ? yet")]
+    [DataRow("SELECT ?s { ?s <p:p>?<o:o> }", "does not support a path with ? yet")]
+    [DataRow("SELECT ?s { ?s (<p:p>?) ?o }", "does not support a path with ? yet")]
+    [DataRow("SELECT ?s { ?s (<p:p>/<p:q>)+ ?o }", "does not support a path with + yet")]
+    [DataRow("SELECT ?s { ?s !<p:p> ?o }", "does not support a path with ! yet")]
+    [DataRow("SELECT ?s { ?s <p:p>/!(<p:q>|^<p:r>) ?o }", "does not support a path with ! yet")]
+    [DataRow("SELECT ?s { ?s (<p:p>?o) ?x }", "expected ')' before ?o")]
+    [DataRow("SELECT ?s { ?s <p:p>?o/<p:q> ?x }", "expected '.' or '}'")]
+    [DataRow("SELECT ?s { ?s ^^<p:p> ?o }", "expected an IRI")]
+    [DataRow("SELECT ?s { ?s <p:p>/ ?o }", "expected an IRI")]
     [DataRow("SELECT (COUNT(?s)) { ?s <p:p> 1 }", "expected AS")]
     [DataRow("SELECT (SUM(*) AS ?n) { ?s <p:p> 1 }", "expected a variable")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP ?s", "expected BY")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY 1", "expected a variable to group by")]
     [DataRow("SELECT ?s { ?s <p:p> 1 FILTER ?s = 1 }", "expected '('")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(COUNT(*) > 1 || COUNT(*) < 5)", "does not support || in HAVING")]
-    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER EXISTS { ?s <p:q> 1 } }", "does not support EXISTS")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(NOT ?o) }", "expected EXISTS after NOT")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(EXISTS { ?s <p:q> 1 })", "does not support EXISTS in HAVING")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } GROUP BY ?s HAVING(NOT EXISTS { ?s <p:q> 1 })", "does not support EXISTS in HAVING")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER BY EXISTS { ?s <p:q> 1 }", "does not support EXISTS in ORDER BY")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER BY DESC(EXISTS { ?s <p:q> 1 })", "does not support EXISTS in ORDER BY")]
+    [DataRow("SELECT (?o AS ?x) { ?s <p:p> ?o FILTER EXISTS { ?s <p:q> ?x } }", "SELECT cannot give ?x a value")]
+    [DataRow("SELECT (?o AS ?x) { ?s <p:p> ?o FILTER NOT EXISTS { ?s <p:q> ?x } }", "SELECT cannot give ?x a value")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(CEIL(?o) > 1) }", "does not support CEIL")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(SUBSTR(?o) = 'a') }", "SUBSTR needs 2 or 3 in its brackets, not 1")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(IF(?o, 1) = 1) }", "IF needs 3")]

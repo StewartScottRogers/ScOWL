@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Hosts/Mcp]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-058: Keep the MCP server alive on a malformed message
 
@@ -20,10 +20,12 @@ Audit finding AF-0010.
 
 ## Acceptance criteria
 
-- [ ] A test sends each of the six lines of AF-0010 and then a `ping`, and the `ping` is answered.
+- [x] A test sends each of the six lines of AF-0010 and then a `ping`, and the `ping` is answered.
 
 ## Notes
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: f1e0bf5e.
+- 2027-01-01: Doing -> Done. A message that cannot be read now gets an error, and the server goes on.

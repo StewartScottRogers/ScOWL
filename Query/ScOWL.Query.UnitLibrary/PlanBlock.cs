@@ -49,12 +49,14 @@ internal sealed class PlanBlock
     internal PlanBlock InBranch(int number) => new(_tables, _conditions, _variables, $"{Branch}/{number}");
 
     /// <summary>Makes sure that no row is there for any of the blocks that were made from this one.</summary>
-    internal PlanBlock WithoutAny(IEnumerable<PlanBlock> extensions)
-    {
-        IEnumerable<NoneExist> absences = extensions.Select(extension =>
-            new NoneExist([.. extension._tables.Skip(_tables.Count)], [.. extension._conditions.Skip(_conditions.Count)]));
-        return new PlanBlock(_tables, _conditions.Concat(absences), _variables, Branch);
-    }
+    internal PlanBlock WithoutAny(IEnumerable<PlanBlock> extensions) =>
+        new(_tables, _conditions.Concat(Absences(extensions)), _variables, Branch);
+
+    /// <summary>Makes the condition that holds where no row is there for any of the blocks that were made from this one.</summary>
+    internal Condition NoneOf(IEnumerable<PlanBlock> extensions) => Truth.All(Absences(extensions));
+
+    private IEnumerable<NoneExist> Absences(IEnumerable<PlanBlock> extensions) => extensions.Select(extension =>
+        new NoneExist([.. extension._tables.Skip(_tables.Count)], [.. extension._conditions.Skip(_conditions.Count)]));
 
     /// <summary>Starts a block that knows nothing of this one, except which names of tables are taken.</summary>
     internal PlanBlock WithOnlyItsTables() => new(_tables, [], new Dictionary<string, BoundTerm>(), string.Empty);
@@ -167,10 +169,12 @@ internal sealed class PlanBlock
     }
 
     /// <summary>Makes an expression hold.</summary>
-    internal PlanBlock? With(Filter filter)
+    /// <param name="filter">The expression.</param>
+    /// <param name="absence">What holds where a group of EXISTS has no match for this block.</param>
+    internal PlanBlock? With(Filter filter, Func<Group, Condition> absence)
     {
         PlanBlock next = new(_tables, _conditions, _variables, Branch);
-        return next.Require(new ExpressionReader(this).Judge(filter.Expression)) ? next : null;
+        return next.Require(new ExpressionReader(this, absence).Judge(filter.Expression)) ? next : null;
     }
 
     /// <summary>
@@ -221,7 +225,7 @@ internal sealed class PlanBlock
             : value.Values.Sum(QuerySize.Of) > MostParts;
         if (isTooLarge)
         {
-            throw new QuestionException(assignment.Variable.Contains(' ')
+            throw new QuestionException(!OwnNames.IsWritten(assignment.Variable)
                 ? "A value that the question calculates is too large."
                 : $"The value that BIND gives ?{assignment.Variable} is too large.");
         }

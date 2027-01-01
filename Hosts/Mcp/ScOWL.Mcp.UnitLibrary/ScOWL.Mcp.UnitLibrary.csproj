@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ScOWL.Mcp.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\ScOWL.Command.Abstractions.UnitLibrary\ScOWL.Command.Abstractions.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\CommandLine\Cli\ScOWL.Cli.UnitLibrary\ScOWL.Cli.UnitLibrary.csproj" />
   </ItemGroup>
