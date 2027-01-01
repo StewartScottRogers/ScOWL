@@ -20,6 +20,9 @@ public enum NestExitCode
 
     /// <summary>Docker is missing or not running.</summary>
     NoDocker = 5,
+
+    /// <summary>The disk has too little room to prepare the database.</summary>
+    NoDiskLeft = 6,
 }
 
 /// <summary>An error that says what is wrong and what to do next.</summary>

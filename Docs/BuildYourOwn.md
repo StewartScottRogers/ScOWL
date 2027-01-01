@@ -82,3 +82,4 @@ The error is JSON on stderr: `error` says what is wrong, `next` says what to do.
 | 3 | Not prepared yet | Run step 4 |
 | 4 | No memory left | Stop one of your own sets, or raise `SCOWL_NEST_MEMORY_GB` |
 | 5 | Docker is not running | Start Docker |
+| 6 | Not enough disk to prepare it | Free some disk, or set `SCOWL_NEST_DISK_CHECK=0` if Docker keeps its images on another drive |

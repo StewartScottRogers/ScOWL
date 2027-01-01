@@ -25,11 +25,12 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 - Three datasets come as a backup or dump: `adventureworks` and `wideworldimporters` (SQL Server) and `airline` (PostgreSQL). Every other engine loads them from exported rows, so there: column types differ, special types are text, a moment is in UTC (at most 6 digits of a second, 4 in Firebird), and in SQLite, Firebird and Oracle, which get no schemas, `"Sales.Customer"` is one name. Oracle stores empty text as NULL, or as one space where a column must have a value. After a backup changes, run `scowl-nest export` and publish a new `data-<n>` release.
 - A first `prepare` that builds `airline`, `wideworldimporters` or `contoso` takes up to half an hour, and reading every row of them with `verify` takes longer still in some engines. The `airline` image needs 2 GB of disk in Firebird, 3 to 5 GB in PostgreSQL, MariaDB, MySQL and SQL Server, and 12 GB in Oracle. In PostgreSQL, put names with capitals in double quotes: `"Invoice"`.
 - Results are JSON on stdout. An error is JSON on stderr: `error` says what is wrong, `next` says what to do. The very first run also prints build text on stderr, so do not mix the two streams.
-- Exit codes: 0 done; 1 failed; 2 command line not understood; 3 not prepared yet; 4 no memory left for it; 5 Docker is not running.
+- Exit codes: 0 done; 1 failed; 2 command line not understood; 3 not prepared yet; 4 no memory left for it; 5 Docker is not running; 6 not enough disk to prepare it.
 - `connection` is in the form that .NET uses: Microsoft.Data.SqlClient, Npgsql, MySqlConnector (MariaDB and MySQL), FirebirdSql.Data.FirebirdClient, Oracle.ManagedDataAccess.Core, Microsoft.Data.Sqlite or DuckDB.NET.Data. For any other program, build its form from `parts`: `host`, `port`, `database`, `user` and `password`, or `file` for SQLite and DuckDB.
 - ScOWL takes SQL Server's `connection` unchanged, and for SQLite the path in `file`. It cannot read the other engines yet. Another ODBC program also needs `Driver={ODBC Driver 18 for SQL Server};` in front.
 - `connection` can only read. Use `adminConnection` only to test writing. Every `up` is a fresh copy, so nothing you change is kept.
 - A set stops itself after its minutes. Call `down` anyway when you finish: other agents share the memory.
+- `list` and `describe` give `diskMb`, the disk a `prepare` needs at most. `prepare` refuses when the drive with ScOWL-Nest's own folder has less than that and 2 GB to spare. Docker's disk may be elsewhere: `SCOWL_NEST_DISK_CHECK=0` switches the check off. It is off in GitHub Actions.
 - All sets together get 16 GB. `SCOWL_NEST_MEMORY_GB` changes that.
 
 ## Titles
@@ -63,6 +64,7 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 
 ## Change it
 
+- Never build, unpack, copy or scan on this computer a file that Windows Defender detects, or a variant of one, unless Stewart has been told which alerts will appear and has said yes: use a container or a GitHub runner. Nobody clicks Allow or Restore on a quarantined item, and nobody changes Defender's settings.
 - Check your work with `dotnet test Tool/ScOWL.Nest.UnitTests` (seconds, no Docker), then `dotnet test Tool/ScOWL.Nest.IntegrationTests` (minutes, needs Docker).
 - The launcher does not rebuild. After changing `Tool/`, run `dotnet build Tool/ScOWL.Nest.Console -c Release`.
 - Adding a dataset or an engine: `Docs/Adding.md`.

@@ -3,5 +3,6 @@
   "version": "18",
   "kind": "container",
   "memoryMb": 512,
-  "registry": "ghcr.io/stewartscottrogers/scowl-nest"
+  "registry": "ghcr.io/stewartscottrogers/scowl-nest",
+  "diskMb": {"default": 1000, "contoso": 1500, "adventureworks": 2000, "wideworldimporters": 3500, "airline": 7000}
 }

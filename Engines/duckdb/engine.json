@@ -1,5 +1,6 @@
 {
   "about": "DuckDB, a file read inside your own process, made for questions over much data. No Docker",
   "kind": "file",
-  "memoryMb": 0
+  "memoryMb": 0,
+  "diskMb": {"default": 100, "contoso": 200, "adventureworks": 200, "wideworldimporters": 300, "airline": 1500}
 }
