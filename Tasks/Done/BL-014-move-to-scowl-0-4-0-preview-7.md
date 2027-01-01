@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [[Tests]]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-014: Move to ScOWL 0.4.0-preview.7
 
@@ -20,9 +20,9 @@ Released on 2027-01-01. `Tests/Directory.Packages.props` still names 0.4.0-previ
 
 ## Acceptance criteria
 
-- [ ] `Tests/Directory.Packages.props` names `ScOWLy.ScOWL.Api` 0.4.0-preview.7.
-- [ ] `dotnet run check.cs` exits with 0.
-- [ ] The `check` workflow on GitHub passes at the commit that moves the version.
+- [x] `Tests/Directory.Packages.props` names `ScOWLy.ScOWL.Api` 0.4.0-preview.7.
+- [x] `dotnet run check.cs` exits with 0.
+- [x] The `check` workflow on GitHub passes at the commit that moves the version.
 
 ## Notes
 
@@ -30,3 +30,4 @@ Released on 2027-01-01. `Tests/Directory.Packages.props` still names 0.4.0-previ
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: fbcc7aee 4dcba916 6024bd69.
+- 2027-01-01: Doing -> Done. Every ontology is tested with ScOWL 0.4.0-preview.7; no checked answer changed (GitHub run 53108914694).
