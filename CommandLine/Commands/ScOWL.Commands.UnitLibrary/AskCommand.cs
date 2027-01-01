@@ -49,7 +49,7 @@ public sealed class AskCommand(
         Question question = SparqlParser.Parse(QuestionOptions.Read(options, Files));
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);
-        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
+        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
         IEnumerable<IReadOnlyList<RdfTerm?>> answers = QuestionAnswerer.Answer(plan, session, invocation.Cancellation);
         if (mostAnswers is int most)
         {

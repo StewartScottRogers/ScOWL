@@ -50,6 +50,8 @@ internal sealed class FirebirdConnection : IDisposable
     private int _database;
     private int _transaction;
     private bool _isBusy;
+    private CancellationToken _session;
+    private IDisposable? _closing;
 
     private FirebirdConnection(Socket socket, bool isReadOnly)
     {
@@ -62,11 +64,14 @@ internal sealed class FirebirdConnection : IDisposable
     /// <param name="settings">Where to and who as.</param>
     /// <param name="isReadOnly">Whether Firebird must refuse every change.</param>
     /// <param name="isNew">Whether to create the database, which only tests do.</param>
-    internal static FirebirdConnection Open(ConnectionSettings settings, bool isReadOnly, bool isNew = false)
+    /// <param name="session">Stops this, and every statement without a token of its own.</param>
+    internal static FirebirdConnection Open(ConnectionSettings settings, bool isReadOnly, bool isNew = false, CancellationToken session = default)
     {
-        Socket socket = ServerSocket.Connect(settings, "Firebird");
+        Socket socket = ServerSocket.Connect(settings, "Firebird", session);
         try
         {
+            // While signing in, there is nothing that the server could be told to stop.
+            using IDisposable signingIn = ServerSocket.CloseWhenCancelled(socket, TimeSpan.Zero, session);
             socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
             FirebirdConnection connection = new(socket, isReadOnly);
             connection.SignIn(settings);
@@ -74,7 +79,14 @@ internal sealed class FirebirdConnection : IDisposable
 
             // From here on, a slow answer is only a slow question.
             socket.ReceiveTimeout = 0;
+            connection._session = session;
+            connection._closing = ServerSocket.CloseWhenCancelled(socket, TimeSpan.FromSeconds(ServerSocket.SecondsToStop), session);
             return connection;
+        }
+        catch (Exception exception) when (session.IsCancellationRequested)
+        {
+            socket.Dispose();
+            throw new OperationCanceledException("The session was cancelled.", exception, session);
         }
         catch
         {
@@ -84,8 +96,11 @@ internal sealed class FirebirdConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
-        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    {
+        CancellationToken stop = cancellationToken.CanBeCanceled ? cancellationToken : _session;
+        return Interruption.Watch(ReadRows(sql, parameters, stop), stop);
+    }
 
     private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
@@ -132,6 +147,7 @@ internal sealed class FirebirdConnection : IDisposable
 
     public void Dispose()
     {
+        _closing?.Dispose();
         if (!_stream.IsLost)
         {
             try

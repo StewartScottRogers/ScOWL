@@ -12,13 +12,16 @@ internal static class ServerSocket
     /// <summary>How long to wait for a server that does not answer.</summary>
     internal const int SecondsToConnect = 15;
 
+    /// <summary>How long a server that was told to stop may take, before the connection closes.</summary>
+    internal const int SecondsToStop = 5;
+
     /// <summary>Reaches the server, within a time that is short enough to wait for.</summary>
-    internal static Socket Connect(ConnectionSettings settings, string product)
+    internal static Socket Connect(ConnectionSettings settings, string product, CancellationToken cancellationToken = default)
     {
         try
         {
             using ConnectionRace race = new(settings.Host, settings.Port);
-            Socket socket = race.WaitForFirst(TimeSpan.FromSeconds(SecondsToConnect))
+            Socket socket = race.WaitForFirst(TimeSpan.FromSeconds(SecondsToConnect), cancellationToken)
                 ?? throw new DatabaseException($"The {product} server did not answer within {SecondsToConnect} seconds.");
             socket.NoDelay = true;
             socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
@@ -57,6 +60,13 @@ internal static class ServerSocket
         IPAddress.IsLoopback(((IPEndPoint)socket.RemoteEndPoint!).Address) || (isEncrypted && settings.Encryption == Encryption.VerifyFull);
 
     /// <summary>
+    /// Closes the connection once it is cancelled and the patience is over, unless the result is disposed first. This
+    /// ends every wait for a server that does not answer, whatever it was asked.
+    /// </summary>
+    internal static IDisposable CloseWhenCancelled(Socket socket, TimeSpan patience, CancellationToken cancellationToken) =>
+        new Closing(socket, patience, cancellationToken);
+
+    /// <summary>
     /// Watches for a cancellation, and then asks the server to stop. When it cannot be asked, this closes the connection
     /// instead, so that nobody waits for an answer that no longer matters. The server may go on with the question.
     /// </summary>
@@ -77,6 +87,39 @@ internal static class ServerSocket
                 // The thread that waits gets an IOException, and closing twice does no harm.
                 socket.Dispose();
             }
+        }
+    }
+
+    private sealed class Closing : IDisposable
+    {
+        // Never disposed, because the thread that waits on it can be late.
+        private readonly ManualResetEventSlim _over = new();
+        private readonly CancellationTokenRegistration _registration;
+
+        internal Closing(Socket socket, TimeSpan patience, CancellationToken cancellationToken) =>
+            _registration = cancellationToken.Register(() =>
+            {
+                if (patience == TimeSpan.Zero)
+                {
+                    socket.Dispose();
+                    return;
+                }
+
+                // Whoever cancels must not have to wait.
+                new Thread(() =>
+                {
+                    if (!_over.Wait(patience))
+                    {
+                        socket.Dispose();
+                    }
+                })
+                { IsBackground = true, Name = "ScOWL closes a connection" }.Start();
+            });
+
+        public void Dispose()
+        {
+            _registration.Dispose();
+            _over.Set();
         }
     }
 }

@@ -31,13 +31,28 @@ internal sealed class ConnectionRace : IDisposable
     });
 
     /// <summary>Gives the first connection, or nothing when the time is over. It throws when no address can be reached.</summary>
-    internal Socket? WaitForFirst(TimeSpan patience)
+    internal Socket? WaitForFirst(TimeSpan patience, CancellationToken cancellationToken = default)
     {
         long end = Environment.TickCount64 + (long)patience.TotalMilliseconds;
+
+        // Disposed after the lock is released, because the callback takes it too.
+        using CancellationTokenRegistration registration = cancellationToken.Register(() =>
+        {
+            lock (_gate)
+            {
+                Monitor.PulseAll(_gate);
+            }
+        });
         lock (_gate)
         {
             while (_first is null && _running > 0)
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    _isOver = true;
+                    throw new OperationCanceledException(cancellationToken);
+                }
+
                 long left = end - Environment.TickCount64;
                 if (left <= 0)
                 {

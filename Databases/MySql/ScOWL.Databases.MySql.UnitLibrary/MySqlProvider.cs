@@ -18,11 +18,14 @@ public sealed class MySqlProvider : IDatabaseProvider
     public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
 
     /// <inheritdoc/>
-    public IDatabaseSession Open(string connectionInformation)
+    public IDatabaseSession Open(string connectionInformation) => Open(connectionInformation, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
         ConnectionSettings settings = ReadSettings(connectionInformation);
-        return new MySqlSession(MySqlConnection.Open(settings, isMariaDb: false, isReadOnly: true), settings.Database, types => new MySqlDialect(types));
+        return new MySqlSession(MySqlConnection.Open(settings, isMariaDb: false, isReadOnly: true, cancellationToken), settings.Database, types => new MySqlDialect(types));
     }
 
     internal static ConnectionSettings ReadSettings(string connectionInformation) => ConnectionSettings.Parse(connectionInformation, Kind);

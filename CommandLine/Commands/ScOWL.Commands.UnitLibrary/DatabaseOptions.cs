@@ -9,7 +9,7 @@ internal static class DatabaseOptions
     internal const string ConnectionOption = "--connection";
     internal const string ConnectionVariable = "SCOWL_CONNECTION";
 
-    internal static IDatabaseSession Open(CommandOptions options, IReadOnlyList<IDatabaseProvider> providers, Func<string, string?> readVariable)
+    internal static IDatabaseSession Open(CommandOptions options, IReadOnlyList<IDatabaseProvider> providers, Func<string, string?> readVariable, CancellationToken cancellationToken)
     {
         string name = options.Required(DatabaseOption);
         IDatabaseProvider provider = providers.FirstOrDefault(candidate => candidate.Name == name)
@@ -17,6 +17,6 @@ internal static class DatabaseOptions
         string connection = options.Optional(ConnectionOption)
             ?? readVariable(ConnectionVariable)
             ?? throw new UsageException($"{ConnectionOption} is missing. To keep a password off the command line, set the variable {ConnectionVariable} instead.");
-        return provider.Open(connection);
+        return provider.Open(connection, cancellationToken);
     }
 }

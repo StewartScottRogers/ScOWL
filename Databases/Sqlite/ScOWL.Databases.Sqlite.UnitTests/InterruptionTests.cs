@@ -62,5 +62,63 @@ public sealed class InterruptionTests
         throw new DatabaseException("It failed.");
     }
 
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Query_WithoutATokenOfItsOwn_StopsWithTheSession()
+    {
+        using CancellationTokenSource session = new();
+        using SqliteConnection connection = SqliteConnection.Open(":memory:", isReadOnly: false, session.Token);
+        IEnumerable<object?[]> endless = connection.Query("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) FROM n", [], CancellationToken.None);
+        Thread canceller = new(() =>
+        {
+            Thread.Sleep(TimeSpan.FromMilliseconds(200));
+            session.Cancel();
+        });
+        canceller.Start();
+
+        _ = Assert.ThrowsExactly<OperationCanceledException>(() => endless.ToArray());
+
+        canceller.Join();
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Abandonment_CancelledWhileTheWorkGoesOn_StopsWaitingAndDisposesWhatComesLate()
+    {
+        using CancellationTokenSource cancellation = new();
+        using ManualResetEventSlim release = new();
+        using Made made = new();
+        Made Work()
+        {
+            cancellation.Cancel();
+            release.Wait();
+            return made;
+        }
+
+        _ = Assert.ThrowsExactly<OperationCanceledException>(() => Abandonment.Wait(Work, cancellation.Token));
+        Assert.IsFalse(made.IsDisposed.IsSet);
+
+        release.Set();
+        made.IsDisposed.Wait();
+    }
+
+    [TestMethod]
+    public void Abandonment_NobodyCancels_GivesTheResultOrTheFailure()
+    {
+        using CancellationTokenSource cancellation = new();
+        using Made made = new();
+
+        Assert.AreSame(made, Abandonment.Wait(() => made, cancellation.Token));
+        _ = Assert.ThrowsExactly<DatabaseException>(() => Abandonment.Wait<Made>(() => throw new DatabaseException("No."), cancellation.Token));
+        Assert.IsFalse(made.IsDisposed.IsSet);
+    }
+
+    private sealed class Made : IDisposable
+    {
+        internal ManualResetEventSlim IsDisposed { get; } = new();
+
+        public void Dispose() => IsDisposed.Set();
+    }
+
     private void Count() => Interlocked.Increment(ref _count);
 }

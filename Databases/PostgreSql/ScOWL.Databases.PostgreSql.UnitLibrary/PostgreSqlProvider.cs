@@ -18,10 +18,13 @@ public sealed class PostgreSqlProvider : IDatabaseProvider
     public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
 
     /// <inheritdoc/>
-    public IDatabaseSession Open(string connectionInformation)
+    public IDatabaseSession Open(string connectionInformation) => Open(connectionInformation, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
-        return new PostgreSqlSession(PostgreSqlConnection.Open(ReadSettings(connectionInformation), isReadOnly: true));
+        return new PostgreSqlSession(PostgreSqlConnection.Open(ReadSettings(connectionInformation), isReadOnly: true, cancellationToken));
     }
 
     internal static ConnectionSettings ReadSettings(string connectionInformation) => ConnectionSettings.Parse(connectionInformation, Kind);

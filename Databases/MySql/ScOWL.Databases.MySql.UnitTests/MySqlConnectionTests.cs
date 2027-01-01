@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using ScOWL.Databases.Abstractions;
 
 namespace ScOWL.Databases.MySql;
 
@@ -46,6 +47,35 @@ public sealed class MySqlConnectionTests
             over.Set();
             server.Join();
         }
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Open_CancelledWhileTheServerSaysNothing_StopsWaiting(bool isMariaDb)
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        string information = $"Host=127.0.0.1;Port={((IPEndPoint)listener.LocalEndpoint).Port};Database=shop;Username=me;SslMode=disable";
+        using CancellationTokenSource cancellation = new();
+        Thread server = new(() =>
+        {
+            using TcpClient client = listener.AcceptTcpClient();
+            cancellation.Cancel();
+
+            // Silent until the client hangs up.
+            _ = client.GetStream().Read(new byte[1]);
+        })
+        { IsBackground = true };
+        server.Start();
+        Stopwatch time = Stopwatch.StartNew();
+        IDatabaseProvider provider = isMariaDb ? new MariaDbProvider() : new MySqlProvider();
+
+        _ = Assert.ThrowsExactly<OperationCanceledException>(() => provider.Open(information, cancellation.Token).Dispose());
+
+        Assert.IsLessThan(10, time.Elapsed.TotalSeconds);
+        server.Join();
     }
 
     // Lets the first sign in and then never answers its question. Refuses the second, as a server does at a user's limit.

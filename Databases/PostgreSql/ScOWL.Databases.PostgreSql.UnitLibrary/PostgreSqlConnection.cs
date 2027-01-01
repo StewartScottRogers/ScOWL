@@ -21,6 +21,8 @@ internal sealed class PostgreSqlConnection : IDisposable
     private readonly ConnectionSettings _settings;
     private byte[] _keyToStop = [];
     private bool _isBusy;
+    private CancellationToken _session;
+    private IDisposable? _closing;
 
     private PostgreSqlConnection(MessageStream messages, Socket socket, ConnectionSettings settings)
     {
@@ -29,11 +31,14 @@ internal sealed class PostgreSqlConnection : IDisposable
         _settings = settings;
     }
 
-    internal static PostgreSqlConnection Open(ConnectionSettings settings, bool isReadOnly)
+    /// <summary>Connects and signs in. A cancellation of the session stops this, and every statement without a token of its own.</summary>
+    internal static PostgreSqlConnection Open(ConnectionSettings settings, bool isReadOnly, CancellationToken session = default)
     {
-        Socket socket = ServerSocket.Connect(settings, "PostgreSQL");
+        Socket socket = ServerSocket.Connect(settings, "PostgreSQL", session);
         try
         {
+            // While signing in, there is nothing that the server could be told to stop.
+            using IDisposable signingIn = ServerSocket.CloseWhenCancelled(socket, TimeSpan.Zero, session);
             socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
             (Stream stream, bool isEncrypted) = Encrypt(new NetworkStream(socket, ownsSocket: true), settings);
             PostgreSqlConnection connection = new(new MessageStream(stream), socket, settings);
@@ -42,7 +47,14 @@ internal sealed class PostgreSqlConnection : IDisposable
 
             // From here on, a slow answer is only a slow question.
             socket.ReceiveTimeout = 0;
+            connection._session = session;
+            connection._closing = ServerSocket.CloseWhenCancelled(socket, TimeSpan.FromSeconds(ServerSocket.SecondsToStop), session);
             return connection;
+        }
+        catch (Exception exception) when (session.IsCancellationRequested)
+        {
+            socket.Dispose();
+            throw new OperationCanceledException("The session was cancelled.", exception, session);
         }
         catch
         {
@@ -52,8 +64,11 @@ internal sealed class PostgreSqlConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
-        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    {
+        CancellationToken stop = cancellationToken.CanBeCanceled ? cancellationToken : _session;
+        return Interruption.Watch(ReadRows(sql, parameters, stop), stop);
+    }
 
     private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
@@ -103,6 +118,7 @@ internal sealed class PostgreSqlConnection : IDisposable
 
     public void Dispose()
     {
+        _closing?.Dispose();
         if (!_messages.IsLost)
         {
             try
@@ -323,7 +339,7 @@ internal sealed class PostgreSqlConnection : IDisposable
     {
         const int StopRequest = 80_877_102;
         using Socket socket = ServerSocket.Connect(_settings, "PostgreSQL");
-        socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
+        socket.ReceiveTimeout = ServerSocket.SecondsToStop * 1_000;
         using Stream stream = Encrypt(new NetworkStream(socket, ownsSocket: true), _settings).Stream;
         stream.Write(Message.Write(null, Message.Number(StopRequest), _keyToStop));
         stream.Flush();

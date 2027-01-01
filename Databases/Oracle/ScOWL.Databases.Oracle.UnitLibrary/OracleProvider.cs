@@ -25,19 +25,26 @@ public sealed class OracleProvider : IDatabaseProvider
     public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
 
     /// <inheritdoc/>
-    public IDatabaseSession Open(string connectionInformation)
+    public IDatabaseSession Open(string connectionInformation) => Open(connectionInformation, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
-        return new OracleSession(Connect(connectionInformation, isReadOnly: true));
+        return new OracleSession(Connect(connectionInformation, isReadOnly: true, cancellationToken));
     }
 
-    internal static OdbcConnection Connect(string connectionInformation, bool isReadOnly)
+    // Neither the driver's connect nor the statements that set up the session can be stopped, so the wait for them is.
+    internal static OdbcConnection Connect(string connectionInformation, bool isReadOnly, CancellationToken cancellationToken = default) =>
+        Abandonment.Wait(() => ConnectNow(connectionInformation, isReadOnly, cancellationToken), cancellationToken);
+
+    private static OdbcConnection ConnectNow(string connectionInformation, bool isReadOnly, CancellationToken session)
     {
         DriverLanguage.Prepare();
 
         // Told that nothing will be written, Oracle's driver starts a transaction of its own, and the one below is then refused.
         string connectionString = CompleteConnectionString(connectionInformation, OdbcConnection.ReadDriverNames);
-        OdbcConnection connection = OdbcConnection.Open(connectionString, isReadOnly: false, hasLongRealNumbers: true);
+        OdbcConnection connection = OdbcConnection.Open(connectionString, isReadOnly: false, hasLongRealNumbers: true, session);
         try
         {
             connection.Execute(Setup);

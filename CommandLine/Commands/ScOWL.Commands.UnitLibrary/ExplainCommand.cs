@@ -46,7 +46,7 @@ public sealed class ExplainCommand(
         }
 
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);
-        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
+        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
         if (plan.Query is null)
         {
             invocation.Output.WriteLine("-- ScOWL sends no SQL. The ontology and the question already show that nothing can match.");

@@ -47,7 +47,7 @@ public sealed class TestCommand(
 
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         QuestionPlanner planner = new(ontology, mapping);
-        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
+        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
         int right = 0;
         foreach (string path in questions)
         {

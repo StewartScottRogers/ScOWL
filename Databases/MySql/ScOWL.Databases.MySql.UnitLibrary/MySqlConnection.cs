@@ -49,6 +49,8 @@ internal sealed class MySqlConnection : IDisposable
     private uint _number;
     private bool _isBusy;
     private bool _isWaiting;
+    private CancellationToken _session;
+    private IDisposable? _closing;
 
     private MySqlConnection(Socket socket, ConnectionSettings settings, bool isMariaDb)
     {
@@ -58,16 +60,25 @@ internal sealed class MySqlConnection : IDisposable
         _isMariaDb = isMariaDb;
     }
 
-    internal static MySqlConnection Open(ConnectionSettings settings, bool isMariaDb, bool isReadOnly)
+    /// <summary>Connects and signs in. A cancellation of the session stops this, and every statement without a token of its own.</summary>
+    internal static MySqlConnection Open(ConnectionSettings settings, bool isMariaDb, bool isReadOnly, CancellationToken session = default)
     {
-        MySqlConnection connection = SignIn(settings, isMariaDb);
+        MySqlConnection connection = SignIn(settings, isMariaDb, ServerSocket.SecondsToConnect, session);
         try
         {
+            using IDisposable settingUp = ServerSocket.CloseWhenCancelled(connection._socket, TimeSpan.Zero, session);
             connection.SetUp(isReadOnly);
 
             // From here on, a slow answer is only a slow question.
             connection._socket.ReceiveTimeout = 0;
+            connection._session = session;
+            connection._closing = ServerSocket.CloseWhenCancelled(connection._socket, TimeSpan.FromSeconds(ServerSocket.SecondsToStop), session);
             return connection;
+        }
+        catch (Exception exception) when (session.IsCancellationRequested)
+        {
+            connection._packets.Dispose();
+            throw new OperationCanceledException("The session was cancelled.", exception, session);
         }
         catch
         {
@@ -76,15 +87,22 @@ internal sealed class MySqlConnection : IDisposable
         }
     }
 
-    private static MySqlConnection SignIn(ConnectionSettings settings, bool isMariaDb)
+    private static MySqlConnection SignIn(ConnectionSettings settings, bool isMariaDb, int secondsToAnswer, CancellationToken session)
     {
-        Socket socket = ServerSocket.Connect(settings, isMariaDb ? "MariaDB" : "MySQL");
+        Socket socket = ServerSocket.Connect(settings, isMariaDb ? "MariaDB" : "MySQL", session);
         try
         {
-            socket.ReceiveTimeout = ServerSocket.SecondsToConnect * 1_000;
+            // While signing in, there is nothing that the server could be told to stop.
+            using IDisposable signingIn = ServerSocket.CloseWhenCancelled(socket, TimeSpan.Zero, session);
+            socket.ReceiveTimeout = secondsToAnswer * 1_000;
             MySqlConnection connection = new(socket, settings, isMariaDb);
             connection.SignIn();
             return connection;
+        }
+        catch (Exception exception) when (session.IsCancellationRequested)
+        {
+            socket.Dispose();
+            throw new OperationCanceledException("The session was cancelled.", exception, session);
         }
         catch
         {
@@ -94,8 +112,11 @@ internal sealed class MySqlConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
-        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    {
+        CancellationToken stop = cancellationToken.CanBeCanceled ? cancellationToken : _session;
+        return Interruption.Watch(ReadRows(sql, parameters, stop), stop);
+    }
 
     private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {
@@ -158,6 +179,7 @@ internal sealed class MySqlConnection : IDisposable
 
     public void Dispose()
     {
+        _closing?.Dispose();
         if (!_packets.IsLost)
         {
             try
@@ -470,7 +492,7 @@ internal sealed class MySqlConnection : IDisposable
     // A busy connection hears nothing, so another one has to say it. The server lets every user stop their own questions.
     private void AskToStop()
     {
-        using MySqlConnection other = SignIn(_settings, _isMariaDb);
+        using MySqlConnection other = SignIn(_settings, _isMariaDb, ServerSocket.SecondsToStop, CancellationToken.None);
         other.RunOnly($"KILL QUERY {_number}");
     }
 

@@ -20,4 +20,20 @@ public interface IDatabaseProvider
     /// <returns>The open session.</returns>
     /// <exception cref="DatabaseException">The connection failed.</exception>
     IDatabaseSession Open(string connectionInformation);
+
+    /// <summary>
+    /// Connects for reading only, as <see cref="Open(string)"/> does, and lets a cancellation stop the session: connecting,
+    /// signing in, and what it reads of the tables. A cancelled session is of no more use. A provider that does not
+    /// write this method can be cancelled only before it connects.
+    /// </summary>
+    /// <param name="connectionInformation">What the provider needs to connect, in its own form.</param>
+    /// <param name="cancellationToken">Stops the session.</param>
+    /// <returns>The open session.</returns>
+    /// <exception cref="DatabaseException">The connection failed.</exception>
+    /// <exception cref="OperationCanceledException">The session was cancelled. Its methods throw this too.</exception>
+    IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Open(connectionInformation);
+    }
 }

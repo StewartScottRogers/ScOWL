@@ -34,7 +34,7 @@ public sealed class DraftCommand(IReadOnlyList<IDatabaseProvider> providers, Fun
             throw new UsageException($"{BaseOption} needs an IRI that ends in / or #, such as {UsualBase}, not '{start}'.");
         }
 
-        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
+        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
         OntologyDraft draft = OntologyDraft.Create(session.ReadColumns(), session.ReadKeys(), start);
         foreach (string omission in draft.Omissions)
         {
