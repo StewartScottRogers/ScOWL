@@ -31,7 +31,7 @@ ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Fir
 |---|---|---|
 | Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order. ScOWL uses classes, properties, `rdfs:subClassOf`, `rdfs:subPropertyOf`, `owl:equivalentClass`, `owl:equivalentProperty`, `owl:inverseOf`, labels, comments, `rdfs:domain` and `rdfs:range`. [What it makes of them](#what-scowl-does-with-them) | Drawing conclusions from [other OWL statements](#what-scowl-does-not-use). Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
-| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
+| Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER EXISTS` and `NOT EXISTS`, also with `!`, `&&` and `\|\|`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
@@ -255,7 +255,7 @@ Give a table to see only that one, as in `scowl coverage Customer`. Leaving some
 
 `scowl explain` takes the same ontology, database and question as `scowl ask`, and shows the SQL instead of an answer. It runs no part of the question. It connects only to read the names and types of the columns, because they decide how the SQL is written. SQLite is also handed the SQL to prepare, so that a question too large for it is refused here too. The command is new in 0.4.0-preview.4.
 
-It also warns about mistakes that SPARQL allows: a misspelled variable, and a `MINUS` or `NOT EXISTS` that has no variable in common with the rest of the question. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
+It also warns about mistakes that SPARQL allows: a misspelled variable, and a `MINUS`, `EXISTS` or `NOT EXISTS` that has no variable in common with the rest of the question. Here `?custmer` is misspelled, so `MINUS` takes nothing away and `scowl ask` would list every customer:
 
 ```
 scowl explain --ontology Samples/AdventureWorks --database sqlserver --query "PREFIX aw: <http://example.com/adventureworks/> SELECT ?customer WHERE { ?customer a aw:Customer MINUS { ?custmer aw:buyer <http://example.com/adventureworks/party/292> } }"

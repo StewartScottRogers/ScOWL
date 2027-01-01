@@ -50,6 +50,9 @@ public abstract class RandomQuestionContractTests
 
     private readonly Random _random = new(20251227);
 
+    // Whether groups, at any depth, may ask EXISTS. Without it, no random number is spent on that.
+    private bool _asksExists;
+
     /// <summary>Gets the SQL that creates the two tables and fills them.</summary>
     protected static IReadOnlyList<string> Statements { get; } =
     [
@@ -72,7 +75,27 @@ public abstract class RandomQuestionContractTests
     protected abstract IDatabaseSession Open();
 
     [TestMethod]
-    public void Answer_RandomQuestions_AgreesWithTheStandard()
+    public void Answer_RandomQuestions_AgreesWithTheStandard() =>
+        AskRandomQuestions(() => CreateGroup(depth: 0), Questions / 2, Questions / 4);
+
+    // Every one of these asks EXISTS. They are apart from the others, so that those stay as many and as varied as they were.
+    // More of these are refused, and fewer have matches, because of the group that each of them adds.
+    [TestMethod]
+    public void Answer_RandomQuestionsWithExists_AgreesWithTheStandard()
+    {
+        _asksExists = true;
+        AskRandomQuestions(
+            () =>
+            {
+                Group group = CreateGroup(depth: 0);
+                bool asksAlready = Write(group).Replace("NOT EXISTS", string.Empty, StringComparison.Ordinal).Contains("EXISTS", StringComparison.Ordinal);
+                return asksAlready ? group : group with { Filters = [.. group.Filters, new Filter(CreateTest(depth: 0, [.. group.Variables()]))] };
+            },
+            Questions / 4,
+            Questions / 20);
+    }
+
+    private void AskRandomQuestions(Func<Group> create, int fewestAnswered, int fewestWithMatches)
     {
         OntologyGraph graph = OntologyText.Merge(Meaning, Tables);
         QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
@@ -84,7 +107,7 @@ public abstract class RandomQuestionContractTests
 
         for (int number = 0; number < Questions; number++)
         {
-            Group where = CreateGroup(depth: 0);
+            Group where = create();
             Question question = new(where.Variables(), [], [], false, where, [], [], 0, null);
             QuestionPlan plan;
             try
@@ -132,8 +155,8 @@ public abstract class RandomQuestionContractTests
 
         Console.WriteLine($"{answered} of {Questions} questions were answered, {withMatches} of them with matches. {tooLarge} were too large for the database. The others were refused, or have endless digits.");
         Assert.IsLessThan(Questions / 100, tooLarge);
-        Assert.IsGreaterThan(Questions / 2, answered);
-        Assert.IsGreaterThan(Questions / 4, withMatches);
+        Assert.IsGreaterThan(fewestAnswered, answered);
+        Assert.IsGreaterThan(fewestWithMatches, withMatches);
     }
 
     // The random questions skip what ScOWL refuses, so each word of Meaning is also asked for by itself.
@@ -173,6 +196,73 @@ public abstract class RandomQuestionContractTests
             CollectionAssert.AreEqual(expected, actual, Write(where));
         }
     }
+
+    // Each row of an expected text is the number of a thing x:/n that is the answer, by the tables above.
+    [TestMethod]
+    [DataRow("?s a ex:Store FILTER EXISTS { ?s ex:motto ?m }", "1 3 5")]
+    [DataRow("?s a ex:Store FILTER(EXISTS { ?s ex:motto ?m })", "1 3 5")]
+    [DataRow("?s a ex:Store FILTER(!EXISTS { ?s ex:motto ?m })", "2")]
+    [DataRow("?s a ex:Store FILTER(NOT EXISTS { ?s ex:motto ?m })", "2")]
+    [DataRow("?s a ex:Store FILTER(!!EXISTS { ?s ex:motto ?m })", "1 3 5")]
+    [DataRow("?s a ex:Store FILTER(EXISTS { ?s ex:motto ?m } && EXISTS { ?s ex:owner ?o })", "1 3")]
+    [DataRow("?s a ex:Store FILTER(EXISTS { ?s a ex:Person } || !EXISTS { ?s ex:owner ?o })", "3 5")]
+    [DataRow("?s a ex:Store FILTER(!(EXISTS { ?s ex:motto ?m } && EXISTS { ?s ex:owner ?o }))", "2 5")]
+    [DataRow("?s a ex:Store OPTIONAL { ?s ex:opened ?d } FILTER(EXISTS { ?s a ex:Person } || ?d > \"2025-06-01\"^^xsd:date)", "3 5")]
+    [DataRow("?s a ex:Store FILTER(EXISTS { ?s a ex:Person } && ?s != <x:/3>)", "")]
+    [DataRow("?s a ex:Store FILTER EXISTS { ?s ex:owner ?o . ?o a ex:Person FILTER EXISTS { ?o ex:size 1 } }", "2 3")]
+    [DataRow("?s a ex:Store FILTER EXISTS { ?s ex:motto ?m } FILTER NOT EXISTS { ?s ex:owner ?o }", "5")]
+    [DataRow("?s a ex:Store FILTER EXISTS { ?s ex:size 7 }", "")]
+    [DataRow("?s a ex:Store OPTIONAL { ?s ex:owner ?o } FILTER EXISTS { ?o a ex:Person }", "1 2 3 5")]
+    [DataRow("?s a ex:Store OPTIONAL { ?s ex:size ?e FILTER(?e > 100) } FILTER EXISTS { ?x a ex:Store OPTIONAL { ?x ex:note ?n FILTER(!BOUND(?e)) } }", "1 2 3 5")]
+    [DataRow("?s a ex:Store FILTER(!EXISTS { ?s ex:size 7 })", "1 2 3 5")]
+    public void Answer_Exists_GivesTheRows(string where, string expected)
+    {
+        OntologyGraph graph = OntologyText.Merge(Meaning, Tables);
+        QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
+        Question question = Parse(where);
+        using IDatabaseSession session = Open();
+
+        string[] actual = QuestionAnswerer.Answer(planner.Plan(question), session, CancellationToken.None)
+            .Select(answer => Show(answer[0]))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        string[] standard = new StandardAnswers(CreateTriples()).Answer(question.Where)
+            .Select(match => Show(match["s"]))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        string[] rows = Things(expected);
+        CollectionAssert.AreEqual(rows, actual);
+        CollectionAssert.AreEqual(rows, standard);
+    }
+
+    // Here the planner, coming from outside, would see a value where SPARQL sees none. The numbers are the right answer.
+    [TestMethod]
+    [DataRow("?s a ex:Store OPTIONAL { ?s ex:size ?e FILTER(?e > 100) } FILTER EXISTS { ?x ex:size ?e . { ?s a ex:Store FILTER(!BOUND(?e)) } }", "1 2 3 5")]
+    [DataRow("?s a ex:Store OPTIONAL { ?s ex:size ?e FILTER(?e > 100) } FILTER EXISTS { ?x ex:size ?e . { ?s a ex:Store FILTER EXISTS { ?e a ex:Store } } }", "1 2 3 5")]
+    [DataRow("?s a ex:Store OPTIONAL { ?s ex:size ?e FILTER(?e > 100) } FILTER NOT EXISTS { ?x ex:size ?e . { ?s a ex:Store FILTER(BOUND(?e)) } }", "1 2 3 5")]
+    [DataRow("?s ex:size ?c . { ?s a ex:Store . VALUES (?c) { (UNDEF) } OPTIONAL { ?s ex:owner ?o FILTER EXISTS { ?c a ex:Holder } } } FILTER(BOUND(?o))", "1 2 3 3")]
+    [DataRow("?s ex:size ?c . { ?s a ex:Store . VALUES (?c) { (UNDEF) } OPTIONAL { ?s ex:owner ?o FILTER NOT EXISTS { ?c a ex:Holder } } } FILTER(BOUND(?o))", "")]
+    [DataRow("?s ex:size ?c . { ?s a ex:Store . VALUES (?c) { (UNDEF) } OPTIONAL { ?s ex:owner ?o FILTER(BOUND(?c)) } } FILTER(BOUND(?o))", "")]
+    public void Answer_ExistsThatCannotBeSure_IsRefused(string where, string standard)
+    {
+        OntologyGraph graph = OntologyText.Merge(Meaning, Tables);
+        QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
+        Question question = Parse(where);
+
+        string[] right = new StandardAnswers(CreateTriples()).Answer(question.Where)
+            .Select(match => Show(match["s"]))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        CollectionAssert.AreEqual(Things(standard), right);
+        Assert.ThrowsExactly<QuestionException>(() => planner.Plan(question));
+    }
+
+    private static Question Parse(string where) =>
+        SparqlParser.Parse($"PREFIX ex: <{Example}> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> SELECT ?s {{ {where} }}");
+
+    private static string[] Things(string ids) => [.. ids.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(id => Show(new Iri($"x:/{id}")))];
 
     private static string Show(RdfTerm? term) => term switch
     {
@@ -259,6 +349,7 @@ public abstract class RandomQuestionContractTests
         AndExpression and => $"({string.Join(" && ", and.Parts.Select(Write))})",
         OrExpression or => $"({string.Join(" || ", or.Parts.Select(Write))})",
         NotExpression not => $"!({Write(not.Part)})",
+        ExistsExpression exists => $"EXISTS {Write(exists.Group)}",
         FunctionExpression function => $"{function.Function}({string.Join(", ", function.Arguments.Select(Write))})",
         Variable variable => $"?{variable.Name}",
         Known known => known.Term is Literal { Language: string language } ? $"{known.Term}@{language}" : $"{known.Term}",
@@ -315,7 +406,26 @@ public abstract class RandomQuestionContractTests
             filters.Add(new NotExists(CreateGroup(depth + 1)));
         }
 
+        if (_asksExists && depth < 3 && _random.Next(6) == 0)
+        {
+            filters.Add(new Filter(CreateTest(depth, [.. elements.SelectMany(element => element.Variables())])));
+        }
+
         return new Group(elements, filters);
+    }
+
+    // EXISTS by itself, or with !, && and ||, beside another EXISTS or an ordinary condition.
+    private Expression CreateTest(int depth, string[] near)
+    {
+        ExistsExpression exists = new(CreateGroup(depth + 1));
+        return _random.Next(6) switch
+        {
+            0 or 1 => exists,
+            2 => new NotExpression(exists),
+            3 => new OrExpression([exists, CreateCondition(depth: 1, near)]),
+            4 => new NotExpression(new AndExpression([exists, CreateCondition(depth: 1, near)])),
+            _ => new OrExpression([new NotExpression(exists), new ExistsExpression(CreateGroup(depth + 1))]),
+        };
     }
 
     // Few values, so that a row is often there twice.

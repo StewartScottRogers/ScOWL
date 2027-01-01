@@ -13,6 +13,7 @@ namespace ScOWL.Databases;
 internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
 {
     private static readonly Match Nothing = Match.Empty;
+    private static readonly TermExpression One = new(new Known(new Literal("1", Vocabulary.XsdInteger)));
 
     internal IEnumerable<Match> Answer(Group group) => Answer(group, Nothing).Where(match => group.Filters.All(filter => Holds(filter, match)));
 
@@ -113,8 +114,18 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
             return !AnswerWithFilters(absent.Group, match).Any();
         }
 
-        return IsTrue(((Filter)condition).Expression, match) == true;
+        return IsTrue(Decide(((Filter)condition).Expression, match), match) == true;
     }
+
+    // Section 18.6: EXISTS is answered with the match's values in place of its variables. Its result then stands for it.
+    private Expression Decide(Expression expression, Match match) => expression switch
+    {
+        ExistsExpression exists => new ComparisonExpression(One, AnswerWithFilters(exists.Group, match).Any() ? ComparisonOperator.Equal : ComparisonOperator.NotEqual, One),
+        NotExpression not => new NotExpression(Decide(not.Part, match)),
+        AndExpression and => new AndExpression([.. and.Parts.Select(part => Decide(part, match))]),
+        OrExpression or => new OrExpression([.. or.Parts.Select(part => Decide(part, match))]),
+        _ => expression,
+    };
 
     // Section 17.2: null stands for an error. "True or error" is true, "false and error" is false, and "not error" is an error.
     private static bool? IsTrue(Expression expression, Match match)

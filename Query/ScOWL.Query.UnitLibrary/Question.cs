@@ -49,6 +49,24 @@ public sealed record Group(IReadOnlyList<GroupElement> Elements, IReadOnlyList<M
     /// <summary>Lists the variables that a match can give a value, in the order they stand.</summary>
     /// <returns>Their names, once each.</returns>
     public IReadOnlyList<string> Variables() => [.. Elements.SelectMany(element => element.Variables()).Distinct()];
+
+    // The groups that the filters look for, by EXISTS and NOT EXISTS, and whether each stands after a NOT. An EXISTS
+    // anywhere but by itself or under !, && and || is refused, so it needs no looking for.
+    internal IEnumerable<(Group Group, bool IsNegated)> TestedGroups() => Filters.SelectMany(filter => filter switch
+    {
+        NotExists absent => [(absent.Group, true)],
+        Filter condition => TestedGroups(condition.Expression, isNegated: false),
+        _ => [],
+    });
+
+    private static IEnumerable<(Group Group, bool IsNegated)> TestedGroups(Expression expression, bool isNegated) => expression switch
+    {
+        ExistsExpression exists => [(exists.Group, isNegated)],
+        NotExpression not => TestedGroups(not.Part, !isNegated),
+        AndExpression all => all.Parts.SelectMany(part => TestedGroups(part, isNegated)),
+        OrExpression any => any.Parts.SelectMany(part => TestedGroups(part, isNegated)),
+        _ => [],
+    };
 }
 
 /// <summary>A part of a group.</summary>

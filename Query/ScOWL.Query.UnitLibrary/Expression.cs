@@ -62,6 +62,18 @@ public sealed record NotExpression(Expression Part) : Expression
     public override IEnumerable<string> Variables() => Part.Variables();
 }
 
+/// <summary>
+/// EXISTS: whether a group matches, once the variables that the match has a value for are replaced by those values
+/// (SPARQL 1.1, sections 17.4.1.4 and 18.6). It is never an error.
+/// </summary>
+/// <param name="Group">The group.</param>
+public sealed record ExistsExpression(Group Group) : Expression
+{
+    /// <summary>Lists no variables: the group needs none from outside, and gives none to it.</summary>
+    /// <returns>Nothing.</returns>
+    public override IEnumerable<string> Variables() => [];
+}
+
 /// <summary>A function of other values.</summary>
 /// <param name="Function">The function.</param>
 /// <param name="Arguments">What it works on. The parser sees to it that there are as many as the function takes.</param>
