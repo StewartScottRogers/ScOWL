@@ -30,3 +30,4 @@ Gap/Findings/GF-0004. `Docs/Adding.md` says how a test project is made.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Blocked. Same cause as BL-016: schema-qualified tables on MariaDB, MySQL and Firebird.

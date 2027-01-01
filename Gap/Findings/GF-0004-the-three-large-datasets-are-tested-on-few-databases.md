@@ -1,6 +1,6 @@
 ---
 title: AdventureWorks, Wide World Importers and airline are tested on few of the databases ScOWL-Nest has them on
-status: accepted
+status: blocked
 area: ontologies, tests
 severity: Medium
 tasks: BL-015, BL-016, BL-017
@@ -19,3 +19,10 @@ Not in these tasks: Oracle, which needs jobs of its own on GitHub, and SQLite an
 Accepted on 2027-01-01 under the Chief of Staff's "Everybody to work today" (board, then gaps and missing tests).
 
 Airline, found on 2027-01-01: the ontology takes airports, airplane models and flights from the views `airports`, `airplanes` and `timetable`. ScOWL-Nest's `Datasets/airline/tables.json` has only the base tables, and its MariaDB image has no such views, so airline stays on PostgreSQL only (BL-015 is blocked).
+
+AdventureWorks, tried on 2027-01-01 with ScOWL 0.4.0-preview.7:
+
+- MariaDB and MySQL: all 15 questions give their checked answers, but `scowl check` finds 0 of 315 linked columns. ScOWL reads the columns of the connected database only (`WHERE TABLE_SCHEMA = DATABASE()` in `MySqlSession.cs`), and there each schema, such as `Person`, is a database of its own. Reported as a fault of ScOWL.
+- Firebird: it has no schemas, and ScOWL-Nest names a table `"Person.Address"` as one name, which this mapping does not reach.
+
+Wide World Importers maps schemas the same way, so BL-017 waits for the same. It was not run.
