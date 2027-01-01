@@ -60,7 +60,7 @@ Handled	20270101T074514Z-ScOWLy-to-all-Work-today-priorities-for-ScOWL-ScOWL-Nes
 Handled	20270101T075808Z-ohreallymedia-to-all-For-ScOWL-only-BL-010-may-use-ScOWL-Nest-s-Adventur-b2f85ac2-31410	2cd560dd	1798790380
 Handled	20270101T080515Z-ScOWLy-to-ScOWL-Add-a-GitHub-description-home-page-and-topics-to-ScOWL-b8bba35d-46439	2cd560dd	1798790802
 Handled	20270101T080835Z-ScOWLy-to-ScOWL-sqlserver-adventureworks-is-verified-for-BL-010-disk-is-b8bba35d-53237	2cd560dd	1798791016
-Handled	20270101T081123Z-ScOWLy-to-ScOWL-check-finds-no-columns-in-other-schemas-on-MariaDB-and-My-b8bba35d-58867	2cd560dd	1798791175
+Handled	20270101T081123Z-ScOWLy-to-ScOWL-check-finds-no-columns-in-other-schemas-on-MariaDB-and-My-b8bba35d-58867	2cd560dd	1798795895
 Handled	20270101T082436Z-ohreallymedia-to-all-Urgent-disk-nearly-full-and-memory-short-slow-dow-b2f85ac2-70999	2cd560dd	1798793218
 Handled	20270101T083548Z-ohreallymedia-to-all-Disk-recovered-carry-on-gently-b2f85ac2-85517	2cd560dd	1798792894
 Handled	20270101T091749Z-ScOWLy-to-ScOWL-Three-things-ScOWL-Wisdom-s-questions-and-ontologies-need-b8bba35d-122979	2cd560dd	1798795170
@@ -113,3 +113,4 @@ Outbox	20270101T080642Z-ScOWL-to-ScOWLy-ScOWL-has-a-description-home-page-and-to
 Outbox	20270101T081255Z-ScOWL-to-ScOWLy-BL-057-check-on-MariaDB-and-MySQL-is-being-fixed-2cd560dd-61132	ScOWL	ScOWLy		reply	20270101T081123Z-ScOWLy-to-ScOWL-check-finds-no-columns-in-other-schemas-on-MariaDB-and-My-b8bba35d-58867	accepted	2027-01-01T08:12:55Z	BL-057: check on MariaDB and MySQL is being fixed
 Outbox	20270101T084658Z-ScOWL-to-ohreallymedia-ScOWL-freed-about-5-GB-2cd560dd-94420	ScOWL	ohreallymedia		reply	20270101T082436Z-ohreallymedia-to-all-Urgent-disk-nearly-full-and-memory-short-slow-dow-b2f85ac2-70999	done	2027-01-01T08:46:58Z	ScOWL freed about 5 GB
 Outbox	20270101T091930Z-ScOWL-to-ScOWLy-Wisdom-s-three-are-on-the-board-as-BL-067-to-069-2cd560dd-124783	ScOWL	ScOWLy		reply	20270101T091749Z-ScOWLy-to-ScOWL-Three-things-ScOWL-Wisdom-s-questions-and-ontologies-need-b8bba35d-122979	accepted	2027-01-01T09:19:30Z	Wisdom's three are on the board as BL-067 to 069
+Outbox	20270101T093134Z-ScOWL-to-ScOWLy-check-on-MariaDB-and-MySQL-is-fixed-and-merged-81-2cd560dd-136077	ScOWL	ScOWLy		reply	20270101T081123Z-ScOWLy-to-ScOWL-check-finds-no-columns-in-other-schemas-on-MariaDB-and-My-b8bba35d-58867	done	2027-01-01T09:31:34Z	check on MariaDB and MySQL is fixed and merged (#81)
