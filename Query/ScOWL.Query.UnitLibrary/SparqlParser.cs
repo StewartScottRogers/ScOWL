@@ -508,18 +508,12 @@ public sealed class SparqlParser
     // Reads a path of SPARQL 1.1 section 9.1, from its loosest parts, joined by |, to its tightest.
     private PropertyPath ReadPath()
     {
-        if (++_nesting > DeepestNesting)
-        {
-            throw _scanner.Error($"brackets are nested more than {DeepestNesting} deep.");
-        }
-
         List<PropertyPath> choices = [ReadPathSequence()];
         while (_variableAfterPath is null && _scanner.TryTake("|"))
         {
             choices.Add(ReadPathSequence());
         }
 
-        _nesting--;
         return choices is [PropertyPath only] ? only : new PathChoice(choices);
     }
 
@@ -540,7 +534,14 @@ public sealed class SparqlParser
         PropertyPath step;
         if (_scanner.TryTake("("))
         {
+            // Only a bracket nests. A plain property counts as no level.
+            if (++_nesting > DeepestNesting)
+            {
+                throw _scanner.Error($"brackets are nested more than {DeepestNesting} deep.");
+            }
+
             step = ReadPath();
+            _nesting--;
             if (_variableAfterPath is not null)
             {
                 throw _scanner.Error($"expected ')' before ?{_variableAfterPath}.");

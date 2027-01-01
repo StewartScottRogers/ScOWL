@@ -253,6 +253,14 @@ public sealed class SparqlParserTests
     }
 
     [TestMethod]
+    public void Parse_BracesNestedAsDeepAsAllowed_AreAccepted()
+    {
+        string question = "SELECT ?a " + new string('{', 50) + " ?a <x:/p> ?b " + new string('}', 50);
+
+        Assert.IsNotNull(SparqlParser.Parse(question));
+    }
+
+    [TestMethod]
     [DataRow("DELETE WHERE { ?s ?p ?o }", "ScOWL only reads")]
     [DataRow("INSERT DATA { <a:a> <b:b> 1 }", "ScOWL only reads")]
     [DataRow("ASK { ?s <p:p> 1 }", "does not support ASK")]
