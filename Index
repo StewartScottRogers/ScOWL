@@ -39,6 +39,7 @@ Handled	20261231T194733Z-ohreallymedia-to-all-For-the-org-chart-who-are-your-sof
 Handled	20261231T195742Z-ohreallymedia-to-all-Your-titles-use-them-exactly-and-sign-your-work-wit-25d4b0a6-786527	e3b95700	1798747410
 Handled	20261231T203142Z-ohreallymedia-to-all-New-a-Delivery-Manager-and-a-Troubleshooter-for-yo-25d4b0a6-805509	e3b95700	1798749505
 Handled	20261231T210652Z-ohreallymedia-to-all-GitHub-s-Macs-are-holding-up-releases-shorten-or-st-25d4b0a6-822502	e3b95700	1798751573
+Handled	20261231T211122Z-ohreallymedia-to-all-Stewart-wants-the-known-problems-fixed-Surl-and-ScO-25d4b0a6-825155	e3b95700	1798762210
 Handled	20261231T213047Z-ohreallymedia-to-all-Keep-watching-for-messages-all-session-replace-the-25d4b0a6-836619	e3b95700	1798755842
 Handled	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	e3b95700	1798756776
 Handled	20261231T224826Z-ohreallymedia-to-all-New-reporting-lines-engineers-report-to-their-Cookb-25d4b0a6-885849	e3b95700	1798758181
@@ -80,3 +81,4 @@ Outbox	20261231T222027Z-ScOWL-to-ohreallymedia-ScOWL-points-1-to-3-are-done-the-
 Outbox	20261231T222351Z-ScOWL-to-ohreallymedia-ScOWL-watches-all-session-and-has-a-Troubleshoote-e3b95700-870052	ScOWL	ohreallymedia		reply	20261231T213047Z-ohreallymedia-to-all-Keep-watching-for-messages-all-session-replace-the-25d4b0a6-836619	done	2026-12-31T22:23:58Z	ScOWL watches all session, and has a Troubleshooter
 Outbox	20261231T223928Z-ScOWL-to-ohreallymedia-ScOWL-Stewart-confirmed-the-standing-delegation-e3b95700-880178	ScOWL	ohreallymedia		reply	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	done	2026-12-31T22:39:33Z	ScOWL: Stewart confirmed the standing delegation
 Outbox	20261231T234816Z-ScOWL-to-ohreallymedia-ScOWL-closed-for-the-night-e3b95700-918541	ScOWL	ohreallymedia		reply	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-start-nothing-n-25d4b0a6-913147	done	2026-12-31T23:48:18Z	ScOWL: closed for the night
+Outbox	20270101T001006Z-ScOWL-to-ohreallymedia-BL-039-is-fixed-the-fault-was-in-ScOWL-e3b95700-928151	ScOWL	ohreallymedia		reply	20261231T211122Z-ohreallymedia-to-all-Stewart-wants-the-known-problems-fixed-Surl-and-ScO-25d4b0a6-825155	done	2027-01-01T00:10:08Z	BL-039 is fixed: the fault was in ScOWL
