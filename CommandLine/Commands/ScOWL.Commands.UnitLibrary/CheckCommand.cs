@@ -34,18 +34,19 @@ public sealed class CheckCommand(
 
         (_, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
-        IReadOnlyList<DatabaseColumn> existing = session.ReadColumns();
+        HashSet<TableName> own = [.. session.ReadColumns().Select(column => column.Table)];
+        IReadOnlyList<DatabaseColumn> existing = session.ReadColumns(mapping.Tables.Select(map => map.Table));
 
         (TableName Table, string Column)[] used = mapping.UsedColumns().ToArray();
         (TableName Table, string Column)[] missing = used
-            .Where(link => (LinkedNames.Find(existing, link.Table), link.Column) is var found && !existing.Any(column => LinkedNames.IsSame(column, found)))
+            .Where(link => (LinkedNames.Find(existing, link.Table, own), link.Column) is var found && !existing.Any(column => LinkedNames.IsSame(column, found, own)))
             .ToArray();
         foreach ((TableName table, string column) in missing)
         {
             invocation.Output.WriteLine($"Missing: {table}, column {column}");
         }
 
-        TableName[] missingTables = mapping.TablesWithoutUsedColumns().Where(table => !existing.Any(column => LinkedNames.IsSame(column.Table, LinkedNames.Find(existing, table)))).ToArray();
+        TableName[] missingTables = mapping.TablesWithoutUsedColumns().Where(table => !existing.Any(column => LinkedNames.IsSame(column.Table, LinkedNames.Find(existing, table, own), own))).ToArray();
         foreach (TableName table in missingTables)
         {
             invocation.Output.WriteLine($"Missing: {table}");

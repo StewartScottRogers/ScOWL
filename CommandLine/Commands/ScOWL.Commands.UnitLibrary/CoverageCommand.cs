@@ -35,7 +35,8 @@ public sealed class CoverageCommand(
 
         (_, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
-        IReadOnlyList<DatabaseColumn> existing = session.ReadColumns();
+        HashSet<TableName> own = [.. session.ReadColumns().Select(column => column.Table)];
+        IReadOnlyList<DatabaseColumn> existing = session.ReadColumns(mapping.Tables.Select(map => map.Table));
         IGrouping<TableName, DatabaseColumn>[] tables =
         [
             .. Choose(existing.GroupBy(column => column.Table), options.Others.FirstOrDefault())
@@ -43,9 +44,9 @@ public sealed class CoverageCommand(
         ];
 
         ILookup<string, (TableName Table, string Column)> used = mapping.UsedColumns()
-            .Select(link => (Table: LinkedNames.Find(existing, link.Table), link.Column))
+            .Select(link => (Table: LinkedNames.Find(existing, link.Table, own), link.Column))
             .ToLookup(link => link.Column, StringComparer.OrdinalIgnoreCase);
-        TableName[] linked = [.. mapping.Tables.Select(map => LinkedNames.Find(existing, map.Table))];
+        TableName[] linked = [.. mapping.Tables.Select(map => LinkedNames.Find(existing, map.Table, own))];
         int columnCount = 0;
         int linkedColumnCount = 0;
         int linkedTableCount = 0;
@@ -53,13 +54,13 @@ public sealed class CoverageCommand(
         {
             DatabaseColumn[] columns = [.. table];
             columnCount += columns.Length;
-            if (!linked.Any(name => LinkedNames.IsSame(table.Key, name)))
+            if (!linked.Any(name => LinkedNames.IsSame(table.Key, name, own)))
             {
                 invocation.Output.WriteLine($"Table not linked: {table.Key} ({Count(columns.Length)})");
                 continue;
             }
 
-            string[] left = [.. columns.Where(column => !used[column.Name].Any(link => LinkedNames.IsSame(column, link))).Select(column => column.Name)];
+            string[] left = [.. columns.Where(column => !used[column.Name].Any(link => LinkedNames.IsSame(column, link, own))).Select(column => column.Name)];
             linkedTableCount++;
             linkedColumnCount += columns.Length - left.Length;
             if (left.Length > 0)

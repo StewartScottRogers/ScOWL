@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Databases.Sql;
 
@@ -7,11 +8,12 @@ namespace ScOWL.Databases.MySql;
 internal sealed class MySqlSession(MySqlConnection connection, string database, Func<ColumnTypes, SqlDialect> createDialect) : IDatabaseSession
 {
     // To MySQL, a schema is a database. Another one on the same server can hold tables with the same names.
+    // A server can hold many databases, so only the connection's own and those that are named are read.
     private const string ColumnsQuery = """
         SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, CAST(COLUMN_TYPE AS CHAR)
         FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-        ORDER BY TABLE_NAME, ORDINAL_POSITION
+        WHERE TABLE_SCHEMA = DATABASE(){0}
+        ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION
         """;
 
     private const string PrimaryKeysQuery = """
@@ -31,13 +33,19 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     // Of every database, so that a table in another one is not taken for a name with a dot in this one.
     private const string TablesQuery = "SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES";
 
+    // The other databases whose types are known.
+    private readonly HashSet<string> _typed = new(StringComparer.Ordinal);
     private DatabaseColumn[]? _columns;
     private NameResolver? _names;
     private ColumnTypes? _types;
 
-    public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns ??= connection.Query(ColumnsQuery, [], CancellationToken.None)
-        .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
-        .ToArray();
+    public IReadOnlyList<DatabaseColumn> ReadColumns() => _columns ??= QueryColumns([]);
+
+    public IReadOnlyList<DatabaseColumn> ReadColumns(IEnumerable<TableName> named)
+    {
+        string[] others = [.. OtherDatabases(named)];
+        return others.Length == 0 ? ReadColumns() : QueryColumns(others);
+    }
 
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
@@ -50,16 +58,16 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     public DatabaseStatement Explain(RelationalQuery query)
     {
         query = Names.Resolve(query);
-        SqlStatement statement = Write(query, _types ??= new ColumnTypes(ReadColumns(), database));
+        SqlStatement statement = Write(query, TypesFor(query));
         return new(statement.Text, statement.Parameters);
     }
 
     public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
     {
         query = Names.Resolve(query, cancellationToken);
-        _types ??= new ColumnTypes(ReadColumns(), database);
-        SqlStatement statement = Write(query, _types);
-        ColumnType[] wanted = [.. query.Projection.Select(output => TypeOf(output, query, _types))];
+        ColumnTypes types = TypesFor(query);
+        SqlStatement statement = Write(query, types);
+        ColumnType[] wanted = [.. query.Projection.Select(output => TypeOf(output, query, types))];
         return connection.Query(statement.Text, statement.Parameters, cancellationToken)
             .Select(row => row.Zip(wanted, Convert).ToArray());
     }
@@ -67,6 +75,52 @@ internal sealed class MySqlSession(MySqlConnection connection, string database, 
     private SqlStatement Write(RelationalQuery query, ColumnTypes types) => SqlQueryWriter.Write(query, createDialect(types));
 
     public void Dispose() => connection.Dispose();
+
+    // The database that the connection names is read without being named.
+    private IEnumerable<string> OtherDatabases(IEnumerable<TableName> tables) => tables
+        .Select(table => table.Schema)
+        .OfType<string>()
+        .Where(schema => schema != database)
+        .Distinct(StringComparer.Ordinal);
+
+    // The names go to the server as values, never as a part of the SQL.
+    private DatabaseColumn[] QueryColumns(string[] others)
+    {
+        string condition = others.Length == 0
+            ? string.Empty
+            : $" OR TABLE_SCHEMA IN ({string.Join(", ", others.Select(_ => "?"))})";
+        return connection.Query(string.Format(CultureInfo.InvariantCulture, ColumnsQuery, condition), others, CancellationToken.None)
+            .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
+            .ToArray();
+    }
+
+    // Without the types of a table's columns, 'a' would find the IRI of "A", so a query reads those of every database it names.
+    private ColumnTypes TypesFor(RelationalQuery query)
+    {
+        string[] unread = [.. OtherDatabases(query.Blocks.SelectMany(TablesOf)).Where(other => !_typed.Contains(other))];
+        if (_types is null || unread.Length > 0)
+        {
+            _typed.UnionWith(unread);
+            _types = new ColumnTypes(_typed.Count == 0 ? ReadColumns() : QueryColumns([.. _typed]), database);
+        }
+
+        return _types;
+    }
+
+    // A column of a condition or of a slot belongs to one of these tables.
+    private static IEnumerable<TableName> TablesOf(SelectBlock block) => block.Tables
+        .Select(use => use.Table)
+        .Concat(block.Conditions.SelectMany(TablesOf))
+        .Concat(block.Slots.OfType<EmptySlot>().Select(empty => empty.Table));
+
+    private static IEnumerable<TableName> TablesOf(Condition condition) => condition switch
+    {
+        NoneExist none => none.Tables.Select(use => use.Table).Concat(none.Conditions.SelectMany(TablesOf)),
+        AllOf all => all.Conditions.SelectMany(TablesOf),
+        AnyOf any => any.Conditions.SelectMany(TablesOf),
+        Not not => TablesOf(not.Condition),
+        _ => [],
+    };
 
     // MySQL makes a decimal of the sum of whole numbers, and rounds a decimal to a whole number. The question knows better.
     private static ColumnType TypeOf(Output output, RelationalQuery query, ColumnTypes types)

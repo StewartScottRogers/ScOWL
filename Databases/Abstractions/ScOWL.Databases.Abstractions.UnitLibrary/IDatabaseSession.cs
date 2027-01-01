@@ -7,6 +7,14 @@ public interface IDatabaseSession : IDisposable
     /// <returns>The columns.</returns>
     IReadOnlyList<DatabaseColumn> ReadColumns();
 
+    /// <summary>
+    /// Reads the columns of <see cref="ReadColumns()"/>, and also those of the other places that hold tables named here,
+    /// where that method does not look by itself. To MySQL and MariaDB, these are other databases.
+    /// </summary>
+    /// <param name="named">The tables that a mapping names.</param>
+    /// <returns>The columns.</returns>
+    IReadOnlyList<DatabaseColumn> ReadColumns(IEnumerable<TableName> named) => ReadColumns();
+
     /// <summary>Reads the primary keys and foreign keys of every table.</summary>
     /// <returns>The keys.</returns>
     DatabaseKeys ReadKeys();
