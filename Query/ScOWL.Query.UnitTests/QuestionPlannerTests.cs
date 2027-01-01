@@ -736,6 +736,8 @@ public sealed class QuestionPlannerTests
 
     private sealed class FakeSession(params object?[][] rows) : IDatabaseSession
     {
+        public bool HoldsTexts(TableName table, string column) => false;
+
         public IReadOnlyList<DatabaseColumn> ReadColumns() => [];
 
         public DatabaseKeys ReadKeys() => throw new NotSupportedException();

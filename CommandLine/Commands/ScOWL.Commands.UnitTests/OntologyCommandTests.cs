@@ -632,6 +632,8 @@ public sealed class OntologyCommandTests
 
         public IReadOnlyList<DatabaseColumn> ReadColumns() => Columns;
 
+        public bool HoldsTexts(TableName table, string column) => false;
+
         public DatabaseKeys ReadKeys() => new([], []);
 
         public DatabaseStatement Explain(RelationalQuery query) => new("SELECT 1", Values);

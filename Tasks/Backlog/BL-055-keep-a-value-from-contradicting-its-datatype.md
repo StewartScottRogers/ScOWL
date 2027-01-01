@@ -28,7 +28,12 @@ A bug report, reproduced on SQLite: two text columns linked with `rr:datatype xs
 
 ## Notes
 
+- 2027-01-01: The numbers-in-text fault is fixed by refusing: a question that compares, sorts or calculates with a column of texts that is linked as numbers names the column, and `scowl check` lists such columns. The new criterion is left unticked until GitHub has run it on PostgreSQL, MySQL, MariaDB, Oracle, Firebird and DuckDB; SQLite and SQL Server passed.
+- Still open: the other two criteria (a boolean, a date or a plain answer of a text can still contradict its datatype, and `check` says nothing about other types).
+- Also still open: SQLite can keep a text in a column of another type, or of none, and arithmetic then makes 0 of it.
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 6ca13c3e 329e6816 4b2e7db1.
+- 2027-01-01: Doing -> Backlog. The numbers-in-text fault is delivered; the other criteria are still open.

@@ -59,6 +59,12 @@ internal sealed class SqlServerSession : IDatabaseSession
             .Select(row => new DatabaseColumn(new TableName((string)row[0]!, (string)row[1]!), (string)row[2]!, (string)row[3]!))
             .ToArray();
 
+    public bool HoldsTexts(TableName table, string column)
+    {
+        TableName resolved = _names.Resolve(table);
+        return _types.Value.GetValueOrDefault(KeyOf(resolved.Schema, resolved.Name, column)) == ColumnType.Text;
+    }
+
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(_connection.Query(PrimaryKeysQuery, [], CancellationToken.None), _connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 

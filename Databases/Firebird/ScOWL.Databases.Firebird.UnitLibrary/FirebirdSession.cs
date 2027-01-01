@@ -45,6 +45,16 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
 
     public IReadOnlyList<DatabaseColumn> ReadColumns() => [.. Columns.Select(column => column.Column)];
 
+    public bool HoldsTexts(TableName table, string column)
+    {
+        TableName resolved = Names.Resolve(table);
+        return Types.Find(resolved, Names.Resolve(resolved, column)) == ColumnType.Text;
+    }
+
+    private NameResolver Names => _names ??= new NameResolver([.. Columns.Select(column => new VisibleColumn(column.Column, NeedsNoSchema: true))]);
+
+    private ColumnTypes Types => _types ??= new ColumnTypes(Columns);
+
     public DatabaseKeys ReadKeys() =>
         KeyRows.Read(connection.Query(PrimaryKeysQuery, [], CancellationToken.None), connection.Query(ForeignKeysQuery, [], CancellationToken.None));
 
@@ -64,10 +74,8 @@ internal sealed class FirebirdSession(FirebirdConnection connection) : IDatabase
 
     private (SqlStatement Statement, RelationalQuery Resolved, ColumnTypes Types) Write(RelationalQuery query)
     {
-        _names ??= new NameResolver([.. Columns.Select(column => new VisibleColumn(column.Column, NeedsNoSchema: true))]);
-        _types ??= new ColumnTypes(Columns);
-        RelationalQuery resolved = _names.Resolve(query);
-        return (SqlQueryWriter.Write(resolved, new FirebirdDialect(_types)), resolved, _types);
+        RelationalQuery resolved = Names.Resolve(query);
+        return (SqlQueryWriter.Write(resolved, new FirebirdDialect(Types)), resolved, Types);
     }
 
     public void Dispose() => connection.Dispose();
