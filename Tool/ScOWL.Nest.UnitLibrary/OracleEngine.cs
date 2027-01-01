@@ -1,5 +1,5 @@
-using Oracle.ManagedDataAccess.Client;
 using System.Data.Common;
+using Oracle.ManagedDataAccess.Client;
 
 namespace ScOWL.Nest;
 

@@ -1,5 +1,5 @@
-using Npgsql;
 using System.Data.Common;
+using Npgsql;
 
 namespace ScOWL.Nest;
 

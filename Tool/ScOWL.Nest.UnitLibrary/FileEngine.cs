@@ -72,20 +72,20 @@ public abstract class FileEngine(NestStorage storage) : IDatabaseEngine
             await LoadExportAsync(target, dataset, rows).ConfigureAwait(false);
         }
         else
-        await using (DbConnection connection = Open(partial))
-        {
-            await connection.OpenAsync().ConfigureAwait(false);
-            await using DbTransaction all = await connection.BeginTransactionAsync().ConfigureAwait(false);
-            foreach (string statement in Dialect.WriteStatements(dataset, dataset.ReadRows(download)))
+            await using (DbConnection connection = Open(partial))
             {
-                await using DbCommand command = connection.CreateCommand();
-                command.Transaction = all;
-                command.CommandText = statement;
-                await command.ExecuteNonQueryAsync().ConfigureAwait(false);
-            }
+                await connection.OpenAsync().ConfigureAwait(false);
+                await using DbTransaction all = await connection.BeginTransactionAsync().ConfigureAwait(false);
+                foreach (string statement in Dialect.WriteStatements(dataset, dataset.ReadRows(download)))
+                {
+                    await using DbCommand command = connection.CreateCommand();
+                    command.Transaction = all;
+                    command.CommandText = statement;
+                    await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+                }
 
-            await all.CommitAsync().ConfigureAwait(false);
-        }
+                await all.CommitAsync().ConfigureAwait(false);
+            }
 
         File.Move(partial, file);
     }

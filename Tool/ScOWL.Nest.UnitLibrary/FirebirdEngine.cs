@@ -1,5 +1,5 @@
-using FirebirdSql.Data.FirebirdClient;
 using System.Data.Common;
+using FirebirdSql.Data.FirebirdClient;
 
 namespace ScOWL.Nest;
 
