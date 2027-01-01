@@ -1,6 +1,6 @@
 ---
 title: The MCP server cannot stop a question, and answers nothing while one runs
-status: accepted
+status: closed
 area: code
 severity: Medium
 tasks: BL-044
@@ -18,3 +18,5 @@ Then send `notifications/cancelled` for it, and a `ping`.
 - **Expected:** the question stops, and `ping` is answered.
 
 There is no time limit for a question either, so one careless question can keep a database busy for hours.
+
+**Checked again on 2026-12-31, after the fix:** gone. With the same question on 20,000 rows, `ping` is answered in 0.01 seconds. After `notifications/cancelled`, the question stops without an answer, and the next one is answered at once.

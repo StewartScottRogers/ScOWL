@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using System.Text.Json.Nodes;
 using ScOWL.Cli;
 using ScOWL.Command.Abstractions;
@@ -117,8 +118,10 @@ public sealed class McpServerTests
     {
         JsonNode[] answers = SendAll(message, """{"id":2,"method":"ping"}""");
 
-        Assert.AreEqual(code, (int)answers[0]["error"]!["code"]!);
-        Assert.IsNotNull(answers[1]["result"]);
+        // A ping does not wait for a tool, so its answer can come first.
+        Assert.HasCount(2, answers);
+        Assert.AreEqual(code, (int)answers.Single(answer => answer["error"] is not null)["error"]!["code"]!);
+        Assert.AreEqual(2, (int)answers.Single(answer => answer["result"] is not null)["id"]!);
     }
 
     [TestMethod]
@@ -158,6 +161,46 @@ public sealed class McpServerTests
         Assert.StartsWith("Usage: scowl-mcp", _error.ToString());
     }
 
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_CancelledCall_StopsWithoutAnAnswerWhileOthersAreAnswered()
+    {
+        using Conversation conversation = new(_error);
+
+        conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
+        conversation.Say("""{"id":2,"method":"ping"}""");
+        Assert.AreEqual(2, (int)conversation.Hear()["id"]!);
+
+        conversation.Say("""{"method":"notifications/cancelled","params":{"requestId":1,"reason":"It takes too long."}}""");
+        conversation.Say("""{"id":3,"method":"tools/call","params":{"name":"ask","arguments":{"query":"next"}}}""");
+        Assert.AreEqual(3, (int)conversation.Hear()["id"]!);
+        Assert.IsNull(conversation.End());
+        Assert.AreEqual(string.Empty, _error.ToString());
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_CallCancelledBeforeItsTurn_NeverStarts()
+    {
+        using Conversation conversation = new(_error);
+
+        conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
+        conversation.Say("""{"id":"1","method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
+        conversation.Say("""{"method":"notifications/cancelled","params":{"requestId":"1"}}""");
+        conversation.Say("""{"method":"notifications/cancelled","params":{"requestId":1}}""");
+        conversation.Say("""{"id":2,"method":"tools/call","params":{"name":"ask","arguments":{"query":"next"}}}""");
+
+        Assert.AreEqual(2, (int)conversation.Hear()["id"]!);
+        Assert.IsNull(conversation.End());
+    }
+
+    [TestMethod]
+    [DataRow("""{"method":"notifications/cancelled"}""")]
+    [DataRow("""{"method":"notifications/cancelled","params":{"requestId":99}}""")]
+    [DataRow("""{"method":"notifications/cancelled","params":7}""")]
+    public void Run_CancellationOfNothing_IsIgnored(string message) =>
+        Assert.AreEqual(1, (int)Send(message + "\n" + """{"id":1,"method":"ping"}""")["id"]!);
+
     private static string TextOf(JsonNode result) => (string)result["content"]![0]!["text"]!;
 
     private JsonNode Call(string tool, string arguments) =>
@@ -178,6 +221,52 @@ public sealed class McpServerTests
             .ToArray();
     }
 
+    /// <summary>Talks to a server that is running, as an agent does.</summary>
+    private sealed class Conversation : IDisposable
+    {
+        private readonly AnonymousPipeServerStream _toServer = new(PipeDirection.Out);
+        private readonly AnonymousPipeServerStream _fromServer = new(PipeDirection.In);
+        private readonly StreamWriter _mouth;
+        private readonly StreamReader _ear;
+        private readonly Thread _server;
+
+        internal Conversation(TextWriter error)
+        {
+            _mouth = new StreamWriter(_toServer) { AutoFlush = true };
+            _ear = new StreamReader(_fromServer);
+            StreamReader input = new(new AnonymousPipeClientStream(PipeDirection.In, _toServer.ClientSafePipeHandle));
+            StreamWriter output = new(new AnonymousPipeClientStream(PipeDirection.Out, _fromServer.ClientSafePipeHandle)) { AutoFlush = true };
+            _server = new Thread(() =>
+            {
+                using (input)
+                using (output)
+                {
+                    McpServer.Run([new FakeCommand("ask")], ["--ontology", "a.ttl", "--database", "db"], input, output, error);
+                }
+            })
+            { IsBackground = true };
+            _server.Start();
+        }
+
+        public void Dispose()
+        {
+            _mouth.Dispose();
+            _ear.Dispose();
+        }
+
+        internal void Say(string message) => _mouth.WriteLine(message);
+
+        internal JsonNode Hear() => JsonNode.Parse(_ear.ReadLine()!)!;
+
+        /// <summary>Says nothing more, and gives what the server still answers.</summary>
+        internal string? End()
+        {
+            _mouth.Dispose();
+            _server.Join();
+            return _ear.ReadLine();
+        }
+    }
+
     private sealed class FakeCommand(string name) : IScOWLCommand
     {
         public string Name => name;
@@ -188,6 +277,9 @@ public sealed class McpServerTests
         {
             switch (invocation.Arguments[^1])
             {
+                case "wait":
+                    _ = invocation.Cancellation.WaitHandle.WaitOne();
+                    throw new OperationCanceledException(invocation.Cancellation);
                 case "crash":
                     throw new InvalidOperationException("A mistake in a command.");
                 case "fail":
