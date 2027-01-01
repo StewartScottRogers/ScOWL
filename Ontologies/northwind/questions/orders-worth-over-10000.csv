@@ -1,0 +1,11 @@
+order,customer,value
+http://example.com/northwind/order/10865,QUICK-Stop,16387.5
+http://example.com/northwind/order/10981,Hanari Carnes,15810
+http://example.com/northwind/order/11030,Save-a-lot Markets,12615.05
+http://example.com/northwind/order/10889,Rattlesnake Canyon Grocery,11380
+http://example.com/northwind/order/10417,Simons bistro,11188.4
+http://example.com/northwind/order/10817,Königlich Essen,10952.845
+http://example.com/northwind/order/10897,Hungry Owl All-Night Grocers,10835.24
+http://example.com/northwind/order/10479,Rattlesnake Canyon Grocery,10495.6
+http://example.com/northwind/order/10540,QUICK-Stop,10191.7
+http://example.com/northwind/order/10691,QUICK-Stop,10164.8

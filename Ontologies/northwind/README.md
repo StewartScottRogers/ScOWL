@@ -21,6 +21,7 @@ Microsoft's small trading company, which sells food and drink. The ontology cove
 
 - **There are two prices.** `nw:listPrice` is what a product costs now, and `nw:priceAsked` what it cost in that order. They differ on 658 of the 2,155 lines.
 - **An order has no total.** It is price times quantity, less the discount, over its lines. Work it out in the question: `SUM(?price * ?quantity * (1 - ?discount))`.
+- ScOWL cannot round a total: `ROUND(SUM(...))` is refused. Ask for the sum as it is.
 - **An order that is not shipped has no shipped date** (21 orders), but it does have a shipper. Find these with `FILTER NOT EXISTS`.
 - Customers, suppliers and shippers share `nw:name`. Say which you mean, with `a nw:Customer`.
 - "Discontinued" does not mean sold out.
