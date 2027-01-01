@@ -63,6 +63,26 @@ public sealed class NestCommandsTests
     }
 
     [TestMethod]
+    [DataRow(null, "dataset.json")]
+    [DataRow("Run: dotnet build", "Run: dotnet build")]
+    public async Task ACheckoutThatCannotBeReadIsAnErrorInJson(string? rebuild, string next)
+    {
+        string folder = Path.Combine(_storage.Root, "Datasets", "newer");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "dataset.json"), """{ "fromALaterVersion": 1 }""");
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = await NestCommands.StartAsync(() => new NestRepository(_storage.Root), ["list"], output, error, rebuild);
+
+        Assert.AreEqual((int)NestExitCode.Failed, exitCode);
+        using JsonDocument report = JsonDocument.Parse(error.ToString());
+        Assert.Contains("dataset.json", report.RootElement.GetProperty("error").GetString()!);
+        Assert.Contains(next, report.RootElement.GetProperty("next").GetString()!);
+        Assert.AreEqual(string.Empty, output.ToString());
+    }
+
+    [TestMethod]
     public async Task ASetWhoseTimeIsUpIsRemovedByTheNextCommand()
     {
         string copy = _storage.PathTo("copies", "old.sqlite");
