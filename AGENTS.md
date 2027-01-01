@@ -64,6 +64,7 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 
 ## Change it
 
+- Never build, unpack, copy or scan on this computer a file that Windows Defender detects, or a variant of one, unless Stewart has been told which alerts will appear and has said yes: use a container or a GitHub runner. Nobody clicks Allow or Restore on a quarantined item, and nobody changes Defender's settings.
 - Check your work with `dotnet test Tool/ScOWL.Nest.UnitTests` (seconds, no Docker), then `dotnet test Tool/ScOWL.Nest.IntegrationTests` (minutes, needs Docker).
 - The launcher does not rebuild. After changing `Tool/`, run `dotnet build Tool/ScOWL.Nest.Console -c Release`.
 - Adding a dataset or an engine: `Docs/Adding.md`.
