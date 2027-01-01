@@ -29,3 +29,4 @@ Gap GF-0003. Without it nobody can ask for something about a total.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: a67037b8 6a5ece23 bb1bf696.
