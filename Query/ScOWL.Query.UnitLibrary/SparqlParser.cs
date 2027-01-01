@@ -84,7 +84,7 @@ public sealed class SparqlParser
     private static readonly string[] OtherFunctions =
     [
         "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
-        "REPLACE", "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
+        "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
         "RAND", "NOW", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
         "MD5", "SHA1", "SHA256", "SHA384", "SHA512", "COUNT", "SUM", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT",
     ];
@@ -857,6 +857,11 @@ public sealed class SparqlParser
             return ReadRegularExpression();
         }
 
+        if (_scanner.TryTakeKeyword("REPLACE"))
+        {
+            return ReadReplacement();
+        }
+
         foreach ((string keyword, QuestionFunction function, int fewest, int most) in ValueFunctions)
         {
             if (!_scanner.TryTakeKeyword(keyword))
@@ -921,6 +926,21 @@ public sealed class SparqlParser
             : QuestionFunction.Contains;
         Expression[] both = [arguments[0], new TermExpression(new Known(new Literal(text)))];
         return new FunctionExpression(function, options == "i" ? [.. both.Select(InSmallLetters)] : both);
+    }
+
+    // The pattern of REPLACE is a regular expression, so the same is asked of it as of the one of REGEX.
+    private FunctionExpression ReadReplacement()
+    {
+        List<Expression> arguments = ReadArguments();
+        bool isPlain = arguments.Count is 3 or 4
+            && TextOf(arguments[1]) is string pattern
+            && !pattern.AsSpan().ContainsAny(RegularExpressionSigns)
+            && TextOf(arguments[2]) is string replacement
+            && !replacement.AsSpan().ContainsAny('$', '\\')
+            && (arguments.Count == 3 || TextOf(arguments[3]) is "");
+        return isPlain
+            ? new FunctionExpression(QuestionFunction.Replace, [.. arguments.Take(3)])
+            : throw _scanner.Error("ScOWL supports REPLACE only as REPLACE(?name, \"text\", \"other text\"), with plain texts: no signs of regular expressions in the first, no $ or \\ in the second, and no flags.");
     }
 
     private static FunctionExpression InSmallLetters(Expression text) => new(QuestionFunction.LowerCase, [text]);

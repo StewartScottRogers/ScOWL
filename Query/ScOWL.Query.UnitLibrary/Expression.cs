@@ -140,6 +140,9 @@ public enum QuestionFunction
     /// <summary>DAY: the day of the month of a date.</summary>
     Day,
 
+    /// <summary>REPLACE: a text with a plain text in it replaced by another one.</summary>
+    Replace,
+
     /// <summary>CEIL: the smallest number without a fraction that is not smaller.</summary>
     Ceiling,
 

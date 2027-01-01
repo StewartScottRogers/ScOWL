@@ -110,6 +110,11 @@ internal static class Arithmetic
     private static BoundTerm CreateNumber(object value, NumberKind kind) =>
         BoundTerm.Of(new Literal(TermShape.Write(value).Text, DatatypeOf(kind)));
 
+    /// <summary>CEIL or FLOOR of a number from the question, which keeps its kind.</summary>
+    internal static BoundTerm RoundTowards(Literal literal, NumberKind kind, bool isUp) => kind == NumberKind.Real
+        ? CreateNumber(isUp ? Math.Ceiling(ToDouble(literal)) : Math.Floor(ToDouble(literal)), kind)
+        : CreateNumber(isUp ? decimal.Ceiling(ToDecimal(literal)) : decimal.Floor(ToDecimal(literal)), kind);
+
     private static decimal Round(decimal number) => decimal.Floor(number) + (number - decimal.Floor(number) >= 0.5m ? 1 : 0);
 
     private static double Round(double number) => Math.Floor(number) + (number - Math.Floor(number) >= 0.5 ? 1 : 0);

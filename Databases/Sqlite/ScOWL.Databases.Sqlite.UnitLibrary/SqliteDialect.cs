@@ -65,6 +65,11 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
     // Not every SQLite library has FLOOR.
     public override string WriteRounded(string number) => $"{RoundingFunction.Name}({number})";
 
+    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind) => $"{WriteTextNumber(writeText, kind)} IS NOT NULL";
+
+    public override string WriteTextNumber(Func<string> writeText, NumberKind kind) =>
+        $"{(kind == NumberKind.Whole ? TextNumberFunctions.Whole : TextNumberFunctions.Exact)}({writeText()})";
+
     // Without its time, because a time zone after that would make SQLite turn the date into another one.
     public override string WriteDatePart(string date, DatePart part) => part switch
     {

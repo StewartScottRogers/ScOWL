@@ -38,7 +38,7 @@ internal static partial class Conversions
 
         if (term.Shape is FixedShape { Term: Literal literal })
         {
-            return Fixed(literal, isUp ? QuestionFunction.Ceiling : QuestionFunction.Floor);
+            return [new Case(Truth.Always, Arithmetic.RoundTowards(literal, kind, isUp))];
         }
 
         Condition isNumber = IsNumber(term.Values[0], kind);
@@ -86,6 +86,12 @@ internal static partial class Conversions
                 : throw Refuse(function, number is null ? "a value that is no text" : "a number");
         }
 
+        // Databases read a floating-point number in different ways, and not every one has INF and NaN.
+        if (datatype == Vocabulary.XsdString && function != QuestionFunction.ToDouble)
+        {
+            return ReadNumber(term.Values[0], KindOf(function));
+        }
+
         if (number is null)
         {
             return datatype switch
@@ -122,6 +128,12 @@ internal static partial class Conversions
             ? new BoundTerm(new LiteralShape(DatatypeOf(target), null), [converted])
             : Arithmetic.CreateNumber((NumberOperand)converted);
         return [new Case(isNumber, result), new Case(Truth.OppositeOf(isNumber), null)];
+    }
+
+    private static IReadOnlyList<Case> ReadNumber(Operand text, NumberKind kind)
+    {
+        IsNumberText isNumber = new(text, kind);
+        return [new Case(isNumber, Arithmetic.CreateNumber(new TextNumberOperand(text, kind))), new Case(Truth.OppositeOf(isNumber), null)];
     }
 
     // Toward zero: the floor of what is positive and the ceiling of what is negative. A number that no whole number of 64
@@ -210,7 +222,7 @@ internal static partial class Conversions
 
         if (source == Vocabulary.XsdDouble)
         {
-            if (KindOf(function) == NumberKind.Exact)
+            if (function == QuestionFunction.ToDecimal)
             {
                 throw Refuse(function, "an xsd:double or xsd:float");
             }
@@ -224,8 +236,6 @@ internal static partial class Conversions
             return function switch
             {
                 QuestionFunction.ToDouble => Real(real),
-                QuestionFunction.Ceiling => Real(Math.Ceiling(real)),
-                QuestionFunction.Floor => Real(Math.Floor(real)),
                 _ when real > long.MinValue && real < long.MaxValue => Number((decimal)Math.Truncate(real), function),
                 _ => s_none,
             };
@@ -244,9 +254,7 @@ internal static partial class Conversions
         QuestionFunction.ToDouble => Real((double)number),
         QuestionFunction.ToDecimal => Value(number, Vocabulary.XsdDecimal),
         QuestionFunction.ToInteger when decimal.Truncate(number) is >= long.MinValue and <= long.MaxValue => Value((long)number, Vocabulary.XsdInteger),
-        QuestionFunction.ToInteger => s_none,
-        QuestionFunction.Ceiling => Value(decimal.Ceiling(number), Vocabulary.XsdDecimal),
-        _ => Value(decimal.Floor(number), Vocabulary.XsdDecimal),
+        _ => s_none,
     };
 
     private static IReadOnlyList<Case> Real(double number) => Value(number, Vocabulary.XsdDouble);

@@ -96,6 +96,7 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         QuestionFunction.Concatenate => Concatenate(values),
         QuestionFunction.TextLength => Measure(values[0]),
         QuestionFunction.Substring => TakePart(values),
+        QuestionFunction.Replace => Replace(values),
         QuestionFunction.Absolute => Arithmetic.RemoveSign(values[0]),
         QuestionFunction.Round => Arithmetic.Round(values[0]),
         QuestionFunction.Year => ReadDatePart(values[0], DatePart.Year),
@@ -340,6 +341,24 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         { Fixed: string known } => BoundTerm.Of(new Literal(known.EnumerateRunes().Count().ToString(CultureInfo.InvariantCulture), Vocabulary.XsdInteger)),
         TextValue text => Arithmetic.CreateNumber(new TextLengthOperand(text.Operand)),
     };
+
+    // The parser sees to it that the pattern and the replacement are plain texts of the question.
+    private static BoundTerm? Replace(IReadOnlyList<BoundTerm> values)
+    {
+        TextValue? text = ReadText(values[0]);
+        string pattern = ((Literal)((FixedShape)values[1].Shape).Term).Text;
+        string replacement = ((Literal)((FixedShape)values[2].Shape).Term).Text;
+
+        // A pattern that matches an empty text is an error (XPath and XQuery Functions and Operators, section 5.6.4).
+        if (text is null || pattern.Length == 0)
+        {
+            return null;
+        }
+
+        return text.Fixed is string known
+            ? CreateText(known.Replace(pattern, replacement, StringComparison.Ordinal), text.Language)
+            : CreateText(new ReplacedTextOperand(text.Operand, new ValueOperand(pattern), new ValueOperand(replacement)), text.Language);
+    }
 
     private static BoundTerm? TakePart(IReadOnlyList<BoundTerm> values)
     {

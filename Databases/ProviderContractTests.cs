@@ -41,6 +41,21 @@ public abstract class ProviderContractTests
         ex:ranged a owl:DatatypeProperty ; rdfs:range xsd:decimal .
         """;
 
+    // The same rows again, as things with numbers and texts for the functions to work on.
+    private const string Things = """
+        ex:Things rr:logicalTable [ rr:tableName "\"ScOWL Thing\"" ] ; rr:subjectMap [ rr:template "http://example.com/thing/{Id}" ; rr:class ex:Thing ] ;
+            rr:predicateObjectMap [ rr:predicate ex:id ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:price ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:decimal ] ] ,
+                [ rr:predicate ex:size ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:double ] ] ,
+                [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ; rr:datatype xsd:string ] ] .
+        ex:Texts rr:logicalTable [ rr:tableName "\"ScOWL Note\"" ] ; rr:subjectMap [ rr:template "http://example.com/note/{Id}" ; rr:class ex:Text ] ;
+            rr:predicateObjectMap [ rr:predicate ex:textId ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:integer ] ] ,
+                [ rr:predicate ex:text ; rr:objectMap [ rr:column "Written" ; rr:datatype xsd:string ] ] .
+        """;
+
+    /// <summary>Gets whether the database reads numbers from texts. One that does not must refuse such a question.</summary>
+    protected virtual bool ConvertsTexts => true;
+
     /// <summary>Gets the provider.</summary>
     protected abstract IDatabaseProvider Provider { get; }
 
@@ -713,6 +728,11 @@ public abstract class ProviderContractTests
     [DataRow("SELECT ?n { ?n ex:number ?i FILTER EXISTS { ?n ex:written ?w FILTER(?w > 10) } }")]
     [DataRow("SELECT ?n { ?n ex:number ?i OPTIONAL { ?n ex:written ?w } } ORDER BY ?w")]
     [DataRow("SELECT ?n { ?n ex:ranged ?w FILTER(?w > 10) }")]
+    [DataRow("SELECT (FLOOR(?w) AS ?v) { ?n ex:written ?w }")]
+    [DataRow("SELECT (CEIL(?w) AS ?v) { ?n ex:ranged ?w }")]
+    [DataRow("SELECT (xsd:integer(?w) AS ?v) { ?n ex:written ?w }")]
+    [DataRow("SELECT (xsd:decimal(?w) AS ?v) { ?n ex:written ?w }")]
+    [DataRow("SELECT (xsd:double(?w) AS ?v) { ?n ex:ranged ?w }")]
     public void Answer_TextsUsedAsNumbers_IsRefusedAndNamesTheColumn(string question)
     {
         QuestionPlan plan = PlanOfNotes(question);
@@ -735,11 +755,108 @@ public abstract class ProviderContractTests
         CollectionAssert.AreEqual(new[] { "6" }, Answers(session, "SELECT (COUNT(?w) AS ?c) { ?n ex:written ?w }"));
     }
 
+    // Price is 1.50, 20.00 and 300.25, and Size is 0.5, 2 and -1.
+    [TestMethod]
+    [DataRow("FLOOR(?price)", "1 20 300")]
+    [DataRow("CEIL(?price)", "2 20 301")]
+    [DataRow("FLOOR(0 - ?price)", "-2 -20 -301")]
+    [DataRow("CEIL(0 - ?price)", "-1 -20 -300")]
+    [DataRow("FLOOR(?size)", "0 2 -1")]
+    [DataRow("CEIL(?size)", "1 2 -1")]
+    [DataRow("FLOOR(?i)", "1 2 3")]
+    [DataRow("xsd:integer(?price)", "1 20 300")]
+    [DataRow("xsd:integer(0 - ?price)", "-1 -20 -300")]
+    [DataRow("xsd:integer(?size)", "0 2 -1")]
+    [DataRow("xsd:decimal(?i)", "1 2 3")]
+    [DataRow("xsd:double(?price)", "1.5 20 300.25")]
+    [DataRow("xsd:double(?i) / 2", "0.5 1 1.5")]
+    public void Answer_RoundedAndConvertedNumbers_AreTheStandardOnes(string value, string expected)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        string[] answer = Answers(session, $"SELECT ({value} AS ?v) {{ ?t ex:id ?i ; ex:price ?price ; ex:size ?size }} ORDER BY ?i");
+
+        CollectionAssert.AreEqual(expected.Split(' '), answer.Select(Shorten).ToArray());
+    }
+
+    [TestMethod]
+    public void Answer_Replace_TellsCapitalsFromSmallLetters()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        CollectionAssert.AreEqual(new[] { "Käse 'n' \"Dough\"" }, Answers(session, "SELECT (REPLACE(?n, \"Co\", \"Dough\") AS ?v) { ?t ex:id 1 ; ex:name ?n }"));
+        CollectionAssert.AreEqual(new[] { "Käse 'n' \"Co\"" }, Answers(session, "SELECT (REPLACE(?n, \"co\", \"x\") AS ?v) { ?t ex:id 1 ; ex:name ?n }"));
+        CollectionAssert.AreEqual(new[] { "Kse'n'\"Co\"" }, Answers(session, "SELECT (REPLACE(REPLACE(?n, \" \", \"\"), \"ä\", \"\") AS ?v) { ?t ex:id 1 ; ex:name ?n }"));
+        CollectionAssert.AreEqual(new[] { "1" }, Answers(session, "SELECT ?i { ?t ex:id ?i ; ex:name ?n FILTER(REPLACE(?n, \"Käse\", \"Bread\") = \"Bread 'n' \\\"Co\\\"\") }"));
+    }
+
+    [TestMethod]
+    public void Answer_TextOfAText_IsThatText()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        CollectionAssert.AreEqual(new[] { "soon" }, Answers(session, "SELECT (xsd:string(?w) AS ?v) { ?n ex:textId 4 ; ex:text ?w }"));
+    }
+
+    // Each text is made of the word soon or of a part of a date, so no database needs other rows.
+    [TestMethod]
+    [DataRow("xsd:integer", "SUBSTR(?w, 1, 4)", "2026")]
+    [DataRow("xsd:integer", "CONCAT(\" -\", SUBSTR(?w, 6, 2), \" \")", "-1")]
+    [DataRow("xsd:integer", "CONCAT(\"+\", SUBSTR(?w, 1, 4))", "2026")]
+    [DataRow("xsd:decimal", "CONCAT(SUBSTR(?w, 9, 2), \".50\")", "1.5")]
+    [DataRow("xsd:decimal", "CONCAT(\".\", SUBSTR(?w, 1, 4))", "0.2026")]
+    [DataRow("xsd:decimal", "CONCAT(SUBSTR(?w, 1, 0), \".0000000001\")", "0.0000000001")]
+    [DataRow("xsd:decimal", "CONCAT(SUBSTR(?w, 1, 4), \".0000000001\")", "2026.0000000001")]
+    [DataRow("xsd:integer", "CONCAT(SUBSTR(?w, 1, 4), \"12345678901234\")", "202612345678901234")]
+    [DataRow("xsd:integer", "?w", "")]
+    [DataRow("xsd:decimal", "?w", "")]
+    [DataRow("xsd:integer", "CONCAT(SUBSTR(?w, 1, 4), \".0\")", "")]
+    [DataRow("xsd:integer", "CONCAT(SUBSTR(?w, 1, 4), \"x\")", "")]
+    [DataRow("xsd:integer", "SUBSTR(?w, 1, 0)", "")]
+    [DataRow("xsd:integer", "CONCAT(\"+\", SUBSTR(?w, 1, 0))", "")]
+    [DataRow("xsd:decimal", "CONCAT(\".\", SUBSTR(?w, 1, 0))", "")]
+    [DataRow("xsd:decimal", "CONCAT(SUBSTR(?w, 1, 4), \".1.\")", "")]
+    [DataRow("xsd:integer", "CONCAT(SUBSTR(?w, 1, 4), \"000000000000000\")", "")]
+    public void Answer_TextConvertedToANumber_IsThatNumberOrNone(string datatype, string text, string expected)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        QuestionPlan plan = PlanOfNotes($"SELECT ({datatype}({text}) AS ?v) {{ ?n ex:textId 1 ; ex:text ?w }}");
+        if (!ConvertsTexts)
+        {
+            DatabaseException refusal = Assert.ThrowsExactly<DatabaseException>(() => QuestionAnswerer.Answer(plan, session, CancellationToken.None).ToArray());
+            Assert.Contains($"cannot convert a text from the database to {datatype}", refusal.Message);
+            return;
+        }
+
+        RdfTerm? answer = QuestionAnswerer.Answer(plan, session, CancellationToken.None).Single()[0];
+
+        Assert.AreEqual(expected, answer is Literal number ? Shorten(number.Text) : string.Empty);
+    }
+
+    // The word soon is no number, and no database may make 0 of it.
+    [TestMethod]
+    public void Answer_TextThatIsNoNumber_GivesNoValue()
+    {
+        if (!ConvertsTexts)
+        {
+            return;
+        }
+
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        string[] none = Answers(session, "SELECT ?i { ?n ex:textId ?i ; ex:text ?w BIND(xsd:integer(?w) AS ?v) FILTER(!BOUND(?v)) } ORDER BY ?i");
+
+        CollectionAssert.AreEqual(new[] { "1", "2", "3", "4", "5", "6" }, none);
+    }
+
+    private static string Shorten(string number) =>
+        decimal.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture).ToString("0.##########", CultureInfo.InvariantCulture);
+
     private static QuestionPlan PlanOfNotes(string question)
     {
-        OntologyGraph graph = OntologyText.Merge(NumbersKeptAsTexts);
+        OntologyGraph graph = OntologyText.Merge(NumbersKeptAsTexts, Things);
         QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
-        return planner.Plan(SparqlParser.Parse($"PREFIX ex: <http://example.com/> {question}"));
+        return planner.Plan(SparqlParser.Parse($"PREFIX ex: <http://example.com/> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> {question}"));
     }
 
     private static string[] Answers(IDatabaseSession session, string question) =>

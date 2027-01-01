@@ -6,6 +6,8 @@ namespace ScOWL.Databases.Oracle;
 [TestClass]
 public sealed class OracleProviderTests : ProviderContractTests
 {
+    protected override bool ConvertsTexts => false;
+
     protected override IDatabaseProvider Provider { get; } = new OracleProvider();
 
     protected override string ConnectionInformation => TestDatabase.ConnectionInformation;

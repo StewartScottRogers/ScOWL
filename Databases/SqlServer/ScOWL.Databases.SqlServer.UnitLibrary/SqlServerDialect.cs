@@ -143,6 +143,39 @@ public sealed class SqlServerDialect : SqlDialect
         };
     }
 
+    // The database's collation can take capitals for small letters.
+    /// <inheritdoc/>
+    public override string WriteReplacedText(Func<string> writeText, Func<string> writePattern, Func<string> writeReplacement)
+    {
+        ArgumentNullException.ThrowIfNull(writeText);
+        ArgumentNullException.ThrowIfNull(writePattern);
+        ArgumentNullException.ThrowIfNull(writeReplacement);
+        return $"REPLACE(({writeText()}) {ByCode}, ({writePattern()}) {ByCode}, ({writeReplacement()}) {ByCode}) COLLATE DATABASE_DEFAULT";
+    }
+
+    // There are no regular expressions, so the signs are counted. TRY_CAST by itself makes 0 of an empty text.
+    /// <inheritdoc/>
+    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(writeText);
+        string text = $"SELECT {WriteTrimmed(writeText())} AS t";
+        string digits = $"SELECT CASE WHEN s.t LIKE N'[+-]%' THEN STUFF(s.t, 1, 1, N'') ELSE s.t END {ByCode} AS u FROM ({text}) AS s";
+        string isNumber = kind == NumberKind.Whole
+            ? "DATALENGTH(r.u) BETWEEN 2 AND 36 AND r.u NOT LIKE N'%[^0-9]%'"
+            : "r.u NOT LIKE N'%[^0-9.]%' AND r.u NOT LIKE N'%.%.%' AND r.u LIKE N'%[0-9]%' AND CHARINDEX(N'.', r.u + N'.') <= 19"
+                + " AND (CHARINDEX(N'.', r.u) = 0 OR DATALENGTH(r.u) / 2 - CHARINDEX(N'.', r.u) <= 10)";
+        return $"EXISTS (SELECT 1 FROM ({digits}) AS r WHERE {isNumber})";
+    }
+
+    /// <inheritdoc/>
+    public override string WriteTextNumber(Func<string> writeText, NumberKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(writeText);
+        return $"TRY_CAST({WriteTrimmed(writeText())} AS {(kind == NumberKind.Whole ? "bigint" : "decimal(28, 10)")})";
+    }
+
+    private static string WriteTrimmed(string text) => $"TRIM(NCHAR(32) + NCHAR(9) + NCHAR(10) + NCHAR(13) FROM {text})";
+
     /// <inheritdoc/>
     public override string WritePaging(long offset, long? limit) => limit switch
     {

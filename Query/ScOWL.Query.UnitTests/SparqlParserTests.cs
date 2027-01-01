@@ -150,6 +150,9 @@ public sealed class SparqlParserTests
     [DataRow("SUBSTR(?a, 2) = SUBSTR(?b, 1, STRLEN(?a))", "Substring(?a, 2) Equal Substring(?b, 1, TextLength(?a))")]
     [DataRow("YEAR(?a) + MONTH(?a) + DAY(?a)", "((Year(?a) + Month(?a)) + Day(?a))")]
     [DataRow("CONTAINS(CONCAT(?a, '-', ?b), \"y\")", "Contains(Concatenate(?a, -, ?b), y)")]
+    [DataRow("ceil(?a) + FLOOR(?b)", "(Ceiling(?a) + Floor(?b))")]
+    [DataRow("<http://www.w3.org/2001/XMLSchema#integer>(?a) + <http://www.w3.org/2001/XMLSchema#decimal>(?b)", "(ToInteger(?a) + ToDecimal(?b))")]
+    [DataRow("REPLACE(?a, 'b', 'c', '')", "Replace(?a, b, c)")]
     public void Parse_Expression_BindsItsPartsInTheStandardOrder(string text, string expected)
     {
         Question question = SparqlParser.Parse($"SELECT ?a {{ ?a <p:p> ?b BIND(({text}) AS ?c) }}");
@@ -301,7 +304,16 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> 1 } ORDER BY DESC(EXISTS { ?s <p:q> 1 })", "does not support EXISTS in ORDER BY")]
     [DataRow("SELECT (?o AS ?x) { ?s <p:p> ?o FILTER EXISTS { ?s <p:q> ?x } }", "SELECT cannot give ?x a value")]
     [DataRow("SELECT (?o AS ?x) { ?s <p:p> ?o FILTER NOT EXISTS { ?s <p:q> ?x } }", "SELECT cannot give ?x a value")]
-    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(CEIL(?o) > 1) }", "does not support CEIL")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(RAND() > ?o) }", "does not support RAND")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(<p:f>(?o) > 1) }", "does not support the function <p:f>")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER <http://www.w3.org/2001/XMLSchema#boolean>(?o) }", "does not support the function <http://www.w3.org/2001/XMLSchema#boolean>")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o BIND(<http://www.w3.org/2001/XMLSchema#dateTime>(?o) AS ?d) }", "does not support the function <http://www.w3.org/2001/XMLSchema#dateTime>")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER <http://www.w3.org/2001/XMLSchema#float>(?o) }", "does not support the function <http://www.w3.org/2001/XMLSchema#float>")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(<http://www.w3.org/2001/XMLSchema#integer>(?o, ?s) > 1) }", "xsd:integer needs 1")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(REPLACE(?o, 'a.', 'b') = 'b') }", "only as REPLACE(?name")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(REPLACE(?o, 'a', '$0') = 'b') }", "only as REPLACE(?name")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(REPLACE(?o, 'a', 'b', 'i') = 'b') }", "only as REPLACE(?name")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(REPLACE(?o, ?s, 'b') = 'b') }", "only as REPLACE(?name")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(SUBSTR(?o) = 'a') }", "SUBSTR needs 2 or 3 in its brackets, not 1")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(IF(?o, 1) = 1) }", "IF needs 3")]
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER CONTAINS(?o) }", "CONTAINS needs 2")]

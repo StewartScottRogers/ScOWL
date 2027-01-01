@@ -97,6 +97,7 @@ public static class SqlQueryWriter
         NoneExist none => $"NOT EXISTS (SELECT 1 {WriteTablesAndConditions(none.Tables, none.Conditions, visible, dialect, parameters)})",
         Comparison comparison => WriteComparison(comparison, visible, dialect, parameters),
         TextMatch match => dialect.WriteTextMatch(match.Place, () => WriteText(match.Whole, dialect, parameters), () => WriteText(match.Part, dialect, parameters)),
+        IsNumberText number => dialect.WriteIsNumberText(() => WriteText(number.Text, dialect, parameters), number.Kind),
         AllOf all => $"({string.Join(" AND ", all.Conditions.Select(part => WriteCondition(part, visible, dialect, parameters)))})",
         AnyOf any => $"({string.Join(" OR ", any.Conditions.Select(part => WriteCondition(part, visible, dialect, parameters)))})",
         Not not => $"NOT ({WriteCondition(not.Condition, visible, dialect, parameters)})",
@@ -151,7 +152,7 @@ public static class SqlQueryWriter
         string sql = WriteOperand(operand, dialect, parameters);
         return operand is ColumnOperand { Column: ColumnReference column }
             ? new ComparedSide(sql, (visible.First(use => use.Alias == column.Alias).Table, column.Column), null)
-            : new ComparedSide(sql, null, (operand as ValueOperand)?.Value, IsMadeText: operand is LetterCaseOperand or JoinedTextOperand or SubstringOperand);
+            : new ComparedSide(sql, null, (operand as ValueOperand)?.Value, IsMadeText: IsMadeText(operand));
     }
 
     private static string WriteOperand(Operand operand, SqlDialect dialect, List<object> parameters)
@@ -186,12 +187,24 @@ public static class SqlQueryWriter
                     () => WriteText(part.Text, dialect, parameters),
                     () => WriteNumber(part.Start, NumberKind.Whole, dialect, parameters),
                     part.Length is null ? null : () => WriteNumber(part.Length, NumberKind.Whole, dialect, parameters));
+            case ReplacedTextOperand replaced:
+                return dialect.WriteReplacedText(
+                    () => WriteText(replaced.Text, dialect, parameters),
+                    () => WriteText(replaced.Pattern, dialect, parameters),
+                    () => WriteText(replaced.Replacement, dialect, parameters));
+            case TextNumberOperand number:
+                // Not every database leaves a cast alone in a row that the conditions leave out.
+                Func<string> writeText = () => WriteText(number.Text, dialect, parameters);
+                return $"CASE WHEN {dialect.WriteIsNumberText(writeText, number.Kind)} THEN {dialect.WriteTextNumber(writeText, number.Kind)} END";
             case JoinedTextOperand joined:
                 return dialect.WriteJoinedText([.. joined.Parts.Select(part => WriteText(part, dialect, parameters))]);
             default:
                 throw new NotSupportedException($"Unknown operand {operand.GetType().Name}.");
         }
     }
+
+    private static bool IsMadeText(Operand operand) =>
+        operand is LetterCaseOperand or JoinedTextOperand or SubstringOperand or ReplacedTextOperand;
 
     private static string WriteNumber(Operand operand, NumberKind kind, SqlDialect dialect, List<object> parameters)
     {
@@ -203,8 +216,7 @@ public static class SqlQueryWriter
     private static string WriteText(Operand operand, SqlDialect dialect, List<object> parameters)
     {
         string sql = WriteOperand(operand, dialect, parameters);
-        bool isAlreadyText = operand is LetterCaseOperand or JoinedTextOperand or SubstringOperand;
-        return isAlreadyText ? sql : dialect.WriteText(sql);
+        return IsMadeText(operand) ? sql : dialect.WriteText(sql);
     }
 
     private static string WriteOperator(ComparisonOperator comparison) => comparison switch

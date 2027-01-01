@@ -250,6 +250,12 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
                     Literal { Datatype: Vocabulary.XsdString } same => same,
                     _ => null,
                 };
+            case FunctionExpression { Function: QuestionFunction.Replace } replace:
+                return TextOf(replace.Arguments[0], match) is (string all, string allLanguage)
+                    && TextOf(replace.Arguments[1], match) is ({ Length: > 0 } pattern, _)
+                    && TextOf(replace.Arguments[2], match) is (string replacement, _)
+                    ? CreateText(all.Replace(pattern, replacement, StringComparison.Ordinal), allLanguage)
+                    : null;
             case FunctionExpression { Function: QuestionFunction.Year or QuestionFunction.Month or QuestionFunction.Day } part:
                 return ValueOf(part.Arguments[0], match) is Literal { Datatype: Vocabulary.XsdDate } date
                     ? CreateWhole(int.Parse(date.Text.Split('-')[part.Function - QuestionFunction.Year], CultureInfo.InvariantCulture))
@@ -259,15 +265,19 @@ internal sealed class StandardAnswers(IReadOnlyList<Triple> triples)
         }
     }
 
-    // Section 17.5. The texts of the random questions are no numbers, and a text with a language or a date is none either.
+    // Section 17.5. A text is converted when it is written as the datatype writes it, with or without space around it. A
+    // text with a language and a date are no numbers.
     private static Literal? Cast(Literal value, QuestionFunction function)
     {
-        if (!IsNumber(value))
+        bool isText = value.Datatype == Vocabulary.XsdString;
+        string text = value.Text.Trim(' ', '\t', '\r', '\n');
+        string form = function == QuestionFunction.ToInteger ? "^[+-]?[0-9]+$" : "^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$";
+        if (!IsNumber(value) && !(isText && System.Text.RegularExpressions.Regex.IsMatch(text, form)))
         {
             return null;
         }
 
-        decimal number = ReadNumber(value);
+        decimal number = decimal.Parse(text, CultureInfo.InvariantCulture);
         return function switch
         {
             QuestionFunction.ToInteger => new Literal(WriteNumber(Math.Truncate(number)), Vocabulary.XsdInteger),

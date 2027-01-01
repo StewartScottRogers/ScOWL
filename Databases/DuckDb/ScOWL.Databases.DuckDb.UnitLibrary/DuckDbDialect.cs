@@ -88,6 +88,17 @@ internal sealed class DuckDbDialect(ColumnTypes types) : SqlDialect
         _ => throw new NotSupportedException($"Unknown place {place}."),
     };
 
+    public override string WriteIsNumberText(Func<string> writeText, NumberKind kind)
+    {
+        string pattern = kind == NumberKind.Whole ? @"[+-]?[0-9]{1,18}" : @"[+-]?([0-9]{1,18}(\.[0-9]{0,10})?|\.[0-9]{1,10})";
+        return $"regexp_full_match({WriteTrimmed(writeText())}, '{pattern}')";
+    }
+
+    public override string WriteTextNumber(Func<string> writeText, NumberKind kind) =>
+        $"TRY_CAST({WriteTrimmed(writeText())} AS {(kind == NumberKind.Whole ? "BIGINT" : "DECIMAL(28, 10)")})";
+
+    private static string WriteTrimmed(string text) => $"trim({text}, ' ' || chr(9) || chr(10) || chr(13))";
+
     // To DuckDB, NULL comes last in both directions unless it is told otherwise.
     public override string WriteDirection(bool isDescending) => isDescending ? " DESC NULLS LAST" : " NULLS FIRST";
 
