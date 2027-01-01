@@ -205,6 +205,7 @@ aw:salesPerson a owl:ObjectProperty ;
 
 aw:salesYearToDate a owl:DatatypeProperty ;
     rdfs:label "sales year to date"@en ;
+    rdfs:comment "A stored figure that does not agree with the orders. For what was sold, add up the orders."@en ;
     rdfs:range xsd:decimal .
 
 aw:commission a owl:DatatypeProperty ;
@@ -304,7 +305,7 @@ aw:endTime a owl:DatatypeProperty ;
 
 aw:currentQuota a owl:DatatypeProperty ;
     rdfs:label "current sales quota"@en ;
-    rdfs:comment "The yearly target now. Earlier ones are aw:Quota with aw:quota."@en ;
+    rdfs:comment "The quota stored with the salesperson. It is not comparable with the earlier ones, aw:Quota with aw:quota, which are for a quarter, nor with a year of orders."@en ;
     rdfs:domain aw:SalesPerson ;
     rdfs:range xsd:decimal .
 

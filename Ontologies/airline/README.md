@@ -1,6 +1,6 @@
 # Airline
 
-Three months of flights and bookings, about 11 million rows, from Postgres Professional. It is on PostgreSQL only. The words start with `air:`, which is `http://example.com/airline/`.
+Three months of bookings and four of flights, about 11 million rows, from Postgres Professional. It is on PostgreSQL only. The words start with `air:`, which is `http://example.com/airline/`.
 
 | Class | What it is | Table or view | Properties |
 |---|---|---|---|
@@ -17,6 +17,7 @@ Three months of flights and bookings, about 11 million rows, from Postgres Profe
 
 - **It is large: 3.9 million trips.** Start from one flight, one booking or one ticket. A question over all the trips takes long.
 - **A route number is not a flight.** Many flights share one, and 190 of the 704 routes change their airplane model from month to month. Ask the flight for its model.
+- **Cancelled flights have no trips,** so no passengers or income can be found through them.
 - **The data stops in the middle of things.** Flights are planned until the end of January 2026, but about half have not left yet. Those have no `air:departedAt`, and many of their trips have no boarding pass.
 - **5,428 of the 5,501 airports have no route.** Count flights, not airports.
 - A flight has each time twice: in UTC, and by the clock at the airport (`Local`). Do not take one from the other.

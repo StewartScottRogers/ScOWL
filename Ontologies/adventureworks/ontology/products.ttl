@@ -47,7 +47,7 @@ aw:Stock a owl:Class ;
 
 aw:Component a owl:Class ;
     rdfs:label "Component"@en ;
-    rdfs:comment "One part that goes into an assembly."@en .
+    rdfs:comment "One part that goes into an assembly. Some have ended: for the parts now, leave out those with an aw:endDate."@en .
 
 aw:WorkOrder a owl:Class ;
     rdfs:label "Work Order"@en ;

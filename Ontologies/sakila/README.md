@@ -19,6 +19,7 @@ The MySQL team's DVD rental shop. The ontology covers all 15 tables. The words s
 
 ## What surprises people
 
+- **`sk:district` and `sk:phone` are a single space in every row** of ScOWL-Nest's data. Do not ask by them.
 - **A rental is of a copy, not of a film.** Go from the rental through `sk:ofCopy` and `sk:copyOf`.
 - **Two actors are both called SUSAN DAVIS.** Group by the actor, not by the name.
 - **Titles and the names of actors and customers are in capitals.** Staff, cities, countries and categories are not.

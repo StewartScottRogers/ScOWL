@@ -19,6 +19,9 @@ A made-up electronics retailer, from SQLBI's data generator. The ontology covers
 - The category `"Cameras and camcorders "` ends in a space.
 - More than half of the customers never ordered.
 - Categories and brands are plain text, not things of their own.
+- **Several stores share a name.** Do not group stores by `ct:name`.
+- One store has a closing date but no `ct:status`.
+- The subcategories `"Smart phones & PDAs "` and `"Touch Screen Phones "` end in a space.
 - A store's `ct:country` is `Online` for the online shop.
 - To group by year or month, go through `ct:orderedOn`.
 

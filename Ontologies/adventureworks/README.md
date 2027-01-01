@@ -29,6 +29,7 @@ The main things:
 ## What surprises people
 
 - **Parties have `aw:name`, everything else has `aw:thingName`.** A person's `aw:name` is only the last name, and many people share one.
+- **Order amounts are in US dollars,** also for orders with another currency. **Bill-of-materials lines with an `aw:endDate` are no longer used.**
 - **A customer can have two buyers.** 635 customers are a person who buys for a store. Add `?buyer a aw:Store` for one.
 - **A customer is not a person.** It is the role of buying.
 - **`aw:Order` is only sales.** Purchases are `aw:PurchaseOrder`.

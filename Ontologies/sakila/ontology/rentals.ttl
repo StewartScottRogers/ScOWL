@@ -161,12 +161,12 @@ sk:working a owl:DatatypeProperty ;
 
 sk:district a owl:DatatypeProperty ;
     rdfs:label "district"@en ;
-    rdfs:comment "The state or province. Some are empty."@en ;
+    rdfs:comment "The state or province. In ScOWL-Nest's data every one is a single space, so it says nothing."@en ;
     rdfs:domain sk:Address ;
     rdfs:range xsd:string .
 
 sk:phone a owl:DatatypeProperty ;
     rdfs:label "phone"@en ;
-    rdfs:comment "The telephone at this address. Some are empty."@en ;
+    rdfs:comment "The telephone at this address. In ScOWL-Nest's data every one is a single space, so it says nothing."@en ;
     rdfs:domain sk:Address ;
     rdfs:range xsd:string .

@@ -23,8 +23,8 @@ A made-up music store. The ontology covers all 11 tables, and every column but s
 - **Many tracks have no composer** (977 of 3,503), and the general manager reports to nobody. Put `OPTIONAL` around those, or the rows disappear.
 - **Two playlists can have the same name.** There are two named Music with 3,290 tracks each. Group by the playlist as well as its name.
 - 71 artists have no album.
-- A track is also an episode of a television series.
+- A track can also be an episode of a television series.
 - **Two prices.** `ch:salePrice` is what a sale charged; `ch:price` is what the track costs now. Revenue is `ch:salePrice * ch:quantity`.
 - Many customers have no company or state. Put `OPTIONAL` around those.
 
-The same ontology works on SQLite, SQL Server and PostgreSQL, and the check asks every question on all three.
+The same ontology works on every database in `database.txt`, and the check asks every question on each.

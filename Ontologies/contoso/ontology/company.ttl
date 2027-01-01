@@ -10,7 +10,7 @@ ct:Customer a owl:Class ;
 
 ct:Store a owl:Class ;
     rdfs:label "Store"@en ;
-    rdfs:comment "A shop of Contoso. One of them is the online shop."@en .
+    rdfs:comment "A shop of Contoso. One of them is the online shop. Several can share a name, such as a restructured shop and the one that closed after it."@en .
 
 ct:Product a owl:Class ;
     rdfs:label "Product"@en ;
@@ -87,7 +87,7 @@ ct:closeDate a owl:DatatypeProperty ;
 
 ct:status a owl:DatatypeProperty ;
     rdfs:label "status"@en ;
-    rdfs:comment "Closed or Restructured. An ordinary store has none."@en ;
+    rdfs:comment "Closed or Restructured. An ordinary store has none, and so does one store that has a closing date: ask ct:closeDate for every closed store."@en ;
     rdfs:domain ct:Store ;
     rdfs:range xsd:string .
 

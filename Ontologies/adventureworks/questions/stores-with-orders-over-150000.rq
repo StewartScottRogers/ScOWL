@@ -1,4 +1,4 @@
-# The same, but only the stores.
+# Which stores placed an order for more than 150000?
 PREFIX aw: <http://example.com/adventureworks/>
 SELECT ?name ?total WHERE {
   ?order aw:placedBy ?customer ; aw:total ?total .

@@ -80,7 +80,7 @@ aw:billTo a owl:ObjectProperty ;
 
 aw:rate a owl:ObjectProperty ;
     rdfs:label "rate"@en ;
-    rdfs:comment "Only orders in another currency than US dollars have one."@en ;
+    rdfs:comment "Only orders in another currency than US dollars have one. The amounts of an order are already in US dollars: do not multiply them by the rate."@en ;
     rdfs:domain aw:Order ;
     rdfs:range aw:ExchangeRate .
 

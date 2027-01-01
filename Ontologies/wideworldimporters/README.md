@@ -22,7 +22,7 @@ Microsoft's sample wholesaler. The ontology covers 30 of its 48 tables. The word
 ## What surprises people
 
 - **Everything is called `wwi:name`.** Say which you mean, with a class.
-- **An order has no total,** and neither has an invoice. Add up `wwi:amount` of the invoice lines.
+- **An order has no total,** and neither has an invoice. Add up `wwi:amount` of the invoice lines. Some orders have no invoice: for those, only `wwi:quantity * wwi:unitPrice` of the order lines gives a value, without tax.
 - **`wwi:Order` is only sales.** Purchases are `wwi:PurchaseOrder`.
 - **`wwi:item`, `wwi:quantity` and `wwi:partOf` are shared** by several kinds of line. Say the class.
 - **A stock movement's quantity is negative** when goods leave.
