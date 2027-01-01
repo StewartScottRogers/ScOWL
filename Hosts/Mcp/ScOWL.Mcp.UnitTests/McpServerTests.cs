@@ -1,7 +1,13 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO.Pipes;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using ScOWL.Cli;
 using ScOWL.Command.Abstractions;
+using ScOWL.Composition;
 
 namespace ScOWL.Mcp;
 
@@ -303,13 +309,59 @@ public sealed class McpServerTests
         using Conversation conversation = new(_error);
 
         conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
-        conversation.Say("""{"id":"1","method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
+        conversation.Started.Wait();
+        conversation.Say("""{"id":"1","method":"tools/call","params":{"name":"ask","arguments":{"query":"never"}}}""");
         conversation.Say("""{"method":"notifications/cancelled","params":{"requestId":"1"}}""");
         conversation.Say("""{"method":"notifications/cancelled","params":{"requestId":1}}""");
         conversation.Say("""{"id":2,"method":"tools/call","params":{"name":"ask","arguments":{"query":"next"}}}""");
 
         Assert.AreEqual(2, (int)conversation.Hear()["id"]!);
         Assert.IsNull(conversation.End());
+        CollectionAssert.AreEqual(new[] { "wait", "next" }, conversation.Runs.ToArray());
+    }
+
+    // Audit finding AF-0012: a listener stands in for a PostgreSQL server that says nothing, or nothing after the sign-in.
+    // Connecting alone gives up after 15 seconds, and reading the tables never did.
+    [TestMethod]
+    [Timeout(60_000)]
+    [DataRow("ask", """{"query":"SELECT ?name { ?s <http://example.com/name> ?name }"}""", false)]
+    [DataRow("ask", """{"query":"SELECT ?name { ?s <http://example.com/name> ?name }"}""", true)]
+    [DataRow("coverage", "{}", false)]
+    [DataRow("coverage", "{}", true)]
+    [DataRow("draft", "{}", false)]
+    [DataRow("draft", "{}", true)]
+    [DataRow("explain", """{"query":"SELECT ?name { ?s <http://example.com/name> ?name }"}""", false)]
+    [DataRow("explain", """{"query":"SELECT ?name { ?s <http://example.com/name> ?name }"}""", true)]
+    public void Run_CancelledCallToASilentServer_Ends(string tool, string arguments, bool signsIn)
+    {
+        string ontology = Path.GetTempFileName() + ".ttl";
+        File.WriteAllText(ontology, """
+            @prefix ex: <http://example.com/> . @prefix rr: <http://www.w3.org/ns/r2rml#> .
+            ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/{ID}" ] ;
+                rr:predicateObjectMap [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ] ] .
+            """);
+        try
+        {
+            using SilentServer server = new(signsIn);
+            string[] options = ["--ontology", ontology, "--database", "postgresql", "--connection", $"Host=127.0.0.1;Port={server.Port};Username=me;Password=secret;SslMode=disable"];
+            using Conversation conversation = new(_error, CommandCatalogue.All, options);
+
+            conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"TOOL","arguments":ARGUMENTS}}""".Replace("TOOL", tool).Replace("ARGUMENTS", arguments));
+            server.IsAsked.Wait();
+            Stopwatch time = Stopwatch.StartNew();
+            conversation.Say("""{"method":"notifications/cancelled","params":{"requestId":1}}""");
+            conversation.Say("""{"id":2,"method":"tools/call","params":{"name":"describe","arguments":{}}}""");
+
+            // The tools take turns, so this answer says that the cancelled call has ended.
+            Assert.AreEqual(2, (int)conversation.Hear()["id"]!);
+            Assert.IsLessThan(12, time.Elapsed.TotalSeconds);
+            Assert.IsNull(conversation.End());
+            Assert.AreEqual(string.Empty, _error.ToString());
+        }
+        finally
+        {
+            File.Delete(ontology);
+        }
     }
 
     [TestMethod]
@@ -377,8 +429,13 @@ public sealed class McpServerTests
         /// <summary>Gets what is set once a question that waits has started.</summary>
         internal ManualResetEventSlim Started { get; } = new();
 
-        internal Conversation(TextWriter error)
+        /// <summary>Gets the last argument of each command that the usual fake ran, in order.</summary>
+        internal ConcurrentQueue<string> Runs { get; } = new();
+
+        internal Conversation(TextWriter error, IReadOnlyList<IScOWLCommand>? commands = null, string[]? options = null)
         {
+            commands ??= [new FakeCommand("ask", Started, Runs)];
+            options ??= ["--ontology", "a.ttl", "--database", "db"];
             _mouth = new StreamWriter(_toServer) { AutoFlush = true };
             _ear = new StreamReader(_fromServer);
             StreamReader input = new(new AnonymousPipeClientStream(PipeDirection.In, _toServer.ClientSafePipeHandle));
@@ -388,7 +445,7 @@ public sealed class McpServerTests
                 using (input)
                 using (output)
                 {
-                    McpServer.Run([new FakeCommand("ask", Started)], ["--ontology", "a.ttl", "--database", "db"], input, output, error);
+                    McpServer.Run(commands, options, input, output, error);
                 }
             })
             { IsBackground = true };
@@ -414,7 +471,73 @@ public sealed class McpServerTests
         }
     }
 
-    private sealed class FakeCommand(string name, ManualResetEventSlim? started = null) : IScOWLCommand
+    /// <summary>Takes connections, and says nothing on them but, if asked to, that the sign-in on the first has worked.</summary>
+    private sealed class SilentServer : IDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly List<TcpClient> _clients = [];
+        private readonly Thread _thread;
+
+        internal SilentServer(bool signsIn)
+        {
+            _listener.Start();
+            _thread = new Thread(() => Serve(signsIn)) { IsBackground = true };
+            _thread.Start();
+        }
+
+        internal int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+
+        /// <summary>Gets what is set once the client waits for an answer that never comes.</summary>
+        internal ManualResetEventSlim IsAsked { get; } = new();
+
+        public void Dispose()
+        {
+            _listener.Stop();
+            _thread.Join();
+            _clients.ForEach(client => client.Dispose());
+        }
+
+        private void Serve(bool signsIn)
+        {
+            try
+            {
+                TcpClient first = _listener.AcceptTcpClient();
+                _clients.Add(first);
+                NetworkStream stream = first.GetStream();
+                Read(stream);
+                if (signsIn)
+                {
+                    // PostgreSQL's messages for "the sign-in worked" and "ready for a question".
+                    stream.Write([(byte)'R', 0, 0, 0, 8, 0, 0, 0, 0, (byte)'Z', 0, 0, 0, 5, (byte)'I']);
+
+                    // The question starts with the kind of its first message.
+                    _ = stream.ReadByte();
+                }
+
+                IsAsked.Set();
+
+                // Such as the request to stop, which gets no answer either.
+                while (true)
+                {
+                    _clients.Add(_listener.AcceptTcpClient());
+                }
+            }
+            catch (Exception exception) when (exception is SocketException or IOException)
+            {
+                // The test is over.
+            }
+        }
+
+        // The first message has no kind, only its length.
+        private static void Read(NetworkStream stream)
+        {
+            byte[] length = new byte[4];
+            stream.ReadExactly(length);
+            stream.ReadExactly(new byte[BinaryPrimitives.ReadInt32BigEndian(length) - 4]);
+        }
+    }
+
+    private sealed class FakeCommand(string name, ManualResetEventSlim? started = null, ConcurrentQueue<string>? runs = null) : IScOWLCommand
     {
         public string Name => name;
 
@@ -422,6 +545,7 @@ public sealed class McpServerTests
 
         public int Run(ScOWLInvocation invocation)
         {
+            runs?.Enqueue(invocation.Arguments[^1]);
             switch (invocation.Arguments[^1])
             {
                 case "wait":

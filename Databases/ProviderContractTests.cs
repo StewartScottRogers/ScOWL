@@ -630,12 +630,22 @@ public abstract class ProviderContractTests
         const int MoreThanAnyDatabaseCanFinish = 24;
         RelationalQuery endless = CountCombinations(MoreThanAnyDatabaseCanFinish);
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
-        using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(2));
+        using CancellationTokenSource cancellation = new();
         Stopwatch time = Stopwatch.StartNew();
+
+        // A thread of its own. A timer waits for the shared pool, which other tests can fill for many seconds.
+        Thread canceller = new(() =>
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(2));
+            cancellation.Cancel();
+        })
+        { IsBackground = true };
+        canceller.Start();
 
         Assert.ThrowsExactly<OperationCanceledException>(() => session.Run(endless, cancellation.Token).ToArray());
 
         Assert.IsInRange(1.5, 30, time.Elapsed.TotalSeconds);
+        canceller.Join();
         Assert.HasCount(3, session.Run(Select(["Id"]), CancellationToken.None));
     }
 

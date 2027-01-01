@@ -15,9 +15,12 @@ public sealed class DuckDbProvider : IDatabaseProvider
     public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
 
     /// <inheritdoc/>
-    public IDatabaseSession Open(string connectionInformation)
+    public IDatabaseSession Open(string connectionInformation) => Open(connectionInformation, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
-        return new DuckDbSession(DuckDbConnection.Open(connectionInformation, isReadOnly: true));
+        return new DuckDbSession(DuckDbConnection.Open(connectionInformation, isReadOnly: true, cancellationToken));
     }
 }

@@ -15,10 +15,13 @@ public sealed class SqliteProvider : IDatabaseProvider
     public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
 
     /// <inheritdoc/>
-    public IDatabaseSession Open(string connectionInformation)
+    public IDatabaseSession Open(string connectionInformation) => Open(connectionInformation, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
-        SqliteConnection connection = SqliteConnection.Open(connectionInformation, isReadOnly: true);
+        SqliteConnection connection = SqliteConnection.Open(connectionInformation, isReadOnly: true, cancellationToken);
         try
         {
             return new SqliteSession(connection);

@@ -18,11 +18,14 @@ public sealed class SqlServerProvider : IDatabaseProvider
     public DatabaseCapabilities Capabilities => DatabaseCapabilities.Read;
 
     /// <inheritdoc/>
-    public IDatabaseSession Open(string connectionInformation)
+    public IDatabaseSession Open(string connectionInformation) => Open(connectionInformation, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public IDatabaseSession Open(string connectionInformation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionInformation);
         string connectionString = CompleteConnectionString(connectionInformation, OdbcConnection.ReadDriverNames);
-        return new SqlServerSession(OdbcConnection.Open(connectionString, isReadOnly: true));
+        return new SqlServerSession(OdbcConnection.Open(connectionString, isReadOnly: true, hasLongRealNumbers: false, cancellationToken));
     }
 
     internal static string CompleteConnectionString(string connectionInformation, Func<IReadOnlyList<string>> readDriverNames)

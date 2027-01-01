@@ -34,7 +34,7 @@ public sealed class CoverageCommand(
         }
 
         (_, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
-        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
+        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
         HashSet<TableName> own = [.. session.ReadColumns().Select(column => column.Table)];
         IReadOnlyList<DatabaseColumn> existing = session.ReadColumns(mapping.Tables.Select(map => map.Table));
         IGrouping<TableName, DatabaseColumn>[] tables =

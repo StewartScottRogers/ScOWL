@@ -10,6 +10,7 @@ internal sealed class DuckDbConnection : IDisposable
 {
     private nint _database;
     private nint _connection;
+    private CancellationToken _session;
 
     private DuckDbConnection(nint database, nint connection)
     {
@@ -17,8 +18,10 @@ internal sealed class DuckDbConnection : IDisposable
         _connection = connection;
     }
 
-    internal static DuckDbConnection Open(string path, bool isReadOnly)
+    /// <summary>Opens a file. A cancellation of the session stops every statement without a token of its own.</summary>
+    internal static DuckDbConnection Open(string path, bool isReadOnly, CancellationToken session = default)
     {
+        session.ThrowIfCancellationRequested();
         try
         {
             nint database = OpenDatabase(path, isReadOnly);
@@ -28,7 +31,7 @@ internal sealed class DuckDbConnection : IDisposable
                 throw new DatabaseException("DuckDB opened the file, but does not answer.");
             }
 
-            return new DuckDbConnection(database, connection);
+            return new DuckDbConnection(database, connection) { _session = session };
         }
         catch (DllNotFoundException exception)
         {
@@ -37,8 +40,11 @@ internal sealed class DuckDbConnection : IDisposable
     }
 
     /// <summary>Runs a statement and hands over its rows one at a time.</summary>
-    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken) =>
-        Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+    internal IEnumerable<object?[]> Query(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
+    {
+        CancellationToken stop = cancellationToken.CanBeCanceled ? cancellationToken : _session;
+        return Interruption.Watch(ReadRows(sql, parameters, stop), stop);
+    }
 
     private IEnumerable<object?[]> ReadRows(string sql, IReadOnlyList<object> parameters, CancellationToken cancellationToken)
     {

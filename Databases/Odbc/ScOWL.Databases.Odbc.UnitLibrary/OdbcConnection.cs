@@ -27,6 +27,7 @@ public sealed class OdbcConnection : IDisposable
     private bool _isConnected;
     private bool _hasTransaction;
     private bool _hasLongRealNumbers;
+    private CancellationToken _session;
 
     private OdbcConnection()
     {
@@ -48,10 +49,29 @@ public sealed class OdbcConnection : IDisposable
     /// </param>
     /// <returns>The open connection.</returns>
     /// <exception cref="DatabaseException">The connection failed.</exception>
-    public static OdbcConnection Open(string connectionString, bool isReadOnly, bool hasLongRealNumbers)
+    public static OdbcConnection Open(string connectionString, bool isReadOnly, bool hasLongRealNumbers) =>
+        Open(connectionString, isReadOnly, hasLongRealNumbers, CancellationToken.None);
+
+    /// <summary>Connects, and lets a cancellation stop the connection's work.</summary>
+    /// <param name="connectionString">An ODBC connection string that names a driver.</param>
+    /// <param name="isReadOnly">Whether to tell the driver that nothing will be written. Not every driver enforces it.</param>
+    /// <param name="hasLongRealNumbers">Whether real numbers with more digits than a double are decimals.</param>
+    /// <param name="cancellationToken">
+    /// Stops the wait for the connection, and every statement without a token of its own. A driver cannot be stopped
+    /// while it connects, so it goes on by itself, and the connection that it may still make is closed.
+    /// </param>
+    /// <returns>The open connection.</returns>
+    /// <exception cref="DatabaseException">The connection failed.</exception>
+    /// <exception cref="OperationCanceledException">It was cancelled.</exception>
+    public static OdbcConnection Open(string connectionString, bool isReadOnly, bool hasLongRealNumbers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connectionString);
-        OdbcConnection connection = new() { _hasLongRealNumbers = hasLongRealNumbers };
+        return Abandonment.Wait(() => OpenNow(connectionString, isReadOnly, hasLongRealNumbers, cancellationToken), cancellationToken);
+    }
+
+    private static OdbcConnection OpenNow(string connectionString, bool isReadOnly, bool hasLongRealNumbers, CancellationToken session)
+    {
+        OdbcConnection connection = new() { _hasLongRealNumbers = hasLongRealNumbers, _session = session };
         try
         {
             connection.Connect(connectionString, isReadOnly);
@@ -105,7 +125,8 @@ public sealed class OdbcConnection : IDisposable
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(parameters);
-        return Interruption.Watch(ReadRows(sql, parameters, cancellationToken), cancellationToken);
+        CancellationToken stop = cancellationToken.CanBeCanceled ? cancellationToken : _session;
+        return Interruption.Watch(ReadRows(sql, parameters, stop), stop);
     }
 
     /// <summary>Runs a statement that returns no rows.</summary>
