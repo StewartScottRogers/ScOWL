@@ -29,6 +29,12 @@ This repository exchanges messages with its book, ScOWLy, over GitHub, whichever
   - Checkers, which edit nothing: "ScOWL Auditor", "ScOWL Gap Analyst", "ScOWL Code Reviewer".
 - `.claude/job-notes/README.md` has the rules of every sub-agent. The main agent decides about the job notes and the changes that they propose, and writes the accepted ones into the files.
 
+## Defender alerts (Chief of Staff, 2027-01-01)
+
+Do not build, unpack, copy or scan on Stewart's computer any file that Windows Defender detects, or a variant of one,
+unless Stewart has first been told which alerts will appear and has said yes. Use a container or a GitHub runner.
+Nobody clicks Allow or Restore on a quarantined item, and nobody changes Defender settings.
+
 ## Task board
 
 Work is tracked as Markdown files under `Tasks/`, one for each task. The folder a task is in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred` or `Done`. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. `/task-plan` files tasks, `/task-run` works on them, and `/task-status` and `/task-archive` keep the board tidy.
