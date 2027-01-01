@@ -9,6 +9,41 @@ public sealed class OntologyTests
     private const string Example = "http://example.com/";
 
     [TestMethod]
+    public void Build_EquivalentClassesAndProperties_AreKindsOfEachOther()
+    {
+        OntologyModel model = OntologyModel.Build(OntologyText.Merge("ex:Shop owl:equivalentClass ex:Store . ex:title owl:equivalentProperty ex:name ."));
+
+        CollectionAssert.AreEqual(new[] { Example + "Store" }, model.Classes.Single(item => item.Iri == Example + "Shop").Parents.ToArray());
+        CollectionAssert.AreEqual(new[] { Example + "Shop" }, model.Classes.Single(item => item.Iri == Example + "Store").Parents.ToArray());
+        CollectionAssert.AreEqual(new[] { Example + "Store", Example + "Shop" }, model.ClassAndKindsOf(Example + "Store").ToArray());
+        CollectionAssert.AreEqual(new[] { Example + "name", Example + "title" }, model.PropertyAndKindsOf(Example + "name").ToArray());
+    }
+
+    [TestMethod]
+    public void Build_InverseProperties_AreReadBackwardsFromEitherSide()
+    {
+        OntologyModel model = OntologyModel.Build(OntologyText.Merge("ex:owns owl:inverseOf ex:owner . ex:founder rdfs:subPropertyOf ex:owner ."));
+
+        CollectionAssert.AreEqual(
+            new PropertyDirection[] { new(Example + "owns", false), new(Example + "owner", true), new(Example + "founder", true) },
+            model.PropertyStatementsOf(Example + "owns").ToArray());
+        CollectionAssert.AreEqual(
+            new PropertyDirection[] { new(Example + "owner", false), new(Example + "founder", false), new(Example + "owns", true) },
+            model.PropertyStatementsOf(Example + "owner").ToArray());
+        Assert.HasCount(3, model.Properties);
+    }
+
+    [TestMethod]
+    public void Build_PropertyThatIsItsOwnInverse_IsReadBothWays()
+    {
+        OntologyModel model = OntologyModel.Build(OntologyText.Merge("ex:near owl:inverseOf ex:near ."));
+
+        CollectionAssert.AreEqual(
+            new PropertyDirection[] { new(Example + "near", false), new(Example + "near", true) },
+            model.PropertyStatementsOf(Example + "near").ToArray());
+    }
+
+    [TestMethod]
     public void Build_ClassDescribedInTwoFiles_IsOneClass()
     {
         string first = "ex:Store a owl:Class ; rdfs:subClassOf ex:Party .";

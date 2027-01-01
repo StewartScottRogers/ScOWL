@@ -16,23 +16,22 @@ public sealed class UnusedStatementFinderTests
         """;
 
     [TestMethod]
-    [DataRow("ex:Shop owl:equivalentClass ex:Store .", "owl:equivalentClass", "ex:Shop")]
+    [DataRow("ex:Shop owl:equivalentClass [ a owl:Class ] .", "owl:equivalentClass", "ex:Shop")]
+    [DataRow("ex:Shop owl:equivalentClass owl:Thing .", "owl:equivalentClass", "ex:Shop")]
     [DataRow("ex:Store rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:name ; owl:hasValue 1 ] .", "owl:Restriction", "ex:Store")]
     [DataRow("ex:Any owl:unionOf ( ex:Store ex:Person ) .", "owl:unionOf", "ex:Any")]
     [DataRow("ex:Any owl:disjointUnionOf ( ex:Store ex:Person ) .", "owl:disjointUnionOf", "ex:Any")]
     [DataRow("ex:Any rdfs:subClassOf [ owl:intersectionOf ( ex:Store ex:Person ) ] .", "owl:intersectionOf", "ex:Any")]
     [DataRow("ex:Any owl:oneOf ( <s:/1> ) .", "owl:oneOf", "ex:Any")]
-    [DataRow("ex:title owl:equivalentProperty ex:name .", "owl:equivalentProperty", "ex:title")]
-    [DataRow("ex:owns owl:inverseOf ex:owner .", "owl:inverseOf", "ex:owns")]
+    [DataRow("ex:title owl:equivalentProperty [ a owl:DatatypeProperty ] .", "owl:equivalentProperty", "ex:title")]
+    [DataRow("ex:owns owl:inverseOf [ a owl:ObjectProperty ] .", "owl:inverseOf", "ex:owns")]
+    [DataRow("ex:named owl:inverseOf ex:name .", "owl:inverseOf", "ex:named")]
     [DataRow("ex:boss owl:propertyChainAxiom ( ex:owner ex:owner ) .", "owl:propertyChainAxiom", "ex:boss")]
     [DataRow("ex:Store owl:hasKey ( ex:name ) .", "owl:hasKey", "ex:Store")]
     [DataRow("<s:/1> owl:sameAs <s:/2> .", "owl:sameAs", "<s:/1>")]
     [DataRow("ex:owner a owl:SymmetricProperty .", "owl:SymmetricProperty", "ex:owner")]
     [DataRow("ex:owner a owl:TransitiveProperty .", "owl:TransitiveProperty", "ex:owner")]
     [DataRow("ex:owner a owl:ReflexiveProperty .", "owl:ReflexiveProperty", "ex:owner")]
-    [DataRow("ex:owner rdfs:domain ex:Owned .", "rdfs:domain", "ex:owner")]
-    [DataRow("ex:owner rdfs:subPropertyOf ex:linked . ex:linked rdfs:domain ex:Linked .", "rdfs:domain", "ex:linked")]
-    [DataRow("ex:owner rdfs:range ex:Rich .", "rdfs:range", "ex:owner")]
     [DataRow("<s:/9> a ex:Store .", "facts about single things", "<s:/9>")]
     [DataRow("<s:/9> ex:name \"Nine\" .", "facts about single things", "<s:/9>")]
     [DataRow("[] ex:name \"Nine\" .", "facts about single things", "something without a name")]
@@ -50,6 +49,11 @@ public sealed class UnusedStatementFinderTests
 
     [TestMethod]
     [DataRow("")]
+    [DataRow("ex:Shop owl:equivalentClass ex:Store .")]
+    [DataRow("ex:title owl:equivalentProperty ex:name .")]
+    [DataRow("ex:owns owl:inverseOf ex:owner .")]
+    [DataRow("ex:owner rdfs:domain ex:Owned ; rdfs:range ex:Rich .")]
+    [DataRow("ex:owner rdfs:subPropertyOf ex:linked . ex:linked rdfs:domain ex:Linked .")]
     [DataRow("ex:Store owl:disjointWith ex:Person . <s:/1> owl:differentFrom <s:/2> .")]
     [DataRow("ex:owner a owl:FunctionalProperty , owl:AsymmetricProperty .")]
     [DataRow("ex:Shops a owl:Ontology ; owl:imports ex:Others . ex:Others a owl:Ontology .")]
@@ -70,14 +74,14 @@ public sealed class UnusedStatementFinderTests
     }
 
     [TestMethod]
-    public void Find_ValueThatIsTheSameInEveryRow_NeedsItsClassToo()
+    public void Find_RangeOfAValueThatIsTheSameInEveryRow_GivesNoWarning()
     {
         const string Country = """
             ex:country a owl:ObjectProperty ; rdfs:range ex:Country .
             ex:S rr:predicateObjectMap [ rr:predicate ex:country ; rr:object ex:Norway ] .
             """;
 
-        Assert.Contains("rdfs:range", Find(Shop, Country).Single().Kind);
+        Assert.IsEmpty(Find(Shop, Country));
     }
 
     private static IReadOnlyList<UnusedStatements> Find(params string[] files)

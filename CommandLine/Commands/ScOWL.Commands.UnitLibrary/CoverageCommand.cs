@@ -35,9 +35,10 @@ public sealed class CoverageCommand(
 
         (_, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable);
+        HashSet<TableName> own = [.. session.ReadColumns().Select(column => column.Table)];
         IGrouping<TableName, DatabaseColumn>[] tables =
         [
-            .. Choose(session.ReadColumns().GroupBy(column => column.Table), options.Others.FirstOrDefault())
+            .. Choose(session.ReadColumns(mapping.Tables.Select(map => map.Table)).GroupBy(column => column.Table), options.Others.FirstOrDefault())
                 .OrderBy(table => table.Key.ToString(), StringComparer.OrdinalIgnoreCase),
         ];
 
@@ -49,13 +50,13 @@ public sealed class CoverageCommand(
         {
             DatabaseColumn[] columns = [.. table];
             columnCount += columns.Length;
-            if (!mapping.Tables.Any(map => LinkedNames.IsSame(table.Key, map.Table)))
+            if (!mapping.Tables.Any(map => LinkedNames.IsSame(table.Key, map.Table, own)))
             {
                 invocation.Output.WriteLine($"Table not linked: {table.Key} ({Count(columns.Length)})");
                 continue;
             }
 
-            string[] left = [.. columns.Where(column => !used[column.Name].Any(link => LinkedNames.IsSame(column, link))).Select(column => column.Name)];
+            string[] left = [.. columns.Where(column => !used[column.Name].Any(link => LinkedNames.IsSame(column, link, own))).Select(column => column.Name)];
             linkedTableCount++;
             linkedColumnCount += columns.Length - left.Length;
             if (left.Length > 0)
