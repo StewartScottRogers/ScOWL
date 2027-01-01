@@ -28,3 +28,4 @@ Audit finding AF-0014 and gap GF-0014.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: d6d866f5 6596f1e5.
