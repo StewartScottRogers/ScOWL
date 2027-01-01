@@ -28,3 +28,4 @@ Seen by the Gap Analyst: `"query": 5` answers "'query' is missing", and unknown 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 3af8801b 0e739adb.
