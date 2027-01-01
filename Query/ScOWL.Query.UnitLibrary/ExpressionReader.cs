@@ -56,10 +56,33 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         ArithmeticExpression arithmetic => WorkOut([arithmetic.Left, arithmetic.Right], values => Calculate(values[0], arithmetic.Operator, values[1])),
         FunctionExpression { Function: QuestionFunction.Choose } choice => Choose(choice),
         FunctionExpression { Function: QuestionFunction.FirstValue } first => TakeFirst(first),
+        FunctionExpression { Function: >= QuestionFunction.Ceiling } conversion => WorkOut(conversion.Arguments, values => RoundOrCast(conversion.Function, values[0])),
         FunctionExpression { Function: not (QuestionFunction.HasValue or QuestionFunction.Contains or QuestionFunction.StartsWith or QuestionFunction.EndsWith) } function =>
             WorkOut(function.Arguments, values => [new Case(Truth.Always, Apply(function.Function, UseNumbersOf(function.Function, values)))]),
         _ => throw new QuestionException("ScOWL can use a comparison, or a function that gives true or false, only as a condition in FILTER or IF."),
     };
+
+    private IReadOnlyList<Case> RoundOrCast(QuestionFunction function, BoundTerm value)
+    {
+        if (function != QuestionFunction.ToText)
+        {
+            // A column of texts that the ontology files call numbers is refused here too.
+            block.UseAsNumbers(value);
+        }
+
+        IReadOnlyList<Case> cases = function is QuestionFunction.Ceiling or QuestionFunction.Floor
+            ? Conversions.RoundTowards(value, isUp: function == QuestionFunction.Ceiling)
+            : Conversions.Convert(value, function);
+
+        // What was not refused and is a text, or may be one, must come from columns of texts.
+        bool isText = value.Shape is LiteralShape { Language: null } shape && (shape.Datatype ?? value.KnownDatatype) is null or Vocabulary.XsdString;
+        if (isText && cases.Any(found => found.Value is not null))
+        {
+            block.UseAsText(value.Values[0]);
+        }
+
+        return [.. cases.Select(found => found with { When = ThrowIfTooLarge(Here(found.When)) })];
+    }
 
     // ABS and ROUND work on a number, and SUBSTR counts its places with numbers.
     private IReadOnlyList<BoundTerm> UseNumbersOf(QuestionFunction function, IReadOnlyList<BoundTerm> values)
@@ -81,6 +104,7 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         QuestionFunction.Concatenate => Concatenate(values),
         QuestionFunction.TextLength => Measure(values[0]),
         QuestionFunction.Substring => TakePart(values),
+        QuestionFunction.Replace => Replace(values),
         QuestionFunction.Absolute => Arithmetic.RemoveSign(values[0]),
         QuestionFunction.Round => Arithmetic.Round(values[0]),
         QuestionFunction.Year => ReadDatePart(values[0], DatePart.Year),
@@ -325,6 +349,24 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         { Fixed: string known } => BoundTerm.Of(new Literal(known.EnumerateRunes().Count().ToString(CultureInfo.InvariantCulture), Vocabulary.XsdInteger)),
         TextValue text => Arithmetic.CreateNumber(new TextLengthOperand(text.Operand)),
     };
+
+    // The parser sees to it that the pattern and the replacement are plain texts of the question.
+    private static BoundTerm? Replace(IReadOnlyList<BoundTerm> values)
+    {
+        TextValue? text = ReadText(values[0]);
+        string pattern = ((Literal)((FixedShape)values[1].Shape).Term).Text;
+        string replacement = ((Literal)((FixedShape)values[2].Shape).Term).Text;
+
+        // A pattern that matches an empty text is an error (XPath and XQuery Functions and Operators, section 5.6.4).
+        if (text is null || pattern.Length == 0)
+        {
+            return null;
+        }
+
+        return text.Fixed is string known
+            ? CreateText(known.Replace(pattern, replacement, StringComparison.Ordinal), text.Language)
+            : CreateText(new ReplacedTextOperand(text.Operand, new ValueOperand(pattern), new ValueOperand(replacement)), text.Language);
+    }
 
     private static BoundTerm? TakePart(IReadOnlyList<BoundTerm> values)
     {

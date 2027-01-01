@@ -109,6 +109,9 @@ internal static partial class NativeSqlite
     internal static partial double sqlite3_value_double(nint value);
 
     [LibraryImport(Library)]
+    internal static partial void sqlite3_result_int64(nint context, long number);
+
+    [LibraryImport(Library)]
     internal static partial void sqlite3_result_double(nint context, double number);
 
     [LibraryImport(Library)]

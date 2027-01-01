@@ -10,6 +10,8 @@ public abstract class ServerContractTests : ProviderContractTests
 {
     protected sealed override string ConnectionInformation => Database.ConnectionInformation;
 
+    protected sealed override bool ConvertsTextsToDecimals => false;
+
     private protected abstract TestDatabase Database { get; }
 
     [TestMethod]

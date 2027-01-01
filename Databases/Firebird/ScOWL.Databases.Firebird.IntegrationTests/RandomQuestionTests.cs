@@ -5,6 +5,8 @@ namespace ScOWL.Databases.Firebird;
 [TestClass]
 public sealed class RandomQuestionTests : RandomQuestionContractTests
 {
+    protected override bool ConvertsTexts => false;
+
     // Firebird inserts one row at a time.
     internal static IEnumerable<string> TableStatements => Statements.SelectMany(statement =>
     {

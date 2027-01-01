@@ -69,7 +69,8 @@ public sealed record EmptySlot(TableName Table, string Column) : Slot;
 public sealed record ConstantSlot(int? Number) : Slot;
 
 /// <summary>A text that the database makes from other values.</summary>
-/// <param name="Text">How to make it: a <see cref="LetterCaseOperand"/>, a <see cref="JoinedTextOperand"/> or a <see cref="SubstringOperand"/>.</param>
+/// <param name="Text">How to make it: a <see cref="LetterCaseOperand"/>, a <see cref="JoinedTextOperand"/>, a <see cref="SubstringOperand"/> or a
+/// <see cref="ReplacedTextOperand"/>.</param>
 public sealed record TextSlot(Operand Text) : Slot;
 
 /// <summary>Nothing, because another block fills this slot with a <see cref="TextSlot"/>, or no block fills it.</summary>
@@ -159,6 +160,21 @@ public sealed record Comparison(Operand Left, ComparisonOperator Operator, Opera
 /// <param name="Part">The text to look for. An empty one is in every text.</param>
 public sealed record TextMatch(TextPlace Place, Operand Whole, Operand Part) : Condition;
 
+/// <summary>
+/// A text is written as a number. Spaces, tabs and line breaks around it do not count. A whole number is an optional sign and
+/// 1 to 18 digits. An exact number can also have a point and up to 10 digits after it. A database can take fewer digits, but
+/// never another number. It holds or does not, also for a text that is no number.
+/// </summary>
+/// <param name="Text">The text, which is not NULL.</param>
+/// <param name="Kind"><see cref="NumberKind.Whole"/> or <see cref="NumberKind.Exact"/>.</param>
+public sealed record IsNumberText(Operand Text, NumberKind Kind) : Condition;
+
+/// <summary>
+/// A number has no fraction. A column of whole numbers can hold one with a fraction in some databases, such as SQLite.
+/// </summary>
+/// <param name="Number">The number, which is not NULL.</param>
+public sealed record IsWholeNumber(Operand Number) : Condition;
+
 /// <summary>All of these hold.</summary>
 /// <param name="Conditions">The conditions. There is at least one.</param>
 public sealed record AllOf(IReadOnlyList<Condition> Conditions) : Condition;
@@ -210,6 +226,15 @@ public sealed record JoinedTextOperand(IReadOnlyList<Operand> Parts) : Operand;
 /// <param name="Length">How many places to take, a whole number, or null for all that follow. Less than one takes nothing.</param>
 public sealed record SubstringOperand(Operand Text, Operand Start, Operand? Length) : Operand;
 
+/// <summary>
+/// A text in which every place of another text is replaced, from the left and without overlap. Capitals and small letters
+/// differ, whatever the database does elsewhere.
+/// </summary>
+/// <param name="Text">The text.</param>
+/// <param name="Pattern">What to replace: a plain text, which is not empty.</param>
+/// <param name="Replacement">What to put there. It can be empty.</param>
+public sealed record ReplacedTextOperand(Operand Text, ValueOperand Pattern, ValueOperand Replacement) : Operand;
+
 /// <summary>A number that the database works out.</summary>
 /// <param name="Kind">The kind of the number.</param>
 public abstract record NumberOperand(NumberKind Kind) : Operand;
@@ -222,6 +247,14 @@ public sealed record FixedNumberOperand(ValueOperand Value, NumberKind Kind) : N
 /// <summary>How many characters a text has. One that takes two places in UTF-16 counts once.</summary>
 /// <param name="Text">The text.</param>
 public sealed record TextLengthOperand(Operand Text) : NumberOperand(NumberKind.Whole);
+
+/// <summary>
+/// The number that a text is written as, or NULL where <see cref="IsNumberText"/> does not hold. A provider that cannot do
+/// this rightly refuses the query.
+/// </summary>
+/// <param name="Text">The text.</param>
+/// <param name="Kind"><see cref="NumberKind.Whole"/> or <see cref="NumberKind.Exact"/>.</param>
+public sealed record TextNumberOperand(Operand Text, NumberKind Kind) : NumberOperand(Kind);
 
 /// <summary>A number without its sign.</summary>
 /// <param name="Number">The number, which is first turned into the kind of the result.</param>

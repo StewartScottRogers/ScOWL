@@ -68,13 +68,24 @@ public sealed class SparqlParser
         ("YEAR", QuestionFunction.Year, 1, 1),
         ("MONTH", QuestionFunction.Month, 1, 1),
         ("DAY", QuestionFunction.Day, 1, 1),
+        ("CEIL", QuestionFunction.Ceiling, 1, 1),
+        ("FLOOR", QuestionFunction.Floor, 1, 1),
     ];
+
+    // A conversion is written as the IRI of its datatype, before brackets (SPARQL 1.1, section 17.5).
+    private static readonly Dictionary<string, QuestionFunction> Casts = new(StringComparer.Ordinal)
+    {
+        [Vocabulary.XsdInteger] = QuestionFunction.ToInteger,
+        [Vocabulary.XsdDecimal] = QuestionFunction.ToDecimal,
+        [Vocabulary.XsdDouble] = QuestionFunction.ToDouble,
+        [Vocabulary.XsdString] = QuestionFunction.ToText,
+    };
 
     private static readonly string[] OtherFunctions =
     [
         "SAMETERM", "ISIRI", "ISURI", "ISBLANK", "ISLITERAL", "ISNUMERIC", "DATATYPE", "LANGMATCHES",
-        "REPLACE", "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
-        "CEIL", "FLOOR", "RAND", "NOW", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
+        "STRBEFORE", "STRAFTER", "ENCODE_FOR_URI", "STRLANG", "STRDT", "IRI", "URI", "BNODE", "UUID", "STRUUID",
+        "RAND", "NOW", "HOURS", "MINUTES", "SECONDS", "TIMEZONE", "TZ",
         "MD5", "SHA1", "SHA256", "SHA384", "SHA512", "COUNT", "SUM", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT",
     ];
 
@@ -649,6 +660,13 @@ public sealed class SparqlParser
             return;
         }
 
+        // A conversion needs no brackets around it.
+        if (_scanner.Next != '(' && !IsAtVariable() && !_scanner.IsAtLiteral)
+        {
+            filters.Add(new Filter(ReadCast(_scanner.ReadIri())));
+            return;
+        }
+
         _scanner.Take("(");
         Expression expression = ReadExpression();
         _scanner.Take(")");
@@ -787,7 +805,26 @@ public sealed class SparqlParser
             return Calculate(zero, isNegative ? ArithmeticOperator.Subtract : ArithmeticOperator.Add, ReadNested());
         }
 
-        return TryReadFunction() ?? new TermExpression(ReadTerm());
+        if (TryReadFunction() is Expression function)
+        {
+            return function;
+        }
+
+        QuestionTerm term = ReadTerm();
+        return term is Known { Term: Iri iri } && _scanner.Next == '(' ? ReadCast(iri) : new TermExpression(term);
+    }
+
+    private FunctionExpression ReadCast(Iri name)
+    {
+        if (!Casts.TryGetValue(name.Value, out QuestionFunction function))
+        {
+            throw _scanner.Error($"ScOWL does not support the function <{name.Value}> yet.");
+        }
+
+        List<Expression> arguments = ReadArguments();
+        return arguments.Count == 1
+            ? new FunctionExpression(function, arguments)
+            : throw _scanner.Error($"{Conversions.NameOf(function)} needs 1 in its brackets, not {arguments.Count}.");
     }
 
     private Expression ReadNested()
@@ -818,6 +855,11 @@ public sealed class SparqlParser
         if (_scanner.TryTakeKeyword("REGEX"))
         {
             return ReadRegularExpression();
+        }
+
+        if (_scanner.TryTakeKeyword("REPLACE"))
+        {
+            return ReadReplacement();
         }
 
         foreach ((string keyword, QuestionFunction function, int fewest, int most) in ValueFunctions)
@@ -884,6 +926,21 @@ public sealed class SparqlParser
             : QuestionFunction.Contains;
         Expression[] both = [arguments[0], new TermExpression(new Known(new Literal(text)))];
         return new FunctionExpression(function, options == "i" ? [.. both.Select(InSmallLetters)] : both);
+    }
+
+    // The pattern of REPLACE is a regular expression, so the same is asked of it as of the one of REGEX.
+    private FunctionExpression ReadReplacement()
+    {
+        List<Expression> arguments = ReadArguments();
+        bool isPlain = arguments.Count is 3 or 4
+            && TextOf(arguments[1]) is string pattern
+            && !pattern.AsSpan().ContainsAny(RegularExpressionSigns)
+            && TextOf(arguments[2]) is string replacement
+            && !replacement.AsSpan().ContainsAny('$', '\\')
+            && (arguments.Count == 3 || TextOf(arguments[3]) is "");
+        return isPlain
+            ? new FunctionExpression(QuestionFunction.Replace, [.. arguments.Take(3)])
+            : throw _scanner.Error("ScOWL supports REPLACE only as REPLACE(?name, \"text\", \"other text\"), with plain texts: no signs of regular expressions in the first, no $ or \\ in the second, and no flags.");
     }
 
     private static FunctionExpression InSmallLetters(Expression text) => new(QuestionFunction.LowerCase, [text]);

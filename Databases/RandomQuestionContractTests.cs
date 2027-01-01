@@ -53,6 +53,9 @@ public abstract class RandomQuestionContractTests
     // Whether groups, at any depth, may ask EXISTS. Without it, no random number is spent on that.
     private bool _asksExists;
 
+    // Whether expressions can use REPLACE, CEIL, FLOOR and the conversions. Without it, no random number is spent on that.
+    private bool _asksConversions;
+
     /// <summary>Gets the SQL that creates the two tables and fills them.</summary>
     protected static IReadOnlyList<string> Statements { get; } =
     [
@@ -69,6 +72,12 @@ public abstract class RandomQuestionContractTests
     /// <param name="exception">What the database said.</param>
     /// <returns>Whether that is why.</returns>
     protected virtual bool IsTooLarge(DatabaseException exception) => false;
+
+    /// <summary>Gets whether the database reads numbers from texts. One that does not must refuse such a question.</summary>
+    protected virtual bool ConvertsTexts => true;
+
+    /// <summary>Whether it can also make an xsd:decimal of one.</summary>
+    protected virtual bool ConvertsTextsToDecimals => ConvertsTexts;
 
     /// <summary>Connects to a database in which <see cref="Statements"/> have run.</summary>
     /// <returns>The session.</returns>
@@ -94,6 +103,27 @@ public abstract class RandomQuestionContractTests
             Questions / 4,
             Questions / 20);
     }
+
+    // Every one of these gives a variable the result of REPLACE, CEIL, FLOOR or a conversion. They are apart from the others
+    // for the same reason. Many are refused, because of what ScOWL cannot be sure of. Their groups are shallow, without MINUS,
+    // so that it is the functions that make them large, and not groups that some databases cannot plan.
+    [TestMethod]
+    public void Answer_RandomQuestionsWithConversions_AgreesWithTheStandard()
+    {
+        _asksConversions = true;
+        AskRandomQuestions(
+            () =>
+            {
+                Group group = CreateGroup(depth: 2);
+                return group with { Elements = [.. group.Elements, new Assignment("converted", CreateConversion(1, [.. group.Variables()]))] };
+            },
+            Questions / 5,
+            Questions / 20);
+    }
+
+    private bool IsRefusedConversion(DatabaseException exception) =>
+        exception.Message.StartsWith("ScOWL cannot convert a text", StringComparison.Ordinal)
+        && (!ConvertsTexts || (!ConvertsTextsToDecimals && exception.Message.Contains("to xsd:decimal", StringComparison.Ordinal)));
 
     private void AskRandomQuestions(Func<Group> create, int fewestAnswered, int fewestWithMatches)
     {
@@ -143,6 +173,10 @@ public abstract class RandomQuestionContractTests
             catch (DatabaseException exception) when (IsTooLarge(exception))
             {
                 tooLarge++;
+                continue;
+            }
+            catch (DatabaseException exception) when (IsRefusedConversion(exception))
+            {
                 continue;
             }
 
@@ -704,6 +738,11 @@ public abstract class RandomQuestionContractTests
     // Mostly with arguments of the right kind: with others the answer is an error, which matches nothing.
     private FunctionExpression CreateOtherFunction(int depth, string[] near)
     {
+        if (_asksConversions && _random.Next(2) == 0)
+        {
+            return CreateConversion(depth, near);
+        }
+
         QuestionFunction function = QuestionFunction.FirstValue + _random.Next(9);
         IReadOnlyList<Expression> arguments = function switch
         {
@@ -716,6 +755,23 @@ public abstract class RandomQuestionContractTests
         };
         return new FunctionExpression(function, arguments);
     }
+
+    // REPLACE, CEIL, FLOOR and the conversions, mostly with arguments that give them something to do.
+    private FunctionExpression CreateConversion(int depth, string[] near)
+    {
+        QuestionFunction function = QuestionFunction.Replace + _random.Next(7);
+        IReadOnlyList<Expression> arguments = function switch
+        {
+            QuestionFunction.Replace => [CreateText(depth, near), CreatePlainText("a", "b", "A", "", " "), CreatePlainText("", "a", "bb", " ")],
+            QuestionFunction.ToText => [CreateValue(depth, near)],
+            QuestionFunction.ToInteger or QuestionFunction.ToDecimal when _random.Next(3) == 0 =>
+                [new FunctionExpression(QuestionFunction.Concatenate, [CreatePlainText("", " ", "-", "+", "1", "0."), _random.Next(2) == 0 ? CreatePlainText("2", "7 ", ".5", "x") : CreateText(depth, near)])],
+            _ => [_random.Next(3) == 0 ? CreateValue(depth, near) : CreateArithmetic(depth, near)],
+        };
+        return new FunctionExpression(function, arguments);
+    }
+
+    private TermExpression CreatePlainText(params string[] texts) => new(new Known(new Literal(OneOf(texts))));
 
     private TermExpression CreateWhole() => new(new Known(new Literal($"{_random.Next(-1, 4)}", Vocabulary.XsdInteger)));
 
