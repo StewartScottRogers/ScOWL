@@ -28,3 +28,4 @@ Audit findings AF-0012 and AF-0013. Gap GF-0017 is near it.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: ef18267e 181a1cce.
