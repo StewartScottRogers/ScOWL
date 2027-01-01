@@ -352,11 +352,19 @@ public sealed class McpServer
         string? name = TextOf(parameters, "name");
         McpTool tool = _tools.FirstOrDefault(candidate => candidate.Name == name)
             ?? throw new McpException(InvalidParameters, $"There is no tool '{name}'.");
-        string? text = TextOf(parameters["arguments"] as JsonObject ?? [], tool.Parameter);
-        if (text is null && tool.IsRequired)
+        // The protocol says that the arguments are an object, so anything else is a broken request.
+        JsonObject arguments = parameters["arguments"] switch
         {
-            return CreateToolResult($"'{tool.Parameter}' is missing.", isError: true);
+            null => [],
+            JsonObject given => given,
+            _ => throw new McpException(InvalidParameters, "'arguments' must be an object."),
+        };
+        if (tool.FindProblem(arguments) is string problem)
+        {
+            return CreateToolResult(problem, isError: true);
         }
+
+        string? text = TextOf(arguments, tool.Parameter);
 
         using StringWriter output = new();
         using StringWriter error = new();

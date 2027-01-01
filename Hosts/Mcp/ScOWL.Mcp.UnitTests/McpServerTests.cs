@@ -118,7 +118,63 @@ public sealed class McpServerTests
     [TestMethod]
     public void ToolsCall_MissingQuery_IsAnErrorResult()
     {
-        Assert.IsTrue((bool)Call("ask", "{}")["isError"]!);
+        JsonNode result = Call("ask", "{}");
+
+        Assert.IsTrue((bool)result["isError"]!);
+        Assert.AreEqual("'query' is missing.", TextOf(result));
+    }
+
+    [TestMethod]
+    [DataRow("ask", """{"query":5}""", "'query' must be a string, not a number.")]
+    [DataRow("explain", """{"query":true}""", "'query' must be a string, not a boolean.")]
+    [DataRow("describe", """{"name":["Store"]}""", "'name' must be a string, not an array.")]
+    [DataRow("draft", """{"base":{}}""", "'base' must be a string, not an object.")]
+    [DataRow("coverage", """{"table":null}""", "'table' must be a string, not null.")]
+    public void ToolsCall_ArgumentOfTheWrongType_SaysWhichTypeIsExpected(string tool, string arguments, string message)
+    {
+        JsonNode result = Call(tool, arguments);
+
+        Assert.IsTrue((bool)result["isError"]!);
+        Assert.AreEqual(message, TextOf(result));
+    }
+
+    [TestMethod]
+    [DataRow("describe", """{"class":"Store"}""", "There is no argument 'class'. 'describe' takes only 'name'.")]
+    [DataRow("ask", """{"Query":"SELECT"}""", "There is no argument 'Query'. 'ask' takes only 'query'.")]
+    [DataRow("ask", """{"query":"SELECT","limit":5,"format":"json"}""", "There is no argument 'limit' or 'format'. 'ask' takes only 'query'.")]
+    public void ToolsCall_UnknownArgument_IsRefusedByName(string tool, string arguments, string message)
+    {
+        JsonNode result = Call(tool, arguments);
+
+        Assert.IsTrue((bool)result["isError"]!);
+        Assert.AreEqual(message, TextOf(result));
+    }
+
+    [TestMethod]
+    [DataRow("5")]
+    [DataRow("\"Store\"")]
+    [DataRow("[]")]
+    public void ToolsCall_ArgumentsThatAreNoObject_AreAProtocolError(string arguments)
+    {
+        JsonNode answer = Send("""{"id":1,"method":"tools/call","params":{"name":"describe","arguments":ARGUMENTS}}""".Replace("ARGUMENTS", arguments));
+
+        Assert.AreEqual(-32602, (int)answer["error"]!["code"]!);
+    }
+
+    [TestMethod]
+    [DataRow("""{"name":"describe"}""")]
+    [DataRow("""{"name":"describe","arguments":null}""")]
+    public void ToolsCall_WithoutArguments_RunsTheCommand(string parameters) =>
+        Assert.AreEqual(
+            "--ontology|a.ttl",
+            TextOf(Send("""{"id":1,"method":"tools/call","params":PARAMETERS}""".Replace("PARAMETERS", parameters))["result"]!));
+
+    [TestMethod]
+    public void ToolsList_EveryInputSchema_RefusesOtherArguments()
+    {
+        JsonArray tools = Send("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")["result"]!["tools"]!.AsArray();
+
+        Assert.IsTrue(tools.All(tool => !(bool)tool!["inputSchema"]!["additionalProperties"]!));
     }
 
     [TestMethod]

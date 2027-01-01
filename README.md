@@ -316,7 +316,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
+`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. Each takes at most one argument, a text: `name` for `describe`, `query` for `ask` and `explain`, `base` for `draft` and `table` for `coverage`. Only `query` must be there. An argument that the tool does not have, or that is not a text, gets an error result that names it. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
