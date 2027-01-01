@@ -6,7 +6,7 @@ assignee: claude
 depends-on: []
 touches: [CommandLine/**, Hosts/Mcp/**]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-077: Release 0.4.0-preview.8
 
@@ -20,8 +20,8 @@ Approved: Stewart, 2027-01-01, in the Chief of Staff's session: "yes, release Sc
 
 ## Acceptance criteria
 
-- [ ] The tag `v0.4.0-preview.8` is on a commit of `master` whose checks passed, and the Release run published it.
-- [ ] ScOWLy is told, and ScOWL-Wisdom hears of it through ScOWLy.
+- [x] The tag `v0.4.0-preview.8` is on a commit of `master` whose checks passed, and the Release run published it.
+- [x] ScOWLy is told, and ScOWL-Wisdom hears of it through ScOWLy.
 
 ## Notes
 
@@ -37,3 +37,4 @@ Stopped when Stewart closed the factory on 2027-01-01. Nothing was tagged or pub
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 2d9f2214 8b1a3997.
+- 2027-01-01: Doing -> Done. ScOWL 0.4.0-preview.8 is on GitHub and nuget.org (Release run 53183024878, attempt 4; only the macOS job was re-run, for lack of a runner). ScOWLy is told, and asked to pass it to ScOWL-Wisdom.
