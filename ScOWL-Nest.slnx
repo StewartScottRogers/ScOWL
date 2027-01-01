@@ -129,6 +129,9 @@
     <File Path="Messages/messages.sh" />
     <File Path="Messages/README.md" />
   </Folder>
+  <Folder Name="/Solution Items/.claude/agents/">
+    <File Path=".claude/agents/scowl-nest-troubleshooter.md" />
+  </Folder>
   <Folder Name="/Solution Items/.claude/commands/">
     <File Path=".claude/commands/task-archive.md" />
     <File Path=".claude/commands/task-plan.md" />
