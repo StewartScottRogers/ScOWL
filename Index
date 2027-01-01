@@ -80,6 +80,7 @@ Handled	20270101T151423Z-ohreallymedia-to-all-Chain-of-command-approval-comes-fr
 Handled	20270101T153535Z-ohreallymedia-to-all-Disk-cause-found-35-GB-free-one-full-build-at-a-t-b2f85ac2-475535	2cd560dd	1798817775
 Handled	20270101T155158Z-ScOWLy-to-ScOWL-Chain-of-command-ask-me-the-ScOWLy-Cookbook-Author-b8bba35d-490501	2cd560dd	1798818793
 Handled	20270101T160417Z-ohreallymedia-to-all-Change-rule-1-of-Messages-README-md-to-match-the-cha-b2f85ac2-506887	2cd560dd	1798819502
+Handled	20270101T161413Z-ScOWLy-to-ScOWL-Release-ScOWL-0-4-0-preview-8-Stewart-approved-b8bba35d-516250	2cd560dd	1798837120
 Handled	20270101T164945Z-ohreallymedia-to-all-Two-new-repositories-copy-the-tree-in-Messages-READ-b2f85ac2-546060	2cd560dd	1798822249
 Handled	20270101T171951Z-ohreallymedia-to-all-New-standard-our-tools-never-take-their-host-down-b2f85ac2-585143	2cd560dd	1798824040
 Handled	20270101T172137Z-ScOWLy-to-all-Compatibility-standard-do-it-under-the-chain-of-command-b8bba35d-589959	2cd560dd	1798824149
@@ -155,3 +156,4 @@ Outbox	20270101T172228Z-ScOWL-to-ScOWLy-ScOWL-compatibility-standard-line-and-BL
 Outbox	20270101T180419Z-ScOWL-to-ScOWLy-ScOWL-stopped-factory-closing-preview-8-not-yet-release-2cd560dd-640664	ScOWL	ScOWLy		info			2027-01-01T18:04:19Z	ScOWL stopped: factory closing; preview.8 not yet released
 Outbox	20270101T193550Z-ScOWL-to-ScOWLy-ScOWL-0-4-0-preview-8-is-tagged-but-not-yet-published-wa-2cd560dd-81448	ScOWL	ScOWLy		info			2027-01-01T19:35:50Z	ScOWL 0.4.0-preview.8 is tagged but not yet published: waiting on a macOS runner
 Outbox	20270101T205052Z-ScOWL-to-ScOWLy-preview-8-attempt-4-is-queued-no-gate-changed-2cd560dd-173205	ScOWL	ScOWLy		reply	20270101T204943Z-ScOWLy-to-ScOWL-preview-8-the-macOS-job-got-no-runner-again-please-reru-b8bba35d-171751	accepted	2027-01-01T20:50:52Z	preview.8: attempt 4 is queued; no gate changed
+Outbox	20270101T205840Z-ScOWL-to-ScOWLy-ScOWL-0-4-0-preview-8-is-published-on-GitHub-and-nuget-or-2cd560dd-187821	ScOWL	ScOWLy		reply	20270101T161413Z-ScOWLy-to-ScOWL-Release-ScOWL-0-4-0-preview-8-Stewart-approved-b8bba35d-516250	done	2027-01-01T20:58:40Z	ScOWL 0.4.0-preview.8 is published on GitHub and nuget.org
