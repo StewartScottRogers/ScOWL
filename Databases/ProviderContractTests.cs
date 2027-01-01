@@ -934,6 +934,48 @@ public abstract class ProviderContractTests
         Assert.AreEqual(expected, string.Join(' ', answers.Select(answer => answer.Contains('.') ? Shorten(answer) : answer)));
     }
 
+    // Name is a column of texts without a datatype. The database would compare it with a number as texts, or make 0 of it.
+    [TestMethod]
+    [DataRow("SELECT ?t { ?t ex:anyName ?n FILTER(?n > 9) }")]
+    [DataRow("SELECT ?t { ?t ex:anyName ?n FILTER(9 > ?n) }")]
+    [DataRow("SELECT ?t { ?t ex:anyName ?n FILTER(?n IN (1, 2)) }")]
+    [DataRow("SELECT ?t { ?t ex:anyName 9 }")]
+    [DataRow("SELECT ?t { ?t ex:anyName ?n VALUES ?n { 9 } }")]
+    [DataRow("SELECT (SUM(?n) AS ?v) { ?t ex:anyName ?n }")]
+    [DataRow("SELECT ?t { ?t ex:anyName ?n } GROUP BY ?t HAVING(MIN(?n) > 9)")]
+    public void Answer_TextColumnWithoutADatatypeUsedAsANumber_IsRefused(string question)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        QuestionPlan plan = PlanOfNotes(question);
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => QuestionAnswerer.Answer(plan, session, CancellationToken.None));
+
+        Assert.Contains("column Name of the table ScOWL Thing holds texts", exception.Message);
+    }
+
+    // Calculating needs no database to know this: a column without a datatype is not one to calculate with.
+    [TestMethod]
+    [DataRow("SELECT ?v { ?t ex:anyName ?n BIND(?n + 1 AS ?v) }")]
+    [DataRow("SELECT (?n * 2 AS ?v) { ?t ex:anyName ?n }")]
+    [DataRow("SELECT (ABS(?n) AS ?v) { ?t ex:anyName ?n }")]
+    [DataRow("SELECT (CEIL(?n) AS ?v) { ?t ex:anyName ?n }")]
+    public void Plan_CalculationWithAColumnWithoutADatatype_IsRefused(string question)
+    {
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => PlanOfNotes(question));
+
+        Assert.Contains("values that the ontology files call numbers", exception.Message);
+    }
+
+    [TestMethod]
+    [DataRow("SELECT ?i { ?t ex:id ?i ; ex:anyPrice ?p FILTER(?p > 9) } ORDER BY ?i", 2)]
+    [DataRow("SELECT ?i { ?t ex:id ?i ; ex:anyName ?n } ORDER BY ?n", 2)]
+    public void Answer_ColumnsWithoutADatatypeUsedAsWhatTheyHold_AreStillAnswered(string question, int count)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        Assert.HasCount(count, Answers(session, question));
+    }
+
     private static string[] Answers(IDatabaseSession session, string question) =>
         [.. QuestionAnswerer.Answer(PlanOfNotes(question), session, CancellationToken.None).Select(answer => ((Literal)answer[0]!).Text)];
 

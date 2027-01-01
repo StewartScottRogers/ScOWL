@@ -176,9 +176,21 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
                 .Where(calculation => calculation.Function != AggregateFunction.Count)
                 .Select(calculation => calculation.Variable)
                 .OfType<string>())];
+        // A total needs numbers, and so does a calculation that HAVING compares with one. ORDER BY, MIN and MAX work on texts too.
+        string[] needed = [.. question.Calculations
+            .Where(calculation => calculation.Function is AggregateFunction.Sum or AggregateFunction.Average)
+            .Concat(question.GroupFilters
+                .Where(filter => filter.Calculation.Function != AggregateFunction.Count && TermComparison.IsNumeric(filter.Value.Datatype))
+                .Select(filter => filter.Calculation))
+            .Concat(question.GroupFilters
+                .Select(filter => filter.Calculation)
+                .Where(calculation => calculation.Function is AggregateFunction.Sum or AggregateFunction.Average))
+            .Select(calculation => calculation.Variable)
+            .OfType<string>()];
         foreach (PlanBlock block in blocks)
         {
             block.UseAsNumbers(variables.Select(block.Find).OfType<BoundTerm>());
+            block.NeedNumbers(needed.Select(block.Find).OfType<BoundTerm>());
         }
     }
 

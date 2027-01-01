@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Query, Databases]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-078: Never compare a text column without a datatype with a number as texts
 
@@ -22,13 +22,18 @@ A table `Fact` has `FactValue TEXT` with the rows `12` and `9.5`, linked with `r
 
 ## Acceptance criteria
 
-- [ ] A test in `Databases/ProviderContractTests.cs` compares a text column without a datatype with a number, and every database gives either no rows or a refusal that names the column.
-- [ ] The same holds for `HAVING`, `IN`, `BIND` and arithmetic on such a column, each with a test.
-- [ ] A column without a datatype that holds numbers is still compared as numbers, with a test.
+- [x] A test in `Databases/ProviderContractTests.cs` compares a text column without a datatype with a number, and every database gives either no rows or a refusal that names the column.
+- [x] The same holds for `HAVING`, `IN`, `BIND` and arithmetic on such a column, each with a test.
+- [x] A column without a datatype that holds numbers is still compared as numbers, with a test.
 
 ## Notes
+
+- Arithmetic, BIND, ABS and CEIL on a column without a datatype were refused already, before a database is asked; tests now say so. A comparison, VALUES, a join, SUM, AVG and HAVING are new refusals.
+- Not covered: two columns without a datatype compared with each other, one of texts and one of numbers. The planner knows neither type.
+- The sentence in the README is not in a release yet.
 
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 7a0408ac d97df964 f3d1aef2.
+- 2027-01-01: Doing -> Done. A column of texts without a datatype that is used as a number is refused by name, and one of numbers is still compared as numbers.

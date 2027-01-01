@@ -49,7 +49,7 @@ public static class QuestionAnswerer
         {
             if (session.HoldsTexts(table, column))
             {
-                throw new QuestionException($"The column {column} of the table {table} holds texts, but the ontology files say that it holds numbers. ScOWL does not compare, sort or calculate with it, because '100' would come before '60', and a text could count as 0. Give the column a number type, or link a view that turns its texts into numbers.");
+                throw new QuestionException($"The column {column} of the table {table} holds texts, but the question or the ontology files use it as numbers. ScOWL does not compare, sort or calculate with it, because '100' would come before '60', and a text could count as 0. Give the column a number type, or link a view that turns its texts into numbers.");
             }
         }
     }
