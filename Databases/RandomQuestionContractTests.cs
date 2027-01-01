@@ -14,6 +14,17 @@ public abstract class RandomQuestionContractTests
 {
     private const string Example = "http://example.com/";
 
+    // Words that only the ontology knows. near is its own inverse, so a statement of owner says it in both directions.
+    private const string Meaning = """
+        ex:Shop owl:equivalentClass ex:Store .
+        ex:label owl:equivalentProperty ex:note .
+        ex:owns owl:inverseOf ex:owner .
+        ex:owner rdfs:subPropertyOf ex:near .
+        ex:near owl:inverseOf ex:near .
+        ex:opened rdfs:domain ex:Keeper .
+        ex:owns rdfs:domain ex:Keeper .
+        """;
+
     private const string Tables = """
         ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/{Id}" ; rr:class ex:Store ] ;
             rr:predicateObjectMap [ rr:predicate ex:size ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
@@ -62,7 +73,7 @@ public abstract class RandomQuestionContractTests
     [TestMethod]
     public void Answer_RandomQuestions_AgreesWithTheStandard()
     {
-        OntologyGraph graph = OntologyText.Merge(Tables);
+        OntologyGraph graph = OntologyText.Merge(Meaning, Tables);
         QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
         StandardAnswers standard = new(CreateTriples());
         using IDatabaseSession session = Open();
@@ -124,6 +135,43 @@ public abstract class RandomQuestionContractTests
         Assert.IsGreaterThan(Questions / 4, withMatches);
     }
 
+    // The random questions skip what ScOWL refuses, so each word of Meaning is also asked for by itself.
+    [TestMethod]
+    public void Answer_EachWordThatOnlyTheOntologyKnows_AgreesWithTheStandard()
+    {
+        OntologyGraph graph = OntologyText.Merge(Meaning, Tables);
+        QuestionPlanner planner = new(OntologyModel.Build(graph), R2rmlReader.Read(graph));
+        StandardAnswers standard = new(CreateTriples());
+        using IDatabaseSession session = Open();
+        Variable thing = new("a");
+        Pattern[] patterns =
+        [
+            new Pattern(thing, Vocabulary.RdfType, new Known(new Iri(Example + "Shop"))),
+            new Pattern(thing, Vocabulary.RdfType, new Known(new Iri(Example + "Keeper"))),
+            new Pattern(thing, Example + "label", new Variable("b")),
+            new Pattern(thing, Example + "owns", new Variable("b")),
+            new Pattern(thing, Example + "near", new Variable("b")),
+        ];
+
+        foreach (Pattern pattern in patterns)
+        {
+            Group where = new([pattern], []);
+            Question question = new(where.Variables(), [], [], false, where, [], [], 0, null);
+            string[] expected = standard.Answer(where)
+                .Select(match => string.Join(' ', question.Variables.Select(name => Show(match.GetValueOrDefault(name)))))
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+
+            string[] actual = QuestionAnswerer.Answer(planner.Plan(question), session, CancellationToken.None)
+                .Select(answer => string.Join(' ', answer.Select(Show)))
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+
+            Assert.IsNotEmpty(expected, Write(where));
+            CollectionAssert.AreEqual(expected, actual, Write(where));
+        }
+    }
+
     private static string Show(RdfTerm? term) => term switch
     {
         null => "-",
@@ -154,8 +202,33 @@ public abstract class RandomQuestionContractTests
         return facts
             .Where(fact => fact.Value is not null)
             .Select(fact => new Triple(new Iri($"x:/{fact.Id}"), new Iri(fact.Property), fact.Value!, 1))
+            .SelectMany(Follow)
             .Distinct()
             .ToArray();
+    }
+
+    // What Meaning says follows from a statement, written out, so that the evaluator needs to know no OWL.
+    private static IEnumerable<Triple> Follow(Triple triple)
+    {
+        yield return triple;
+        switch (triple.Predicate.Value)
+        {
+            case Vocabulary.RdfType when triple.Object == new Iri(Example + "Store"):
+                yield return triple with { Object = new Iri(Example + "Shop") };
+                break;
+            case Example + "note":
+                yield return triple with { Predicate = new Iri(Example + "label") };
+                break;
+            case Example + "opened":
+                yield return new Triple(triple.Subject, new Iri(Vocabulary.RdfType), new Iri(Example + "Keeper"), 1);
+                break;
+            case Example + "owner":
+                yield return new Triple(triple.Object, new Iri(Example + "owns"), triple.Subject, 1);
+                yield return new Triple(triple.Object, new Iri(Vocabulary.RdfType), new Iri(Example + "Keeper"), 1);
+                yield return triple with { Predicate = new Iri(Example + "near") };
+                yield return new Triple(triple.Object, new Iri(Example + "near"), triple.Subject, 1);
+                break;
+        }
     }
 
     private static Literal? Number(int? value) => value is null ? null : new Literal($"{value}", Vocabulary.XsdInteger);
@@ -260,13 +333,15 @@ public abstract class RandomQuestionContractTests
         return _random.Next(7) switch
         {
             6 => new Pattern(subject, Example + "size", CreateObject()),
-            0 => new Pattern(subject, Vocabulary.RdfType, new Known(new Iri(Example + (_random.Next(2) == 0 ? "Store" : "Person")))),
+            0 => new Pattern(subject, Vocabulary.RdfType, new Known(new Iri(Example + OneOf("Store", "Person", "Shop", "Keeper")))),
             1 => new Pattern(subject, Example + "size", CreateObject()),
-            2 => new Pattern(subject, Example + "note", CreateObject()),
+            2 => new Pattern(subject, Example + OneOf("note", "note", "label"), CreateObject()),
             3 => new Pattern(subject, Example + "motto", CreateObject()),
-            _ => new Pattern(subject, Example + "owner", CreateObject()),
+            _ => new Pattern(subject, Example + OneOf("owner", "owner", "owns", "near"), CreateObject()),
         };
     }
+
+    private string OneOf(params string[] words) => words[_random.Next(words.Length)];
 
     private Expression CreateCondition(int depth, string[] near)
     {

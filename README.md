@@ -29,13 +29,31 @@ ScOWL answers questions from SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Fir
 
 | Part | Works | Not yet |
 |---|---|---|
-| Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order. ScOWL uses classes, properties, `rdfs:subClassOf`, `rdfs:subPropertyOf`, labels, comments, `rdfs:domain` and `rdfs:range` | Drawing conclusions from [other OWL statements](#what-scowl-does-not-use). Rules (SWRL) in OWL/XML, and other formats |
+| Ontology files | Turtle (`.ttl`), RDF/XML (`.rdf`, `.owl`) and OWL/XML (`.owx`). Any number of files, mixed, in any order. ScOWL uses classes, properties, `rdfs:subClassOf`, `rdfs:subPropertyOf`, `owl:equivalentClass`, `owl:equivalentProperty`, `owl:inverseOf`, labels, comments, `rdfs:domain` and `rdfs:range`. [What it makes of them](#what-scowl-does-with-them) | Drawing conclusions from [other OWL statements](#what-scowl-does-not-use). Rules (SWRL) in OWL/XML, and other formats |
 | Links to tables | R2RML with tables, views, templates, columns, constants and joins | A class that differs from row to row. R2RML's SQL queries are [refused on purpose](#no-sql-in-ontology-files) |
 | Questions | SPARQL `SELECT [DISTINCT]`, triple patterns, `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, `FILTER` with comparisons, `IN`, `&&`, `\|\|` and `!`, `+`, `-`, `*` and `/`, the functions `CONTAINS`, `STRSTARTS`, `STRENDS`, `LCASE`, `UCASE`, `STR`, `LANG`, `CONCAT`, `STRLEN`, `SUBSTR`, `ABS`, `ROUND`, `YEAR`, `MONTH`, `DAY`, `IF`, `COALESCE` and `BOUND`, `REGEX` for plain texts, `FILTER NOT EXISTS`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `OFFSET` | Other functions and the rest of SPARQL |
 | Databases | SQL Server, PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite | Every other database |
 | Writing | | Everything. ScOWL can create no SQL but `SELECT` |
 
 A question or a link to a table that is not supported is refused with a message that names it. An OWL statement that is not supported gives a warning. ScOWL never skips either silently.
+
+### What ScOWL does with them
+
+An answer holds what these statements say follows from the database:
+
+| The ontology says | So a question also finds |
+|---|---|
+| `ex:Store rdfs:subClassOf ex:Party` | every store when it asks for a `ex:Party` |
+| `ex:title rdfs:subPropertyOf ex:name` | a title when it asks for a name |
+| `ex:Shop owl:equivalentClass ex:Store` | every store when it asks for a `ex:Shop`, and the other way round |
+| `ex:label owl:equivalentProperty ex:name` | a name when it asks for a label, and the other way round |
+| `ex:owns owl:inverseOf ex:owner` | that the owner of a store `ex:owns` the store |
+| `ex:owner rdfs:domain ex:Owned` | whatever has an owner when it asks for a `ex:Owned` |
+| `ex:owner rdfs:range ex:Person` | every owner when it asks for a `ex:Person` |
+
+They work together, at any depth: the `rdfs:domain` of a property is also the `rdfs:range` of its inverse. `owl:equivalentClass`, `owl:equivalentProperty` and `owl:inverseOf` are used only between two things with names of their own, and `owl:inverseOf` only where the values are things, because a text can have no property.
+
+`scowl describe` does not yet list the tables that a class or a property gets from `owl:inverseOf`, `rdfs:domain` or `rdfs:range`.
 
 ### What ScOWL does not use
 
@@ -47,9 +65,8 @@ scowl ask: warning: ScOWL does not use symmetric properties (owl:SymmetricProper
 
 You get a warning for:
 
-- **Classes:** `owl:equivalentClass`, `owl:unionOf`, `owl:disjointUnionOf`, `owl:intersectionOf`, `owl:oneOf`, `owl:hasKey` and restrictions.
-- **Properties:** `owl:equivalentProperty`, `owl:inverseOf`, `owl:propertyChainAxiom`, and symmetric, transitive and reflexive properties.
-- **`rdfs:domain` and `rdfs:range`**, when they give a thing from a table a class that no table gives it.
+- **Classes:** `owl:equivalentClass` with anything but a named class, `owl:unionOf`, `owl:disjointUnionOf`, `owl:intersectionOf`, `owl:oneOf`, `owl:hasKey` and restrictions.
+- **Properties:** `owl:equivalentProperty` with anything but a named property, `owl:inverseOf` with anything but a named property whose values are things, `owl:propertyChainAxiom`, and symmetric, transitive and reflexive properties.
 - **Single things:** `owl:sameAs`, and facts in the ontology files, such as `ex:norway a ex:Country`. ScOWL finds things only in the database.
 - **`owl:imports`** of an ontology that you did not give with `--ontology`. ScOWL downloads nothing.
 
