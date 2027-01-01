@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [[Ontologies/adventureworks, Ontologies/wideworldimporters, check.cs]]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-022: List every word of AdventureWorks and Wide World Importers
 
@@ -20,8 +20,8 @@ The READMEs of AdventureWorks and Wide World Importers name only the main words:
 
 ## Acceptance criteria
 
-- [ ] `Ontologies/adventureworks/words.md` and `Ontologies/wideworldimporters/words.md` name every word the README does not, and each README points to its list.
-- [ ] `dotnet run check.cs` fails when a word of any ontology is named in neither file.
+- [x] `Ontologies/adventureworks/words.md` and `Ontologies/wideworldimporters/words.md` name every word the README does not, and each README points to its list.
+- [x] `dotnet run check.cs` fails when a word of any ontology is named in neither file.
 
 ## Notes
 
@@ -29,3 +29,4 @@ The READMEs of AdventureWorks and Wide World Importers name only the main words:
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: efb3494a f6ebeef5.
+- 2027-01-01: Doing -> Done. Done; the check passed on GitHub (run 53126189748).

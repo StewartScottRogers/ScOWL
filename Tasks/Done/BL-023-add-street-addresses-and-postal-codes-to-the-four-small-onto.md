@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [[Ontologies/chinook, Ontologies/northwind, Ontologies/sakila, Ontologies/contoso]]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-023: Add street addresses and postal codes to the four small ontologies
 
@@ -20,8 +20,8 @@ Chinook, Northwind, Sakila and Contoso can be asked for street addresses and pos
 
 ## Acceptance criteria
 
-- [ ] Each of the four has words for street and postal code, and a question that uses them, answered with plain SQL.
-- [ ] The `check` workflow passes on every database these ontologies list.
+- [x] Each of the four has words for street and postal code, and a question that uses them, answered with plain SQL.
+- [x] The `check` workflow passes on every database these ontologies list.
 
 ## Notes
 
@@ -29,3 +29,4 @@ Chinook, Northwind, Sakila and Contoso can be asked for street addresses and pos
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: f83e45f6 0daf045f.
+- 2027-01-01: Doing -> Done. Done; the check passed on GitHub (run 53126622722).
