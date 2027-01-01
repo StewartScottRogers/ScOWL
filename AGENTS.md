@@ -28,6 +28,8 @@ To ask a question:
 
 3. Run `./scowl-nest down <id>`.
 
+Without a ScOWL checkout, install the published tool with `dotnet tool install --global ScOWLy.ScOWL --prerelease`, and write `scowl` in place of `dotnet run --project Hosts/ScOWL/ScOWL.Console --`, with the paths to this repository as they are from where you stand.
+
 ## What does not belong here
 
 | Thing | Where it goes |
