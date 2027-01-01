@@ -1,9 +1,9 @@
 ---
 title: A question inside a question, and FILTER EXISTS, do not work
-status: proposed
+status: accepted
 area: SPARQL
 severity: High
-tasks:
+tasks: BL-052, BL-053
 ---
 
 | Asked | ScOWL says |

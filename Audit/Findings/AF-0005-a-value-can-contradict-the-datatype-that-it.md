@@ -1,9 +1,9 @@
 ---
 title: A value can contradict the datatype that it is answered with
-status: proposed
+status: accepted
 area: code
 severity: Medium
-tasks:
+tasks: BL-055
 ---
 
 ScOWL puts the `rr:datatype` of the ontology file on whatever the column holds. From SQLite, with `--format json`:

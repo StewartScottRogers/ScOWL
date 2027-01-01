@@ -1,9 +1,9 @@
 ---
 title: A question that is too large for SQLite fails after the answer has begun
-status: proposed
+status: accepted
 area: code
 severity: Low
-tasks:
+tasks: BL-050
 ---
 
 Ask with 1,000 conditions in one `FILTER`, such as `?y=0||?y=1||…`, or 1,000 values in `IN`.

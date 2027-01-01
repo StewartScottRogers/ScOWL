@@ -1,9 +1,9 @@
 ---
 title: Equivalent and inverse classes and properties are not understood
-status: proposed
+status: accepted
 area: OWL
 severity: High
-tasks:
+tasks: BL-051
 ---
 
 Add a line to `Audit/Trial/trial.ttl`, and ask for `?i a e:Q` or `?i e:q ?x`:
