@@ -45,7 +45,7 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 
 ## Releases and pages
 
-- The version is `<Version>` in `Directory.Build.props`. A tag `v<version>` makes `release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks.
+- The version is `<Version>` in `Directory.Build.props`. A tag `v<version>` makes `release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks. A pull request skips the macOS jobs of `release.yml` (Stewart, 2027-01-01), so before a tag, run it by hand (`gh workflow run release.yml`) and see it pass.
 - `gource.yml` makes the history video, the coverage report and the board page, and puts them on the `gource` branch, which GitHub Pages serves. Do not edit that branch.
 - `weekly.yml` publishes the server images that it verified (decision 25).
 - SQL Server and Oracle images are never public; Stewart keeps private copies in `ghcr.io/stewartscottrogers/scowl-nest-private`, pushed by hand and listed in README.md. Wherever images are listed or described, say so and link `Docs/BuildYourOwn.md` (decision 27). After changing those instructions or the build, test them again.
