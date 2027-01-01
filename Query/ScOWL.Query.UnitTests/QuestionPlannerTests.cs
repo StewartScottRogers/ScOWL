@@ -40,6 +40,78 @@ public sealed class QuestionPlannerTests
     }
 
     [TestMethod]
+    [DataRow("ex:Q owl:equivalentClass ex:Person .", "SELECT ?i { ?i a ex:Q }", "Person")]
+    [DataRow("ex:Person owl:equivalentClass ex:Q .", "SELECT ?i { ?i a ex:Q }", "Person")]
+    [DataRow("ex:Q owl:equivalentClass ex:R . ex:R owl:equivalentClass ex:Person . ex:Person owl:equivalentClass ex:Q .", "SELECT ?i { ?i a ex:Q }", "Person")]
+    [DataRow("ex:q owl:equivalentProperty ex:size .", "SELECT ?x { ?i ex:q ?x }", "Store")]
+    [DataRow("ex:size owl:equivalentProperty ex:q .", "SELECT ?x { ?i ex:q ?x }", "Store")]
+    [DataRow("ex:size rdfs:domain ex:Q .", "SELECT ?i { ?i a ex:Q }", "Store")]
+    [DataRow("ex:slogan rdfs:domain ex:Q .", "SELECT ?i { ?i a ex:Q }", "Setting")]
+    public void Plan_WordThatOnlyTheOntologyKnows_AsksTheTable(string meaning, string query, string table)
+    {
+        QuestionPlan plan = Plan(query, CreatePlanner(meaning + Tables));
+
+        Assert.AreEqual(table, plan.Query!.Blocks.Single().Tables.Single().Table.Name);
+    }
+
+    [TestMethod]
+    [DataRow("ex:owner rdfs:domain ex:Q .")]
+    [DataRow("ex:owner rdfs:range ex:Q .")]
+    [DataRow("ex:owner rdfs:subPropertyOf ex:linked . ex:linked rdfs:range ex:R . ex:R rdfs:subClassOf ex:Q .")]
+    [DataRow("ex:q owl:inverseOf ex:owner . ex:q rdfs:domain ex:Q .")]
+    [DataRow("ex:owner owl:inverseOf ex:q . ex:q rdfs:range ex:Q .")]
+    public void Plan_DomainOrRangeOfALink_FindsThingsInTheLinkedTables(string meaning)
+    {
+        SelectBlock block = Plan("SELECT ?i { ?i a ex:Q }", CreatePlanner(meaning + Tables)).Query!.Blocks.Single();
+
+        // Only a row of a store that has an owner makes either of the two a Q.
+        CollectionAssert.AreEqual(new[] { "Store", "Person" }, block.Tables.Select(use => use.Table.Name).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("ex:q owl:inverseOf ex:owner .")]
+    [DataRow("ex:owner owl:inverseOf ex:q .")]
+    [DataRow("ex:r owl:inverseOf ex:owner . ex:q owl:equivalentProperty ex:r .")]
+    [DataRow("ex:r rdfs:subPropertyOf ex:q . ex:r owl:inverseOf ex:owner .")]
+    public void Plan_InverseProperty_ReadsTheLinkBackwards(string meaning)
+    {
+        QuestionPlanner planner = CreatePlanner(meaning + Tables);
+
+        QuestionPlan inverse = Plan("SELECT ?i ?x { ?i ex:q ?x }", planner);
+        QuestionPlan direct = Plan("SELECT ?i ?x { ?x ex:owner ?i }", planner);
+
+        CollectionAssert.AreEqual(
+            direct.Variables.Select(answer => answer.Sources.Single().Shape).ToArray(),
+            inverse.Variables.Select(answer => answer.Sources.Single().Shape).ToArray());
+    }
+
+    [TestMethod]
+    public void Plan_InverseOfAnInverse_ReadsTheLinkForwards()
+    {
+        QuestionPlanner planner = CreatePlanner("ex:r owl:inverseOf ex:owner . ex:q owl:inverseOf ex:r ." + Tables);
+
+        Assert.AreEqual(
+            Plan("SELECT ?x { ?i ex:owner ?x }", planner).Variables.Single().Sources.Single().Shape,
+            Plan("SELECT ?x { ?i ex:q ?x }", planner).Variables.Single().Sources.Single().Shape);
+    }
+
+    [TestMethod]
+    [DataRow("ex:q owl:inverseOf ex:size .", "SELECT ?i { ?i ex:q ?x }")]
+    [DataRow("ex:size rdfs:range ex:Q .", "SELECT ?i { ?i a ex:Q }")]
+    [DataRow("ex:Q owl:equivalentClass owl:Thing . ex:R owl:equivalentClass owl:Thing . ex:Person rdfs:subClassOf ex:R .", "SELECT ?i { ?i a ex:Q }")]
+    public void Plan_StatementThatNoTableCanMake_IsRefused(string meaning, string query) =>
+        Assert.Contains("link no table to", Assert.ThrowsExactly<QuestionException>(() => Plan(query, CreatePlanner(meaning + Tables))).Message);
+
+    [TestMethod]
+    public void Plan_DomainOfAClassThatTheTableHasAlready_AddsNoTable()
+    {
+        QuestionPlan plan = Plan("SELECT ?i { ?i a ex:Person }", CreatePlanner("ex:note rdfs:domain ex:Person . ex:owner rdfs:range ex:Person ." + Tables));
+
+        // The note of a store makes the store a person too. The owner of a store is joined to a person, who answers already.
+        CollectionAssert.AreEquivalent(new[] { "Person", "Store" }, plan.Query!.Blocks.Select(block => block.Tables.Single().Table.Name).ToArray());
+    }
+
+    [TestMethod]
     public void Plan_Join_ComparesTheLinkedColumns()
     {
         SelectBlock block = Plan("SELECT ?s { ?s ex:owner ?o }").Query!.Blocks.Single();

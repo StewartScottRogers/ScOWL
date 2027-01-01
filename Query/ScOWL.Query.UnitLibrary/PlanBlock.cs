@@ -84,9 +84,9 @@ internal sealed class PlanBlock
 
     internal TableName TableOf(ColumnReference column) => _tables.First(use => use.Alias == column.Alias).Table;
 
-    /// <summary>Makes a row of a table describe a subject and, when there is one, the value of a property.</summary>
+    /// <summary>Makes a row of a table say what a pattern asks.</summary>
     /// <param name="mapping">Every link to the tables.</param>
-    /// <param name="candidate">The table and the value.</param>
+    /// <param name="candidate">The table, and how its row says it.</param>
     /// <param name="others">What other blocks use for the same pattern. A statement that one of them makes too is left to it.</param>
     /// <param name="pattern">The pattern.</param>
     internal PlanBlock? With(DatabaseMapping mapping, Candidate candidate, IReadOnlyList<Candidate> others, Pattern pattern)
@@ -127,11 +127,33 @@ internal sealed class PlanBlock
 
     private static bool IsFixed(BoundTerm? term) => term?.Shape is FixedShape;
 
-    private (BoundTerm Subject, BoundTerm? Value) AddRow(DatabaseMapping mapping, Candidate candidate)
+    // Gives the subject of the row's statement and, unless the pattern asks for a class, its object. A part of the row
+    // that is in neither must still be there, or the row does not make the statement.
+    private (BoundTerm Subject, BoundTerm? Object) AddRow(DatabaseMapping mapping, Candidate candidate)
     {
         string row = AddTable(candidate.Map.Table);
-        BoundTerm subject = IriOf(candidate.Map.Subject, row);
-        return (subject, candidate.Value is null ? null : ReadValue(mapping, candidate.Value, row) with { KnownDatatype = candidate.KnownDatatype });
+        BoundTerm thing = IriOf(candidate.Map.Subject, row);
+        if (candidate.Value is null)
+        {
+            return (thing, null);
+        }
+
+        BoundTerm value = ReadValue(mapping, candidate.Value, row) with { KnownDatatype = candidate.KnownDatatype };
+        switch (candidate.Role)
+        {
+            case CandidateRole.Property:
+                return (thing, value);
+            case CandidateRole.Inverse:
+                return (value, thing);
+            case CandidateRole.ClassOfThing:
+                AddHasValues(value);
+                return (thing, null);
+            case CandidateRole.ClassOfValue:
+                AddHasValues(thing);
+                return (value, null);
+            default:
+                throw new NotSupportedException($"Unknown role {candidate.Role}.");
+        }
     }
 
     /// <summary>Gives variables the values of one row of a list. A variable that has a value already must have the same one.</summary>

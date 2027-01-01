@@ -14,14 +14,14 @@ public sealed class UnusedStatementFinder(OntologyGraph graph, OntologyModel ont
 {
     private static readonly (string Predicate, string Kind)[] KindsByPredicate =
     [
-        (Vocabulary.OwlEquivalentClass, "equivalent classes (owl:equivalentClass)"),
+        (Vocabulary.OwlEquivalentClass, "equivalence with anything but a named class (owl:equivalentClass)"),
         (Vocabulary.OwlOnProperty, "restrictions (owl:Restriction)"),
         (Vocabulary.OwlUnionOf, "unions of classes (owl:unionOf)"),
         (Vocabulary.OwlDisjointUnionOf, "divided classes (owl:disjointUnionOf)"),
         (Vocabulary.OwlIntersectionOf, "intersections of classes (owl:intersectionOf)"),
         (Vocabulary.OwlOneOf, "lists of the members of a class (owl:oneOf)"),
-        (Vocabulary.OwlEquivalentProperty, "equivalent properties (owl:equivalentProperty)"),
-        (Vocabulary.OwlInverseOf, "inverse properties (owl:inverseOf)"),
+        (Vocabulary.OwlEquivalentProperty, "equivalence with anything but a named property (owl:equivalentProperty)"),
+        (Vocabulary.OwlInverseOf, "inverses, except between named properties whose values are things (owl:inverseOf)"),
         (Vocabulary.OwlPropertyChainAxiom, "chains of properties (owl:propertyChainAxiom)"),
         (Vocabulary.OwlHasKey, "keys of classes (owl:hasKey)"),
         (Vocabulary.OwlSameAs, "two IRIs for one thing (owl:sameAs)"),
@@ -51,10 +51,8 @@ public sealed class UnusedStatementFinder(OntologyGraph graph, OntologyModel ont
     {
         IEnumerable<(string Kind, IEnumerable<SourcedTriple> Statements)> kinds =
         [
-            .. KindsByPredicate.Select(item => (item.Kind, graph.With(item.Predicate).Where(sourced => !IsDatatype(sourced.Triple.Subject)))),
+            .. KindsByPredicate.Select(item => (item.Kind, graph.With(item.Predicate).Where(sourced => !IsDatatype(sourced.Triple.Subject) && !IsUsed(sourced.Triple)))),
             .. KindsByType.Select(item => (item.Kind, ThingsOfType(item.Type))),
-            ("the class that rdfs:domain gives to things", UnusedDomains()),
-            ("the class that rdfs:range gives to values", UnusedRanges()),
             ("facts about single things that are in the ontology files and not in the database", Facts()),
             ("the files that owl:imports names and that were not given with --ontology", MissingImports()),
         ];
@@ -73,35 +71,21 @@ public sealed class UnusedStatementFinder(OntologyGraph graph, OntologyModel ont
     private bool IsOfType(RdfTerm subject, string type) =>
         graph.About(subject, Vocabulary.RdfType).Any(sourced => sourced.Triple.Object is Iri iri && iri.Value == type);
 
-    private IEnumerable<SourcedTriple> UnusedDomains() => mapping.Tables
-        .SelectMany(table => table.Properties.SelectMany(link => ClassesFrom(Vocabulary.RdfsDomain, link.Property, table.Subject)))
-        .Distinct();
-
-    private IEnumerable<SourcedTriple> UnusedRanges() => mapping.Tables
-        .SelectMany(table => table.Properties)
-        .SelectMany(link => TemplateOf(link.Value) is IriTemplate values ? ClassesFrom(Vocabulary.RdfsRange, link.Property, values) : [])
-        .Distinct();
-
-    // The statements that put these things in a class in which no table puts them.
-    private IEnumerable<SourcedTriple> ClassesFrom(string predicate, string property, IriTemplate things)
+    // An inverse says nothing about a value that is a text, because a text can have no property.
+    private bool IsUsed(Triple triple) => triple.Predicate.Value switch
     {
-        HashSet<string> known = mapping.Tables
-            .Where(table => table.Subject.HasSameShapeAs(things))
-            .SelectMany(table => table.Classes)
-            .SelectMany(ontology.ClassAndParentsOf)
-            .ToHashSet();
-        return ontology.PropertyAndParentsOf(property)
-            .SelectMany(item => graph.About(new Iri(item), predicate))
-            .Where(sourced => sourced.Triple.Object is Iri iri && !IsOwn(iri.Value) && !known.Contains(iri.Value));
-    }
-
-    private IriTemplate? TemplateOf(ValueMap value) => value switch
-    {
-        TemplateValue template => template.Template,
-        LinkValue link => mapping.Find(link.ParentId).Subject,
-        ConstantValue { Term: Iri iri } => IriTemplate.Always(iri.Value),
-        _ => null,
+        Vocabulary.OwlEquivalentClass or Vocabulary.OwlEquivalentProperty => ontology.Uses(triple),
+        Vocabulary.OwlInverseOf => ontology.Uses(triple) && !HasTexts(triple.Subject) && !HasTexts(triple.Object),
+        _ => false,
     };
+
+    private bool HasTexts(RdfTerm property)
+    {
+        HashSet<string> kinds = [.. ontology.PropertyAndKindsOf(((Iri)property).Value)];
+        return mapping.Tables
+            .SelectMany(table => table.Properties)
+            .Any(link => kinds.Contains(link.Property) && link.Value is ColumnValue or ConstantValue { Term: Literal });
+    }
 
     private IEnumerable<SourcedTriple> Facts()
     {
