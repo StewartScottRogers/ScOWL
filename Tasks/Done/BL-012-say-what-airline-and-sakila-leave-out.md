@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Datasets, AGENTS.md]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-012: Say what airline and Sakila leave out
 
@@ -21,9 +21,9 @@ ScOWL-Wisdom reported both on 2027-01-01, through ScOWLy. The PostgreSQL dump de
 
 ## Acceptance criteria
 
-- [ ] `Datasets/airline/dataset.json` names the three views in the `differences` of the seven other engines.
-- [ ] `Datasets/sakila/dataset.json` names the blank address columns.
-- [ ] The unit tests pass.
+- [x] `Datasets/airline/dataset.json` names the three views in the `differences` of the seven other engines.
+- [x] `Datasets/sakila/dataset.json` names the blank address columns.
+- [x] The unit tests pass.
 
 ## Notes
 
@@ -31,3 +31,4 @@ ScOWL-Wisdom reported both on 2027-01-01, through ScOWLy. The PostgreSQL dump de
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: e2abdb40 3c5a6507 792bfc66.
+- 2027-01-01: Doing -> Done. describe says the airline views are PostgreSQL only and that Sakila's address columns are blank

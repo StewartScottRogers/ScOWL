@@ -1,5 +1,5 @@
 {
-  "about": "Sakila, a DVD rental shop from the MySQL team: films, actors, stores, customers, rentals and payments. All people are made up. This port has no accented letters, and its staff pictures, film_text and the link from a store to its manager are left out.",
+  "about": "Sakila, a DVD rental shop from the MySQL team: films, actors, stores, customers, rentals and payments. All people are made up. This port has no accented letters, and its staff pictures, film_text and the link from a store to its manager are left out. In address, district and phone hold one space in every row, and address2 is always NULL.",
   "tests": "A well-known schema that is the same in every engine: link tables with two-column keys, two links to one table, and tables of more than ten thousand rows.",
   "licence": "BSD-2-Clause, jOOQ port of the MySQL sample (github.com/jOOQ/sakila)",
   "download": {
