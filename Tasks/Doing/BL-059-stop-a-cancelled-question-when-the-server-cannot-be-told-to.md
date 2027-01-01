@@ -28,3 +28,4 @@ Audit finding AF-0011.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 2ff26de5 c5454d8c.
