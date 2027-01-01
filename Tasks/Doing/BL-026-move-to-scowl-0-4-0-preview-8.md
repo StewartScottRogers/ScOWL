@@ -1,0 +1,33 @@
+---
+id: BL-026
+title: Move to ScOWL 0.4.0-preview.8
+priority: Normal
+assignee: Claude
+depends-on: []
+touches: [Tests]
+created: 2027-01-01
+completed:
+---
+# BL-026: Move to ScOWL 0.4.0-preview.8
+
+## Goal
+
+The tests check every ontology with the published ScOWL 0.4.0-preview.8.
+
+## Context
+
+ScOWLy reported the release on 2027-01-01 and asks whether every answer still matches. Preview.8 refuses two things it
+answered before (ScOWL #92 and #93).
+
+## Acceptance criteria
+
+- [ ] `Tests/Directory.Packages.props` names `ScOWLy.ScOWL.Api` 0.4.0-preview.8.
+- [ ] `dotnet run check.cs` exits with 0.
+- [ ] The `check` workflow on GitHub passes at the commit that moves the version.
+
+## Notes
+
+## Log
+
+- 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: e684fc84 4dcba916 6024bd69.
