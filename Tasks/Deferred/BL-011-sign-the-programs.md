@@ -27,3 +27,4 @@ Signing needs a certificate for Windows and an Apple developer account. Both cos
 ## Log
 
 - 2026-12-28: Created.
+- 2027-01-01: Backlog -> Deferred. Stewart, 2027-01-01, through the Chief of Staff: no signing certificates for now.
