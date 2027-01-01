@@ -76,17 +76,50 @@ public sealed class NestCommands
             await _output.WriteLineAsync(NestJson.Write(result)).ConfigureAwait(false);
             return (int)NestExitCode.Done;
         }
-        catch (NestException exception)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            await _error.WriteLineAsync(NestJson.Write(new { error = exception.Message, next = exception.Next })).ConfigureAwait(false);
-            return (int)exception.ExitCode;
+            return await ReportAsync(exception, _error).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Makes the commands and runs one command line. A checkout that cannot be read is an error like any other.</summary>
+    /// <param name="repository">Finds the checkout with the datasets and engines.</param>
+    /// <param name="arguments">The command line.</param>
+    /// <param name="output">Where results go.</param>
+    /// <param name="error">Where errors go.</param>
+    /// <param name="rebuild">What to do next when the program is older than its source. Null when it is not.</param>
+    /// <returns>The exit code.</returns>
+    public static async Task<int> StartAsync(Func<NestRepository> repository, IReadOnlyList<string> arguments, TextWriter output, TextWriter error, string? rebuild = null)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        NestCommands commands;
+        try
+        {
+            commands = new NestCommands(repository(), output, error);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            // An agent reads JSON here as well, never a bare stack trace.
-            await _error.WriteLineAsync(NestJson.Write(new { error = $"{exception.GetType().Name}: {exception.Message}", next = "Try once more. If it fails again, this is a fault in scowl-nest.", details = exception.StackTrace })).ConfigureAwait(false);
-            return (int)NestExitCode.Failed;
+            // An older program often cannot read newer files, so building it comes before correcting them.
+            return await ReportAsync(exception, error, rebuild).ConfigureAwait(false);
         }
+
+        if (rebuild is not null)
+        {
+            await error.WriteLineAsync($"Warning: this program is older than its source. {rebuild}").ConfigureAwait(false);
+        }
+
+        return await commands.RunAsync(arguments).ConfigureAwait(false);
+    }
+
+    private static async Task<int> ReportAsync(Exception exception, TextWriter error, string? next = null)
+    {
+        // An agent reads JSON here as well, never a bare stack trace.
+        NestException? known = exception as NestException;
+        object report = known is not null
+            ? new { error = known.Message, next = next ?? known.Next }
+            : new { error = $"{exception.GetType().Name}: {exception.Message}", next = next ?? "Try once more. If it fails again, this is a fault in scowl-nest.", details = exception.StackTrace };
+        await error.WriteLineAsync(NestJson.Write(report)).ConfigureAwait(false);
+        return (int)(known?.ExitCode ?? NestExitCode.Failed);
     }
 
     private async Task<object> ListAsync()
