@@ -21,9 +21,9 @@ Stewart agreed on 2026-12-31. GitHub has few Macs for all the repositories, and 
 ## Acceptance criteria
 
 - [ ] A pull request that changes only files in `Tasks/`, or Markdown files that no test or package reads, skips the macOS job and can be merged.
-- [ ] A pull request that changes anything else runs the macOS job, and so does every push to `master` that changes anything else.
-- [ ] When it cannot be told what changed, the macOS job runs.
-- [ ] The other two jobs run for every pull request, as before.
+- [x] A pull request that changes anything else runs the macOS job, and so does every push to `master` that changes anything else.
+- [x] When it cannot be told what changed, the macOS job runs.
+- [x] The other two jobs run for every pull request, as before.
 
 ## Notes
 
