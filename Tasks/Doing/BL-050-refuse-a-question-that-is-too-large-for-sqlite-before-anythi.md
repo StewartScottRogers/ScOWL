@@ -29,3 +29,4 @@ Audit finding AF-0008.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 6876524f 52431572 c22491b5.
