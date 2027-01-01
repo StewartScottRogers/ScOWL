@@ -16,6 +16,7 @@
     <File Path="Tests/Directory.Build.props" />
     <File Path="Tests/Directory.Packages.props" />
     <File Path="Tests/images.txt" />
+    <Project Path="Tests/AdventureWorks.Postgres/AdventureWorks.Postgres.csproj" />
     <Project Path="Tests/AdventureWorks.SqlServer/AdventureWorks.SqlServer.csproj" />
     <Project Path="Tests/Airline.Postgres/Airline.Postgres.csproj" />
     <Project Path="Tests/Chinook.DuckDb/Chinook.DuckDb.csproj" />
@@ -51,6 +52,7 @@
     <Project Path="Tests/Sakila.Postgres/Sakila.Postgres.csproj" />
     <Project Path="Tests/Sakila.SqlServer/Sakila.SqlServer.csproj" />
     <Project Path="Tests/Sakila.Sqlite/Sakila.Sqlite.csproj" />
+    <Project Path="Tests/WideWorldImporters.Postgres/WideWorldImporters.Postgres.csproj" />
     <Project Path="Tests/WideWorldImporters.SqlServer/WideWorldImporters.SqlServer.csproj" />
   </Folder>
   <Project Path=".claude/Claude.shproj" />

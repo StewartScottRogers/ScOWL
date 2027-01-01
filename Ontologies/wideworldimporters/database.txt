@@ -1,1 +1,2 @@
+postgres/wideworldimporters
 sqlserver/wideworldimporters

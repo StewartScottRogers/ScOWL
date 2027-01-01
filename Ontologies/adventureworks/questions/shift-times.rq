@@ -1,5 +1,6 @@
 # When does each shift begin and end?
+# Each database writes a time with its own number of digits, so only hours, minutes and seconds are kept.
 PREFIX aw: <http://example.com/adventureworks/>
-SELECT ?shift ?start ?end WHERE {
-  ?s aw:shift ?shift ; aw:startTime ?start ; aw:endTime ?end
+SELECT ?shift (SUBSTR(STR(?from), 1, 8) AS ?start) (SUBSTR(STR(?to), 1, 8) AS ?end) WHERE {
+  ?s aw:shift ?shift ; aw:startTime ?from ; aw:endTime ?to
 } ORDER BY ?start

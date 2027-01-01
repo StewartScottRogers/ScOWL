@@ -131,8 +131,8 @@ internal static class Container
         string name = pair.Ontology switch
         {
             "airline" => "demo",
-            "adventureworks" => "AdventureWorks2022",
-            "wideworldimporters" => "WideWorldImporters",
+            "adventureworks" when pair.Engine == "sqlserver" => "AdventureWorks2022",
+            "wideworldimporters" when pair.Engine == "sqlserver" => "WideWorldImporters",
             _ => pair.Ontology,
         };
         return pair.Engine == "firebird" ? $"/nest-data/{name}.fdb" : name;

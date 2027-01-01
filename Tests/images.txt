@@ -25,3 +25,5 @@ ghcr.io/stewartscottrogers/scowl-nest-private:oracle-chinook-f404f3c0acba
 ghcr.io/stewartscottrogers/scowl-nest-private:oracle-northwind-0445e56e641d
 ghcr.io/stewartscottrogers/scowl-nest-private:oracle-sakila-afd3c28aa835
 ghcr.io/stewartscottrogers/scowl-nest-private:oracle-contoso-69d9e26a35f7
+ghcr.io/stewartscottrogers/scowl-nest:postgres-adventureworks-b35df9852bc7
+ghcr.io/stewartscottrogers/scowl-nest:postgres-wideworldimporters-84c5365e1879
