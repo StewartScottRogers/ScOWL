@@ -18,7 +18,7 @@ public static class QuestionReview
     private static IEnumerable<string> FindMisspelled(Question question)
     {
         string[] mentions = [.. Mentions(question)];
-        string[] names = [.. mentions.Concat(question.Variables).Distinct()];
+        string[] names = [.. mentions.Concat(question.Variables).Where(OwnNames.IsWritten).Distinct()];
         HashSet<string> withValues = [.. VariablesWithValues(question.Where)];
         foreach (string name in mentions.CountBy(name => name).Where(mention => mention.Value == 1).Select(mention => mention.Key).Except(question.Variables))
         {
@@ -103,7 +103,7 @@ public static class QuestionReview
         string[] visible = [.. outside.Concat(group.Variables()).Distinct()];
         foreach ((Group tested, bool isNegated) in group.TestedGroups())
         {
-            string[] inside = [.. Mentions(tested).Distinct()];
+            string[] inside = [.. Mentions(tested).Where(OwnNames.IsWritten).Distinct()];
             if (inside.Length > 0 && !visible.Intersect(inside).Any())
             {
                 string word = isNegated ? "NOT EXISTS" : "EXISTS";
@@ -117,7 +117,11 @@ public static class QuestionReview
         }
     }
 
-    private static string Join(IReadOnlyList<string> names) => names.Count == 0 ? "none" : string.Join(", ", names.Select(name => $"?{name}"));
+    private static string Join(IReadOnlyList<string> names)
+    {
+        string[] written = [.. names.Where(OwnNames.IsWritten)];
+        return written.Length == 0 ? "none" : string.Join(", ", written.Select(name => $"?{name}"));
+    }
 
     private static IEnumerable<Group> GroupsIn(Group group) => group.Elements
         .SelectMany(element => element switch
