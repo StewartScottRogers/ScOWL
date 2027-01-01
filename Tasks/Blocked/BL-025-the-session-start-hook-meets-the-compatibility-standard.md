@@ -35,6 +35,9 @@ that inject faults. Holding back host updates in the start script is built once 
 
 ## Notes
 
+- The shared switch is the file `%LOCALAPPDATA%\darkfactory\tools-off`, or `~/.local/share/darkfactory/tools-off`
+  without `LOCALAPPDATA` (point 3 of the standard; Chief of Staff, 2027-01-01).
+
 ## Log
 
 - 2027-01-01: Created.
