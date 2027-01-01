@@ -31,3 +31,4 @@ The likely cause, not yet measured: `Serve` runs the fake server with `Task.Run`
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: d87f92a6 caf98a4a 3deaff72.
