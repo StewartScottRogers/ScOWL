@@ -25,7 +25,16 @@ public sealed class MySqlConnectionTests
         try
         {
             using MySqlConnection connection = MySqlConnection.Open(MySqlProvider.ReadSettings(information), isMariaDb, isReadOnly: true);
-            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(1));
+            using CancellationTokenSource cancellation = new();
+
+            // A thread of its own. A timer waits for the shared pool, which other tests can fill for many seconds.
+            Thread canceller = new(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1));
+                cancellation.Cancel();
+            })
+            { IsBackground = true };
+            canceller.Start();
             Stopwatch time = Stopwatch.StartNew();
 
             _ = Assert.ThrowsExactly<OperationCanceledException>(() => connection.Query("SELECT 1", [], cancellation.Token).ToArray());

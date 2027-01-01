@@ -193,7 +193,16 @@ public sealed class PostgreSqlConnectionTests
         try
         {
             using PostgreSqlConnection connection = Open(((IPEndPoint)listener.LocalEndpoint).Port, mode);
-            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(1));
+            using CancellationTokenSource cancellation = new();
+
+            // A thread of its own. A timer waits for the shared pool, which other tests can fill for many seconds.
+            Thread canceller = new(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1));
+                cancellation.Cancel();
+            })
+            { IsBackground = true };
+            canceller.Start();
             Stopwatch time = Stopwatch.StartNew();
 
             _ = Assert.ThrowsExactly<OperationCanceledException>(() => connection.Query("SELECT", [], cancellation.Token).ToArray());
