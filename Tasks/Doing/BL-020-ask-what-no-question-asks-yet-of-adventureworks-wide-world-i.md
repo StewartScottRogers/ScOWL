@@ -12,18 +12,20 @@ completed:
 
 ## Goal
 
-<!-- One sentence: what is true once this task is done. -->
+Checked questions cover exchange rates and tax in AdventureWorks, transactions in Wide World Importers and delays in airline.
 
 ## Context
 
-<!-- Why it matters, and where to start. -->
+The gap pass of 2027-01-01 found that no question asks about these.
 
 ## Acceptance criteria
 
-- [ ] <!-- Something another person can check in the repository without asking a question. -->
+- [ ] Each of the four subjects has at least one question whose answer was worked out with plain SQL.
+- [ ] The `check` workflow passes on every database these ontologies list.
 
 ## Notes
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: db2d6efa 0daf045f.
