@@ -26,6 +26,8 @@ The main things:
 | `aw:PhoneEntry` | One phone number with its type | `aw:phoneOf`, `aw:phoneNumber`, `aw:phoneType` |
 | `aw:AddressUse` | An address used for one purpose | `aw:addressOf`, `aw:usedAddress`, `aw:addressType` |
 
+[Every class and property](words.md) is listed on its own page.
+
 ## What surprises people
 
 - **Parties have `aw:name`, everything else has `aw:thingName`.** A person's `aw:name` is only the last name, and many people share one.

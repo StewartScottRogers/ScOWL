@@ -7,7 +7,7 @@
 3. In `ontology/`, say what things mean in one or more files, and where they are in the database in `tables.ttl`. Only `tables.ttl` names tables and columns. Give every class and property a label, and a comment where the label can be misread.
 4. In `questions/`, write one `.rq` file for each question, starting with a comment that asks it in plain words. Every question has an `ORDER BY` that leaves no ties, so its answer is always the same.
 5. Work out each answer with plain SQL on the database. Add a test project for each database (below), and run it: the test prints ScOWL's answer when there is no `.csv` yet. Save it as `<question>.csv` only when the two agree. If they do not, find out which is wrong.
-6. Write `README.md`: what is covered, the words, what surprises people. Keep it under a page.
+6. Write `README.md`: what is covered, the words, what surprises people. Keep it under a page. Name every class and property there; where that does not fit, list the rest in `words.md` and link it. `check.cs` holds you to it.
 7. Add it to the table in the top `README.md`, and run `dotnet run check.cs`.
 
 ## A test project

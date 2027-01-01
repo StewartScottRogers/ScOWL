@@ -19,6 +19,8 @@ Microsoft's sample wholesaler. The ontology covers 30 of its 48 tables. The word
 | `wwi:PurchaseOrder` | What is bought | `wwi:orderedFrom`: a supplier. `wwi:orderDate` |
 | `wwi:StockMovement` | Goods in or out | `wwi:item`, `wwi:quantity`, `wwi:movedAt`, `wwi:transactionType` |
 
+[Every class and property](words.md) is listed on its own page.
+
 ## What surprises people
 
 - **Everything is called `wwi:name`.** Say which you mean, with a class.

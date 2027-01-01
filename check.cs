@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 
 const string Purpose = "**Purpose: ScOWL-Wisdom says what the well-known databases in Nest mean, as ontology text files, and tests them on those databases. It holds no data.**";
 const int LargestFile = 1024 * 1024;
@@ -65,6 +66,7 @@ void CheckRules()
             }
         }
 
+        CheckWords(name, folder);
         string[] questions = Questions(name);
         Require(questions.Length > 0, $"{name}: questions/ has no .rq file.");
         foreach (string question in questions)
@@ -74,6 +76,22 @@ void CheckRules()
     }
 
     Console.WriteLine("rules  checked");
+}
+
+// An agent reads the README, not every .ttl file, so a word that is named in neither place is not found.
+void CheckWords(string name, string folder)
+{
+    string[] pages = [Path.Combine(folder, "README.md"), Path.Combine(folder, "words.md")];
+    string named = string.Join('\n', pages.Where(File.Exists).Select(File.ReadAllText));
+    string ontology = Path.Combine(folder, "ontology");
+    foreach (string file in Directory.Exists(ontology) ? Directory.GetFiles(ontology, "*.ttl") : [])
+    {
+        foreach (Match word in Regex.Matches(File.ReadAllText(file), @"^([a-z]+:\w+)\s+a\s+(?:owl|rdfs):", RegexOptions.Multiline))
+        {
+            string term = word.Groups[1].Value;
+            Require(Regex.IsMatch(named, $@"`[^`\n]*{Regex.Escape(term)}(?!\w)"), $"{name}: {term} is named in neither README.md nor words.md.");
+        }
+    }
 }
 
 string[] Questions(string name)

@@ -11,6 +11,7 @@ Each folder in `Ontologies/` is about one database and has the name of its datas
 | In `Ontologies/<name>/` | What it is |
 |---|---|
 | `README.md` | Read this first: what the ontology covers, its words, and what surprises people |
+| `words.md` | In the large ones: every class and property, on one page |
 | `ontology/*.ttl` | The ontology. Give this folder to ScOWL as `--ontology` |
 | `questions/*.rq` and `*.csv` | Questions in SPARQL, each with its checked answer. Copy one to start your own |
 | `database.txt` | The databases in ScOWL-Nest that it is about, one on each line |
