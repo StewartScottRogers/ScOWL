@@ -25,6 +25,14 @@ internal sealed class TestDatabase
         "INSERT INTO Link VALUES (0, 'x', 0, '2025-01-02 03:04:05.25'), (9007199254740993, '7b', 1.5, '2025-01-02 03:04:06')",
     ];
 
+    // Another database on the same server. One of its tables has the name of one in the first.
+    private static readonly string[] OtherStatements =
+    [
+        "CREATE TABLE `ScOWL Thing` (Id int PRIMARY KEY, Extra varchar(10))",
+        "CREATE TABLE Elsewhere (Id int PRIMARY KEY, Code varchar(10), IsSet boolean)",
+        "INSERT INTO Elsewhere VALUES (1, 'A', true), (2, '7b', false)",
+    ];
+
     private readonly string _variable;
     private readonly bool _isMariaDb;
     private readonly string _binaryCollation;
@@ -49,6 +57,9 @@ internal sealed class TestDatabase
     /// <summary>Gets what is needed to connect to the database for random questions.</summary>
     internal string ConnectionInformationForRandomQuestions => ConnectTo($"{_name}_random");
 
+    /// <summary>Gets the name of a database that the connection does not name.</summary>
+    internal string OtherName => $"{_name}_other";
+
     internal MySqlConnection Open(bool isReadOnly = true) => Open(ConnectionInformation, isReadOnly);
 
     // SPARQL compares and sorts texts by the code of their letters. These servers do so only in a database that asks for it.
@@ -62,8 +73,10 @@ internal sealed class TestDatabase
         Execute(
             ConnectTo("mysql"),
             $"CREATE DATABASE {_name} CHARACTER SET utf8mb4",
+            $"CREATE DATABASE {OtherName} CHARACTER SET utf8mb4",
             $"CREATE DATABASE {_name}_random CHARACTER SET utf8mb4 COLLATE {_binaryCollation}");
         Execute(ConnectionInformation, Statements);
+        Execute(ConnectTo(OtherName), OtherStatements);
         Execute(ConnectionInformationForRandomQuestions, [.. RandomQuestionTests.TableStatements]);
     }
 
@@ -71,7 +84,7 @@ internal sealed class TestDatabase
     {
         if (_server is not null)
         {
-            Execute(ConnectTo("mysql"), $"DROP DATABASE {_name}", $"DROP DATABASE {_name}_random");
+            Execute(ConnectTo("mysql"), $"DROP DATABASE {_name}", $"DROP DATABASE {OtherName}", $"DROP DATABASE {_name}_random");
         }
     }
 
