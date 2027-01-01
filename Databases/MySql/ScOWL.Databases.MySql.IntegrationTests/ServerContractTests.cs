@@ -1,4 +1,7 @@
+using ScOWL.Command.Abstractions;
+using ScOWL.Commands;
 using ScOWL.Databases.Abstractions;
+using ScOWL.Formats.Turtle;
 
 namespace ScOWL.Databases.MySql;
 
@@ -27,6 +30,99 @@ public abstract class ServerContractTests : ProviderContractTests
         using IDatabaseSession session = Provider.Open($"{ConnectionInformation};SslMode={mode}");
 
         Assert.IsNotEmpty(session.ReadColumns());
+    }
+
+    [TestMethod]
+    public void Check_TableOfAnotherDatabase_FindsItsColumns()
+    {
+        (int exitCode, string output) = RunOnMapping(Check(), Map($"{Database.OtherName}.Elsewhere", "Code"), Map("\"ScOWL Thing\"", "Name"));
+
+        Assert.AreEqual(ScOWLExitCodes.Success, exitCode, output);
+        Assert.Contains("4 of 4 linked columns are in the database.", output);
+    }
+
+    // The unqualified names are those of the connection's own database, although another one is read as well.
+    [TestMethod]
+    public void Check_NameWithoutADatabase_IsNotFoundInAnotherDatabase()
+    {
+        (int exitCode, string output) = RunOnMapping(
+            Check(), Map($"{Database.OtherName}.Elsewhere", "Code"), Map("Elsewhere", "Code"), Map("\"ScOWL Thing\"", "Extra"));
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, exitCode, output);
+        Assert.Contains("Missing: Elsewhere, column Code", output);
+        Assert.Contains("Missing: ScOWL Thing, column Extra", output);
+        Assert.Contains("3 of 6 linked columns are in the database.", output);
+    }
+
+    [TestMethod]
+    public void Coverage_ListsTheDatabasesThatTheMappingNamesAndNoOthers()
+    {
+        (int exitCode, string output) = RunOnMapping(
+            new CoverageCommand([new TurtleReader()], new DiskFileSource(), [Provider], _ => null), Map($"{Database.OtherName}.Elsewhere", "Code"));
+
+        Assert.AreEqual(ScOWLExitCodes.Success, exitCode, output);
+        Assert.Contains($"Not linked in {Database.OtherName}.Elsewhere: IsSet", output);
+        Assert.Contains($"Table not linked: {Database.OtherName}.ScOWL Thing (2 columns)", output);
+        Assert.Contains(".Link (4 columns)", output);
+        Assert.DoesNotContain("_random.", output);
+    }
+
+    [TestMethod]
+    public void Draft_ReadsOnlyTheDatabaseOfTheConnection()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = new DraftCommand([Provider], _ => null).Run(new ScOWLInvocation(
+            ["--database", Provider.Name, "--connection", ConnectionInformation], TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual(ScOWLExitCodes.Success, exitCode, error.ToString());
+        Assert.DoesNotContain("Elsewhere", output.ToString() + error);
+    }
+
+    // The server takes "A" and "a" for the same text, and '7b' for the number 7, unless the query knows that the column is a text.
+    [TestMethod]
+    [DataRow("A", true, 1)]
+    [DataRow("a", true, 0)]
+    [DataRow(7L, false, 0)]
+    public void Run_TableOfAnotherDatabase_IsComparedByTheTypesOfItsColumns(object value, bool isKey, int expected)
+    {
+        TableUse elsewhere = new(new TableName(Database.OtherName, "Elsewhere"), "t1");
+        Comparison same = new(new ColumnOperand(new ColumnReference("t1", "Code")), ComparisonOperator.Equal, new ValueOperand(value), AreKeys: isKey);
+        SelectBlock direct = new([elsewhere], [same], [new ColumnSlot(new ColumnReference("t1", "IsSet"))]);
+        SelectBlock inside = new(
+            [new TableUse(new TableName(null, "Link"), "t0")], [new NoneExist([elsewhere], [same])], [new ColumnSlot(new ColumnReference("t0", "Whole"))]);
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        // One session, and first a question that names no other database.
+        _ = session.Explain(new RelationalQuery([inside with { Conditions = [] }], [new SlotOutput(0)], null, [], false, [], 0, null));
+
+        Assert.AreEqual(expected == 0 ? 2 : 0, Answer(inside).Length);
+        object?[] found = Answer(direct);
+        Assert.HasCount(expected, found);
+        Assert.IsTrue(found.All(truth => truth is true));
+
+        object?[] Answer(SelectBlock block) =>
+            [.. session.Run(new RelationalQuery([block], [new SlotOutput(0)], null, [], false, [], 0, null), CancellationToken.None).Select(row => row[0])];
+    }
+
+    [TestMethod]
+    public void ReadColumns_WithoutNames_ReadsOnlyTheDatabaseOfTheConnection()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        Assert.DoesNotContain(column => column.Table.Schema == Database.OtherName, session.ReadColumns());
+    }
+
+    // A name that a mapping writes goes to the server as a value, whatever is in it.
+    [TestMethod]
+    public void ReadColumns_NameThatLooksLikeSql_IsOnlyAName()
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+
+        IReadOnlyList<DatabaseColumn> columns = session.ReadColumns([new TableName("x') OR ('1' = '1", "Link")]);
+
+        CollectionAssert.AreEquivalent(session.ReadColumns().ToArray(), columns.ToArray());
     }
 
     [TestMethod]
@@ -140,6 +236,33 @@ public abstract class ServerContractTests : ProviderContractTests
 
         Assert.AreEqual(0, CountLinks(words, new ValueOperand(7L)));
         Assert.AreEqual(0, CountLinks(words, new ColumnOperand(new ColumnReference("t0", "Whole"))));
+    }
+
+    private CheckCommand Check() => new([new TurtleReader()], new DiskFileSource(), [Provider], _ => null);
+
+    // A map of one table, whose rows are named by Id and have one property.
+    private static string Map(string table, string column) => $$"""
+        [ rr:logicalTable [ rr:tableName "{{table.Replace("\"", "\\\"", StringComparison.Ordinal)}}" ] ;
+          rr:subjectMap [ rr:template "http://example.com/{{Guid.NewGuid():N}}/{Id}" ] ;
+          rr:predicateObjectMap [ rr:predicate <http://example.com/p> ; rr:objectMap [ rr:column "{{column}}" ] ] ] .
+        """;
+
+    private (int ExitCode, string Output) RunOnMapping(IScOWLCommand command, params string[] maps)
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"scowl-{Guid.NewGuid():N}.ttl");
+        File.WriteAllText(file, "@prefix rr: <http://www.w3.org/ns/r2rml#> .\n" + string.Join('\n', maps));
+        try
+        {
+            using StringWriter output = new();
+            using StringWriter error = new();
+            int exitCode = command.Run(new ScOWLInvocation(
+                ["--ontology", file, "--database", Provider.Name, "--connection", ConnectionInformation], TextReader.Null, output, error, CancellationToken.None));
+            return (exitCode, output.ToString() + error);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     private int CountLinks(Operand left, Operand right)
