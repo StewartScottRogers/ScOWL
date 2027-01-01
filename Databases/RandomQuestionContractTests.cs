@@ -704,7 +704,8 @@ public abstract class RandomQuestionContractTests
     // Mostly with arguments of the right kind: with others the answer is an error, which matches nothing.
     private FunctionExpression CreateOtherFunction(int depth, string[] near)
     {
-        QuestionFunction function = QuestionFunction.FirstValue + _random.Next(9);
+        // The conversions stand after DAY, YEAR and MONTH.
+        QuestionFunction function = QuestionFunction.FirstValue + _random.Next(15);
         IReadOnlyList<Expression> arguments = function switch
         {
             QuestionFunction.FirstValue => [.. Enumerable.Range(0, _random.Next(1, 4)).Select(_ => _random.Next(2) == 0 ? CreateArithmetic(depth, near) : CreateValue(depth, near))],
@@ -712,6 +713,8 @@ public abstract class RandomQuestionContractTests
             QuestionFunction.TextLength => [CreateText(depth, near)],
             QuestionFunction.Substring => [CreateText(depth, near), .. Enumerable.Range(0, _random.Next(1, 3)).Select(_ => _random.Next(4) == 0 ? CreateNumber(depth, near) : CreateWhole())],
             QuestionFunction.Absolute or QuestionFunction.Round => [CreateArithmetic(depth, near)],
+            QuestionFunction.Ceiling or QuestionFunction.Floor or QuestionFunction.ToInteger or QuestionFunction.ToDecimal or QuestionFunction.ToDouble =>
+                [_random.Next(3) == 0 ? CreateValue(depth, near) : CreateArithmetic(depth, near)],
             _ => [new TermExpression(_random.Next(6) == 0 ? CreateKnown() : CreateVariable(near))],
         };
         return new FunctionExpression(function, arguments);

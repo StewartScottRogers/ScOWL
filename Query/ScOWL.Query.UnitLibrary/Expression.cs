@@ -139,4 +139,22 @@ public enum QuestionFunction
 
     /// <summary>DAY: the day of the month of a date.</summary>
     Day,
+
+    /// <summary>CEIL: the smallest number without a fraction that is not smaller.</summary>
+    Ceiling,
+
+    /// <summary>FLOOR: the largest number without a fraction that is not larger.</summary>
+    Floor,
+
+    /// <summary>xsd:integer: the value as a whole number, without its fraction.</summary>
+    ToInteger,
+
+    /// <summary>xsd:decimal: the value as an exact number.</summary>
+    ToDecimal,
+
+    /// <summary>xsd:double: the value as a floating-point number.</summary>
+    ToDouble,
+
+    /// <summary>xsd:string: the value as a text.</summary>
+    ToText,
 }

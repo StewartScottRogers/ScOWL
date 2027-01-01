@@ -54,6 +54,10 @@ internal static class Arithmetic
     /// <summary>Reads a whole number, or gives null when the term is anything else.</summary>
     internal static Operand? ReadWhole(BoundTerm term) => FindKind(term) == NumberKind.Whole ? ReadOperand(term) : null;
 
+    /// <summary>Makes a number of the given kind from a value that the database gives as it is.</summary>
+    internal static BoundTerm CreateNumber(Operand value, NumberKind kind) =>
+        new(new LiteralShape(DatatypeOf(kind), Language: null), [value]);
+
     internal static BoundTerm CreateNumber(NumberOperand number) =>
         new(new LiteralShape(DatatypeOf(number.Kind), Language: null), [number]);
 
@@ -124,7 +128,7 @@ internal static class Arithmetic
             .FirstOrDefault(datatype => datatype is not null);
     }
 
-    private static NumberKind? FindKind(BoundTerm term)
+    internal static NumberKind? FindKind(BoundTerm term)
     {
         (string? datatype, string? language) = term.Shape switch
         {

@@ -56,10 +56,25 @@ internal sealed class ExpressionReader(PlanBlock block, Func<Group, Condition>? 
         ArithmeticExpression arithmetic => WorkOut([arithmetic.Left, arithmetic.Right], values => Calculate(values[0], arithmetic.Operator, values[1])),
         FunctionExpression { Function: QuestionFunction.Choose } choice => Choose(choice),
         FunctionExpression { Function: QuestionFunction.FirstValue } first => TakeFirst(first),
+        FunctionExpression { Function: >= QuestionFunction.Ceiling } conversion => WorkOut(conversion.Arguments, values => RoundOrCast(conversion.Function, values[0])),
         FunctionExpression { Function: not (QuestionFunction.HasValue or QuestionFunction.Contains or QuestionFunction.StartsWith or QuestionFunction.EndsWith) } function =>
             WorkOut(function.Arguments, values => [new Case(Truth.Always, Apply(function.Function, UseNumbersOf(function.Function, values)))]),
         _ => throw new QuestionException("ScOWL can use a comparison, or a function that gives true or false, only as a condition in FILTER or IF."),
     };
+
+    private IReadOnlyList<Case> RoundOrCast(QuestionFunction function, BoundTerm value)
+    {
+        if (function != QuestionFunction.ToText)
+        {
+            // A column of texts that the ontology files call numbers is refused here too.
+            block.UseAsNumbers(value);
+        }
+
+        IReadOnlyList<Case> cases = function is QuestionFunction.Ceiling or QuestionFunction.Floor
+            ? Conversions.RoundTowards(value, isUp: function == QuestionFunction.Ceiling)
+            : Conversions.Convert(value, function);
+        return [.. cases.Select(found => found with { When = ThrowIfTooLarge(Here(found.When)) })];
+    }
 
     // ABS and ROUND work on a number, and SUBSTR counts its places with numbers.
     private IReadOnlyList<BoundTerm> UseNumbersOf(QuestionFunction function, IReadOnlyList<BoundTerm> values)
