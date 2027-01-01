@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Ontologies/wideworldimporters, Tests/WideWorldImporters.Postgres]
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-013: Test the WideWorldImporters ontology on PostgreSQL
 
@@ -20,9 +20,9 @@ GF-0003, accepted on 2026-12-31. `Docs/Adding.md` says how a test project is mad
 
 ## Acceptance criteria
 
-- [ ] `Ontologies/wideworldimporters/database.txt` lists `postgres/wideworldimporters`.
-- [ ] `dotnet test --project Tests/WideWorldImporters.Postgres/WideWorldImporters.Postgres.csproj` with `SCOWL_WISDOM_DOCKER=postgres` passes, none skipped.
-- [ ] The same ontology still passes on SQL Server.
+- [x] `Ontologies/wideworldimporters/database.txt` lists `postgres/wideworldimporters`.
+- [x] `dotnet test --project Tests/WideWorldImporters.Postgres/WideWorldImporters.Postgres.csproj` with `SCOWL_WISDOM_DOCKER=postgres` passes, none skipped.
+- [x] The same ontology still passes on SQL Server.
 
 ## Notes
 
@@ -30,3 +30,4 @@ GF-0003, accepted on 2026-12-31. `Docs/Adding.md` says how a test project is mad
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing. Criteria at claim: dc0b86fa fc4d63d0 955f904c.
+- 2026-12-31: Doing -> Done. WideWorldImporters is tested on PostgreSQL and SQL Server; GitHub run 53095527770 passed.
