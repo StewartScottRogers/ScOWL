@@ -64,8 +64,14 @@ public sealed class MySqlConnectionTests
             using TcpClient client = listener.AcceptTcpClient();
             cancellation.Cancel();
 
-            // Silent until the client hangs up.
-            _ = client.GetStream().Read(new byte[1]);
+            // Silent until the client hangs up, which can also show as a reset. Nothing on this thread may go uncaught.
+            try
+            {
+                _ = client.GetStream().Read(new byte[1]);
+            }
+            catch (IOException)
+            {
+            }
         })
         { IsBackground = true };
         server.Start();

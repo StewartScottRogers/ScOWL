@@ -21,9 +21,15 @@ public sealed class FirebirdConnectionTests
             using TcpClient client = listener.AcceptTcpClient();
             cancellation.Cancel();
 
-            // Silent until the client hangs up.
+            // Silent until the client hangs up, which can also show as a reset. Nothing on this thread may go uncaught.
             NetworkStream stream = client.GetStream();
-            while (stream.Read(new byte[4096]) > 0)
+            try
+            {
+                while (stream.Read(new byte[4096]) > 0)
+                {
+                }
+            }
+            catch (IOException)
             {
             }
         })
