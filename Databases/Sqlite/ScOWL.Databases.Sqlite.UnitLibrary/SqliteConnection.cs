@@ -8,6 +8,21 @@ namespace ScOWL.Databases.Sqlite;
 internal sealed class SqliteConnection : IDisposable
 {
     private const int MillisecondsToWaitForOthers = 5_000;
+    private const string TooLarge = "The question is too large for SQLite. Ask a smaller one, with fewer conditions, values or statements.";
+
+    // How SQLite's messages begin when a statement is over one of its limits. Their result codes do not tell.
+    private static readonly string[] s_overLimit =
+    [
+        "Expression tree is too large",
+        "parser stack overflow",
+        "statement too long",
+        "string or blob too big",
+        "too many FROM clause terms",
+        "at most 64 tables in a join",
+        "too many terms in ",
+        "too many columns in ",
+        "too many SQL variables",
+    ];
 
     private nint _database;
 
@@ -75,6 +90,19 @@ internal sealed class SqliteConnection : IDisposable
         }
     }
 
+    /// <summary>Refuses a statement that is over one of SQLite's limits. It runs nothing, and leaves every other problem to the run.</summary>
+    internal void RefuseTooLarge(string sql)
+    {
+        ObjectDisposedException.ThrowIf(_database == nint.Zero, this);
+        int result = TryPrepare(sql, out nint statement);
+        DatabaseException? error = result == NativeSqlite.Ok ? null : CreatePrepareError();
+        _ = NativeSqlite.sqlite3_finalize(statement);
+        if (error?.Message == TooLarge)
+        {
+            throw error;
+        }
+    }
+
     public void Dispose()
     {
         _ = NativeSqlite.sqlite3_close_v2(_database);
@@ -101,11 +129,22 @@ internal sealed class SqliteConnection : IDisposable
         return bytes;
     }
 
-    private nint Prepare(string sql)
+    private nint Prepare(string sql) =>
+        TryPrepare(sql, out nint statement) == NativeSqlite.Ok ? statement : throw CreatePrepareError();
+
+    private int TryPrepare(string sql, out nint statement)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(sql);
-        int result = NativeSqlite.sqlite3_prepare_v2(_database, bytes, bytes.Length, out nint statement, nint.Zero);
-        return result == NativeSqlite.Ok ? statement : throw CreateError();
+        return NativeSqlite.sqlite3_prepare_v2(_database, bytes, bytes.Length, out statement, nint.Zero);
+    }
+
+    // SQLite's own words for its limits speak of the SQL, which whoever asked has not seen.
+    private DatabaseException CreatePrepareError()
+    {
+        DatabaseException error = CreateError();
+        return s_overLimit.Any(start => error.Message.StartsWith(start, StringComparison.Ordinal))
+            ? new DatabaseException(TooLarge, error)
+            : error;
     }
 
     private void Bind(nint statement, int number, object value)
