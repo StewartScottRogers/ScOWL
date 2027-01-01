@@ -31,6 +31,8 @@ in every repository, so change it with them, after the shared test kit of AgentJ
 
 ## Notes
 
+The off switch of rule 3 is the file `%LOCALAPPDATA%\darkfactory\tools-off` (without LOCALAPPDATA, `~/.local/share/darkfactory/tools-off`), which every tool reads (ohreallymedia, 2027-01-01).
+
 ## Log
 
 - 2027-01-01: Created.

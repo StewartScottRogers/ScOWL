@@ -48,14 +48,14 @@ jobs:
       - run: ./scowl-nest prepare ${{ matrix.database }}
       - run: ./scowl-nest verify ${{ matrix.database }}
       - name: Publish the image, now that it is verified
-        if: github.ref == 'refs/heads/master' && inputs.publish != false
+        if: github.ref == 'refs/heads/master' && (github.event_name != 'workflow_dispatch' || inputs.publish)
         env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: |
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           ./scowl-nest publish
   merge:
     needs: verify
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && inputs.publish != false }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -70,7 +70,8 @@ jobs:
   # What a user does: pulls each public image without signing in, on both processors.
   pull:
     needs: [list, merge]
-    if: ${{ !cancelled() && needs.merge.result == 'success' }}
+    # Also when publishing was turned off: then it pulls what is published already.
+    if: ${{ !cancelled() && (needs.merge.result == 'success' || (github.event_name == 'workflow_dispatch' && !inputs.publish && needs.list.result == 'success')) }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     strategy:

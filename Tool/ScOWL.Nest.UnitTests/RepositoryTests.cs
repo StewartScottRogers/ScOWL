@@ -14,9 +14,17 @@ public sealed class RepositoryTests
 
     private static readonly Dictionary<string, string> Misplaced = new(StringComparer.OrdinalIgnoreCase)
     {
-        [".ttl"] = "ScOWL-Wisdom", [".owl"] = "ScOWL-Wisdom", [".rdf"] = "ScOWL-Wisdom", [".rq"] = "ScOWL-Wisdom", [".sparql"] = "ScOWL-Wisdom",
-        [".bak"] = "a download in dataset.json", [".mdf"] = "a download in dataset.json", [".ldf"] = "a download in dataset.json",
-        [".sqlite"] = "Datasets/<name>/rows as text", [".db"] = "Datasets/<name>/rows as text", [".tar"] = "nowhere: prepare builds images",
+        [".ttl"] = "ScOWL-Wisdom",
+        [".owl"] = "ScOWL-Wisdom",
+        [".rdf"] = "ScOWL-Wisdom",
+        [".rq"] = "ScOWL-Wisdom",
+        [".sparql"] = "ScOWL-Wisdom",
+        [".bak"] = "a download in dataset.json",
+        [".mdf"] = "a download in dataset.json",
+        [".ldf"] = "a download in dataset.json",
+        [".sqlite"] = "Datasets/<name>/rows as text",
+        [".db"] = "Datasets/<name>/rows as text",
+        [".tar"] = "nowhere: prepare builds images",
     };
 
     [TestMethod]
