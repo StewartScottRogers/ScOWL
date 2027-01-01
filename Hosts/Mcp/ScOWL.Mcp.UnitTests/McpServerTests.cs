@@ -138,6 +138,54 @@ public sealed class McpServerTests
         Assert.AreEqual(2, (int)answers.Single(answer => answer["result"] is not null)["id"]!);
     }
 
+    // The first six are the lines of audit finding AF-0010, each of which ended the server.
+    [TestMethod]
+    [DataRow("""{"jsonrpc":"2.0","id":1,"method":"ping","method":"ping"}""")]
+    [DataRow("""{"jsonrpc":"2.0","id":1,"method":"ping","a":1,"a":2}""")]
+    [DataRow("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1,"requestId":1}}""")]
+    [DataRow("""{"jsonrpc":"2.0","id":1,"method":"\ud800"}""")]
+    [DataRow("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"\ud800"}}""")]
+    [DataRow("""{"jsonrpc":"2.0","id":"\ud800","method":"tools/call","params":{"name":"describe","arguments":{}}}""")]
+    [DataRow("""{"id":1,"method":"ping","params":{"_meta":{"a":1,"a":2}}}""")]
+    [DataRow("""{"id":{"a":1,"a":2},"method":"ping"}""")]
+    [DataRow("""{"id":1,"method":"ping","\udc00":1}""")]
+    [DataRow("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":["\ud800"]}}}""")]
+    [DataRow("""[{"id":1,"method":"ping"},{"id":3,"method":"ping","method":"ping"}]""")]
+    public void Run_MessageThatCannotBeRead_GetsAnErrorAndTheServerGoesOn(string message)
+    {
+        JsonNode[] answers = SendAll(message, """{"id":2,"method":"ping"}""");
+
+        Assert.HasCount(2, answers);
+        Assert.AreEqual(-32600, (int)answers[0]["error"]!["code"]!);
+        Assert.IsNull(answers[0]["id"]);
+        Assert.AreEqual(2, (int)answers[1]["id"]!);
+        Assert.AreEqual(string.Empty, _error.ToString());
+    }
+
+    // A test runner does not keep half a character in the data of a row, so it is made here.
+    [TestMethod]
+    public void Run_TextThatIsNotUnicode_GetsAnErrorAndTheServerGoesOn()
+    {
+        JsonNode[] answers = SendAll("{\"id\":1,\"method\":\"" + (char)0xD800 + "\"}", """{"id":2,"method":"ping"}""");
+
+        Assert.AreEqual(-32700, (int)answers[0]["error"]!["code"]!);
+        Assert.AreEqual(2, (int)answers[1]["id"]!);
+    }
+
+    [TestMethod]
+    public void Run_MessageThatIsTooLong_GetsAnErrorAndTheServerGoesOn()
+    {
+        const int Longest = 4 * 1024 * 1024;
+        string longest = """{"id":1,"method":"ping"}""".PadRight(Longest);
+
+        JsonNode[] answers = SendAll(longest, longest + " ", """{"id":2,"method":"ping"}""");
+
+        Assert.HasCount(3, answers);
+        Assert.AreEqual(1, (int)answers[0]["id"]!);
+        Assert.AreEqual(-32600, (int)answers[1]["error"]!["code"]!);
+        Assert.AreEqual(2, (int)answers[2]["id"]!);
+    }
+
     [TestMethod]
     public void Run_Notification_GetsNoAnswer()
     {
@@ -215,6 +263,32 @@ public sealed class McpServerTests
     public void Run_CancellationOfNothing_IsIgnored(string message) =>
         Assert.AreEqual(1, (int)Send(message + "\n" + """{"id":1,"method":"ping"}""")["id"]!);
 
+    // Audit finding AF-0014: the server went on with the question, for as long as that took.
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_InputEndsDuringAQuestion_StopsItAndEnds()
+    {
+        using Conversation conversation = new(_error);
+
+        conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
+        conversation.Started.Wait();
+
+        Assert.IsNull(conversation.End());
+        Assert.Contains("the input has ended", _error.ToString());
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_InputEndsWhileACallWaitsForItsTurn_NeverStartsIt()
+    {
+        using Conversation conversation = new(_error);
+
+        conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"wait"}}}""");
+        conversation.Say("""{"id":2,"method":"tools/call","params":{"name":"ask","arguments":{"query":"next"}}}""");
+
+        Assert.IsNull(conversation.End());
+    }
+
     private static string TextOf(JsonNode result) => (string)result["content"]![0]!["text"]!;
 
     private JsonNode Call(string tool, string arguments) =>
@@ -227,7 +301,7 @@ public sealed class McpServerTests
         using StringWriter output = new();
         string[] options = ["--ontology", "a.ttl", "--database", "db", "--connection", "here"];
 
-        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe"), new FakeCommand("explain"), new FakeCommand("draft"), new FakeCommand("coverage")], options, new StringReader(string.Join('\n', messages)), output, _error);
+        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe"), new FakeCommand("explain"), new FakeCommand("draft"), new FakeCommand("coverage")], options, new StringReader(string.Join('\n', messages)), output, _error, Timeout.InfiniteTimeSpan);
 
         return output.ToString()
             .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
@@ -244,6 +318,9 @@ public sealed class McpServerTests
         private readonly StreamReader _ear;
         private readonly Thread _server;
 
+        /// <summary>Gets what is set once a question that waits has started.</summary>
+        internal ManualResetEventSlim Started { get; } = new();
+
         internal Conversation(TextWriter error)
         {
             _mouth = new StreamWriter(_toServer) { AutoFlush = true };
@@ -255,7 +332,7 @@ public sealed class McpServerTests
                 using (input)
                 using (output)
                 {
-                    McpServer.Run([new FakeCommand("ask")], ["--ontology", "a.ttl", "--database", "db"], input, output, error);
+                    McpServer.Run([new FakeCommand("ask", Started)], ["--ontology", "a.ttl", "--database", "db"], input, output, error);
                 }
             })
             { IsBackground = true };
@@ -281,7 +358,7 @@ public sealed class McpServerTests
         }
     }
 
-    private sealed class FakeCommand(string name) : IScOWLCommand
+    private sealed class FakeCommand(string name, ManualResetEventSlim? started = null) : IScOWLCommand
     {
         public string Name => name;
 
@@ -292,6 +369,7 @@ public sealed class McpServerTests
             switch (invocation.Arguments[^1])
             {
                 case "wait":
+                    started?.Set();
                     _ = invocation.Cancellation.WaitHandle.WaitOne();
                     throw new OperationCanceledException(invocation.Cancellation);
                 case "crash":
