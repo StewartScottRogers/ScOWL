@@ -29,3 +29,4 @@ ScOWLy reported on 2026-12-31 that `scowl-mcp` puts the warnings of `draft` in t
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing. Criteria at claim: 3713cd70 3e14cf47 73d3700b.
