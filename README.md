@@ -303,7 +303,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
 ```
 
-It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It works on one tool at a time. An agent can cancel a question, and the database then stops working on it. It was tested with Claude Code and with the official C# and TypeScript client libraries.
+It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It answers a message that it cannot read with an error and goes on: one that is not JSON, names a member twice, has half of a Unicode character such as `\ud800`, or is longer than 4,194,304 characters. It works on one tool at a time. An agent can cancel a question, and the database then stops working on it. It was tested with Claude Code and with the official C# and TypeScript client libraries.
 
 ## Build and test
 

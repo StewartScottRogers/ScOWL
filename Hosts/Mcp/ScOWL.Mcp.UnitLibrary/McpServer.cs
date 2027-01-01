@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ScOWL.Cli;
@@ -15,6 +16,9 @@ public sealed class McpServer
     private const string MostAnswers = "200";
     private const string CurrentVersion = "2026-07-28";
     private const string MetaPrefix = "io.modelcontextprotocol/";
+
+    // Far longer than any question. Without a limit, one endless line takes all memory and ends the server.
+    private const int LongestMessage = 4 * 1024 * 1024;
 
     private const int ParseError = -32700;
     private const int InvalidRequest = -32600;
@@ -126,11 +130,19 @@ public sealed class McpServer
             }
         });
         tools.Start();
-        while (input.ReadLine() is string line)
+        StringBuilder line = new();
+        while (TryReadLine(input, line, out bool isTooLong))
         {
-            if (!string.IsNullOrWhiteSpace(line))
+            if (isTooLong)
             {
-                Take(line, toolCalls);
+                Write(CreateError(null, new McpException(InvalidRequest, $"A message can have at most {LongestMessage} characters.")));
+                continue;
+            }
+
+            string message = line.ToString();
+            if (!string.IsNullOrWhiteSpace(message))
+            {
+                Take(message, toolCalls);
             }
         }
 
@@ -138,16 +150,88 @@ public sealed class McpServer
         tools.Join();
     }
 
+    // TextReader.ReadLine keeps a whole line, however long. This keeps only as much as a message may have.
+    private static bool TryReadLine(TextReader input, StringBuilder line, out bool isTooLong)
+    {
+        line.Clear();
+        isTooLong = false;
+        int next = input.Read();
+        if (next < 0)
+        {
+            return false;
+        }
+
+        while (next >= 0 && next != '\n')
+        {
+            if (line.Length < LongestMessage)
+            {
+                line.Append((char)next);
+            }
+            else
+            {
+                isTooLong = true;
+            }
+
+            next = input.Read();
+        }
+
+        return true;
+    }
+
+    // JsonNode reads a name or a text only when it is first used, and fails then. This reads them all at once,
+    // so that nothing later on, on whichever thread, meets one that cannot be read.
+    private static bool CanBeRead(JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                HashSet<string> names = new(StringComparer.Ordinal);
+                return element.EnumerateObject().All(member => names.Add(member.Name) && CanBeRead(member.Value));
+            case JsonValueKind.Array:
+                return element.EnumerateArray().All(CanBeRead);
+            case JsonValueKind.String:
+                _ = element.GetString();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private static JsonNode? Parse(string line)
+    {
+        // A document refuses nesting deeper than 64, which also bounds how deep CanBeRead goes.
+        using JsonDocument document = JsonDocument.Parse(line);
+        bool canBeRead;
+        try
+        {
+            canBeRead = CanBeRead(document.RootElement);
+        }
+        catch (InvalidOperationException)
+        {
+            // Half of a pair of UTF-16 surrogates, such as \ud800, is no text.
+            canBeRead = false;
+        }
+
+        return canBeRead
+            ? JsonNode.Parse(line)
+            : throw new McpException(InvalidRequest, "This message names a member twice, or has half of a Unicode character.");
+    }
+
     private void Take(string line, BlockingCollection<JsonNode> toolCalls)
     {
         JsonNode? content;
         try
         {
-            content = JsonNode.Parse(line);
+            content = Parse(line);
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
             Write(CreateError(null, new McpException(ParseError, "This is not JSON.")));
+            return;
+        }
+        catch (McpException exception)
+        {
+            Write(CreateError(null, exception));
             return;
         }
 
