@@ -101,11 +101,11 @@ public static class TestDatabase
         "INSERT [Person.Address] VALUES ('whole')",
 
         // The part of AdventureWorks that Samples/AdventureWorks describes, with rows of our own.
-        "CREATE TABLE Person.Person (BusinessEntityID int PRIMARY KEY, LastName nvarchar(50) NOT NULL)",
+        "CREATE TABLE Person.Person (BusinessEntityID int PRIMARY KEY, FirstName nvarchar(50) NOT NULL, LastName nvarchar(50) NOT NULL)",
         "CREATE TABLE Sales.Store (BusinessEntityID int PRIMARY KEY, Name nvarchar(50) NOT NULL)",
         "CREATE TABLE Sales.Customer (CustomerID int PRIMARY KEY, PersonID int NULL, StoreID int NULL)",
         "CREATE TABLE Sales.SalesOrderHeader (SalesOrderID int PRIMARY KEY, OrderDate datetime NOT NULL, CustomerID int NOT NULL, TotalDue money NOT NULL)",
-        "INSERT Person.Person VALUES (1, N'Müller'), (2, N'O''Brien, Jr')",
+        "INSERT Person.Person VALUES (1, N'Jürgen', N'Müller'), (2, N'Pat', N'O''Brien, Jr')",
         "INSERT Sales.Store VALUES (10, N'Bike World')",
         "INSERT Sales.Customer VALUES (100, 1, NULL), (101, NULL, 10), (102, 2, 10)",
         "INSERT Sales.SalesOrderHeader VALUES (1000, '2025-01-02T03:04:05', 100, 50.25), (1001, '2025-02-01', 101, 900), (1002, '2025-03-01', 102, 120.5)",

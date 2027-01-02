@@ -18,6 +18,20 @@ aw:buyer a owl:ObjectProperty ;
     rdfs:domain aw:Customer ;
     rdfs:range aw:Party .
 
+aw:store a owl:ObjectProperty ;
+    rdfs:subPropertyOf aw:buyer ;
+    rdfs:label "store"@en ;
+    rdfs:comment "The store that the customer is."@en ;
+    rdfs:domain aw:Customer ;
+    rdfs:range aw:Store .
+
+aw:person a owl:ObjectProperty ;
+    rdfs:subPropertyOf aw:buyer ;
+    rdfs:label "person"@en ;
+    rdfs:comment "The person who orders: for themselves, or for the customer's store."@en ;
+    rdfs:domain aw:Customer ;
+    rdfs:range aw:Person .
+
 aw:placedBy a owl:ObjectProperty ;
     rdfs:label "placed by"@en ;
     rdfs:domain aw:Order ;

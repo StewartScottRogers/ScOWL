@@ -26,7 +26,7 @@ public abstract class AdventureWorksContractTests
         int exitCode = Run(new CheckCommand([new TurtleReader()], new DiskFileSource(), [Provider], _ => null));
 
         Assert.AreEqual(ScOWLExitCodes.Success, exitCode, _error.ToString());
-        Assert.StartsWith("11 of 11 linked columns", _output.ToString());
+        Assert.StartsWith("12 of 12 linked columns", _output.ToString());
     }
 
     [TestMethod]
@@ -35,6 +35,15 @@ public abstract class AdventureWorksContractTests
         string[] answers = Ask("SELECT ?name ?total WHERE { ?order aw:placedBy ?c ; aw:total ?total . ?c aw:buyer ?b . ?b aw:name ?name FILTER(?total > 100) } ORDER BY DESC(?total) ?name");
 
         CollectionAssert.AreEqual(new[] { "name,total", "Bike World,900", "Bike World,120.5", "\"O'Brien, Jr\",120.5" }, answers);
+    }
+
+    // Customer 102 has both a store and a contact person. This is the README's question.
+    [TestMethod]
+    public void Ask_WhoOrdered_AnswersEachOrderOnceWithTheStoreOrThePersonsName()
+    {
+        string[] answers = Ask("SELECT ?name ?total WHERE { ?order aw:placedBy ?c ; aw:total ?total . OPTIONAL { ?c aw:store ?s . ?s aw:name ?storeName } OPTIONAL { ?c aw:person ?p . ?p aw:firstName ?first ; aw:lastName ?last } BIND(COALESCE(?storeName, CONCAT(?first, \" \", ?last)) AS ?name) } ORDER BY DESC(?total) ?name");
+
+        CollectionAssert.AreEqual(new[] { "name,total", "Bike World,900", "Bike World,120.5", "Jürgen Müller,50.25" }, answers);
     }
 
     [TestMethod]
