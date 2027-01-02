@@ -45,3 +45,4 @@ that inject faults. Holding back host updates in the start script is built once 
 - 2027-01-01: Backlog -> Blocked. Waits for the shared test kit (AgentJig.Claude, when Stewart directs it) and one change to the shared Messages files.
 - 2027-01-01: Blocked -> Backlog. The shared kit exists (AgentJig.Claude, hooks/session-sync) and wraps the hook with no change to the Messages files.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 47133ad2 2a792d7a 68e8eeed 9a173e78.
+- 2027-01-01: Doing -> Blocked. Pull request #3 is ready but not to be merged: whether AgentJig.Claude's Apache 2.0 files may be copied here is a licence question, which is Stewart's. Sent up by the ScOWLy Cookbook Author, 2027-01-01.
