@@ -1,0 +1,6 @@
+# Who also speaks Finnish?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?name WHERE {
+  ?person a wwi:Person ; wwi:name ?name ; wwi:otherLanguages ?languages
+  FILTER(CONTAINS(?languages, "Finnish"))
+} ORDER BY ?name

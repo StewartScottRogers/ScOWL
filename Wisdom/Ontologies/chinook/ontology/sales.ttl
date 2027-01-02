@@ -1,0 +1,177 @@
+# What selling means in Chinook. It builds on music.ttl.
+@prefix ch:   <http://example.com/chinook/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ch:Person a owl:Class ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "An employee of the store, or a customer. All of them are made up."@en .
+
+ch:Employee a owl:Class ;
+    rdfs:subClassOf ch:Person ;
+    rdfs:label "Employee"@en .
+
+ch:Customer a owl:Class ;
+    rdfs:subClassOf ch:Person ;
+    rdfs:label "Customer"@en .
+
+ch:Invoice a owl:Class ;
+    rdfs:label "Invoice"@en ;
+    rdfs:comment "One purchase by one customer."@en .
+
+ch:Sale a owl:Class ;
+    rdfs:label "Sale"@en ;
+    rdfs:comment "One line of an invoice: a track that was sold."@en .
+
+ch:firstName a owl:DatatypeProperty ;
+    rdfs:label "first name"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:lastName a owl:DatatypeProperty ;
+    rdfs:label "last name"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:country a owl:DatatypeProperty ;
+    rdfs:label "country"@en ;
+    rdfs:comment "Where the person lives, in English. The United States are USA."@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:reportsTo a owl:ObjectProperty ;
+    rdfs:label "reports to"@en ;
+    rdfs:comment "The employee's manager. The general manager has none."@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range ch:Employee .
+
+ch:helpedBy a owl:ObjectProperty ;
+    rdfs:label "helped by"@en ;
+    rdfs:comment "The employee who looks after the customer."@en ;
+    rdfs:domain ch:Customer ;
+    rdfs:range ch:Employee .
+
+ch:billedTo a owl:ObjectProperty ;
+    rdfs:label "billed to"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range ch:Customer .
+
+ch:invoiceDate a owl:DatatypeProperty ;
+    rdfs:label "invoice date"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:dateTime .
+
+ch:total a owl:DatatypeProperty ;
+    rdfs:label "total"@en ;
+    rdfs:comment "What the customer paid for the whole invoice, in US dollars. Do not add it up over sales: it would count each invoice once for every line."@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:decimal .
+
+ch:onInvoice a owl:ObjectProperty ;
+    rdfs:label "on invoice"@en ;
+    rdfs:domain ch:Sale ;
+    rdfs:range ch:Invoice .
+
+ch:sold a owl:ObjectProperty ;
+    rdfs:label "sold"@en ;
+    rdfs:comment "The track that was sold."@en ;
+    rdfs:domain ch:Sale ;
+    rdfs:range ch:Track .
+
+ch:quantity a owl:DatatypeProperty ;
+    rdfs:label "quantity"@en ;
+    rdfs:domain ch:Sale ;
+    rdfs:range xsd:integer .
+
+ch:price a owl:DatatypeProperty ;
+    rdfs:label "price"@en ;
+    rdfs:comment "What the track costs now, in US dollars. What was charged in a sale is ch:salePrice."@en ;
+    rdfs:domain ch:Track ;
+    rdfs:range xsd:decimal .
+
+ch:salePrice a owl:DatatypeProperty ;
+    rdfs:label "sale price"@en ;
+    rdfs:comment "What one copy was charged for in this sale, in US dollars. Revenue is this times ch:quantity."@en ;
+    rdfs:domain ch:Sale ;
+    rdfs:range xsd:decimal .
+
+ch:billingCity a owl:DatatypeProperty ;
+    rdfs:label "billing city"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingPostalCode a owl:DatatypeProperty ;
+    rdfs:label "billing postal code"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingStreet a owl:DatatypeProperty ;
+    rdfs:label "billing street"@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingState a owl:DatatypeProperty ;
+    rdfs:label "billing state"@en ;
+    rdfs:comment "The state or province. Many invoices have none."@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:billingCountry a owl:DatatypeProperty ;
+    rdfs:label "billing country"@en ;
+    rdfs:comment "The country the invoice was billed to, in English. The United States are USA."@en ;
+    rdfs:domain ch:Invoice ;
+    rdfs:range xsd:string .
+
+ch:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:state a owl:DatatypeProperty ;
+    rdfs:label "state"@en ;
+    rdfs:comment "The state or province. Many customers have none."@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:email a owl:DatatypeProperty ;
+    rdfs:label "email"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:domain ch:Person ;
+    rdfs:range xsd:string .
+
+ch:company a owl:DatatypeProperty ;
+    rdfs:label "company"@en ;
+    rdfs:comment "The company the customer buys for. Most have none."@en ;
+    rdfs:domain ch:Customer ;
+    rdfs:range xsd:string .
+
+ch:jobTitle a owl:DatatypeProperty ;
+    rdfs:label "job title"@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range xsd:string .
+
+ch:birthDate a owl:DatatypeProperty ;
+    rdfs:label "birth date"@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range xsd:dateTime .
+
+ch:hireDate a owl:DatatypeProperty ;
+    rdfs:label "hire date"@en ;
+    rdfs:comment "When the employee started."@en ;
+    rdfs:domain ch:Employee ;
+    rdfs:range xsd:dateTime .

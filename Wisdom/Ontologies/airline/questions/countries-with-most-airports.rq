@@ -1,0 +1,5 @@
+# Which countries have more than 150 airports?
+PREFIX air: <http://example.com/airline/>
+SELECT ?country (COUNT(?airport) AS ?airports) WHERE {
+  ?airport a air:Airport ; air:country ?country
+} GROUP BY ?country HAVING (COUNT(?airport) > 150) ORDER BY DESC(?airports) ?country

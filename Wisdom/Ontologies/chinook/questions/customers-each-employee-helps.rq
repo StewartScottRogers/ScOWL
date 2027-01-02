@@ -1,0 +1,6 @@
+# How many customers does each employee help?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?employee (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a ch:Customer ; ch:helpedBy ?e .
+  ?e ch:lastName ?employee
+} GROUP BY ?employee ORDER BY DESC(?customers) ?employee

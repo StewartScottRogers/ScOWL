@@ -1,0 +1,3 @@
+actor,films
+http://example.com/sakila/actor/101,33
+http://example.com/sakila/actor/110,21

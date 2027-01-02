@@ -1,0 +1,6 @@
+# What are the five highest hourly pay rates, and who has had them?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?lastName ?title (MAX(?rate) AS ?highest) WHERE {
+  ?pay a aw:PayRate ; aw:employee ?employee ; aw:hourlyRate ?rate .
+  ?employee aw:lastName ?lastName ; aw:jobTitle ?title
+} GROUP BY ?employee ?lastName ?title ORDER BY DESC(?highest) ?lastName LIMIT 5

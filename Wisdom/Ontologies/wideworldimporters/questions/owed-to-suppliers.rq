@@ -1,0 +1,7 @@
+# Which suppliers are still owed money, and how much?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?supplier (SUM(?open) AS ?owed) WHERE {
+  ?transaction a wwi:SupplierTransaction ; wwi:ofSupplier ?s ; wwi:outstanding ?open .
+  ?s wwi:name ?supplier
+  FILTER(?open != 0)
+} GROUP BY ?supplier ORDER BY DESC(?owed) ?supplier

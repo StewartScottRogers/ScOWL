@@ -1,0 +1,7 @@
+# Which discontinued products are still in stock, and who supplied them?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?product ?units ?supplier WHERE {
+  ?thing nw:discontinued true ; nw:name ?product ; nw:unitsInStock ?units ; nw:suppliedBy ?company .
+  ?company nw:name ?supplier
+  FILTER(?units > 0)
+} ORDER BY DESC(?units) ?product

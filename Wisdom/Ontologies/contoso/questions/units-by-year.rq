@@ -1,0 +1,7 @@
+# How many units were sold in each year?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?year (SUM(?quantity) AS ?units) WHERE {
+  ?line ct:partOf ?order ; ct:quantity ?quantity .
+  ?order ct:orderedOn ?day .
+  ?day ct:year ?year
+} GROUP BY ?year ORDER BY ?year

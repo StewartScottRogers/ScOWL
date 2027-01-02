@@ -1,0 +1,7 @@
+# When did Westside Plaza order, and for how much?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?date ?total WHERE {
+  ?store a aw:Store ; aw:name "Westside Plaza" .
+  ?customer aw:buyer ?store .
+  ?order aw:placedBy ?customer ; aw:orderDate ?date ; aw:total ?total
+} ORDER BY ?date

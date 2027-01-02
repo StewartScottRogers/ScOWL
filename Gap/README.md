@@ -8,7 +8,7 @@ The file is named `GF-0001-a-few-words.md`, with the next free number, and start
 ---
 title: One sentence that says what is missing
 status: proposed
-area: SPARQL, R2RML, OWL, databases, MCP or API
+area: SPARQL, R2RML, OWL, databases, MCP, API, or ontologies or tests
 severity: High, Medium or Low
 tasks:
 ---

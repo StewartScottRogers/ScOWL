@@ -1,0 +1,6 @@
+# Which films have both a crocodile and a shark in their story?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?title WHERE {
+  ?film sk:title ?title ; sk:description ?story
+  FILTER(CONTAINS(?story, "Crocodile") && CONTAINS(?story, "Shark"))
+} ORDER BY ?title

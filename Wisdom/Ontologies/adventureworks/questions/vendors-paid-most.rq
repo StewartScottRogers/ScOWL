@@ -1,0 +1,6 @@
+# Which vendors did the company order more than 2 million from, counting every purchase order, rejected and pending ones too?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?vendor (SUM(?total) AS ?spent) WHERE {
+  ?purchase aw:orderedFrom ?v ; aw:purchaseTotal ?total .
+  ?v aw:name ?vendor
+} GROUP BY ?vendor HAVING (SUM(?total) > 2000000) ORDER BY DESC(?spent) ?vendor

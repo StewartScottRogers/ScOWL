@@ -1,0 +1,7 @@
+# How many orders did each employee take in 1997?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?employee (COUNT(?order) AS ?orders) WHERE {
+  ?order nw:takenBy ?e ; nw:orderDate ?date .
+  ?e nw:lastName ?employee
+  FILTER(YEAR(?date) = 1997)
+} GROUP BY ?employee ORDER BY DESC(?orders) ?employee

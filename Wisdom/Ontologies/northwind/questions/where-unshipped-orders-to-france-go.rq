@@ -1,0 +1,6 @@
+# Where do the orders to France that are not shipped yet have to go?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?order ?street ?postalCode ?city WHERE {
+  ?order nw:shipCountry "France" ; nw:shipStreet ?street ; nw:shipPostalCode ?postalCode ; nw:shipCity ?city
+  FILTER NOT EXISTS { ?order nw:shippedDate ?date }
+} ORDER BY ?order

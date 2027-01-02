@@ -1,0 +1,5 @@
+# How many customers live in each country?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?country (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a ct:Customer ; ct:country ?country
+} GROUP BY ?country ORDER BY DESC(?customers) ?country

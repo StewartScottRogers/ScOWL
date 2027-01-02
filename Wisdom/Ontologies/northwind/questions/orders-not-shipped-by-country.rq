@@ -1,0 +1,7 @@
+# Which countries wait for more than one order that is not shipped yet?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?country (COUNT(?order) AS ?orders) WHERE {
+  ?order nw:placedBy ?customer .
+  ?customer nw:country ?country
+  FILTER NOT EXISTS { ?order nw:shippedDate ?date }
+} GROUP BY ?country HAVING (COUNT(?order) > 1) ORDER BY DESC(?orders) ?country

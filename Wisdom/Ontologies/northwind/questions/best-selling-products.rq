@@ -1,0 +1,7 @@
+# Of which products were more than 1200 units ordered, and in which category are they?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?product ?category (SUM(?quantity) AS ?units) WHERE {
+  ?line nw:product ?thing ; nw:quantity ?quantity .
+  ?thing nw:name ?product ; nw:inCategory ?group .
+  ?group nw:name ?category
+} GROUP BY ?product ?category HAVING (SUM(?quantity) > 1200) ORDER BY DESC(?units) ?product

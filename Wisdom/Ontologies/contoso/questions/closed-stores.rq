@@ -1,0 +1,5 @@
+# Which stores are marked Closed, and since when? A store can have a closing date without being marked.
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?store ?closed WHERE {
+  ?thing a ct:Store ; ct:name ?store ; ct:status "Closed" ; ct:closeDate ?closed
+} ORDER BY ?closed ?store

@@ -1,0 +1,5 @@
+# Who do we talk to at the suppliers in Germany?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?name ?contact ?city WHERE {
+  ?supplier a nw:Supplier ; nw:name ?name ; nw:country "Germany" ; nw:contactName ?contact ; nw:city ?city
+} ORDER BY ?name

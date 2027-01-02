@@ -1,0 +1,8 @@
+sqlite/sakila
+sqlserver/sakila
+postgres/sakila
+duckdb/sakila
+mariadb/sakila
+mysql/sakila
+firebird/sakila
+oracle/sakila

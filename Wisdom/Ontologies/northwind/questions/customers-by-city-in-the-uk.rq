@@ -1,0 +1,5 @@
+# How many customers are in each city of the United Kingdom?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?city (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a nw:Customer ; nw:country "UK" ; nw:city ?city
+} GROUP BY ?city ORDER BY DESC(?customers) ?city

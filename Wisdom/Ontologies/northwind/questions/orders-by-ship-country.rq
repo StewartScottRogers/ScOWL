@@ -1,0 +1,5 @@
+# For the countries with more than 30 orders: how many, and how much freight?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?country (COUNT(?order) AS ?orders) (SUM(?freight) AS ?cost) WHERE {
+  ?order nw:shipCountry ?country ; nw:freight ?freight
+} GROUP BY ?country HAVING (COUNT(?order) > 30) ORDER BY DESC(?orders) ?country

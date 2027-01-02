@@ -1,0 +1,6 @@
+# For orders in another currency than US dollars: how many are there in each currency, and what do they come to in US dollars before tax and freight?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?currency (COUNT(?order) AS ?orders) (SUM(?value) AS ?dollars) WHERE {
+  ?order a aw:Order ; aw:rate ?rate ; aw:subTotal ?value .
+  ?rate aw:toCurrency ?currency
+} GROUP BY ?currency ORDER BY DESC(?orders) ?currency

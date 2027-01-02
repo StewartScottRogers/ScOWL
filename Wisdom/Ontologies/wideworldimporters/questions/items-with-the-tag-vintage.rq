@@ -1,0 +1,6 @@
+# Which products are tagged as vintage?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?name WHERE {
+  ?item a wwi:StockItem ; wwi:name ?name ; wwi:tags ?tags
+  FILTER(CONTAINS(?tags, "Vintage"))
+} ORDER BY ?name

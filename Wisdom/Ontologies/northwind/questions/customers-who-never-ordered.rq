@@ -1,0 +1,6 @@
+# Which customers have never ordered?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?name WHERE {
+  ?customer a nw:Customer ; nw:name ?name
+  FILTER NOT EXISTS { ?order nw:placedBy ?customer }
+} ORDER BY ?name

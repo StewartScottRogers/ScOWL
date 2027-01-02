@@ -1,0 +1,157 @@
+# What was ordered and when. It builds on company.ttl.
+@prefix ct: <http://example.com/contoso/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ct:Order a owl:Class ;
+    rdfs:label "Order"@en ;
+    rdfs:comment "One purchase by one customer in one store."@en .
+
+ct:OrderLine a owl:Class ;
+    rdfs:label "Order Line"@en ;
+    rdfs:comment "One product in one order."@en .
+
+ct:Day a owl:Class ;
+    rdfs:label "Day"@en ;
+    rdfs:comment "One day of the calendar, 2015 to 2024."@en .
+
+ct:ExchangeRate a owl:Class ;
+    rdfs:label "Exchange Rate"@en ;
+    rdfs:comment "What one unit of a currency was worth in another on one day."@en .
+
+ct:placedBy a owl:ObjectProperty ;
+    rdfs:label "placed by"@en ;
+    rdfs:domain ct:Order ;
+    rdfs:range ct:Customer .
+
+ct:soldBy a owl:ObjectProperty ;
+    rdfs:label "sold by"@en ;
+    rdfs:domain ct:Order ;
+    rdfs:range ct:Store .
+
+ct:orderedOn a owl:ObjectProperty ;
+    rdfs:label "ordered on"@en ;
+    rdfs:domain ct:Order ;
+    rdfs:range ct:Day .
+
+ct:orderDate a owl:DatatypeProperty ;
+    rdfs:label "order date"@en ;
+    rdfs:domain ct:Order ;
+    rdfs:range xsd:date .
+
+ct:deliveryDate a owl:DatatypeProperty ;
+    rdfs:label "delivery date"@en ;
+    rdfs:domain ct:Order ;
+    rdfs:range xsd:date .
+
+ct:currency a owl:DatatypeProperty ;
+    rdfs:label "currency"@en ;
+    rdfs:comment "The currency the customer paid in, such as GBP. The prices on the lines are not in it."@en ;
+    rdfs:domain ct:Order ;
+    rdfs:range xsd:string .
+
+ct:partOf a owl:ObjectProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range ct:Order .
+
+ct:product a owl:ObjectProperty ;
+    rdfs:label "product"@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range ct:Product .
+
+ct:quantity a owl:DatatypeProperty ;
+    rdfs:label "quantity"@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range xsd:integer .
+
+ct:unitPrice a owl:DatatypeProperty ;
+    rdfs:label "unit price"@en ;
+    rdfs:comment "The price of one before the discount, in US dollars."@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range xsd:decimal .
+
+ct:netPrice a owl:DatatypeProperty ;
+    rdfs:label "net price"@en ;
+    rdfs:comment "The price of one after the discount, in US dollars. A line is worth quantity times this."@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range xsd:decimal .
+
+ct:unitCost a owl:DatatypeProperty ;
+    rdfs:label "unit cost"@en ;
+    rdfs:comment "What one cost Contoso, in US dollars."@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range xsd:decimal .
+
+ct:rateToOrderCurrency a owl:DatatypeProperty ;
+    rdfs:label "rate to order currency"@en ;
+    rdfs:comment "Multiply a price of this line by this to get it in the currency of the order."@en ;
+    rdfs:domain ct:OrderLine ;
+    rdfs:range xsd:decimal .
+
+ct:date a owl:DatatypeProperty ;
+    rdfs:label "date"@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:date .
+
+ct:year a owl:DatatypeProperty ;
+    rdfs:label "year"@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:integer .
+
+ct:month a owl:DatatypeProperty ;
+    rdfs:label "month"@en ;
+    rdfs:comment "Such as January."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:string .
+
+ct:dayOfWeek a owl:DatatypeProperty ;
+    rdfs:label "day of week"@en ;
+    rdfs:comment "Such as Thursday."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:string .
+
+ct:workingDay a owl:DatatypeProperty ;
+    rdfs:label "working day"@en ;
+    rdfs:comment "1 for a working day, 0 for another."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:integer .
+
+ct:fromCurrency a owl:DatatypeProperty ;
+    rdfs:label "from currency"@en ;
+    rdfs:domain ct:ExchangeRate ;
+    rdfs:range xsd:string .
+
+ct:toCurrency a owl:DatatypeProperty ;
+    rdfs:label "to currency"@en ;
+    rdfs:domain ct:ExchangeRate ;
+    rdfs:range xsd:string .
+
+ct:rateDate a owl:DatatypeProperty ;
+    rdfs:label "rate date"@en ;
+    rdfs:domain ct:ExchangeRate ;
+    rdfs:range xsd:date .
+
+ct:rate a owl:DatatypeProperty ;
+    rdfs:label "rate"@en ;
+    rdfs:domain ct:ExchangeRate ;
+    rdfs:range xsd:decimal .
+
+ct:quarter a owl:DatatypeProperty ;
+    rdfs:label "quarter"@en ;
+    rdfs:comment "Q1 to Q4, without the year."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:string .
+
+ct:yearMonth a owl:DatatypeProperty ;
+    rdfs:label "year and month"@en ;
+    rdfs:comment "Such as January 2015."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:string .
+
+ct:monthNumber a owl:DatatypeProperty ;
+    rdfs:label "month number"@en ;
+    rdfs:comment "1 to 12."@en ;
+    rdfs:domain ct:Day ;
+    rdfs:range xsd:integer .

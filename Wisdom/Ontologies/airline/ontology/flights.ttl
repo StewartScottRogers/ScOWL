@@ -1,0 +1,148 @@
+# Airports, airplanes and flights. This file knows nothing about tables.
+@prefix air:  <http://example.com/airline/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+air:Airport a owl:Class ;
+    rdfs:label "Airport"@en ;
+    rdfs:comment "A place that airplanes leave from and land at. Most of them have no flight in this data."@en .
+
+air:AirplaneModel a owl:Class ;
+    rdfs:label "Airplane Model"@en ;
+    rdfs:comment "A type of airplane, such as the Airbus A320neo. It is not one single airplane."@en .
+
+air:Seat a owl:Class ;
+    rdfs:label "Seat"@en ;
+    rdfs:comment "One seat in an airplane model. Freight models have none."@en .
+
+air:Flight a owl:Class ;
+    rdfs:label "Flight"@en ;
+    rdfs:comment "One departure on one day, from one airport to another."@en .
+
+air:code a owl:DatatypeProperty ;
+    rdfs:label "code"@en ;
+    rdfs:comment "The three letters or digits that the airlines use for an airport or an airplane model, such as SCL or 32N."@en ;
+    rdfs:range xsd:string .
+
+air:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What an airport or an airplane model is called, in English."@en ;
+    rdfs:range xsd:string .
+
+air:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:domain air:Airport ;
+    rdfs:range xsd:string .
+
+air:country a owl:DatatypeProperty ;
+    rdfs:label "country"@en ;
+    rdfs:comment "In English."@en ;
+    rdfs:domain air:Airport ;
+    rdfs:range xsd:string .
+
+air:timeZone a owl:DatatypeProperty ;
+    rdfs:label "time zone"@en ;
+    rdfs:comment "Such as America/Santiago."@en ;
+    rdfs:domain air:Airport ;
+    rdfs:range xsd:string .
+
+air:range a owl:DatatypeProperty ;
+    rdfs:label "range"@en ;
+    rdfs:comment "How far it can fly, in kilometres."@en ;
+    rdfs:domain air:AirplaneModel ;
+    rdfs:range xsd:integer .
+
+air:speed a owl:DatatypeProperty ;
+    rdfs:label "speed"@en ;
+    rdfs:comment "How fast it normally flies, in kilometres an hour."@en ;
+    rdfs:domain air:AirplaneModel ;
+    rdfs:range xsd:integer .
+
+air:inModel a owl:ObjectProperty ;
+    rdfs:label "in model"@en ;
+    rdfs:domain air:Seat ;
+    rdfs:range air:AirplaneModel .
+
+air:seatNumber a owl:DatatypeProperty ;
+    rdfs:label "seat number"@en ;
+    rdfs:comment "Such as 36E, for a seat and for a boarding pass."@en ;
+    rdfs:range xsd:string .
+
+air:fareClass a owl:DatatypeProperty ;
+    rdfs:label "fare class"@en ;
+    rdfs:comment "Economy, Comfort or Business, for a seat and for a trip."@en ;
+    rdfs:range xsd:string .
+
+air:routeNumber a owl:DatatypeProperty ;
+    rdfs:label "route number"@en ;
+    rdfs:comment "Such as PG0218. Many flights share one, and the airplane model of a route can change from month to month."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:string .
+
+air:departsFrom a owl:ObjectProperty ;
+    rdfs:label "departs from"@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range air:Airport .
+
+air:arrivesAt a owl:ObjectProperty ;
+    rdfs:label "arrives at"@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range air:Airport .
+
+air:flownWith a owl:ObjectProperty ;
+    rdfs:label "flown with"@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range air:AirplaneModel .
+
+air:status a owl:DatatypeProperty ;
+    rdfs:label "status"@en ;
+    rdfs:comment "Scheduled, On Time, Delayed, Boarding, Departed, Arrived or Cancelled."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:string .
+
+air:scheduledDeparture a owl:DatatypeProperty ;
+    rdfs:label "scheduled departure"@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:scheduledArrival a owl:DatatypeProperty ;
+    rdfs:label "scheduled arrival"@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:departedAt a owl:DatatypeProperty ;
+    rdfs:label "departed at"@en ;
+    rdfs:comment "When it really left. A flight that has not left has none."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:arrivedAt a owl:DatatypeProperty ;
+    rdfs:label "arrived at"@en ;
+    rdfs:comment "When it really landed. A flight that has not landed has none."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:scheduledDepartureLocal a owl:DatatypeProperty ;
+    rdfs:label "scheduled departure, local time"@en ;
+    rdfs:comment "By the clock at the airport it leaves from."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:scheduledArrivalLocal a owl:DatatypeProperty ;
+    rdfs:label "scheduled arrival, local time"@en ;
+    rdfs:comment "By the clock at the airport it lands at."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:departedAtLocal a owl:DatatypeProperty ;
+    rdfs:label "departed at, local time"@en ;
+    rdfs:comment "When it really left, by the clock there."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
+
+air:arrivedAtLocal a owl:DatatypeProperty ;
+    rdfs:label "arrived at, local time"@en ;
+    rdfs:comment "When it really landed, by the clock there."@en ;
+    rdfs:domain air:Flight ;
+    rdfs:range xsd:dateTime .
