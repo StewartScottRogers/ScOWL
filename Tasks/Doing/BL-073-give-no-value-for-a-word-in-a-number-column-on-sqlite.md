@@ -28,3 +28,4 @@ SQLite keeps a word such as `abc` in a `DECIMAL` column, and `HoldsTexts` goes b
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 46e81209 9f1450fb.
