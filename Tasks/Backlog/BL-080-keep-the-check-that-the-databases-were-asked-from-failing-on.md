@@ -1,0 +1,32 @@
+---
+id: BL-080
+title: Keep the check that the databases were asked from failing on garbled output
+priority: Normal
+assignee: Claude
+depends-on: []
+touches: [.github]
+created: 2027-01-01
+completed:
+---
+# BL-080: Keep the check that the databases were asked from failing on garbled output
+
+## Goal
+
+The Windows check fails only when a database was not asked, and not because its own record of the tests was garbled.
+
+## Context
+
+Twice on 2027-01-01 (runs 53198780069 and 53211443140) every test passed on Windows, and the step `Make sure that these databases were asked` still failed. The test step pipes `dotnet test` into `tee`, the log shows `write /dev/stdout: The pipe is being closed`, and a summary line that the step looks for is cut off in the file. Each time a re-run passed. Start at `.github/workflows/check.yml`.
+
+This is a test gate. The fix may make the record reliable, and must not let a database that was not asked pass. Ask the Cookbook Author first if it would change what the gate requires.
+
+## Acceptance criteria
+
+- [ ] The step reads a record that a closed pipe cannot garble, such as the test results files that `dotnet test` writes itself.
+- [ ] A database with a skipped test, or with no result at all, still fails the step, shown by a run or a script that tries both.
+
+## Notes
+
+## Log
+
+- 2027-01-01: Created.

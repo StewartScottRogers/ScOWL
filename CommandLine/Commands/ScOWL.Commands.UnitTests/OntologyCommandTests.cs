@@ -320,6 +320,28 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    [DataRow("int", "boolean", true)]
+    [DataRow("date", "dateTime", true)]
+    [DataRow("varbinary(8)", "decimal", true)]
+    [DataRow("decimal(10,2)", "boolean", true)]
+    [DataRow("tinyint(1)", "boolean", false)]
+    [DataRow("NUMBER(1,0)", "boolean", false)]
+    [DataRow("TEXT", "date", false)]
+    [DataRow("datetime2", "dateTime", false)]
+    [DataRow("something", "integer", false)]
+    public void Check_ColumnWhoseTypeDoesNotFitItsDatatype_IsNamed(string columnType, string datatype, bool isWrong)
+    {
+        _files.Add("shop/typed.ttl", Prefixes + $$"""ex:T rr:logicalTable [ rr:tableName "Truck" ] ; rr:subjectMap [ rr:template "p:/{Id}" ] ; rr:predicateObjectMap [ rr:predicate ex:typed ; rr:objectMap [ rr:column "Typed" ; rr:datatype <http://www.w3.org/2001/XMLSchema#{{datatype}}> ] ] .""");
+        TableName store = new("Sales", "Store");
+        TableName truck = new(null, "Truck");
+        _database.Columns = [new DatabaseColumn(store, "ID", "int"), new DatabaseColumn(store, "Name", "text"), new DatabaseColumn(truck, "Id", "int"), new DatabaseColumn(truck, "Typed", columnType)];
+
+        Assert.AreEqual(isWrong ? ScOWLExitCodes.Failure : ScOWLExitCodes.Success, Check("--connection", "x"), _error.ToString());
+
+        Assert.AreEqual(isWrong, OutputLines().Contains($"Wrong type: Truck, column Typed is {columnType}, but the mapping calls it http://www.w3.org/2001/XMLSchema#{datatype}."));
+    }
+
+    [TestMethod]
     [DataRow("Truck", new[] { "2 of 2 linked columns are in the database." })]
     [DataRow("Van", new[] { "Missing: Truck", "2 of 2 linked columns are in the database." })]
     public void Check_TableOfWhichNoColumnIsLinked_MustBeThereToo(string existing, string[] expected)

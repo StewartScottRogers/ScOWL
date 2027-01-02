@@ -32,4 +32,8 @@ public sealed record AnswerVariable(string Name, IReadOnlyList<AnswerSource> Sou
 /// <param name="Shape">How to make the term.</param>
 /// <param name="FirstPosition">The position in the row of its first value.</param>
 /// <param name="Count">How many values it takes.</param>
-public sealed record AnswerSource(TermShape Shape, int FirstPosition, int Count);
+public sealed record AnswerSource(TermShape Shape, int FirstPosition, int Count)
+{
+    /// <summary>Gets the columns that the value can come from, to name one in a message.</summary>
+    public IReadOnlyList<(TableName Table, string Column)> Columns { get; init; } = [];
+}

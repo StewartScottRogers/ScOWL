@@ -51,6 +51,9 @@ public abstract class ProviderContractTests
                 [ rr:predicate ex:priceAsWhole ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:sizeAsWhole ; rr:objectMap [ rr:column "Size" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:priceAsText ; rr:objectMap [ rr:column "Price" ; rr:datatype xsd:string ] ] ,
+                [ rr:predicate ex:wrongFlag ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:boolean ] ] ,
+                [ rr:predicate ex:wrongMoment ; rr:objectMap [ rr:column "Id" ; rr:datatype xsd:dateTime ] ] ,
+                [ rr:predicate ex:wrongNumber ; rr:objectMap [ rr:column "Name" ; rr:datatype xsd:integer ] ] ,
                 [ rr:predicate ex:anyName ; rr:objectMap [ rr:column "Name" ] ] ,
                 [ rr:predicate ex:anyPrice ; rr:objectMap [ rr:column "Price" ] ] ,
                 [ rr:predicate ex:anyOpen ; rr:objectMap [ rr:column "IsOpen" ] ] ,
@@ -771,7 +774,8 @@ public abstract class ProviderContractTests
         string[] sorted = Answers(session, "SELECT ?i { ?n ex:number ?i ; ex:written ?w FILTER(?i > 2) } ORDER BY DESC(?i)");
 
         CollectionAssert.AreEqual(new[] { "6", "5", "4", "3" }, sorted);
-        Assert.HasCount(6, Answers(session, "SELECT ?w { ?n ex:written ?w }"));
+        // A date is no number, so the texts cannot be answered as the numbers that the mapping calls them.
+        Assert.ThrowsExactly<QuestionException>(() => Answers(session, "SELECT ?w { ?n ex:written ?w }"));
         CollectionAssert.AreEqual(new[] { "6" }, Answers(session, "SELECT (COUNT(?w) AS ?c) { ?n ex:written ?w }"));
     }
 
@@ -974,6 +978,22 @@ public abstract class ProviderContractTests
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
 
         Assert.HasCount(count, Answers(session, question));
+    }
+
+    // The rows of AF-0005: a number that is no truth value, and a text that is no number.
+    [TestMethod]
+    [DataRow("SELECT ?v { ?t ex:wrongFlag ?v }", "column Id of the table ScOWL Thing holds '")]
+    [DataRow("SELECT ?v { ?t ex:wrongNumber ?v }", "column Name of the table ScOWL Thing holds '")]
+    [DataRow("SELECT ?v { ?t ex:wrongMoment ?v }", "column Id of the table ScOWL Thing holds '")]
+    public void Answer_ValueThatIsNoneOfItsDatatype_IsRefused(string question, string expected)
+    {
+        using IDatabaseSession session = Provider.Open(ConnectionInformation);
+        QuestionPlan plan = PlanOfNotes(question);
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(
+            () => QuestionAnswerer.Answer(plan, session, CancellationToken.None).ToList());
+
+        Assert.Contains(expected, exception.Message);
     }
 
     private static string[] Answers(IDatabaseSession session, string question) =>
