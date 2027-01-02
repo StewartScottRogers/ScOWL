@@ -27,3 +27,4 @@ Found in BL-010: of 20,362 orders over 100, 3,651 came back twice. A store's `Sa
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 381409f4.
