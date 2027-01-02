@@ -216,6 +216,50 @@ public sealed class PostgreSqlConnectionTests
         }
     }
 
+    // The server takes the request to stop, and neither answers it nor stops the question.
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Query_CancelledAndTheRequestToStopGetsNoReply_Ends()
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using ManualResetEventSlim over = new();
+        Thread server = new(() =>
+        {
+            using TcpClient client = listener.AcceptTcpClient();
+            using Stream stream = client.GetStream();
+            ReadBody(stream);
+            stream.Write(Accepted);
+            _ = over.Wait(TimeSpan.FromSeconds(60));
+        })
+        { IsBackground = true };
+        server.Start();
+        try
+        {
+            // The listener takes the second connection into its queue, and nobody ever reads it.
+            using PostgreSqlConnection connection = Open(((IPEndPoint)listener.LocalEndpoint).Port);
+            using CancellationTokenSource cancellation = new();
+            Stopwatch time = new();
+            Thread canceller = new(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1));
+                time.Start();
+                cancellation.Cancel();
+            })
+            { IsBackground = true };
+            canceller.Start();
+
+            _ = Assert.ThrowsExactly<OperationCanceledException>(() => connection.Query("SELECT", [], cancellation.Token).ToArray());
+
+            Assert.IsLessThan(8, time.Elapsed.TotalSeconds);
+        }
+        finally
+        {
+            over.Set();
+            server.Join();
+        }
+    }
+
     private int _remembered;
 
     private object? Remember(object? value)

@@ -338,7 +338,7 @@ internal sealed class PostgreSqlConnection : IDisposable
     private void AskToStop()
     {
         const int StopRequest = 80_877_102;
-        using Socket socket = ServerSocket.Connect(_settings, "PostgreSQL");
+        using Socket socket = ServerSocket.Connect(_settings, "PostgreSQL", seconds: ServerSocket.SecondsToStop);
         socket.ReceiveTimeout = ServerSocket.SecondsToStop * 1_000;
         using Stream stream = Encrypt(new NetworkStream(socket, ownsSocket: true), _settings).Stream;
         stream.Write(Message.Write(null, Message.Number(StopRequest), _keyToStop));
