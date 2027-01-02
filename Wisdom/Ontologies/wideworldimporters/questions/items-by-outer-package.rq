@@ -1,0 +1,6 @@
+# How many products come in each kind of outer package?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?package (COUNT(?item) AS ?items) WHERE {
+  ?item a wwi:StockItem ; wwi:outerPackage ?kind .
+  ?kind wwi:name ?package
+} GROUP BY ?package ORDER BY DESC(?items) ?package

@@ -1,0 +1,11 @@
+<Project>
+  <!-- What is tested against what: every package version is here, and every image in images.txt. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="ScOWLy.ScOWL.Api" Version="0.4.0-preview.8" />
+    <PackageVersion Include="ScOWLy.Nest.Sqlite" Version="0.1.0-preview.2" />
+    <PackageVersion Include="ScOWLy.Nest.DuckDb" Version="0.1.0-preview.2" />
+  </ItemGroup>
+</Project>

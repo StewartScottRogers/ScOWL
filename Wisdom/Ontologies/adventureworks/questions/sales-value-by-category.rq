@@ -1,0 +1,8 @@
+# What were the order lines of each product category worth?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?category (SUM(?value) AS ?sales) WHERE {
+  ?line a aw:OrderLine ; aw:about ?product ; aw:lineTotal ?value .
+  ?product aw:inSubcategory ?sub .
+  ?sub aw:inCategory ?group .
+  ?group aw:thingName ?category
+} GROUP BY ?category ORDER BY DESC(?sales) ?category

@@ -1,0 +1,6 @@
+# How many customers older than 80 are on each continent?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?continent (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a ct:Customer ; ct:age ?age ; ct:continent ?continent
+  FILTER(?age > 80)
+} GROUP BY ?continent ORDER BY DESC(?customers) ?continent

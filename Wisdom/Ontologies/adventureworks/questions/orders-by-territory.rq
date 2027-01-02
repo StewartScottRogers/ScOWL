@@ -1,0 +1,6 @@
+# How many sales orders were placed in each territory?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?territory (COUNT(?order) AS ?orders) WHERE {
+  ?order a aw:Order ; aw:inTerritory ?t .
+  ?t aw:thingName ?territory
+} GROUP BY ?territory ORDER BY DESC(?orders) ?territory

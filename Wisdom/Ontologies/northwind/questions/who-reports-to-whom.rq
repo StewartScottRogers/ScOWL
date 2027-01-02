@@ -1,0 +1,6 @@
+# Who reports to whom?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?employee ?manager WHERE {
+  ?e a nw:Employee ; nw:lastName ?employee ; nw:reportsTo ?m .
+  ?m nw:lastName ?manager
+} ORDER BY ?manager ?employee

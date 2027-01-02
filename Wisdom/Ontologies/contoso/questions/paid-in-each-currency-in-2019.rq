@@ -1,0 +1,7 @@
+# What did customers pay for the orders of 2019, in each currency they paid in, each line rounded to a whole unit?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?currency (SUM(ROUND(?price * ?quantity * ?rate)) AS ?paid) WHERE {
+  ?line ct:partOf ?order ; ct:netPrice ?price ; ct:quantity ?quantity ; ct:rateToOrderCurrency ?rate .
+  ?order ct:orderedOn ?day ; ct:currency ?currency .
+  ?day ct:year 2019
+} GROUP BY ?currency ORDER BY DESC(?paid) ?currency

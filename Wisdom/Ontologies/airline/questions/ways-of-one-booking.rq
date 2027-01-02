@@ -1,0 +1,6 @@
+# In booking 7UU4BE, how many tickets are for the way there and how many for the way back?
+PREFIX air: <http://example.com/airline/>
+SELECT ?outbound (COUNT(?ticket) AS ?tickets) WHERE {
+  ?ticket air:inBooking ?booking ; air:outbound ?outbound .
+  ?booking air:reference "7UU4BE"
+} GROUP BY ?outbound ORDER BY DESC(?outbound)

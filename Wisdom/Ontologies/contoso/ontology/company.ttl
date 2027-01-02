@@ -1,0 +1,201 @@
+# Who buys, what is sold and where. This file knows nothing about tables.
+@prefix ct: <http://example.com/contoso/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ct:Customer a owl:Class ;
+    rdfs:label "Customer"@en ;
+    rdfs:comment "A person who can buy. All are made up. More than half never ordered."@en .
+
+ct:Store a owl:Class ;
+    rdfs:label "Store"@en ;
+    rdfs:comment "A shop of Contoso. One of them is the online shop. Several can share a name, such as a restructured shop and the one that closed after it."@en .
+
+ct:Product a owl:Class ;
+    rdfs:label "Product"@en ;
+    rdfs:comment "One thing Contoso sells, such as one colour of one camera."@en .
+
+ct:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What a store or product is called. Customers have a given name and a surname instead."@en ;
+    rdfs:range xsd:string .
+
+ct:givenName a owl:DatatypeProperty ;
+    rdfs:label "given name"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:surname a owl:DatatypeProperty ;
+    rdfs:label "surname"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:gender a owl:DatatypeProperty ;
+    rdfs:label "gender"@en ;
+    rdfs:comment "male or female."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:state a owl:DatatypeProperty ;
+    rdfs:label "state"@en ;
+    rdfs:comment "The state or region of a customer or store."@en ;
+    rdfs:range xsd:string .
+
+ct:country a owl:DatatypeProperty ;
+    rdfs:label "country"@en ;
+    rdfs:comment "The country of a customer or store, in English, such as United Kingdom. The online store has Online."@en ;
+    rdfs:range xsd:string .
+
+ct:continent a owl:DatatypeProperty ;
+    rdfs:label "continent"@en ;
+    rdfs:comment "Europe, North America or Australia."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:birthday a owl:DatatypeProperty ;
+    rdfs:label "birthday"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:date .
+
+ct:occupation a owl:DatatypeProperty ;
+    rdfs:label "occupation"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:company a owl:DatatypeProperty ;
+    rdfs:label "company"@en ;
+    rdfs:comment "Where the customer works. Some have none."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:openDate a owl:DatatypeProperty ;
+    rdfs:label "open date"@en ;
+    rdfs:domain ct:Store ;
+    rdfs:range xsd:date .
+
+ct:closeDate a owl:DatatypeProperty ;
+    rdfs:label "close date"@en ;
+    rdfs:comment "When the store closed. Most have none."@en ;
+    rdfs:domain ct:Store ;
+    rdfs:range xsd:date .
+
+ct:status a owl:DatatypeProperty ;
+    rdfs:label "status"@en ;
+    rdfs:comment "Closed or Restructured. An ordinary store has none, and so does one store that has a closing date: ask ct:closeDate for every closed store."@en ;
+    rdfs:domain ct:Store ;
+    rdfs:range xsd:string .
+
+ct:squareMeters a owl:DatatypeProperty ;
+    rdfs:label "square metres"@en ;
+    rdfs:comment "The floor area. The online store has none."@en ;
+    rdfs:domain ct:Store ;
+    rdfs:range xsd:integer .
+
+ct:brand a owl:DatatypeProperty ;
+    rdfs:label "brand"@en ;
+    rdfs:comment "Some brands are stored both with and without spaces at the end."@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .
+
+ct:manufacturer a owl:DatatypeProperty ;
+    rdfs:label "manufacturer"@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .
+
+ct:color a owl:DatatypeProperty ;
+    rdfs:label "colour"@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .
+
+ct:category a owl:DatatypeProperty ;
+    rdfs:label "category"@en ;
+    rdfs:comment "Such as Computers. The name Cameras and camcorders has a space at the end."@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .
+
+ct:subcategory a owl:DatatypeProperty ;
+    rdfs:label "subcategory"@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .
+
+ct:listPrice a owl:DatatypeProperty ;
+    rdfs:label "list price"@en ;
+    rdfs:comment "What one costs in the product list, in US dollars. An order line has the price of that day."@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:decimal .
+
+ct:listCost a owl:DatatypeProperty ;
+    rdfs:label "list cost"@en ;
+    rdfs:comment "What one costs Contoso, in US dollars."@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:decimal .
+
+ct:title a owl:DatatypeProperty ;
+    rdfs:label "title"@en ;
+    rdfs:comment "Such as Mr. or Dr."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:middleInitial a owl:DatatypeProperty ;
+    rdfs:label "middle initial"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:age a owl:DatatypeProperty ;
+    rdfs:label "age"@en ;
+    rdfs:comment "As stored when the data was made, not worked out from the birthday."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:integer .
+
+ct:vehicle a owl:DatatypeProperty ;
+    rdfs:label "vehicle"@en ;
+    rdfs:comment "The car, as year, make and model."@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:string .
+
+ct:latitude a owl:DatatypeProperty ;
+    rdfs:label "latitude"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:decimal .
+
+ct:longitude a owl:DatatypeProperty ;
+    rdfs:label "longitude"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:decimal .
+
+ct:customerFrom a owl:DatatypeProperty ;
+    rdfs:label "customer from"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:date .
+
+ct:customerUntil a owl:DatatypeProperty ;
+    rdfs:label "customer until"@en ;
+    rdfs:domain ct:Customer ;
+    rdfs:range xsd:date .
+
+ct:weight a owl:DatatypeProperty ;
+    rdfs:label "weight"@en ;
+    rdfs:comment "In the unit of ct:weightUnit. Some products have none."@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:decimal .
+
+ct:weightUnit a owl:DatatypeProperty ;
+    rdfs:label "weight unit"@en ;
+    rdfs:domain ct:Product ;
+    rdfs:range xsd:string .

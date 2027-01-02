@@ -1,0 +1,6 @@
+# How many products does Fabrikam have? The brand is stored with and without spaces at its end, so ask how it starts.
+PREFIX ct: <http://example.com/contoso/>
+SELECT (COUNT(?product) AS ?products) WHERE {
+  ?product a ct:Product ; ct:brand ?brand
+  FILTER(STRSTARTS(?brand, "Fabrikam"))
+} ORDER BY ?products

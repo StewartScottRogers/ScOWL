@@ -1,0 +1,6 @@
+# How many units did the factory throw away, for each reason?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?reason (SUM(?scrapped) AS ?units) WHERE {
+  ?work aw:scrappedFor ?why ; aw:scrapped ?scrapped .
+  ?why aw:thingName ?reason
+} GROUP BY ?reason ORDER BY DESC(?units) ?reason

@@ -1,0 +1,7 @@
+# Which flights are shown as delayed, from which airport to which, and when should they leave by the clock there?
+PREFIX air: <http://example.com/airline/>
+SELECT ?route ?from ?to ?scheduled WHERE {
+  ?flight air:status "Delayed" ; air:routeNumber ?route ; air:departsFrom ?a ; air:arrivesAt ?b ; air:scheduledDepartureLocal ?scheduled .
+  ?a air:code ?from .
+  ?b air:code ?to
+} ORDER BY ?scheduled ?route

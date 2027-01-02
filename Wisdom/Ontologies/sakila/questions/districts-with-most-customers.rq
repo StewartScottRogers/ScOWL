@@ -1,0 +1,7 @@
+# Which districts have 8 or more customers?
+# In ScOWL-Nest's data every district is a single space, so all customers fall into one blank group.
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?district (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a sk:Customer ; sk:hasAddress ?address .
+  ?address sk:district ?district
+} GROUP BY ?district HAVING (COUNT(?customer) >= 8) ORDER BY DESC(?customers) ?district

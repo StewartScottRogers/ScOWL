@@ -1,0 +1,143 @@
+# The companies, people and places that Northwind deals with. This file knows nothing about tables.
+@prefix nw:   <http://example.com/northwind/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+nw:Company a owl:Class ;
+    rdfs:label "Company"@en ;
+    rdfs:comment "A business that Northwind buys from, sells to or ships with. All of them are made up."@en .
+
+nw:Customer a owl:Class ;
+    rdfs:subClassOf nw:Company ;
+    rdfs:label "Customer"@en ;
+    rdfs:comment "A company that orders goods. Two have never ordered."@en .
+
+nw:Supplier a owl:Class ;
+    rdfs:subClassOf nw:Company ;
+    rdfs:label "Supplier"@en ;
+    rdfs:comment "A company that Northwind buys its products from."@en .
+
+nw:Shipper a owl:Class ;
+    rdfs:subClassOf nw:Company ;
+    rdfs:label "Shipper"@en ;
+    rdfs:comment "A company that brings the orders to the customers."@en .
+
+nw:Employee a owl:Class ;
+    rdfs:label "Employee"@en ;
+    rdfs:comment "A person who works at Northwind and takes orders."@en .
+
+nw:Territory a owl:Class ;
+    rdfs:label "Territory"@en ;
+    rdfs:comment "A town, or a part of one, that employees sell in. Two are called New York."@en .
+
+nw:Region a owl:Class ;
+    rdfs:label "Region"@en ;
+    rdfs:comment "A group of territories: Eastern, Western, Northern or Southern."@en .
+
+nw:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What a company, territory, region, product or category is called. Employees have a first and a last name instead."@en ;
+    rdfs:range xsd:string .
+
+nw:country a owl:DatatypeProperty ;
+    rdfs:label "country"@en ;
+    rdfs:comment "Where a customer, supplier or employee is, in English. The United Kingdom is UK, and the United States are USA."@en ;
+    rdfs:range xsd:string .
+
+nw:firstName a owl:DatatypeProperty ;
+    rdfs:label "first name"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:lastName a owl:DatatypeProperty ;
+    rdfs:label "last name"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:reportsTo a owl:ObjectProperty ;
+    rdfs:label "reports to"@en ;
+    rdfs:comment "The employee's manager. One employee has none."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range nw:Employee .
+
+nw:sellsIn a owl:ObjectProperty ;
+    rdfs:label "sells in"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range nw:Territory .
+
+nw:inRegion a owl:ObjectProperty ;
+    rdfs:label "in region"@en ;
+    rdfs:domain nw:Territory ;
+    rdfs:range nw:Region .
+
+nw:contactName a owl:DatatypeProperty ;
+    rdfs:label "contact name"@en ;
+    rdfs:comment "The person to talk to at the company."@en ;
+    rdfs:range xsd:string .
+
+nw:contactTitle a owl:DatatypeProperty ;
+    rdfs:label "contact title"@en ;
+    rdfs:comment "The job of the contact person."@en ;
+    rdfs:range xsd:string .
+
+nw:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:range xsd:string .
+
+nw:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:range xsd:string .
+
+nw:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:range xsd:string .
+
+nw:stateOrRegion a owl:DatatypeProperty ;
+    rdfs:label "state or region"@en ;
+    rdfs:comment "The state, province or county. Often none. Not the same as nw:Region, which is a sales region."@en ;
+    rdfs:range xsd:string .
+
+nw:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:range xsd:string .
+
+nw:jobTitle a owl:DatatypeProperty ;
+    rdfs:label "job title"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:courtesyTitle a owl:DatatypeProperty ;
+    rdfs:label "courtesy title"@en ;
+    rdfs:comment "Such as Ms. or Dr."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:birthDate a owl:DatatypeProperty ;
+    rdfs:label "birth date"@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:dateTime .
+
+nw:hireDate a owl:DatatypeProperty ;
+    rdfs:label "hire date"@en ;
+    rdfs:comment "When the employee started."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:dateTime .
+
+nw:extension a owl:DatatypeProperty ;
+    rdfs:label "extension"@en ;
+    rdfs:comment "The telephone extension at work."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:notes a owl:DatatypeProperty ;
+    rdfs:label "notes"@en ;
+    rdfs:comment "A few sentences about the employee."@en ;
+    rdfs:domain nw:Employee ;
+    rdfs:range xsd:string .
+
+nw:description a owl:DatatypeProperty ;
+    rdfs:label "description"@en ;
+    rdfs:comment "What is in the category."@en ;
+    rdfs:domain nw:Category ;
+    rdfs:range xsd:string .

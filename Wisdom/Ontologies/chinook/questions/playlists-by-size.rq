@@ -1,0 +1,5 @@
+# Which playlists hold more than 1000 tracks? Two playlists can have the same name, so the playlist is in the answer.
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?playlist ?name (COUNT(?track) AS ?tracks) WHERE {
+  ?playlist ch:name ?name ; ch:contains ?track
+} GROUP BY ?playlist ?name HAVING (COUNT(?track) > 1000) ORDER BY DESC(?tracks) ?playlist

@@ -1,0 +1,7 @@
+# Who sells in the Western region, and in how many of its territories?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?firstName ?lastName (COUNT(?territory) AS ?territories) WHERE {
+  ?employee nw:firstName ?firstName ; nw:lastName ?lastName ; nw:sellsIn ?territory .
+  ?territory nw:inRegion ?region .
+  ?region nw:name "Western"
+} GROUP BY ?firstName ?lastName ORDER BY DESC(?territories) ?lastName

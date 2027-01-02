@@ -1,0 +1,7 @@
+# What did each sales person invoice, with tax?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?person (SUM(?amount) AS ?sales) WHERE {
+  ?line a wwi:InvoiceLine ; wwi:partOf ?invoice ; wwi:amount ?amount .
+  ?invoice wwi:salesPerson ?p .
+  ?p wwi:name ?person
+} GROUP BY ?person ORDER BY DESC(?sales) ?person

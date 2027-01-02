@@ -39,7 +39,24 @@ Survey of 2027-01-01, before anything was added:
 - GitHub Pages: a repository has one site. ScOWL's and Nest's come from a `gource` branch, Wisdom's from a workflow. Their two pages have to move under ScOWL's.
 - Nest and Wisdom each have their own `global.json` and .NET property files, which stay beside their projects; Nest's `RepositoryTests` takes its folder for the repository's root.
 
+
+The Wisdom step, from d17a947:
+
+- Baseline (run 53251336721 of ScOWL-Wisdom): 748 tests, 678 passed, 0 failed, 70 skipped; four Oracle jobs, 70 passed.
+- Tasks BL-001 to BL-027 are BL-084 to BL-110. GF-0001 to GF-0005 are GF-0018 to GF-0022. AF-0001 is AF-0015.
+- `board.yml` and its page are gone: ScOWL's board page shows the tasks and findings of both. The old address stops updating.
+- The task board step of Wisdom's check is gone: `check.yml` checks the one board on every pull request.
+- Wisdom's check runs when `Wisdom/` changes, as it did when that was a repository.
+- `Wisdom/.claude/settings.json`, `compat/` and `hooks/` are as they were. The hook runs only in a session started in `Wisdom/`.
+
+Where the two sets of rules differed (ScOWL's holds, being the same or stricter):
+
+- Approvals: Wisdom's delegation of 2026-12-31 lets the Chief of Staff approve routine matters. ScOWL's chain of command takes them from the level above, the ScOWLy Cookbook Author. Both texts are kept.
+- Watching for messages: Wisdom ran `Messages/wait.sh` with a backstop at 17 and 47 minutes; ScOWL runs `.claude/watch-messages.sh` at 7 and 37. ScOWL's holds.
+- Only ScOWL requires claims through `task-board.ps1` with a published status and pull requests; Wisdom moved tasks on `master`. ScOWL's holds.
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Blocked. Waits for ScOWLy to say that ScOWL-Wisdom has parked and reported.
+- 2027-01-01: Blocked -> Doing. ScOWLy says that ScOWL-Wisdom has parked at d17a947. Criteria at claim: c1195d2b 304579e3 87425421 f0065576 4a33f93f.

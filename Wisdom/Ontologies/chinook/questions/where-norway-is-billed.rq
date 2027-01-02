@@ -1,0 +1,5 @@
+# To what address is each invoice to Norway billed?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?invoice ?street ?postalCode ?city WHERE {
+  ?invoice ch:billingCountry "Norway" ; ch:billingStreet ?street ; ch:billingPostalCode ?postalCode ; ch:billingCity ?city
+} ORDER BY ?invoice

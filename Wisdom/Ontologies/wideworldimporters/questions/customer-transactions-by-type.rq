@@ -1,0 +1,6 @@
+# For each type of customer transaction: how many are there, what do they come to with tax, and how much is still to be paid?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?type (COUNT(?transaction) AS ?transactions) (SUM(?amount) AS ?total) (SUM(?open) AS ?unpaid) WHERE {
+  ?transaction a wwi:CustomerTransaction ; wwi:transactionType ?t ; wwi:amount ?amount ; wwi:outstanding ?open .
+  ?t wwi:name ?type
+} GROUP BY ?type ORDER BY DESC(?transactions) ?type

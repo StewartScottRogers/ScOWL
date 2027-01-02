@@ -1,0 +1,6 @@
+# From which airports leave more than 500 flights?
+PREFIX air: <http://example.com/airline/>
+SELECT ?code ?name (COUNT(?flight) AS ?flights) WHERE {
+  ?flight air:departsFrom ?airport .
+  ?airport air:code ?code ; air:name ?name
+} GROUP BY ?code ?name HAVING (COUNT(?flight) > 500) ORDER BY DESC(?flights) ?code

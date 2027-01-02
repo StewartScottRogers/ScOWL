@@ -1,0 +1,6 @@
+# What rating did each reviewed product get, and from whom?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?product ?reviewer ?rating WHERE {
+  ?review aw:about ?p ; aw:rating ?rating ; aw:reviewerName ?reviewer .
+  ?p aw:thingName ?product
+} ORDER BY ?product ?reviewer

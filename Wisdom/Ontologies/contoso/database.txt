@@ -1,0 +1,8 @@
+sqlite/contoso
+sqlserver/contoso
+postgres/contoso
+duckdb/contoso
+mariadb/contoso
+mysql/contoso
+firebird/contoso
+oracle/contoso

@@ -1,0 +1,6 @@
+# How many rentals did each member of staff handle, and at which store do they work?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?lastName ?store (COUNT(?rental) AS ?rentals) WHERE {
+  ?rental sk:handledBy ?staff .
+  ?staff sk:lastName ?lastName ; sk:worksIn ?store
+} GROUP BY ?lastName ?store ORDER BY DESC(?rentals) ?lastName

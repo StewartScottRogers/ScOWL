@@ -1,0 +1,8 @@
+sqlite/chinook
+sqlserver/chinook
+postgres/chinook
+duckdb/chinook
+mariadb/chinook
+mysql/chinook
+firebird/chinook
+oracle/chinook

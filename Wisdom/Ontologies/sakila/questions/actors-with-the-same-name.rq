@@ -1,0 +1,5 @@
+# In how many films does each of the two actors called SUSAN DAVIS play?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?actor (COUNT(?film) AS ?films) WHERE {
+  ?actor a sk:Actor ; sk:firstName "SUSAN" ; sk:lastName "DAVIS" ; sk:playsIn ?film
+} GROUP BY ?actor ORDER BY DESC(?films)

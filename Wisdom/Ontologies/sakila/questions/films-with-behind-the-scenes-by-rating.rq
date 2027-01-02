@@ -1,0 +1,6 @@
+# How many films of each rating have behind-the-scenes material?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?rating (COUNT(?film) AS ?films) WHERE {
+  ?film sk:specialFeatures ?extra ; sk:rating ?rating
+  FILTER(CONTAINS(?extra, "Behind the Scenes"))
+} GROUP BY ?rating ORDER BY DESC(?films) ?rating

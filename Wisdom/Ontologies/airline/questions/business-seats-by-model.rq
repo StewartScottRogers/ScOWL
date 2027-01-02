@@ -1,0 +1,6 @@
+# How many seats of business class does each airplane model have?
+PREFIX air: <http://example.com/airline/>
+SELECT ?name (COUNT(?seat) AS ?seats) WHERE {
+  ?seat air:inModel ?model ; air:fareClass "Business" .
+  ?model air:name ?name
+} GROUP BY ?name ORDER BY DESC(?seats) ?name

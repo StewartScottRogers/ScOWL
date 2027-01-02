@@ -1,0 +1,5 @@
+# What is each employee's job, and since when?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?lastName ?title ?hired WHERE {
+  ?employee a ch:Employee ; ch:lastName ?lastName ; ch:jobTitle ?title ; ch:hireDate ?hired
+} ORDER BY ?hired ?lastName

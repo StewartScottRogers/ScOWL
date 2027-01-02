@@ -1,0 +1,9 @@
+# What did each category sell for in the orders of 1997, after discount?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?category (SUM(?price * ?quantity * (1 - ?discount)) AS ?sales) WHERE {
+  ?line nw:partOf ?order ; nw:product ?product ; nw:priceAsked ?price ; nw:quantity ?quantity ; nw:discount ?discount .
+  ?order nw:orderDate ?date .
+  ?product nw:inCategory ?group .
+  ?group nw:name ?category
+  FILTER(YEAR(?date) = 1997)
+} GROUP BY ?category ORDER BY DESC(?sales) ?category

@@ -1,0 +1,5 @@
+# Where do the customers in Abensberg live?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?surname ?street ?postalCode WHERE {
+  ?customer a ct:Customer ; ct:city "Abensberg" ; ct:surname ?surname ; ct:street ?street ; ct:postalCode ?postalCode
+} ORDER BY ?surname ?street

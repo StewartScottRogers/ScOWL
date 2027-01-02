@@ -1,0 +1,234 @@
+# Who Wide World Importers deals with and where they are. This file knows nothing about tables.
+@prefix wwi: <http://example.com/wideworldimporters/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+wwi:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What anything is called: a person, a business, a product, a city, a category."@en ;
+    rdfs:range xsd:string .
+
+wwi:Person a owl:Class ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "Someone who works there, or a contact of a customer or supplier. All are made up."@en .
+
+wwi:Customer a owl:Class ;
+    rdfs:label "Customer"@en ;
+    rdfs:comment "A shop that buys. Many are branches of two buying groups."@en .
+
+wwi:Supplier a owl:Class ;
+    rdfs:label "Supplier"@en ;
+    rdfs:comment "A business that Wide World Importers buys from."@en .
+
+wwi:BuyingGroup a owl:Class ;
+    rdfs:label "Buying Group"@en ;
+    rdfs:comment "Shops that buy together. There are two."@en .
+
+wwi:CustomerCategory a owl:Class ;
+    rdfs:label "Customer Category"@en ;
+    rdfs:comment "A kind of shop, such as Novelty Shop."@en .
+
+wwi:SupplierCategory a owl:Class ;
+    rdfs:label "Supplier Category"@en ;
+    rdfs:comment "A kind of supplier."@en .
+
+wwi:City a owl:Class ;
+    rdfs:label "City"@en ;
+    rdfs:comment "A town or city of the United States. Many share a name."@en .
+
+wwi:StateProvince a owl:Class ;
+    rdfs:label "State or Province"@en ;
+    rdfs:comment "A state of the United States."@en .
+
+wwi:Country a owl:Class ;
+    rdfs:label "Country"@en ;
+    rdfs:comment "A country of the world."@en .
+
+wwi:employee a owl:DatatypeProperty ;
+    rdfs:label "employee"@en ;
+    rdfs:domain wwi:Person ;
+    rdfs:range xsd:boolean .
+
+wwi:isSalesperson a owl:DatatypeProperty ;
+    rdfs:label "is salesperson"@en ;
+    rdfs:domain wwi:Person ;
+    rdfs:range xsd:boolean .
+
+wwi:email a owl:DatatypeProperty ;
+    rdfs:label "e-mail"@en ;
+    rdfs:range xsd:string .
+
+wwi:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:range xsd:string .
+
+wwi:website a owl:DatatypeProperty ;
+    rdfs:label "website"@en ;
+    rdfs:range xsd:string .
+
+wwi:creditLimit a owl:DatatypeProperty ;
+    rdfs:label "credit limit"@en ;
+    rdfs:comment "Missing when there is none."@en ;
+    rdfs:domain wwi:Customer ;
+    rdfs:range xsd:decimal .
+
+wwi:accountOpened a owl:DatatypeProperty ;
+    rdfs:label "account opened"@en ;
+    rdfs:domain wwi:Customer ;
+    rdfs:range xsd:date .
+
+wwi:onCreditHold a owl:DatatypeProperty ;
+    rdfs:label "on credit hold"@en ;
+    rdfs:domain wwi:Customer ;
+    rdfs:range xsd:boolean .
+
+wwi:standardDiscount a owl:DatatypeProperty ;
+    rdfs:label "standard discount"@en ;
+    rdfs:comment "In percent."@en ;
+    rdfs:domain wwi:Customer ;
+    rdfs:range xsd:decimal .
+
+wwi:paymentDays a owl:DatatypeProperty ;
+    rdfs:label "payment days"@en ;
+    rdfs:range xsd:integer .
+
+wwi:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:comment "The second line of the delivery address."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:range xsd:string .
+
+wwi:population a owl:DatatypeProperty ;
+    rdfs:label "population"@en ;
+    rdfs:comment "The latest recorded number of people."@en ;
+    rdfs:range xsd:integer .
+
+wwi:continent a owl:DatatypeProperty ;
+    rdfs:label "continent"@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:region a owl:DatatypeProperty ;
+    rdfs:label "region"@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:salesTerritory a owl:DatatypeProperty ;
+    rdfs:label "sales territory"@en ;
+    rdfs:comment "Such as Southwest."@en ;
+    rdfs:domain wwi:StateProvince ;
+    rdfs:range xsd:string .
+
+wwi:code a owl:DatatypeProperty ;
+    rdfs:label "code"@en ;
+    rdfs:comment "The two letters of a state."@en ;
+    rdfs:domain wwi:StateProvince ;
+    rdfs:range xsd:string .
+
+wwi:category a owl:ObjectProperty ;
+    rdfs:label "category"@en ;
+    rdfs:comment "What kind of customer or supplier."@en .
+
+wwi:buyingGroup a owl:ObjectProperty ;
+    rdfs:label "buying group"@en ;
+    rdfs:comment "Many customers have none."@en ;
+    rdfs:domain wwi:Customer ;
+    rdfs:range wwi:BuyingGroup .
+
+wwi:billedTo a owl:ObjectProperty ;
+    rdfs:label "billed to"@en ;
+    rdfs:comment "Who pays for a customer or an invoice."@en ;
+    rdfs:range wwi:Customer .
+
+wwi:primaryContact a owl:ObjectProperty ;
+    rdfs:label "primary contact"@en ;
+    rdfs:range wwi:Person .
+
+wwi:city a owl:ObjectProperty ;
+    rdfs:label "delivery city"@en ;
+    rdfs:range wwi:City .
+
+wwi:inState a owl:ObjectProperty ;
+    rdfs:label "in state"@en ;
+    rdfs:domain wwi:City ;
+    rdfs:range wwi:StateProvince .
+
+wwi:inCountry a owl:ObjectProperty ;
+    rdfs:label "in country"@en ;
+    rdfs:domain wwi:StateProvince ;
+    rdfs:range wwi:Country .
+
+wwi:deliveryMethod a owl:ObjectProperty ;
+    rdfs:label "delivery method"@en .
+
+wwi:preferredName a owl:DatatypeProperty ;
+    rdfs:label "preferred name"@en ;
+    rdfs:comment "What the person likes to be called."@en ;
+    rdfs:domain wwi:Person ;
+    rdfs:range xsd:string .
+
+wwi:fax a owl:DatatypeProperty ;
+    rdfs:label "fax"@en ;
+    rdfs:range xsd:string .
+
+wwi:formalName a owl:DatatypeProperty ;
+    rdfs:label "formal name"@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:isoCode a owl:DatatypeProperty ;
+    rdfs:label "ISO code"@en ;
+    rdfs:comment "Three letters."@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:isoNumber a owl:DatatypeProperty ;
+    rdfs:label "ISO number"@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:integer .
+
+wwi:subregion a owl:DatatypeProperty ;
+    rdfs:label "subregion"@en ;
+    rdfs:comment "Narrower than wwi:region."@en ;
+    rdfs:domain wwi:Country ;
+    rdfs:range xsd:string .
+
+wwi:unit a owl:DatatypeProperty ;
+    rdfs:label "shop or unit"@en ;
+    rdfs:comment "The first line of the delivery address, such as Shop 10. wwi:street is the second."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalBox a owl:DatatypeProperty ;
+    rdfs:label "postal address line 1"@en ;
+    rdfs:comment "Where letters go, such as a PO box."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalTown a owl:DatatypeProperty ;
+    rdfs:label "postal address line 2"@en ;
+    rdfs:comment "The town written on letters."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalBoxCode a owl:DatatypeProperty ;
+    rdfs:label "postal address code"@en ;
+    rdfs:comment "wwi:postalCode is that of the delivery address."@en ;
+    rdfs:range xsd:string .
+
+wwi:postalCity a owl:ObjectProperty ;
+    rdfs:label "postal city"@en ;
+    rdfs:comment "wwi:city is where goods are delivered."@en ;
+    rdfs:range wwi:City .
+
+wwi:alternateContact a owl:ObjectProperty ;
+    rdfs:label "alternate contact"@en ;
+    rdfs:comment "Many customers have none."@en ;
+    rdfs:range wwi:Person .
+
+wwi:otherLanguages a owl:DatatypeProperty ;
+    rdfs:label "other languages"@en ;
+    rdfs:comment "The other languages a person speaks, as a JSON list in one text. Only some people have it."@en ;
+    rdfs:domain wwi:Person ;
+    rdfs:range xsd:string .

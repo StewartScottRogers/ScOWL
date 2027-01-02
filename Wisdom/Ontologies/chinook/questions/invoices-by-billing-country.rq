@@ -1,0 +1,5 @@
+# For the countries billed more than 100 dollars: how many invoices, and how much?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?country (COUNT(?invoice) AS ?invoices) (SUM(?total) AS ?billed) WHERE {
+  ?invoice ch:billingCountry ?country ; ch:total ?total
+} GROUP BY ?country HAVING (SUM(?total) > 100) ORDER BY DESC(?billed) ?country

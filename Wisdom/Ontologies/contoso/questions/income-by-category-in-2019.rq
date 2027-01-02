@@ -1,0 +1,8 @@
+# What did each category bring in from the orders of 2019, in US dollars, each line rounded to a whole dollar?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?category (SUM(ROUND(?price * ?quantity)) AS ?income) WHERE {
+  ?line ct:partOf ?order ; ct:product ?product ; ct:netPrice ?price ; ct:quantity ?quantity .
+  ?order ct:orderedOn ?day .
+  ?day ct:year 2019 .
+  ?product ct:category ?category
+} GROUP BY ?category ORDER BY DESC(?income) ?category

@@ -1,0 +1,5 @@
+# Which customers buy for a company, and in which city?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?company ?lastName ?city WHERE {
+  ?customer a ch:Customer ; ch:company ?company ; ch:lastName ?lastName ; ch:city ?city
+} ORDER BY ?company ?lastName

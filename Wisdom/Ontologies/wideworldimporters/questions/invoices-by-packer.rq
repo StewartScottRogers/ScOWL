@@ -1,0 +1,6 @@
+# Which five people packed the most invoices?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?name (COUNT(?invoice) AS ?invoices) WHERE {
+  ?invoice a wwi:Invoice ; wwi:packedBy ?person .
+  ?person wwi:name ?name
+} GROUP BY ?person ?name ORDER BY DESC(?invoices) ?name LIMIT 5

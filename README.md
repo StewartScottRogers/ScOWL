@@ -420,6 +420,7 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `Query/` | Reads SPARQL and plans a query that belongs to no one database |
 | `Databases/` | `Abstractions` has the `IDatabaseProvider` that every database implements. `Sql` and `Odbc` are shared help for providers. Each other folder is one database |
 | `Samples/` | Ontologies to try |
+| `Wisdom/` | [Ontologies for well-known databases](Wisdom/README.md), with checked questions and their tests. It was the repository ScOWL-Wisdom |
 | `Tasks/` | The [task board](Tasks/README.md): one file for each task |
 | `Audit/`, `Gap/` | The rules for [audit findings](Audit/README.md) and [gaps](Gap/README.md), which have tabs of their own on the live board |
 | `.claude/` | The rules, commands and script of the task board, and the job descriptions of the sub-agents, for Claude Code |
@@ -453,4 +454,10 @@ Schema + OWL. This project is not related to [phenoscape/scowl](https://github.c
 
 ## License
 
-MIT. See [LICENSE.txt](LICENSE.txt).
+MIT. See [LICENSE.txt](LICENSE.txt). It covers everything here but what is listed below.
+
+| Folder | Licence |
+|---|---|
+| `Wisdom/` | MIT, in [Wisdom/LICENSE.txt](Wisdom/LICENSE.txt) |
+| Files copied into `Wisdom/compat/` | Apache 2.0, as [Wisdom/compat/NOTICE.md](Wisdom/compat/NOTICE.md) lists them |
+| Files copied into `Wisdom/hooks/` | Apache 2.0, as [Wisdom/hooks/NOTICE.md](Wisdom/hooks/NOTICE.md) lists them |
