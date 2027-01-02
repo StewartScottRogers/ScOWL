@@ -132,6 +132,7 @@
     <File Path="compat/kit.js" />
   </Folder>
   <Folder Name="/Solution Items/hooks/session-sync/">
+    <File Path="hooks/session-sync/LICENSE" />
     <File Path="hooks/session-sync/README.md" />
     <File Path="hooks/session-sync/nest.test.js" />
     <File Path="hooks/session-sync/sync.js" />

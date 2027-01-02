@@ -34,7 +34,8 @@ in every repository, so change it with them, after the shared test kit of AgentJ
 The off switch of rule 3 is the file `%LOCALAPPDATA%\darkfactory\tools-off` (without LOCALAPPDATA, `~/.local/share/darkfactory/tools-off`), which every tool reads (ohreallymedia, 2027-01-01).
 
 Done with `session-sync`, a hook of AgentJig.Claude, so `Messages/` did not have to change. Its files are under the Apache
-licence (`compat/LICENSE`) in this MIT repository: the merge waits for an answer on that.
+licence in this MIT repository. Stewart allowed that on 2027-01-01 with the licence text kept with them: `compat/LICENSE` and
+`hooks/session-sync/LICENSE` say which files it covers.
 
 ## Log
 
