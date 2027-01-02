@@ -20,11 +20,11 @@ Stewart, 2027-01-01, to the Chief of Staff: "Just complete all the merges". ScOW
 
 ## Acceptance criteria
 
-- [ ] `Wisdom/` is added with `git subtree add`, its licences unchanged, and all checks pass before `Nest/` is started.
-- [ ] `Nest/` is added the same way.
+- [x] `Wisdom/` is added with `git subtree add`, its licences unchanged, and all checks pass before `Nest/` is started.
+- [x] `Nest/` is added the same way.
 - [ ] Every workflow of the three runs from the top `.github/`, shown by a run of each.
-- [ ] One board and one CLAUDE.md, with the cases where two rules differed listed in this file.
-- [ ] README.md says which licence covers what, and what still comes from the old repositories' releases.
+- [x] One board and one CLAUDE.md, with the cases where two rules differed listed in this file.
+- [x] README.md says which licence covers what, and what still comes from the old repositories' releases.
 
 ## Notes
 
@@ -63,10 +63,13 @@ The Nest step, from a76f964:
 - Nest's board page and history video are gone: ScOWL's board charts the images, ScOWL's video has Nest's history, and Nest's coverage report is at `coverage/nest/`.
 - The task board step of Nest's check is gone: `check.yml` checks the one board.
 - Rules that differed (ScOWL's holds or the stricter one): releases are tagged only when Stewart asks (both); watching for messages is ScOWL's way; claims and status are ScOWL's way.
-- Left: the image label in `Engines/*/Dockerfile` still names ScOWL-Nest (changing it rebuilds the images); PR #25 of ScOWL-Nest to carry over; nuget.org policy for `nest-release.yml` before a release.
+- Left: the image label in `Engines/*/Dockerfile` still names ScOWL-Nest (changing it rebuilds the images); PR #25 of ScOWL-Nest is the branch BL-123-airline-views; nuget.org policy for `nest-release.yml` before a release.
+
+Open: a run of `nest-weekly.yml` from here. Its first scheduled run is Monday 2027-01-04 at 03:17 UTC. It checks every database on both processors and publishes the images, so it was not started by hand during the wind-down. The other workflows have run.
 
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Blocked. Waits for ScOWLy to say that ScOWL-Wisdom has parked and reported.
 - 2027-01-01: Blocked -> Doing. ScOWLy says that ScOWL-Wisdom has parked at d17a947. Criteria at claim: c1195d2b 304579e3 87425421 f0065576 4a33f93f.
+- 2027-01-02: Doing -> Blocked. Waits for the first scheduled run of nest-weekly.yml on 2027-01-04; anyone can then tick the last open criterion and move it to Done.

@@ -467,3 +467,6 @@ MIT. See [LICENSE.txt](LICENSE.txt). It covers everything here but what is liste
 | `Nest/` | MIT, in [Nest/LICENSE.txt](Nest/LICENSE.txt). Each `Datasets/*/dataset.json` names the licence of its data |
 | Files copied into `Nest/compat/` | As [Nest/compat/LICENSE](Nest/compat/LICENSE) says |
 | Files copied into `Nest/hooks/` | As [Nest/hooks/session-sync/LICENSE](Nest/hooks/session-sync/LICENSE) says |
+
+Some things still come from the archived repository ScOWL-Nest: `Nest/Datasets/` downloads data from its release
+[data-1](https://github.com/StewartScottRogers/ScOWL-Nest/releases/tag/data-1), and its earlier downloads stay there too.
