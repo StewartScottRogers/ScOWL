@@ -27,3 +27,4 @@ Cancelling an endless DuckDB question stops it well within the 30 s that the con
 ## Log
 
 - 2027-01-02: Created.
+- 2027-01-02: Backlog -> Doing. Criteria at claim: fd2c5c65.
