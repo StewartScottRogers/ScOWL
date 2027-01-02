@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -16,6 +17,13 @@ public sealed class McpServer
     private const string MostAnswers = "200";
     private const string CurrentVersion = "2026-07-28";
     private const string MetaPrefix = "io.modelcontextprotocol/";
+    private const int MostFaults = 3;
+    private const int DefaultSeconds = 120;
+    private const int LongestSeconds = 1_000_000;
+    private const string HostIsFine = "The host works as normal.";
+
+    // A database is given 5 seconds to stop, and connecting to one can take as long again.
+    private static readonly TimeSpan UsualTimeToStop = TimeSpan.FromSeconds(10);
 
     // Far longer than any question. Without a limit, one endless line takes all memory and ends the server.
     private const int LongestMessage = 4 * 1024 * 1024;
@@ -40,12 +48,20 @@ public sealed class McpServer
     private readonly Lock _writing = new();
     private readonly TextWriter _output;
     private readonly TextWriter _error;
+    private readonly string _offSwitch;
+    private readonly TimeSpan _timeToStop;
+    private readonly TimeSpan _timeLimit;
 
-    private McpServer(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> options, TextWriter output, TextWriter error)
+    // Only the thread that runs the tools counts these.
+    private int _faults;
+
+    private McpServer(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> options, TextWriter output, TextWriter error, string offSwitch, TimeSpan timeToStop)
     {
         _commands = commands;
         _output = output;
         _error = error;
+        _offSwitch = offSwitch;
+        _timeToStop = timeToStop;
         string[] ontologyOptions = options
             .Chunk(2)
             .Where(option => option[0] == "--ontology")
@@ -62,6 +78,10 @@ public sealed class McpServer
             .Where(option => option[0] == "--timeout")
             .SelectMany(option => option)
             .ToArray();
+        // The server keeps the time, for every tool. A limit that is no number of seconds is left to 'ask', which says so.
+        bool isLimit = int.TryParse(limitOptions.LastOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out int given) && given is > 0 and <= LongestSeconds;
+        _timeLimit = TimeSpan.FromSeconds(isLimit ? given : DefaultSeconds);
+        limitOptions = isLimit ? [] : limitOptions;
         options = [.. ontologyOptions, .. databaseOptions];
         _tools =
         [
@@ -114,7 +134,15 @@ public sealed class McpServer
         Run(commands, arguments, input, output, error, TimeToFinish);
 
     // A test that is about something else gives the tools all the time that they need, however busy the computer is.
-    internal static int Run(IReadOnlyList<IScOWLCommand> commands, IReadOnlyList<string> arguments, TextReader input, TextWriter output, TextWriter error, TimeSpan timeToFinish)
+    internal static int Run(
+        IReadOnlyList<IScOWLCommand> commands,
+        IReadOnlyList<string> arguments,
+        TextReader input,
+        TextWriter output,
+        TextWriter error,
+        TimeSpan timeToFinish,
+        string? offSwitch = null,
+        TimeSpan? timeToStop = null)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(arguments);
@@ -129,8 +157,18 @@ public sealed class McpServer
             return ScOWLExitCodes.UsageError;
         }
 
-        new McpServer(commands, arguments, output, error).Serve(input, timeToFinish);
+        new McpServer(commands, arguments, output, error, offSwitch ?? FindOffSwitch(), timeToStop ?? UsualTimeToStop).Serve(input, timeToFinish);
         return ScOWLExitCodes.Success;
+    }
+
+    // One file turns off all the tools of ohreallymedia that plug into another program.
+    private static string FindOffSwitch()
+    {
+        string? local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        string folder = string.IsNullOrEmpty(local)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share")
+            : local;
+        return Path.Combine(folder, "darkfactory", "tools-off");
     }
 
     // A tool can take long, so tools have a thread of their own. This one goes on reading, to answer a ping or to stop a tool.
@@ -371,12 +409,73 @@ public sealed class McpServer
             return CreateToolResult(problem, isError: true);
         }
 
-        string? text = TextOf(arguments, tool.Parameter);
+        return FindWhyOffLine() is string reason
+            ? CreateToolResult(reason, isError: true)
+            : RunTool(tool, TextOf(arguments, tool.Parameter), cancellation);
+    }
 
-        using StringWriter output = new();
-        using StringWriter error = new();
-        ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, cancellation);
-        int exitCode = ScOWLCli.Run(_commands, invocation);
+    private string? FindWhyOffLine()
+    {
+        if (File.Exists(_offSwitch))
+        {
+            return $"ScOWL is off line: the file {_offSwitch} turns it off. {HostIsFine} Delete the file to turn ScOWL on again.";
+        }
+
+        return _faults < MostFaults
+            ? null
+            : $"ScOWL is off line: its tools have failed {MostFaults} times since it started. {HostIsFine} Restart this server to try again, "
+                + $"update it with 'dotnet tool update --global ScOWLy.ScOWL.Mcp --prerelease', or create the file {_offSwitch} to turn it off.";
+    }
+
+    // A command runs on a thread of its own, so that one that does not stop can be left behind, and the next call answered.
+    private JsonObject RunTool(McpTool tool, string? text, CancellationToken cancellation)
+    {
+        // Nothing here is disposed, because a command that was left behind goes on using it.
+        StringWriter output = new();
+        StringWriter error = new();
+        CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, stop.Token);
+        stop.CancelAfter(_timeLimit);
+        Task<int> call = Task.Factory.StartNew(() => ScOWLCli.Run(_commands, invocation), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        try
+        {
+            _ = Task.WaitAny([call], stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (Task.WaitAny([call], _timeToStop) < 0)
+            {
+                _faults++;
+                _error.WriteLine($"scowl-mcp: '{tool.Name}' did not stop when asked to, and was left behind.");
+                cancellation.ThrowIfCancellationRequested();
+                return CreateToolResult($"'{tool.Name}' did not stop when its time was up, so ScOWL no longer waits for it. {HostIsFine}", isError: true);
+            }
+        }
+
+        bool isLate = stop.IsCancellationRequested && !cancellation.IsCancellationRequested;
+        double seconds = _timeLimit.TotalSeconds;
+        string what = tool.Name == "ask" ? "the question" : $"'{tool.Name}'";
+        string late = $"{what} took longer than {seconds} {(seconds == 1 ? "second" : "seconds")} and was stopped. Start scowl-mcp with --timeout to allow more.";
+        int exitCode;
+        try
+        {
+            exitCode = call.GetAwaiter().GetResult();
+        }
+        catch (Exception) when (isLate)
+        {
+            return CreateToolResult(late, isError: true);
+        }
+        catch (Exception) when (!cancellation.IsCancellationRequested)
+        {
+            _faults++;
+            throw;
+        }
+
+        if (exitCode != ScOWLExitCodes.Success && isLate)
+        {
+            return CreateToolResult(late, isError: true);
+        }
+
         if (exitCode != ScOWLExitCodes.Success)
         {
             return CreateToolResult(output.ToString() + error, isError: true);
