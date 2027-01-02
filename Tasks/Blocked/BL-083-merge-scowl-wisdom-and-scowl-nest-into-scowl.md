@@ -1,5 +1,5 @@
 ---
-id: BL-082
+id: BL-083
 title: Merge ScOWL-Wisdom and ScOWL-Nest into ScOWL
 priority: High
 assignee: claude
@@ -8,7 +8,7 @@ touches: [Wisdom/**, Nest/**, .github/**, README.md]
 created: 2027-01-01
 completed:
 ---
-# BL-082: Merge ScOWL-Wisdom and ScOWL-Nest into ScOWL
+# BL-083: Merge ScOWL-Wisdom and ScOWL-Nest into ScOWL
 
 ## Goal
 
