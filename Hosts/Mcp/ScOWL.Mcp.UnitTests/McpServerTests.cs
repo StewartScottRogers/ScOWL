@@ -407,7 +407,8 @@ public sealed class McpServerTests
     [DoNotParallelize]
     public void Run_ToolOverItsTimeWhileThePoolIsBusy_SaysThatItTookTooLong()
     {
-        using ManualResetEventSlim release = new();
+        // Not disposed: work that is still queued when the test ends waits on it then.
+        ManualResetEventSlim release = new();
         ThreadPool.GetMaxThreads(out int workers, out int completions);
         int most = Math.Max(ThreadPool.ThreadCount, Environment.ProcessorCount);
         Assert.IsTrue(ThreadPool.SetMaxThreads(most, completions));
