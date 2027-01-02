@@ -1,3 +1,4 @@
+using System.Globalization;
 using ScOWL.Databases.Abstractions;
 using ScOWL.Rdf;
 
@@ -343,4 +344,22 @@ public sealed class SparqlParserTests
         Assert.Contains(expected, exception.Message);
         Assert.StartsWith("The question, line 1, column", exception.Message);
     }
+
+    // Planning takes the square of the number of parts. The MCP server answers one question at a time.
+    [TestMethod]
+    [Timeout(10_000)]
+    [DataRow("SELECT ?s { ?s <p:p> 1 ", "BIND(1 AS ?v{0}) ", "}")]
+    [DataRow("SELECT ?s { ", "?s <p:p> ?v{0} . ", "}")]
+    [DataRow("SELECT ?s { ?s <p:p> ?o ", "FILTER(?o != {0}) ", "}")]
+    [DataRow("SELECT ?s { ?s <p:p> 1 ", "OPTIONAL {{ ?s <p:q> ?v{0} }} ", "}")]
+    [DataRow("SELECT ", "(1 AS ?v{0}) ", "{ ?s <p:p> 1 }")]
+    public void Parse_TensOfThousandsOfParts_IsRefused(string start, string part, string end)
+    {
+        string question = start + string.Concat(Enumerable.Range(0, 50_000).Select(number => string.Format(CultureInfo.InvariantCulture, part, number))) + end;
+
+        QuestionException exception = Assert.ThrowsExactly<QuestionException>(() => SparqlParser.Parse(question));
+
+        Assert.Contains("more than 2000 statements", exception.Message);
+    }
 }
+

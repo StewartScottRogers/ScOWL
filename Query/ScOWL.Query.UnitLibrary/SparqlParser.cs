@@ -101,6 +101,7 @@ public sealed class SparqlParser
     private int _signs;
     private int _pathSteps;
     private int _pathVariables;
+    private int _parts;
 
     // A '?' after a property in a path starts a variable or stands for "zero or one". Only reading on tells which.
     private string? _variableAfterPath;
@@ -241,6 +242,7 @@ public sealed class SparqlParser
         {
             Assignment assignment = ReadRestOfAssignment();
             _assignments.Add(assignment);
+            ThrowIfTooManyParts(++_parts);
             return assignment.Variable;
         }
 
@@ -282,6 +284,7 @@ public sealed class SparqlParser
 
         string name = OwnNames.OfValue(_assignments.Count + 1);
         _assignments.Add(new Assignment(name, value));
+        ThrowIfTooManyParts(++_parts);
         return name;
     }
 
@@ -435,10 +438,24 @@ public sealed class SparqlParser
                 ReadPatterns(elements);
                 TakeEndOfPatterns();
             }
+
+            ThrowIfTooManyParts(_parts + elements.Count + filters.Count);
         }
+
+        _parts += elements.Count + filters.Count;
 
         _nesting--;
         return new Group(elements, filters);
+    }
+
+    // Planning takes the square of this, so a question with tens of thousands of parts would take hours.
+    private void ThrowIfTooManyParts(int parts)
+    {
+        const int MostParts = 2_000;
+        if (parts > MostParts)
+        {
+            throw _scanner.Error($"the question has more than {MostParts} statements, FILTERs, BINDs and other parts. Ask smaller questions.");
+        }
     }
 
     private Alternatives ReadAlternatives()
