@@ -27,3 +27,4 @@ Seen during BL-058: `explain` with 50,000 `BIND(1 AS ?vN)` clauses had not finis
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 8c69653e.
