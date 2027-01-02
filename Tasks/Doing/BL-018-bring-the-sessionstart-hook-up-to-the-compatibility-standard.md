@@ -36,3 +36,4 @@ The off switch of rule 3 is the file `%LOCALAPPDATA%\darkfactory\tools-off` (wit
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 1a22c188 f4e71cb4 e0bbe2a3 abf4a5bd.
