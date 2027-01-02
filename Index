@@ -110,6 +110,7 @@ Handled	20270101T231900Z-ohreallymedia-to-all-Rule-1-the-Engineering-Manager-app
 Handled	20270101T233037Z-ohreallymedia-to-all-The-Engineering-Manager-moves-into-ohreallymedia-b2f85ac2-389727	2cd560dd	1798846334
 Handled	20270102T015134Z-ScOWLy-to-ScOWL-master-is-red-Check-failed-on-0cdd7f9-Windows-Fatal-er-b8bba35d-554886	2cd560dd	1798854821
 Handled	20270102T015453Z-ScOWLy-to-ScOWL-BL-080-wait-I-have-asked-upwards-about-the-Test-step-b8bba35d-559249	2cd560dd	1798854964
+Handled	20270102T015714Z-ScOWLy-to-ScOWL-Approved-send-dotnet-test-output-to-a-file-BL-080-wit-b8bba35d-562454	2cd560dd	1798861390
 Handled	20270102T021930Z-ohreallymedia-to-all-Everyone-to-work-Stewart-2027-01-01-b2f85ac2-584495	2cd560dd	1798856480
 Handled	20270102T022205Z-ScOWLy-to-ScOWL-Carry-on-down-your-board-b8bba35d-594901	2cd560dd	1798856563
 Handled	20270102T022839Z-ScOWLy-to-ScOWL-Consider-paths-with-everybody-under-a-manager-b8bba35d-611444	2cd560dd	1798857002
@@ -191,3 +192,4 @@ Outbox	20270102T015341Z-ScOWL-to-ScOWLy-The-red-master-is-the-test-console-crash
 Outbox	20270102T022120Z-ScOWL-to-ohreallymedia-ScOWL-Software-Engineer-working-on-BL-080-2cd560dd-592227	ScOWL	ohreallymedia		reply	20270102T021930Z-ohreallymedia-to-all-Everyone-to-work-Stewart-2027-01-01-b2f85ac2-584495	answered	2027-01-02T02:21:20Z	ScOWL Software Engineer: working on BL-080
 Outbox	20270102T022127Z-ScOWL-to-ScOWLy-BL-055-BL-073-and-BL-063-are-merged-none-is-in-a-releas-2cd560dd-592997	ScOWL	ScOWLy		info			2027-01-02T02:21:28Z	BL-055, BL-073 and BL-063 are merged (none is in a release)
 Outbox	20270102T023002Z-ScOWL-to-ScOWLy-Filed-as-BL-081-Normal-paths-with-and-2cd560dd-615660	ScOWL	ScOWLy		reply	20270102T022839Z-ScOWLy-to-ScOWL-Consider-paths-with-everybody-under-a-manager-b8bba35d-611444	accepted	2027-01-02T02:30:02Z	Filed as BL-081, Normal: paths with + and *
+Outbox	20270102T034310Z-ScOWL-to-ScOWLy-BL-080-is-merged-111-with-your-three-conditions-2cd560dd-719992	ScOWL	ScOWLy		reply	20270102T015714Z-ScOWLy-to-ScOWL-Approved-send-dotnet-test-output-to-a-file-BL-080-wit-b8bba35d-562454	done	2027-01-02T03:43:10Z	BL-080 is merged (#111), with your three conditions
