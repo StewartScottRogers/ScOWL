@@ -122,6 +122,8 @@ Customer  <http://example.com/adventureworks/Customer>
   Someone who buys from the company: a person, a store, or a person who buys for a store.
   In the database: Sales.Customer
   - buyer  <http://example.com/adventureworks/buyer>: Party  Who the customer is.
+  - person  <http://example.com/adventureworks/person>: Person  The person who orders: for themselves, or for the customer's store.
+  - store  <http://example.com/adventureworks/store>: Store  The store that the customer is.
 ```
 
 With an AdventureWorks database, ask who ordered for more than 100. Save this as `question.rq`:
@@ -130,8 +132,9 @@ With an AdventureWorks database, ask who ordered for more than 100. Save this as
 PREFIX aw: <http://example.com/adventureworks/>
 SELECT ?name ?total WHERE {
   ?order aw:placedBy ?customer ; aw:total ?total .
-  ?customer aw:buyer ?buyer .
-  ?buyer aw:name ?name
+  OPTIONAL { ?customer aw:store ?store . ?store aw:name ?storeName }
+  OPTIONAL { ?customer aw:person ?person . ?person aw:firstName ?first ; aw:lastName ?last }
+  BIND(COALESCE(?storeName, CONCAT(?first, " ", ?last)) AS ?name)
   FILTER(?total > 100)
 } ORDER BY DESC(?total) LIMIT 10
 ```
@@ -140,7 +143,7 @@ SELECT ?name ?total WHERE {
 dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology Samples/AdventureWorks --database sqlserver --connection "Server=localhost;Database=AdventureWorks2022;Trusted_Connection=yes" --query-file question.rq
 ```
 
-The question does not say that some buyers are people and others are stores, or that their names are in different tables. The ontology does. The tests run the sample against tables with the same names and rows of our own. They were also tried on Microsoft's AdventureWorks 2022 on SQL Server: `check` finds all 11 linked columns, and the question gives answers. There, a store has a contact person too, so its order is answered twice, once under each name: of 20,362 orders over 100, 3,651 come back twice.
+The question does not say which tables hold stores, people and orders, or how they are joined. The ontology does. A store has a contact person too, so a customer can have both `aw:store` and `aw:person`, and `COALESCE` takes the store's name first: each order is answered once. Asked with `aw:buyer`, which means either of the two, such an order is answered twice, once under each name. The tests run the sample against tables with the same names and rows of our own. An earlier form of it, without first names, was also tried on Microsoft's AdventureWorks 2022 on SQL Server, where `check` found all of its 11 linked columns.
 
 ## Using the command line
 

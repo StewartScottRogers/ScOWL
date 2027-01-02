@@ -7,7 +7,9 @@
 map:Person
     rr:logicalTable [ rr:tableName "Person.Person" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/party/{BusinessEntityID}" ; rr:class aw:Person ] ;
-    rr:predicateObjectMap [ rr:predicate aw:lastName ; rr:objectMap [ rr:column "LastName" ] ] .
+    rr:predicateObjectMap
+        [ rr:predicate aw:firstName ; rr:objectMap [ rr:column "FirstName" ] ] ,
+        [ rr:predicate aw:lastName ; rr:objectMap [ rr:column "LastName" ] ] .
 
 map:Store
     rr:logicalTable [ rr:tableName "Sales.Store" ] ;
@@ -18,8 +20,8 @@ map:Customer
     rr:logicalTable [ rr:tableName "Sales.Customer" ] ;
     rr:subjectMap [ rr:template "http://example.com/adventureworks/customer/{CustomerID}" ; rr:class aw:Customer ] ;
     rr:predicateObjectMap
-        [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{PersonID}" ] ] ,
-        [ rr:predicate aw:buyer ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{StoreID}" ] ] .
+        [ rr:predicate aw:person ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{PersonID}" ] ] ,
+        [ rr:predicate aw:store ; rr:objectMap [ rr:template "http://example.com/adventureworks/party/{StoreID}" ] ] .
 
 map:Order
     rr:logicalTable [ rr:tableName "Sales.SalesOrderHeader" ] ;
