@@ -43,3 +43,4 @@ Survey of 2027-01-01, before anything was added:
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Blocked. Waits for ScOWLy to say that ScOWL-Wisdom has parked and reported.
+- 2027-01-01: Blocked -> Doing. ScOWLy says that ScOWL-Wisdom has parked at d17a947. Criteria at claim: c1195d2b 304579e3 87425421 f0065576 4a33f93f.
