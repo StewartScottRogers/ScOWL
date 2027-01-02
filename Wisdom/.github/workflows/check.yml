@@ -1,0 +1,69 @@
+name: check
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SCOWL_WISDOM_DOCKER: postgres,mariadb,mysql,firebird,sqlserver
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: global.json }
+      - run: dotnet run check.cs rules
+      - name: The task board
+        shell: pwsh
+        run: |
+          ./.claude/skills/task-board/Test-TaskBoard.ps1
+          ./.claude/skills/task-board/task-board.ps1 check
+      - name: Microsoft's ODBC driver, which ScOWL needs
+        run: |
+          if ! odbcinst -q -d 2>/dev/null | grep -q 'ODBC Driver 1[78]'; then
+            curl -sSfO "https://packages.microsoft.com/config/ubuntu/$(. /etc/os-release && echo "$VERSION_ID")/packages-microsoft-prod.deb"
+            sudo dpkg -i packages-microsoft-prod.deb
+            sudo apt-get update -q
+            sudo ACCEPT_EULA=Y apt-get install -yq msodbcsql18 unixodbc
+          fi
+      # The SQL Server images are private: the package scowl-nest-private gives this repository Read access.
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: dotnet test --solution Tests/Contracts.slnx --max-parallel-test-modules 4
+  # One runner for each ontology: the images are large, and Oracle needs its own driver.
+  oracle:
+    strategy:
+      fail-fast: false
+      matrix:
+        ontology: [Chinook, Northwind, Sakila, Contoso]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SCOWL_WISDOM_DOCKER: oracle
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: global.json }
+      # Stewart approved this download on 2026-12-31. The steps are ScOWL's own.
+      - name: Install Oracle's ODBC driver
+        run: |
+          from=https://download.oracle.com/otn_software/linux/instantclient/2326400
+          curl -fsSL "$from/instantclient-basiclite-linux.x64-23.26.4.0.0.zip" -o "$RUNNER_TEMP/oracle-client.zip"
+          curl -fsSL "$from/instantclient-odbc-linux.x64-23.26.4.0.0.zip" -o "$RUNNER_TEMP/oracle-odbc.zip"
+          echo "d049e593bba0041feb15c14ea894e2f1a437377462b99d9bdb6b7ab30b2dd660  $RUNNER_TEMP/oracle-client.zip" | sha256sum --check
+          echo "766527c4af446862986297e3aa169ed42582b8ab55a17d4b901280e814f70d8a  $RUNNER_TEMP/oracle-odbc.zip" | sha256sum --check
+          sudo apt-get update -q
+          sudo apt-get install -yq unixodbc
+          sudo unzip -q -o "$RUNNER_TEMP/oracle-client.zip" -d /opt/oracle
+          sudo unzip -q -o "$RUNNER_TEMP/oracle-odbc.zip" -d /opt/oracle
+          # The driver asks for a library by the name that it had before Ubuntu 24.04.
+          sudo apt-get install -y -q libaio1t64
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+          echo /opt/oracle/instantclient_23_26 | sudo tee /etc/ld.so.conf.d/oracle.conf
+          sudo ldconfig
+          printf '[Oracle ODBC Driver]\nDriver=/opt/oracle/instantclient_23_26/libsqora.so.23.1\n' | sudo tee -a /etc/odbcinst.ini
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: dotnet test --project Tests/${{ matrix.ontology }}.Oracle/${{ matrix.ontology }}.Oracle.csproj

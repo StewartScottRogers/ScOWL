@@ -1,0 +1,6 @@
+# How many stock movements are there of each type?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?type (COUNT(?movement) AS ?movements) WHERE {
+  ?movement a wwi:StockMovement ; wwi:transactionType ?t .
+  ?t wwi:name ?type
+} GROUP BY ?type ORDER BY DESC(?movements) ?type

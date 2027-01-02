@@ -1,0 +1,6 @@
+# What was a US dollar worth in euros on each day of the first week of 2019?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?date ?rate WHERE {
+  ?x a ct:ExchangeRate ; ct:fromCurrency "USD" ; ct:toCurrency "EUR" ; ct:rateDate ?date ; ct:rate ?rate
+  FILTER(?date >= "2019-01-01"^^<http://www.w3.org/2001/XMLSchema#date> && ?date <= "2019-01-07"^^<http://www.w3.org/2001/XMLSchema#date>)
+} ORDER BY ?date

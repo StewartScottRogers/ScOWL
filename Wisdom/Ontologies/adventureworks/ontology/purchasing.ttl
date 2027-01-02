@@ -1,0 +1,134 @@
+# What buying means in AdventureWorks. It builds on meaning.ttl and products.ttl.
+@prefix aw: <http://example.com/adventureworks/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+aw:Vendor a owl:Class ;
+    rdfs:subClassOf aw:Party ;
+    rdfs:label "Vendor"@en ;
+    rdfs:comment "A business that the company buys from."@en .
+
+aw:PurchaseOrder a owl:Class ;
+    rdfs:label "Purchase Order"@en ;
+    rdfs:comment "One purchase that the company makes from a vendor. aw:Order is the other way round."@en .
+
+aw:PurchaseLine a owl:Class ;
+    rdfs:label "Purchase Line"@en ;
+    rdfs:comment "One product on a purchase order."@en .
+
+aw:Supply a owl:Class ;
+    rdfs:label "Supply"@en ;
+    rdfs:comment "That a vendor can deliver a product, and on what terms."@en .
+
+aw:creditRating a owl:DatatypeProperty ;
+    rdfs:label "credit rating"@en ;
+    rdfs:comment "1 is best, 5 is worst."@en ;
+    rdfs:domain aw:Vendor ;
+    rdfs:range xsd:integer .
+
+aw:preferred a owl:DatatypeProperty ;
+    rdfs:label "preferred"@en ;
+    rdfs:domain aw:Vendor ;
+    rdfs:range xsd:boolean .
+
+aw:active a owl:DatatypeProperty ;
+    rdfs:label "active"@en ;
+    rdfs:domain aw:Vendor ;
+    rdfs:range xsd:boolean .
+
+aw:orderedFrom a owl:ObjectProperty ;
+    rdfs:label "ordered from"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range aw:Vendor .
+
+aw:orderedBy a owl:ObjectProperty ;
+    rdfs:label "ordered by"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range aw:Employee .
+
+aw:purchaseDate a owl:DatatypeProperty ;
+    rdfs:label "purchase date"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:dateTime .
+
+aw:purchaseTotal a owl:DatatypeProperty ;
+    rdfs:label "purchase total"@en ;
+    rdfs:comment "With tax and freight."@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:purchaseStatus a owl:DatatypeProperty ;
+    rdfs:label "purchase status"@en ;
+    rdfs:comment "1 pending, 2 approved, 3 rejected, 4 complete."@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:integer .
+
+aw:lineOfPurchase a owl:ObjectProperty ;
+    rdfs:label "line of purchase"@en ;
+    rdfs:domain aw:PurchaseLine ;
+    rdfs:range aw:PurchaseOrder .
+
+aw:receivedQuantity a owl:DatatypeProperty ;
+    rdfs:label "received quantity"@en ;
+    rdfs:domain aw:PurchaseLine ;
+    rdfs:range xsd:decimal .
+
+aw:rejectedQuantity a owl:DatatypeProperty ;
+    rdfs:label "rejected quantity"@en ;
+    rdfs:domain aw:PurchaseLine ;
+    rdfs:range xsd:decimal .
+
+aw:suppliedBy a owl:ObjectProperty ;
+    rdfs:label "supplied by"@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range aw:Vendor .
+
+aw:leadTimeDays a owl:DatatypeProperty ;
+    rdfs:label "lead time in days"@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:integer .
+
+aw:shipMethod a owl:DatatypeProperty ;
+    rdfs:label "ship method"@en ;
+    rdfs:comment "Who carries a sales order or purchase order."@en ;
+    rdfs:range xsd:string .
+
+aw:webService a owl:DatatypeProperty ;
+    rdfs:label "purchasing web service"@en ;
+    rdfs:comment "Few have one."@en ;
+    rdfs:domain aw:Vendor ;
+    rdfs:range xsd:string .
+
+aw:purchaseSubTotal a owl:DatatypeProperty ;
+    rdfs:label "purchase sub total"@en ;
+    rdfs:comment "Without tax and freight."@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:purchaseTax a owl:DatatypeProperty ;
+    rdfs:label "purchase tax"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:purchaseFreight a owl:DatatypeProperty ;
+    rdfs:label "purchase freight"@en ;
+    rdfs:domain aw:PurchaseOrder ;
+    rdfs:range xsd:decimal .
+
+aw:lastReceiptCost a owl:DatatypeProperty ;
+    rdfs:label "last receipt cost"@en ;
+    rdfs:comment "The price of one the last time."@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:decimal .
+
+aw:lastReceiptDate a owl:DatatypeProperty ;
+    rdfs:label "last receipt date"@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:dateTime .
+
+aw:onOrderQuantity a owl:DatatypeProperty ;
+    rdfs:label "quantity on order"@en ;
+    rdfs:comment "Missing when nothing is on order."@en ;
+    rdfs:domain aw:Supply ;
+    rdfs:range xsd:integer .

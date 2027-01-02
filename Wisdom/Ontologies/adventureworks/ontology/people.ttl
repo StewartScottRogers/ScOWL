@@ -1,0 +1,368 @@
+# Who works there, where parties are, and how to reach them. It builds on meaning.ttl.
+@prefix aw: <http://example.com/adventureworks/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+aw:Employee a owl:Class ;
+    rdfs:subClassOf aw:Person ;
+    rdfs:label "Employee"@en ;
+    rdfs:comment "A person who works for the company."@en .
+
+aw:SalesPerson a owl:Class ;
+    rdfs:subClassOf aw:Employee ;
+    rdfs:label "Sales Person"@en ;
+    rdfs:comment "An employee who sells to stores."@en .
+
+aw:Department a owl:Class ;
+    rdfs:label "Department"@en ;
+    rdfs:comment "A part of the company."@en .
+
+aw:Assignment a owl:Class ;
+    rdfs:label "Assignment"@en ;
+    rdfs:comment "The time that one employee worked in one department."@en .
+
+aw:PayRate a owl:Class ;
+    rdfs:label "Pay Rate"@en ;
+    rdfs:comment "What an employee was paid by the hour from one day on."@en .
+
+aw:Candidate a owl:Class ;
+    rdfs:label "Job Candidate"@en ;
+    rdfs:comment "Someone who applied. Only those who were hired are linked to an employee."@en .
+
+aw:Address a owl:Class ;
+    rdfs:label "Address"@en ;
+    rdfs:comment "A postal address."@en .
+
+aw:StateProvince a owl:Class ;
+    rdfs:label "State or Province"@en ;
+    rdfs:comment "A part of a country."@en .
+
+aw:Country a owl:Class ;
+    rdfs:label "Country or Region"@en ;
+    rdfs:comment "A country."@en .
+
+aw:Territory a owl:Class ;
+    rdfs:label "Sales Territory"@en ;
+    rdfs:comment "An area that sales are counted by."@en .
+
+aw:Contact a owl:Class ;
+    rdfs:label "Contact"@en ;
+    rdfs:comment "A person who speaks for a store or a vendor."@en .
+
+aw:Quota a owl:Class ;
+    rdfs:label "Sales Quota"@en ;
+    rdfs:comment "What a sales person was to sell in a period."@en .
+
+aw:TerritoryAssignment a owl:Class ;
+    rdfs:label "Territory Assignment"@en ;
+    rdfs:comment "The time that one sales person had one territory."@en .
+
+aw:Card a owl:Class ;
+    rdfs:label "Credit Card"@en ;
+    rdfs:comment "A card that a person pays with. Its number is not covered."@en .
+
+aw:firstName a owl:DatatypeProperty ;
+    rdfs:label "first name"@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:personType a owl:DatatypeProperty ;
+    rdfs:label "person type"@en ;
+    rdfs:comment "IN buys for themself, SC is a store contact, VC a vendor contact, EM an employee, SP a sales person, GC another contact."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:email a owl:DatatypeProperty ;
+    rdfs:label "e-mail"@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:phone a owl:DatatypeProperty ;
+    rdfs:label "phone"@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:jobTitle a owl:DatatypeProperty ;
+    rdfs:label "job title"@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:string .
+
+aw:hireDate a owl:DatatypeProperty ;
+    rdfs:label "hire date"@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:date .
+
+aw:birthDate a owl:DatatypeProperty ;
+    rdfs:label "birth date"@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:date .
+
+aw:gender a owl:DatatypeProperty ;
+    rdfs:label "gender"@en ;
+    rdfs:comment "M or F."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:string .
+
+aw:salaried a owl:DatatypeProperty ;
+    rdfs:label "salaried"@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:boolean .
+
+aw:vacationHours a owl:DatatypeProperty ;
+    rdfs:label "vacation hours"@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:integer .
+
+aw:sickLeaveHours a owl:DatatypeProperty ;
+    rdfs:label "sick leave hours"@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:integer .
+
+aw:employee a owl:ObjectProperty ;
+    rdfs:label "employee"@en ;
+    rdfs:comment "Whom an assignment, pay rate or candidate is."@en ;
+    rdfs:range aw:Employee .
+
+aw:department a owl:ObjectProperty ;
+    rdfs:label "department"@en ;
+    rdfs:domain aw:Assignment ;
+    rdfs:range aw:Department .
+
+aw:departmentGroup a owl:DatatypeProperty ;
+    rdfs:label "department group"@en ;
+    rdfs:domain aw:Department ;
+    rdfs:range xsd:string .
+
+aw:shift a owl:DatatypeProperty ;
+    rdfs:label "shift"@en ;
+    rdfs:comment "Day, Evening or Night."@en ;
+    rdfs:range xsd:string .
+
+aw:hourlyRate a owl:DatatypeProperty ;
+    rdfs:label "hourly rate"@en ;
+    rdfs:domain aw:PayRate ;
+    rdfs:range xsd:decimal .
+
+aw:address a owl:ObjectProperty ;
+    rdfs:label "address"@en ;
+    rdfs:domain aw:Party ;
+    rdfs:range aw:Address .
+
+aw:street a owl:DatatypeProperty ;
+    rdfs:label "street"@en ;
+    rdfs:domain aw:Address ;
+    rdfs:range xsd:string .
+
+aw:city a owl:DatatypeProperty ;
+    rdfs:label "city"@en ;
+    rdfs:domain aw:Address ;
+    rdfs:range xsd:string .
+
+aw:postalCode a owl:DatatypeProperty ;
+    rdfs:label "postal code"@en ;
+    rdfs:domain aw:Address ;
+    rdfs:range xsd:string .
+
+aw:inState a owl:ObjectProperty ;
+    rdfs:label "in state"@en ;
+    rdfs:domain aw:Address ;
+    rdfs:range aw:StateProvince .
+
+aw:inCountry a owl:ObjectProperty ;
+    rdfs:label "in country"@en ;
+    rdfs:range aw:Country .
+
+aw:inTerritory a owl:ObjectProperty ;
+    rdfs:label "in territory"@en ;
+    rdfs:range aw:Territory .
+
+aw:territoryGroup a owl:DatatypeProperty ;
+    rdfs:label "territory group"@en ;
+    rdfs:comment "North America, Europe or Pacific."@en ;
+    rdfs:domain aw:Territory ;
+    rdfs:range xsd:string .
+
+aw:contactFor a owl:ObjectProperty ;
+    rdfs:label "contact for"@en ;
+    rdfs:domain aw:Contact ;
+    rdfs:range aw:Party .
+
+aw:contactPerson a owl:ObjectProperty ;
+    rdfs:label "contact person"@en ;
+    rdfs:domain aw:Contact ;
+    rdfs:range aw:Person .
+
+aw:contactRole a owl:DatatypeProperty ;
+    rdfs:label "contact role"@en ;
+    rdfs:comment "Such as Owner."@en ;
+    rdfs:range xsd:string .
+
+aw:salesPerson a owl:ObjectProperty ;
+    rdfs:label "sales person"@en ;
+    rdfs:comment "Who looks after a store, took an order, or has a quota. Web orders have none."@en ;
+    rdfs:range aw:SalesPerson .
+
+aw:salesYearToDate a owl:DatatypeProperty ;
+    rdfs:label "sales year to date"@en ;
+    rdfs:comment "A stored figure that does not agree with the orders. For what was sold, add up the orders."@en ;
+    rdfs:range xsd:decimal .
+
+aw:commission a owl:DatatypeProperty ;
+    rdfs:label "commission"@en ;
+    rdfs:comment "A part of 1."@en ;
+    rdfs:domain aw:SalesPerson ;
+    rdfs:range xsd:decimal .
+
+aw:quota a owl:DatatypeProperty ;
+    rdfs:label "quota"@en ;
+    rdfs:domain aw:Quota ;
+    rdfs:range xsd:decimal .
+
+aw:cardOwner a owl:ObjectProperty ;
+    rdfs:label "card owner"@en ;
+    rdfs:domain aw:Card ;
+    rdfs:range aw:Person .
+
+aw:cardType a owl:DatatypeProperty ;
+    rdfs:label "card type"@en ;
+    rdfs:domain aw:Card ;
+    rdfs:range xsd:string .
+
+aw:onShift a owl:ObjectProperty ;
+    rdfs:label "on shift"@en ;
+    rdfs:domain aw:Assignment .
+
+aw:roleType a owl:ObjectProperty ;
+    rdfs:label "role type"@en ;
+    rdfs:domain aw:Contact .
+
+aw:AddressUse a owl:Class ;
+    rdfs:label "Address Use"@en ;
+    rdfs:comment "That a party uses an address for one purpose, such as Home or Shipping."@en .
+
+aw:PhoneEntry a owl:Class ;
+    rdfs:label "Phone Entry"@en ;
+    rdfs:comment "One phone number of a person, with its type."@en .
+
+aw:title a owl:DatatypeProperty ;
+    rdfs:label "title"@en ;
+    rdfs:comment "Such as Mr. or Ms. Most have none."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:middleName a owl:DatatypeProperty ;
+    rdfs:label "middle name"@en ;
+    rdfs:comment "Often one initial."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:suffix a owl:DatatypeProperty ;
+    rdfs:label "suffix"@en ;
+    rdfs:comment "Such as Jr."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .
+
+aw:emailPromotion a owl:DatatypeProperty ;
+    rdfs:label "e-mail promotion"@en ;
+    rdfs:comment "0 wants none, 1 from AdventureWorks, 2 from partners too."@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:integer .
+
+aw:maritalStatus a owl:DatatypeProperty ;
+    rdfs:label "marital status"@en ;
+    rdfs:comment "M married, S single."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:string .
+
+aw:current a owl:DatatypeProperty ;
+    rdfs:label "current"@en ;
+    rdfs:comment "True for someone who still works there. All do."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:boolean .
+
+aw:organizationLevel a owl:DatatypeProperty ;
+    rdfs:label "organization level"@en ;
+    rdfs:comment "Depth below the chief executive: 1 is highest. The chief executive has none."@en ;
+    rdfs:domain aw:Employee ;
+    rdfs:range xsd:integer .
+
+aw:payFrequency a owl:DatatypeProperty ;
+    rdfs:label "pay frequency"@en ;
+    rdfs:comment "1 paid monthly, 2 every two weeks."@en ;
+    rdfs:domain aw:PayRate ;
+    rdfs:range xsd:integer .
+
+aw:startTime a owl:DatatypeProperty ;
+    rdfs:label "start time"@en ;
+    rdfs:comment "When a shift begins."@en ;
+    rdfs:range xsd:time .
+
+aw:endTime a owl:DatatypeProperty ;
+    rdfs:label "end time"@en ;
+    rdfs:comment "When a shift ends."@en ;
+    rdfs:range xsd:time .
+
+aw:currentQuota a owl:DatatypeProperty ;
+    rdfs:label "current sales quota"@en ;
+    rdfs:comment "The quota stored with the salesperson. It is not comparable with the earlier ones, aw:Quota with aw:quota, which are for a quarter, nor with a year of orders."@en ;
+    rdfs:domain aw:SalesPerson ;
+    rdfs:range xsd:decimal .
+
+aw:bonus a owl:DatatypeProperty ;
+    rdfs:label "bonus"@en ;
+    rdfs:domain aw:SalesPerson ;
+    rdfs:range xsd:decimal .
+
+aw:salesLastYear a owl:DatatypeProperty ;
+    rdfs:label "sales last year"@en ;
+    rdfs:comment "Of a sales person or a territory."@en ;
+    rdfs:range xsd:decimal .
+
+aw:street2 a owl:DatatypeProperty ;
+    rdfs:label "second street line"@en ;
+    rdfs:comment "Few have one."@en ;
+    rdfs:domain aw:Address ;
+    rdfs:range xsd:string .
+
+aw:stateCode a owl:DatatypeProperty ;
+    rdfs:label "state or province code"@en ;
+    rdfs:comment "Padded with a space when it has two letters."@en ;
+    rdfs:domain aw:StateProvince ;
+    rdfs:range xsd:string .
+
+aw:onlyStateOfCountry a owl:DatatypeProperty ;
+    rdfs:label "only state of its country"@en ;
+    rdfs:comment "True when the country has no states of its own here."@en ;
+    rdfs:domain aw:StateProvince ;
+    rdfs:range xsd:boolean .
+
+aw:addressOf a owl:ObjectProperty ;
+    rdfs:label "address of"@en ;
+    rdfs:domain aw:AddressUse ;
+    rdfs:range aw:Party .
+
+aw:usedAddress a owl:ObjectProperty ;
+    rdfs:label "used address"@en ;
+    rdfs:domain aw:AddressUse ;
+    rdfs:range aw:Address .
+
+aw:addressType a owl:ObjectProperty ;
+    rdfs:label "address type"@en ;
+    rdfs:comment "What for. Its aw:thingName is such as Home, Main Office or Shipping."@en ;
+    rdfs:domain aw:AddressUse .
+
+aw:phoneOf a owl:ObjectProperty ;
+    rdfs:label "phone of"@en ;
+    rdfs:domain aw:PhoneEntry ;
+    rdfs:range aw:Person .
+
+aw:phoneNumber a owl:DatatypeProperty ;
+    rdfs:label "phone number"@en ;
+    rdfs:domain aw:PhoneEntry ;
+    rdfs:range xsd:string .
+
+aw:phoneType a owl:ObjectProperty ;
+    rdfs:label "phone type"@en ;
+    rdfs:comment "Its aw:thingName is Cell, Home or Work."@en ;
+    rdfs:domain aw:PhoneEntry .

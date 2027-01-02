@@ -1,0 +1,6 @@
+# How many addresses are used as each type, such as Home or Shipping?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?type (COUNT(?use) AS ?addresses) WHERE {
+  ?use a aw:AddressUse ; aw:addressType ?kind .
+  ?kind aw:thingName ?type
+} GROUP BY ?type ORDER BY DESC(?addresses) ?type

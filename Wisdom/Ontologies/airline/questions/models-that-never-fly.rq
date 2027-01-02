@@ -1,0 +1,6 @@
+# Which airplane models have no flight, and how far could they fly?
+PREFIX air: <http://example.com/airline/>
+SELECT ?name ?range WHERE {
+  ?model a air:AirplaneModel ; air:name ?name ; air:range ?range
+  FILTER NOT EXISTS { ?flight air:flownWith ?model }
+} ORDER BY ?name

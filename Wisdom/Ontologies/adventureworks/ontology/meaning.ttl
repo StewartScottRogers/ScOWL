@@ -1,0 +1,31 @@
+# What the people and shops in AdventureWorks are. This file knows nothing about tables.
+@prefix aw:   <http://example.com/adventureworks/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+aw:Party a owl:Class ;
+    rdfs:label "Party"@en ;
+    rdfs:comment "A person or an organisation that the company deals with."@en .
+
+aw:Person a owl:Class ;
+    rdfs:subClassOf aw:Party ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "A human being."@en .
+
+aw:Store a owl:Class ;
+    rdfs:subClassOf aw:Party ;
+    rdfs:label "Store"@en ;
+    rdfs:comment "A shop that buys goods to sell again."@en .
+
+aw:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "What the party is called."@en ;
+    rdfs:domain aw:Party ;
+    rdfs:range xsd:string .
+
+aw:lastName a owl:DatatypeProperty ;
+    rdfs:subPropertyOf aw:name ;
+    rdfs:label "last name"@en ;
+    rdfs:domain aw:Person ;
+    rdfs:range xsd:string .

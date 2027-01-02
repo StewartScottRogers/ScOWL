@@ -1,0 +1,5 @@
+# Which countries have more than six customers?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?country (COUNT(?customer) AS ?customers) WHERE {
+  ?customer a nw:Customer ; nw:country ?country
+} GROUP BY ?country HAVING (COUNT(?customer) > 6) ORDER BY DESC(?customers) ?country

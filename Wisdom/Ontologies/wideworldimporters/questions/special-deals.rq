@@ -1,0 +1,6 @@
+# Which special deals are there, and when?
+PREFIX wwi: <http://example.com/wideworldimporters/>
+SELECT ?deal ?start ?end ?percent WHERE {
+  ?d a wwi:SpecialDeal ; wwi:dealDescription ?deal ; wwi:startDate ?start ; wwi:endDate ?end .
+  OPTIONAL { ?d wwi:discountPercent ?percent }
+} ORDER BY ?deal

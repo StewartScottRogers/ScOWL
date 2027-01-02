@@ -1,0 +1,5 @@
+# How many films are there at each rental price, and how long are the shortest and the longest, in minutes?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?price (COUNT(?film) AS ?films) (MIN(?minutes) AS ?shortest) (MAX(?minutes) AS ?longest) WHERE {
+  ?film a sk:Film ; sk:rentalPrice ?price ; sk:minutes ?minutes
+} GROUP BY ?price ORDER BY ?price

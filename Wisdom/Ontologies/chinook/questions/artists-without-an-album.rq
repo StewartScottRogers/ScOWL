@@ -1,0 +1,6 @@
+# How many artists have no album in the store?
+PREFIX ch: <http://example.com/chinook/>
+SELECT (COUNT(?artist) AS ?artists) WHERE {
+  ?artist a ch:Artist
+  FILTER NOT EXISTS { ?album ch:madeBy ?artist }
+}

@@ -1,0 +1,8 @@
+# How much tax was on the sales orders of 2013 in each sales territory?
+PREFIX aw: <http://example.com/adventureworks/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?territory (SUM(?tax) AS ?total) WHERE {
+  ?order a aw:Order ; aw:orderDate ?date ; aw:tax ?tax ; aw:inTerritory ?t .
+  ?t aw:thingName ?territory
+  FILTER(?date >= "2013-01-01T00:00:00"^^xsd:dateTime && ?date < "2014-01-01T00:00:00"^^xsd:dateTime)
+} GROUP BY ?territory ORDER BY DESC(?total) ?territory

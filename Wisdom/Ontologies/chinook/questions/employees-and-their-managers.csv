@@ -1,0 +1,9 @@
+employee,name,manager
+http://example.com/chinook/employee/1,Adams,
+http://example.com/chinook/employee/8,Callahan,Mitchell
+http://example.com/chinook/employee/2,Edwards,Adams
+http://example.com/chinook/employee/5,Johnson,Edwards
+http://example.com/chinook/employee/7,King,Mitchell
+http://example.com/chinook/employee/6,Mitchell,Adams
+http://example.com/chinook/employee/4,Park,Edwards
+http://example.com/chinook/employee/3,Peacock,Edwards

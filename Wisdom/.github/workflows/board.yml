@@ -1,0 +1,35 @@
+# Publishes the page of the task board on GitHub Pages: https://stewartscottrogers.github.io/ScOWL-Wisdom/
+# The page reads the tasks and findings itself. Only the chart of finished tasks is counted here.
+name: board
+on:
+  push:
+    branches: [master]
+    paths: [Tasks/Done/**, .github/board/**, .github/workflows/board.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: board
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - name: Count finished tasks
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          cp .github/board/site/index.html "$RUNNER_TEMP/site/"
+          { grep -rhm1 -E '^completed: [0-9]{4}-[0-9]{2}-[0-9]{2}' Tasks/Done || true; } \
+            | awk '{ print substr($2, 1, 10) }' | sort | uniq -c \
+            | jq -Rnc '{schema: 1, days: ([inputs | capture("(?<count>[0-9]+) (?<day>\\S+)") | {(.day): (.count | tonumber)}] | add // {})}' \
+            > "$RUNNER_TEMP/site/completed.json"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+      - uses: actions/deploy-pages@v5

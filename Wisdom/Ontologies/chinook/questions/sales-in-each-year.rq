@@ -1,0 +1,6 @@
+# How many invoices were there in each year, and what did they come to?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?year (COUNT(?invoice) AS ?invoices) (SUM(?total) AS ?sales) WHERE {
+  ?invoice a ch:Invoice ; ch:invoiceDate ?date ; ch:total ?total
+  BIND(YEAR(?date) AS ?year)
+} GROUP BY ?year ORDER BY ?year

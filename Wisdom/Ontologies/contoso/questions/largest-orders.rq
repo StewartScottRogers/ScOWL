@@ -1,0 +1,5 @@
+# Which orders have 40 units or more?
+PREFIX ct: <http://example.com/contoso/>
+SELECT ?order (SUM(?quantity) AS ?units) WHERE {
+  ?line ct:partOf ?order ; ct:quantity ?quantity
+} GROUP BY ?order HAVING (SUM(?quantity) >= 40) ORDER BY DESC(?units) ?order

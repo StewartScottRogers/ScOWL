@@ -1,0 +1,6 @@
+# Who spent more than 45 dollars in all, and where do they live?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?firstName ?lastName ?country (SUM(?total) AS ?spent) WHERE {
+  ?invoice ch:billedTo ?customer ; ch:total ?total .
+  ?customer ch:firstName ?firstName ; ch:lastName ?lastName ; ch:country ?country
+} GROUP BY ?firstName ?lastName ?country HAVING (SUM(?total) > 45) ORDER BY DESC(?spent) ?lastName

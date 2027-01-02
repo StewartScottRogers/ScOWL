@@ -1,0 +1,6 @@
+# How many phone numbers are there of each type?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?type (COUNT(?entry) AS ?numbers) WHERE {
+  ?entry a aw:PhoneEntry ; aw:phoneType ?kind .
+  ?kind aw:thingName ?type
+} GROUP BY ?type ORDER BY DESC(?numbers) ?type

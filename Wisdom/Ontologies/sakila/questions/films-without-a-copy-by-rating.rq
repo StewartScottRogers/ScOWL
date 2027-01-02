@@ -1,0 +1,6 @@
+# How many films have no copy in any store, for each rating?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?rating (COUNT(?film) AS ?films) WHERE {
+  ?film a sk:Film ; sk:rating ?rating
+  FILTER NOT EXISTS { ?copy sk:copyOf ?film }
+} GROUP BY ?rating ORDER BY DESC(?films) ?rating

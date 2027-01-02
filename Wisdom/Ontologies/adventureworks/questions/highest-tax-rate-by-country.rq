@@ -1,0 +1,7 @@
+# What is the highest sales tax rate in each country that has one?
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?country (MAX(?percent) AS ?highest) WHERE {
+  ?tax a aw:TaxRate ; aw:taxPercent ?percent ; aw:taxedIn ?state .
+  ?state aw:inCountry ?c .
+  ?c aw:thingName ?country
+} GROUP BY ?country ORDER BY DESC(?highest) ?country

@@ -1,0 +1,6 @@
+# Which customers paid more than 180 dollars in all?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?firstName ?lastName (SUM(?amount) AS ?paid) WHERE {
+  ?payment sk:paidBy ?customer ; sk:amount ?amount .
+  ?customer sk:firstName ?firstName ; sk:lastName ?lastName
+} GROUP BY ?customer ?firstName ?lastName HAVING (SUM(?amount) > 180) ORDER BY DESC(?paid) ?lastName

@@ -1,0 +1,9 @@
+# How many rentals are still out, for the manager of each store that owns the copy?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?manager (COUNT(?rental) AS ?rentals) WHERE {
+  ?rental a sk:Rental ; sk:ofCopy ?copy .
+  ?copy sk:ownedBy ?store .
+  ?store sk:managedBy ?person .
+  ?person sk:firstName ?manager
+  FILTER NOT EXISTS { ?rental sk:returnedOn ?date }
+} GROUP BY ?manager ORDER BY DESC(?rentals) ?manager

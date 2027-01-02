@@ -1,0 +1,15 @@
+<Project Sdk="MSTest.Sdk">
+
+  <!-- The tests themselves. Every project beside this one inherits them. -->
+  <PropertyGroup>
+    <IsTestApplication>false</IsTestApplication>
+    <AssemblyName>ScOWL.Wisdom.Contracts</AssemblyName>
+    <RootNamespace>ScOWL.Wisdom.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ScOWLy.ScOWL.Api" />
+    <EmbeddedResource Include="..\images.txt" LogicalName="images.txt" />
+  </ItemGroup>
+
+</Project>

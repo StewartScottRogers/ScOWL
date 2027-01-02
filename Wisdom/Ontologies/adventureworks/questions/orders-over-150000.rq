@@ -1,0 +1,8 @@
+# Who placed an order for more than 150000? A buyer is a person or a store, and some customers are both.
+PREFIX aw: <http://example.com/adventureworks/>
+SELECT ?order ?name ?total WHERE {
+  ?order aw:placedBy ?customer ; aw:total ?total .
+  ?customer aw:buyer ?buyer .
+  ?buyer aw:name ?name
+  FILTER(?total > 150000)
+} ORDER BY DESC(?total) ?name

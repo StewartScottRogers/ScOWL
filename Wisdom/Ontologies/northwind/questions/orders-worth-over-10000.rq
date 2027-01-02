@@ -1,0 +1,7 @@
+# Which orders are worth more than 10000 dollars after discount, and whose are they?
+PREFIX nw: <http://example.com/northwind/>
+SELECT ?order ?customer (SUM(?price * ?quantity * (1 - ?discount)) AS ?value) WHERE {
+  ?line nw:partOf ?order ; nw:priceAsked ?price ; nw:quantity ?quantity ; nw:discount ?discount .
+  ?order nw:placedBy ?buyer .
+  ?buyer nw:name ?customer
+} GROUP BY ?order ?customer HAVING (SUM(?price * ?quantity * (1 - ?discount)) > 10000) ORDER BY DESC(?value) ?order

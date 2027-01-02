@@ -1,0 +1,7 @@
+# Which bookings cost more than 600000, and how many tickets do they have?
+PREFIX air: <http://example.com/airline/>
+SELECT ?reference ?total (COUNT(?ticket) AS ?tickets) WHERE {
+  ?booking air:reference ?reference ; air:totalPrice ?total .
+  ?ticket air:inBooking ?booking
+  FILTER(?total > 600000)
+} GROUP BY ?reference ?total ORDER BY DESC(?total) ?reference

@@ -1,0 +1,6 @@
+# Who does each employee report to? The general manager is in the answer too, with nothing beside them.
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?employee ?name ?manager WHERE {
+  ?employee a ch:Employee ; ch:lastName ?name
+  OPTIONAL { ?employee ch:reportsTo ?boss . ?boss ch:lastName ?manager }
+} ORDER BY ?name

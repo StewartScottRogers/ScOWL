@@ -1,0 +1,7 @@
+# Which films were rented more than 32 times?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?title (COUNT(?rental) AS ?rentals) WHERE {
+  ?rental sk:ofCopy ?copy .
+  ?copy sk:copyOf ?film .
+  ?film sk:title ?title
+} GROUP BY ?title HAVING (COUNT(?rental) > 32) ORDER BY DESC(?rentals) ?title

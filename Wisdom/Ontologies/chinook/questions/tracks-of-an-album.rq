@@ -1,0 +1,7 @@
+# Which tracks are on Black Sabbath, how long is each, and who wrote it?
+PREFIX ch: <http://example.com/chinook/>
+SELECT ?name ?milliseconds ?composer WHERE {
+  ?album ch:name "Black Sabbath" .
+  ?track ch:onAlbum ?album ; ch:name ?name ; ch:milliseconds ?milliseconds
+  OPTIONAL { ?track ch:composer ?composer }
+} ORDER BY ?name

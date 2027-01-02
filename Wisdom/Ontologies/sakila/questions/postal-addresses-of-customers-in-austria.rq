@@ -1,0 +1,8 @@
+# Where would a letter to each customer in Austria go?
+PREFIX sk: <http://example.com/sakila/>
+SELECT ?lastName ?street ?postalCode ?city WHERE {
+  ?customer a sk:Customer ; sk:lastName ?lastName ; sk:hasAddress ?address .
+  ?address sk:street ?street ; sk:postalCode ?postalCode ; sk:inCity ?c .
+  ?c sk:name ?city ; sk:inCountry ?country .
+  ?country sk:name "Austria"
+} ORDER BY ?lastName ?street
