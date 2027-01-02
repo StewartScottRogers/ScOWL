@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [Query]
 created: 2027-01-01
-completed:
+completed: 2027-01-02
 ---
 # BL-066: Refuse or plan quickly a question with tens of thousands of parts
 
@@ -20,13 +20,17 @@ Seen during BL-058: `explain` with 50,000 `BIND(1 AS ?vN)` clauses had not finis
 
 ## Acceptance criteria
 
-- [ ] A test with 50,000 `BIND` clauses gets an answer or a refusal in a time that it states.
+- [x] A test with 50,000 `BIND` clauses gets an answer or a refusal in a time that it states.
 
 ## Notes
 
 - Parked on 2027-01-01 for the merge of ScOWL-Wisdom and ScOWL-Nest (ScOWLy, message 20270102T051402Z). The limit of 2,000 parts and its test are on this branch, and all tests and the format check passed. Left: say the limit in README.md, tick the criterion, move to Done, mark #116 ready.
 
+- The refusal comes while the question is read. The test allows 10 seconds.
+- Finished on 2027-01-02, while ScOWL-Nest parked (ScOWLy, 20270102T070618Z).
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 8c69653e.
+- 2027-01-02: Doing -> Done. A question with more than 2,000 parts is refused while it is read; a test with 50,000 BINDs is refused within 10 seconds.

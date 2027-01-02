@@ -335,6 +335,8 @@ The inner `SELECT` can group, calculate, use `HAVING` and `DISTINCT`, and hold m
 
 It is not in a release yet.
 
+A question with more than 2,000 statements, `FILTER`s, `BIND`s and other parts is refused, because planning it would take very long. The values after `VALUES` do not count. This limit is not in a release yet either.
+
 ### No SQL in ontology files
 
 R2RML lets a mapping hold a SQL query of its own, with `rr:sqlQuery`. ScOWL refuses it. Everything ScOWL sends to a database is a `SELECT` that it wrote itself, and that would no longer be true if text from an ontology file could reach the database. ScOWL would have to understand every database's SQL to know what such a text does, because even a `SELECT` can call a function that changes something. PostgreSQL, MySQL, MariaDB, Oracle, Firebird, DuckDB and SQLite would still refuse most changes on ScOWL's connection. SQL Server would not, so there only the login would be left.
