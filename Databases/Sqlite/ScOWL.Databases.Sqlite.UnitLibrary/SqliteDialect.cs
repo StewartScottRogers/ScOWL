@@ -14,9 +14,25 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
     // a column of any type can hold them, and often only the ontology says that it does.
     public override (string Left, string Right) WriteSides(ComparedSide left, ComparisonOperator comparison, ComparedSide right)
     {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        // A word is larger than every number to SQLite. It is equal to none, so = stays as it is, and can use an index. So
+        // does a key from an IRI, whose text SQLite reads as a number only beside the column itself.
+        if (comparison != ComparisonOperator.Equal && left.Value is not string && right.Value is not string)
+        {
+            left = WithoutWords(left);
+            right = WithoutWords(right);
+        }
+
         bool isMomentColumn = (left.Column ?? right.Column) is (TableName table, string column) && kinds.Find(table, column) == ColumnKind.Moment;
         return isMomentColumn || left.IsMoment || right.IsMoment ? (WriteMoment(left.Sql), WriteMoment(right.Sql)) : (left.Sql, right.Sql);
     }
+
+    private ComparedSide WithoutWords(ComparedSide side) =>
+        side.Column is (TableName table, string column) && kinds.Find(table, column) is ColumnKind.Whole or ColumnKind.Exact or ColumnKind.Real
+            ? side with { Sql = $"{NumberFunction.Name}({side.Sql})" }
+            : side;
 
     // A column can be made with NOCASE. Beside a column of numbers, SQLite reads a text such as 01 or 1e0 as a number too. But
     // such a column can also hold a text that is no number.
@@ -36,15 +52,15 @@ internal sealed class SqliteDialect(ColumnKinds kinds) : SqlDialect
         return function switch
         {
             AggregateFunction.Count => $"COUNT({distinct}{column})",
-            AggregateFunction.Sum => $"SUM({distinct}{column})",
-            AggregateFunction.Average => $"AVG({distinct}{column})",
+            AggregateFunction.Sum => $"SUM({distinct}{NumberFunction.Name}({column}))",
+            AggregateFunction.Average => $"AVG({distinct}{NumberFunction.Name}({column}))",
             AggregateFunction.Minimum => $"MIN({column})",
             AggregateFunction.Maximum => $"MAX({column})",
             _ => throw new NotSupportedException($"Unknown calculation {function}."),
         };
     }
 
-    public override string WriteNumber(string sql, NumberKind kind) => $"CAST({sql} AS {(kind == NumberKind.Whole ? "INTEGER" : "REAL")})";
+    public override string WriteNumber(string sql, NumberKind kind) => $"CAST({NumberFunction.Name}({sql}) AS {(kind == NumberKind.Whole ? "INTEGER" : "REAL")})";
 
     // SQLite has no exact decimals: to it, 3 times 0.1 is 0.30000000000000004. Rounding makes that 0.3 again.
     public override string WriteArithmetic(string left, ArithmeticOperator operation, string right, NumberKind kind)
