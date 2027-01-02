@@ -2,6 +2,10 @@
 
 `README.md` says what ScOWL is, how to build and test it, and where everything is.
 
+## Wisdom
+
+`Wisdom/` was the repository ScOWL-Wisdom: ontologies for well-known databases, with their tests. Read `Wisdom/AGENTS.md` before you change it, and run `dotnet run check.cs` there before you commit (BL-083).
+
 ## Messages from the other repositories
 
 This repository exchanges messages with its book, ScOWLy, over GitHub, whichever computer each is on.

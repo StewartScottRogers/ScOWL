@@ -8,7 +8,7 @@ The file is named `AF-0001-a-few-words.md`, with the next free number, and start
 ---
 title: One sentence that says what is wrong
 status: proposed
-area: code, tests, security or documents
+area: code, tests, security, documents, or ontologies
 severity: High, Medium or Low
 tasks:
 ---

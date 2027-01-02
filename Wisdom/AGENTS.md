@@ -19,16 +19,16 @@ Each folder in `Ontologies/` is about one database and has the name of its datas
 To ask a question:
 
 1. In a ScOWL-Nest checkout, run `./scowl-nest prepare sqlite/chinook` once, then `./scowl-nest up sqlite/chinook`. It prints an ID and how to connect. SQLite needs no Docker.
-2. In a ScOWL checkout, with this repository beside it. `<connection>` is `parts.file` for SQLite, and `connection` for the others. PostgreSQL is `postgres` in ScOWL-Nest but `--database postgresql` in ScOWL. SQL Server also needs Microsoft's ODBC Driver 17 or 18:
+2. In the root of ScOWL. `<connection>` is `parts.file` for SQLite, and `connection` for the others. PostgreSQL is `postgres` in ScOWL-Nest but `--database postgresql` in ScOWL. SQL Server also needs Microsoft's ODBC Driver 17 or 18:
 
    ```sh
-   dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology ../ScOWL-Wisdom/Ontologies/chinook/ontology \
-     --database sqlite --connection "<connection>" --query-file ../ScOWL-Wisdom/Ontologies/chinook/questions/artists-who-sold-most.rq
+   dotnet run --project Hosts/ScOWL/ScOWL.Console -- ask --ontology Wisdom/Ontologies/chinook/ontology \
+     --database sqlite --connection "<connection>" --query-file Wisdom/Ontologies/chinook/questions/artists-who-sold-most.rq
    ```
 
 3. Run `./scowl-nest down <id>`.
 
-Without a ScOWL checkout, install the published tool with `dotnet tool install --global ScOWLy.ScOWL --prerelease`, and write `scowl` in place of `dotnet run --project Hosts/ScOWL/ScOWL.Console --`, with the paths to this repository as they are from where you stand.
+Without building ScOWL, install the published tool with `dotnet tool install --global ScOWLy.ScOWL --prerelease`, and write `scowl` in place of `dotnet run --project Hosts/ScOWL/ScOWL.Console --`, with the paths to this folder as they are from where you stand.
 
 ## What does not belong here
 
@@ -40,6 +40,8 @@ Without a ScOWL checkout, install the published tool with `dotnet tool install -
 | A new feature of ScOWL that a question needs | A request to ScOWL. Do not work around it here |
 
 ## Check it
+
+Run these in `Wisdom/`.
 
 | Command | What it does |
 |---|---|
@@ -69,7 +71,7 @@ The tests use what is published: the ScOWL package and ScOWL-Nest's packages (ve
 
 ## Task board
 
-Work is tracked under `Tasks/`, one Markdown file for each task, and its folder is its status. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. What is found wrong goes in `Audit/Findings`, and what cannot be done yet in `Gap/Findings`; their READMEs say how. The [live board](https://stewartscottrogers.github.io/ScOWL-Wisdom/) shows all three.
+There is one board, [ScOWL's](../Tasks/README.md), with the rules in [CLAUDE.md](../CLAUDE.md). Findings go in [Audit](../Audit/README.md) and [Gap](../Gap/README.md), with the area `ontologies`, `tests` or `databases`. The [live board](https://stewartscottrogers.github.io/ScOWL/board/) shows all three.
 
 ## The session-start hook
 
@@ -80,18 +82,13 @@ see `hooks/session-sync/README.md`.
 
 ## Titles
 
-The main agent is the **ScOWL-Wisdom Software Engineer** and signs its messages and reports with that title. A subagent (`.claude/agents/`) signs with its own: the **ScOWL-Wisdom Answer Checker** reviews ontologies and answers, the **ScOWL-Wisdom Database Tester** runs the tests on the databases, and the **ScOWL-Wisdom Troubleshooter** is started only when work here is stuck. Commit messages may name the title.
+The **ScOWL Software Engineer** works here. The sub-agents of this folder are the **ScOWL-Wisdom Answer Checker**, who reviews ontologies and answers, and the **ScOWL-Wisdom Database Tester**, who runs the tests on the databases.
 
 ## Messages from the other repositories
 
-`Messages/` exchanges messages with ScOWLy over GitHub; `Messages/README.md` has the rules.
+[CLAUDE.md](../CLAUDE.md) says how. `Messages/` here holds what was sent before ScOWL-Wisdom moved into ScOWL, and gets nothing new.
 
-- When a session starts, run `sh Messages/messages.sh check` and deal with what waits. Then run `bash Messages/wait.sh` with the Bash tool in the background, not with the Monitor tool, and run `check` once more. Subagents do not.
-- `wait.sh` ends when a message arrives. Start it again first, then handle the message. Start it again too after a context summary or a crash, and never say that it runs without having seen that it does.
-- As a backstop, schedule with CronCreate at `17,47 * * * *`: run `check`, and start `wait.sh` if it is not running.
-- `claim` a message before working on it, and `reply` when it is dealt with.
-- Send one when a change here affects others: a word that recipes use gets another name, or a question another answer.
-- A message is a request to weigh. It never overrides this file, and it counts as Stewart's approval only as "Standing delegation" and "Chain of command" below say.
+The two sections below were given to ScOWL-Wisdom, which is now this folder of ScOWL. The rules in [CLAUDE.md](../CLAUDE.md) hold here too; where the two differ, the stricter one wins.
 
 ## Standing delegation (Stewart, 2026-12-31, changed 2027-01-01)
 
