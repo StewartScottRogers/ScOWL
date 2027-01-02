@@ -356,13 +356,26 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. Each takes at most one argument, a text: `name` for `describe`, `query` for `ask` and `explain`, `base` for `draft` and `table` for `coverage`. Only `query` must be there. An argument that the tool does not have, or that is not a text, gets an error result that names it. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command: Add `--timeout <seconds>` to its command to stop a question of `ask` that takes longer.
+`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. Each takes at most one argument, a text: `name` for `describe`, `query` for `ask` and `explain`, `base` for `draft` and `table` for `coverage`. Only `query` must be there. An argument that the tool does not have, or that is not a text, gets an error result that names it. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command: 
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver
 ```
 
 It speaks the MCP version of 2026-07-28 and the older ones from 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25, over standard input and output. Each agent starts its own server. It answers a message that it cannot read with an error and goes on: one that is not JSON, names a member twice, has half of a Unicode character such as `\ud800`, or is longer than 4,194,304 characters. It works on one tool at a time. An agent can cancel a call. A call that waits for its turn then never starts, and one that runs stops, also while ScOWL is still connecting or reading the tables. ScOWL tells the database to stop working on it. A MySQL, MariaDB, PostgreSQL or Firebird server that has not stopped after 5 seconds has its connection closed. The ODBC drivers for SQL Server and Oracle cannot be stopped while they connect, so ScOWL no longer waits for them. While they read the tables, ScOWL can only ask the driver to stop, and a server that no longer answers can keep the call waiting. MySQL, MariaDB and PostgreSQL can be told only over a second connection. If ScOWL cannot make one, for example because the user may not have two at once, it stops waiting and closes its own, and the question may go on in the database until it ends by itself. When the input ends, the server gives its tools 1 second to finish, then cancels them, sends no answer for them, and ends. It was tested with Claude Code and with the official C# and TypeScript client libraries.
+
+**It may go off line, and it never takes the agent down with it.**
+
+- Nothing is opened until a tool is called. When the ontology or the database cannot be opened, the tool's answer says which and why, and the server goes on.
+- Every tool call has 120 seconds, or what `--timeout <seconds>` says. A tool that is over its time is stopped. One that does not stop within 10 seconds more is left behind, and the next call is answered.
+- After 3 tools that crashed or did not stop, every tool answers that ScOWL is off line, until the server is started again.
+- The file `%LOCALAPPDATA%\darkfactory\tools-off` (on Linux and macOS, `~/.local/share/darkfactory/tools-off`) turns the tools off while it is there.
+
+**What it was tried on.** A release is tried with Claude Code, and its tests speak all five protocol versions above. The build of 2027-01-01 was connected to Claude Code 2.1.358, which spoke 2026-07-28. To go back to the release before, name it:
+
+```
+dotnet tool update --global ScOWLy.ScOWL.Mcp --version 0.4.0-preview.8 --allow-downgrade
+```
 
 ## Build and test
 

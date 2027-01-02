@@ -14,7 +14,7 @@ Put the connection information in the variable `SCOWL_CONNECTION`, and give your
 scowl-mcp --ontology my-ontology --database sqlite
 ```
 
-Add `--timeout <seconds>` to stop a question that takes longer.
+Every tool call has 120 seconds, or what `--timeout <seconds>` says. The file `%LOCALAPPDATA%\darkfactory\tools-off` (on Linux and macOS, `~/.local/share/darkfactory/tools-off`) turns the tools off while it is there. To go back to an earlier release, add `--version <version> --allow-downgrade` to `dotnet tool update`.
 
 Give ScOWL a database login that can only read.
 
