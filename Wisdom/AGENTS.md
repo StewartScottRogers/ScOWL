@@ -65,7 +65,10 @@ The tests use what is published: the ScOWL package and ScOWL-Nest's packages (ve
 - An expected answer comes from plain SQL on the database, or from the raw data, never from ScOWL's own output, or the check proves nothing.
 - Before changing how something works, read `Docs/Decisions/`. Add to it when you decide something a later agent might undo.
 - Keep this file true: change it in the same commit as what it describes.
-- Never delete with a wildcard or a variable. Name each file.
+- Never delete with a wildcard or a variable. Name each file. The one exception is
+  [`tools/Clear-BuildOutput.ps1`](https://github.com/StewartScottRogers/ohreallymedia/blob/main/tools/Clear-BuildOutput.ps1)
+  of ohreallymedia, on a finished lane or an idle checkout (Stewart, 2027-01-02: "approve the cleanup script exception and
+  deleting Curl's merged branches").
 - Never build, unpack, copy or scan on Stewart's computer a file that Windows Defender detects, or a variant of one, unless Stewart was first told which alerts will appear and said yes. Use a container or a GitHub runner. Nobody clicks Allow or Restore on a quarantined item, and nobody changes Defender's settings.
 - Whatever of ours plugs into another program (a hook, plugin, mod or MCP server) follows the [compatibility standard](https://github.com/StewartScottRogers/ohreallymedia/blob/main/Standards/Compatibility.md): it may go off line, and never takes its host down.
 
