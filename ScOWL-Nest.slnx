@@ -123,6 +123,21 @@
     <File Path="Engines/sqlserver/engine.json" />
     <File Path="Engines/sqlserver/load.sh" />
   </Folder>
+  <Folder Name="/Solution Items/compat/">
+    <File Path="compat/LICENSE" />
+    <File Path="compat/README.md" />
+    <File Path="compat/door.js" />
+    <File Path="compat/hosts.json" />
+    <File Path="compat/install.js" />
+    <File Path="compat/kit.js" />
+  </Folder>
+  <Folder Name="/Solution Items/hooks/session-sync/">
+    <File Path="hooks/session-sync/LICENSE" />
+    <File Path="hooks/session-sync/README.md" />
+    <File Path="hooks/session-sync/nest.test.js" />
+    <File Path="hooks/session-sync/sync.js" />
+    <File Path="hooks/session-sync/tool.json" />
+  </Folder>
   <Folder Name="/Solution Items/Messages/">
     <File Path="Messages/.gitattributes" />
     <File Path="Messages/Links.md" />
