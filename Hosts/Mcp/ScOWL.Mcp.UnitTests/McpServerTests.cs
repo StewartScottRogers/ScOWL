@@ -365,6 +365,41 @@ public sealed class McpServerTests
     }
 
     [TestMethod]
+    [Timeout(60_000)]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Run_QuestionThatTakesTooLong_IsStoppedAndSaysSo(bool signsIn)
+    {
+        string ontology = Path.GetTempFileName() + ".ttl";
+        File.WriteAllText(ontology, """
+            @prefix ex: <http://example.com/> . @prefix rr: <http://www.w3.org/ns/r2rml#> .
+            ex:S rr:logicalTable [ rr:tableName "Store" ] ; rr:subjectMap [ rr:template "x:/{ID}" ] ;
+                rr:predicateObjectMap [ rr:predicate ex:name ; rr:objectMap [ rr:column "Name" ] ] .
+            """);
+        try
+        {
+            using SilentServer server = new(signsIn);
+            string[] options = ["--ontology", ontology, "--database", "postgresql", "--connection", $"Host=127.0.0.1;Port={server.Port};Username=me;Password=secret;SslMode=disable", "--timeout", "1"];
+            using Conversation conversation = new(_error, CommandCatalogue.All, options);
+
+            conversation.Say("""{"id":1,"method":"tools/call","params":{"name":"ask","arguments":{"query":"SELECT ?name { ?s <http://example.com/name> ?name }"}}}""");
+            JsonNode result = conversation.Hear()["result"]!;
+
+            Assert.IsTrue((bool)result["isError"]!);
+            Assert.Contains("the question took longer than 1 second and was stopped.", TextOf(result));
+
+            // The other tools take no time limit, and still work.
+            conversation.Say("""{"id":2,"method":"tools/call","params":{"name":"describe","arguments":{}}}""");
+            Assert.IsFalse((bool)conversation.Hear()["result"]!["isError"]!);
+            Assert.IsNull(conversation.End());
+        }
+        finally
+        {
+            File.Delete(ontology);
+        }
+    }
+
+    [TestMethod]
     [DataRow("""{"method":"notifications/cancelled"}""")]
     [DataRow("""{"method":"notifications/cancelled","params":{"requestId":99}}""")]
     [DataRow("""{"method":"notifications/cancelled","params":7}""")]

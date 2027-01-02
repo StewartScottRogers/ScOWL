@@ -310,6 +310,46 @@ public sealed class OntologyCommandTests
     }
 
     [TestMethod]
+    public void Ask_QuestionThatTakesTooLong_IsStoppedAndSaysSo()
+    {
+        _database.IsSlow = true;
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, Ask("--connection", "x", "--query", Query, "--timeout", "1"), _error.ToString());
+
+        Assert.Contains("the question took longer than 1 second and was stopped.", _error.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("0")]
+    [DataRow("-1")]
+    [DataRow("soon")]
+    public void Ask_TimeLimitThatIsNoNumberOfSeconds_IsRefused(string timeout)
+    {
+        Assert.AreEqual(ScOWLExitCodes.UsageError, Ask("--connection", "x", "--query", Query, "--timeout", timeout));
+
+        Assert.Contains("--timeout needs a number of seconds", _error.ToString());
+    }
+
+    [TestMethod]
+    public void Test_QuestionThatTakesTooLong_IsWrongAndTheNextIsStillAsked()
+    {
+        _database.IsSlow = true;
+        _files.Add("saved/first.rq", Query);
+        _files.Add("saved/second.rq", Query);
+
+        Assert.AreEqual(ScOWLExitCodes.Failure, Run(new TestCommand([new TurtleReader()], _files, [_database], _ => null), "--ontology", "shop", "--database", "fake", "--connection", "x", "--questions", "saved", "--timeout", "1"));
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "WRONG  saved/first.rq", "       the question took longer than 1 second and was stopped.",
+                "WRONG  saved/second.rq", "       the question took longer than 1 second and was stopped.",
+                "0 of 2 questions have the expected answer.",
+            },
+            OutputLines());
+    }
+
+    [TestMethod]
     public void Check_ColumnThatIsNotThere_IsNamed()
     {
         _database.Columns = [new DatabaseColumn(new TableName("SALES", "store"), "id", "int")];
@@ -663,7 +703,21 @@ public sealed class OntologyCommandTests
         public IEnumerable<IReadOnlyList<object?>> Run(RelationalQuery query, CancellationToken cancellationToken)
         {
             HasRun = true;
+            if (IsSlow)
+            {
+                return Wait(cancellationToken);
+            }
+
             return Refusal is null ? Rows : Refuse();
+        }
+
+        public bool IsSlow { get; set; }
+
+        private static IEnumerable<object?[]> Wait(CancellationToken cancellationToken)
+        {
+            cancellationToken.WaitHandle.WaitOne(TimeSpan.FromSeconds(30));
+            cancellationToken.ThrowIfCancellationRequested();
+            yield break;
         }
 
         // A database refuses when the first row is asked for, not when the query is handed over.
