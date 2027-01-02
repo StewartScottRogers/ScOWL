@@ -1,4 +1,5 @@
 using ScOWL.Databases.Abstractions;
+using ScOWL.Foundation;
 
 namespace ScOWL.Commands;
 
@@ -17,6 +18,13 @@ internal static class DatabaseOptions
         string connection = options.Optional(ConnectionOption)
             ?? readVariable(ConnectionVariable)
             ?? throw new UsageException($"{ConnectionOption} is missing. To keep a password off the command line, set the variable {ConnectionVariable} instead.");
-        return provider.Open(connection, cancellationToken);
+        try
+        {
+            return provider.Open(connection, cancellationToken);
+        }
+        catch (DatabaseException exception)
+        {
+            throw new ScOWLException($"The {name} database cannot be opened: {exception.Message}", exception);
+        }
     }
 }

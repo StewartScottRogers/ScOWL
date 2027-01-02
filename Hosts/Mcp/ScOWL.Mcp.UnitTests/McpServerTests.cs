@@ -14,6 +14,9 @@ namespace ScOWL.Mcp;
 [TestClass]
 public sealed class McpServerTests
 {
+    // A file that is never there, so that the switch of the computer that runs the tests changes nothing.
+    private static readonly string NoSwitch = Path.Combine(Path.GetTempPath(), "scowl-no-such-switch");
+
     private readonly StringWriter _error = new();
 
     [TestMethod]
@@ -388,7 +391,7 @@ public sealed class McpServerTests
             Assert.IsTrue((bool)result["isError"]!);
             Assert.Contains("the question took longer than 1 second and was stopped.", TextOf(result));
 
-            // The other tools take no time limit, and still work.
+            // The other tools still work.
             conversation.Say("""{"id":2,"method":"tools/call","params":{"name":"describe","arguments":{}}}""");
             Assert.IsFalse((bool)conversation.Hear()["result"]!["isError"]!);
             Assert.IsNull(conversation.End());
@@ -397,6 +400,131 @@ public sealed class McpServerTests
         {
             File.Delete(ontology);
         }
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_ToolOverItsTime_IsStoppedAndTheNextCallIsAnswered()
+    {
+        using Conversation conversation = new(_error, [new FakeCommand("describe")], ["--ontology", "a.ttl", "--database", "db", "--timeout", "1"]);
+
+        string late = TextOf(Call(conversation, 1, "describe", "wait"));
+        JsonNode next = Call(conversation, 2, "describe", "next");
+
+        Assert.StartsWith("'describe' took longer than 1 second and was stopped.", late);
+        Assert.IsFalse((bool)next["isError"]!);
+        Assert.IsNull(conversation.End());
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_ToolsThatHang_AreLeftBehindAndThenTurnedOff()
+    {
+        using ManualResetEventSlim over = new();
+        using Conversation conversation = new(_error, [new FakeCommand("describe", over)], ["--ontology", "a.ttl", "--database", "db", "--timeout", "1"], timeToStop: TimeSpan.FromSeconds(1));
+        try
+        {
+            Assert.Contains("did not stop", TextOf(Call(conversation, 1, "describe", "hang")));
+            Assert.IsFalse((bool)Call(conversation, 2, "describe", "next")["isError"]!);
+            _ = Call(conversation, 3, "describe", "hang");
+            _ = Call(conversation, 4, "describe", "hang");
+
+            Assert.StartsWith("ScOWL is off line: its tools have failed 3 times", TextOf(Call(conversation, 5, "describe", "next")));
+            Assert.IsNull(conversation.End());
+        }
+        finally
+        {
+            over.Set();
+        }
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_ToolsThatCrash_AnswerTheNextCallAndThenGoOffLine()
+    {
+        using Conversation conversation = new(_error, [new FakeCommand("describe")]);
+
+        conversation.Say(CallOf(1, "describe", "crash"));
+        Assert.AreEqual(-32603, (int)conversation.Hear()["error"]!["code"]!);
+        Assert.IsFalse((bool)Call(conversation, 2, "describe", "next")["isError"]!);
+        conversation.Say(CallOf(3, "describe", "crash"));
+        _ = conversation.Hear();
+        conversation.Say(CallOf(4, "describe", "crash"));
+        _ = conversation.Hear();
+
+        Assert.StartsWith("ScOWL is off line:", TextOf(Call(conversation, 5, "describe", "next")));
+        conversation.Say("""{"id":6,"method":"ping"}""");
+        Assert.AreEqual(6, (int)conversation.Hear()["id"]!);
+        Assert.IsNull(conversation.End());
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_SwitchThatTurnsToolsOff_SaysSoAndRunsNothing()
+    {
+        string offSwitch = Path.GetTempFileName();
+        try
+        {
+            using Conversation conversation = new(_error, [new FakeCommand("describe")], offSwitch: offSwitch);
+
+            JsonNode off = Call(conversation, 1, "describe", "next");
+            File.Delete(offSwitch);
+            JsonNode on = Call(conversation, 2, "describe", "next");
+
+            Assert.IsTrue((bool)off["isError"]!);
+            Assert.StartsWith($"ScOWL is off line: the file {offSwitch} turns it off.", TextOf(off));
+            Assert.IsFalse((bool)on["isError"]!);
+            Assert.IsNull(conversation.End());
+        }
+        finally
+        {
+            File.Delete(offSwitch);
+        }
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public void Run_OntologyAndDatabaseThatCannotBeOpened_StillAnswersAndSaysWhy()
+    {
+        string ontology = Path.GetTempFileName() + ".ttl";
+        string missing = ontology + ".none.ttl";
+        File.WriteAllText(ontology, "@prefix ex: <http://example.com/> .");
+        try
+        {
+            using Conversation noOntology = new(_error, CommandCatalogue.All, ["--ontology", missing, "--database", "sqlite", "--connection", "x.db"]);
+            noOntology.Say("""{"id":0,"method":"initialize","params":{}}""");
+            Assert.IsNotNull(noOntology.Hear()["result"]);
+            string unread = TextOf(Call(noOntology, 1, "describe", null));
+            Assert.Contains(missing, unread);
+            Assert.IsNull(noOntology.End());
+
+            using Conversation noDatabase = new(_error, CommandCatalogue.All, ["--ontology", ontology, "--database", "sqlite", "--connection", $"Data Source={missing}"]);
+            string unopened = TextOf(Call(noDatabase, 1, "coverage", null));
+            Assert.Contains("The sqlite database cannot be opened:", unopened);
+            Assert.IsNull(noDatabase.End());
+        }
+        finally
+        {
+            File.Delete(ontology);
+        }
+    }
+
+    private static string CallOf(int id, string tool, string? text) =>
+        new JsonObject
+        {
+            ["id"] = id,
+            ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = tool,
+                ["arguments"] = text is null ? new JsonObject() : new JsonObject { [tool == "describe" ? "name" : "query"] = text },
+            },
+        }.ToJsonString();
+
+    private static JsonNode Call(Conversation conversation, int id, string tool, string? text)
+    {
+        conversation.Say(CallOf(id, tool, text));
+        return conversation.Hear()["result"]!;
     }
 
     [TestMethod]
@@ -444,7 +572,7 @@ public sealed class McpServerTests
         using StringWriter output = new();
         string[] options = ["--ontology", "a.ttl", "--database", "db", "--connection", "here"];
 
-        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe"), new FakeCommand("explain"), new FakeCommand("draft"), new FakeCommand("coverage")], options, new StringReader(string.Join('\n', messages)), output, _error, Timeout.InfiniteTimeSpan);
+        McpServer.Run([new FakeCommand("ask"), new FakeCommand("describe"), new FakeCommand("explain"), new FakeCommand("draft"), new FakeCommand("coverage")], options, new StringReader(string.Join('\n', messages)), output, _error, Timeout.InfiniteTimeSpan, NoSwitch);
 
         return output.ToString()
             .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
@@ -467,7 +595,7 @@ public sealed class McpServerTests
         /// <summary>Gets the last argument of each command that the usual fake ran, in order.</summary>
         internal ConcurrentQueue<string> Runs { get; } = new();
 
-        internal Conversation(TextWriter error, IReadOnlyList<IScOWLCommand>? commands = null, string[]? options = null)
+        internal Conversation(TextWriter error, IReadOnlyList<IScOWLCommand>? commands = null, string[]? options = null, string? offSwitch = null, TimeSpan? timeToStop = null)
         {
             commands ??= [new FakeCommand("ask", Started, Runs)];
             options ??= ["--ontology", "a.ttl", "--database", "db"];
@@ -480,7 +608,7 @@ public sealed class McpServerTests
                 using (input)
                 using (output)
                 {
-                    McpServer.Run(commands, options, input, output, error);
+                    McpServer.Run(commands, options, input, output, error, TimeSpan.FromSeconds(1), offSwitch ?? NoSwitch, timeToStop);
                 }
             })
             { IsBackground = true };
@@ -587,6 +715,9 @@ public sealed class McpServerTests
                     started?.Set();
                     _ = invocation.Cancellation.WaitHandle.WaitOne();
                     throw new OperationCanceledException(invocation.Cancellation);
+                case "hang":
+                    _ = started!.Wait(TimeSpan.FromSeconds(60));
+                    return ScOWLExitCodes.Success;
                 case "crash":
                     throw new InvalidOperationException("A mistake in a command.");
                 case "fail":
