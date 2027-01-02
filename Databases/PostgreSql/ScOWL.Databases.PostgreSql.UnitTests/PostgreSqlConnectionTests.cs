@@ -217,7 +217,9 @@ public sealed class PostgreSqlConnectionTests
     }
 
     // The server takes the request to stop, and neither answers it nor stops the question.
+    // It measures time, so no other test runs beside it.
     [TestMethod]
+    [DoNotParallelize]
     [Timeout(60_000)]
     public void Query_CancelledAndTheRequestToStopGetsNoReply_Ends()
     {

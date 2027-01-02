@@ -46,7 +46,9 @@ public sealed class FirebirdConnectionTests
 
     // The server signs the client in, and then answers nothing. With a token of the session, the call ends although the
     // statement is not yet there. With a token of its own, the request to stop gets no reply.
+    // It measures time, so no other test runs beside it.
     [TestMethod]
+    [DoNotParallelize]
     [Timeout(60_000)]
     [DataRow(false)]
     [DataRow(true)]
