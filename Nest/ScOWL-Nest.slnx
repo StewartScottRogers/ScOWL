@@ -17,17 +17,11 @@
   <Folder Name="/Solution Items/.claude/">
     <File Path=".claude/settings.json" />
   </Folder>
-  <Folder Name="/Solution Items/.claude/skills/message/">
-    <File Path=".claude/skills/message/SKILL.md" />
-  </Folder>
   <Folder Name="/Solution Items/.github/images/">
     <File Path=".github/images/merge.sh" />
   </Folder>
   <Folder Name="/Solution Items/.github/workflows/">
     <File Path=".github/workflows/gource.yml" />
-    <File Path=".github/workflows/release.yml" />
-    <File Path=".github/workflows/check.yml" />
-    <File Path=".github/workflows/weekly.yml" />
   </Folder>
   <Folder Name="/Solution Items/Datasets/adventureworks/">
     <File Path="Datasets/adventureworks/dataset.json" />
@@ -144,31 +138,6 @@
     <File Path="Messages/messages.sh" />
     <File Path="Messages/README.md" />
   </Folder>
-  <Folder Name="/Solution Items/.claude/agents/">
-    <File Path=".claude/agents/scowl-nest-dataset-engineer.md" />
-    <File Path=".claude/agents/scowl-nest-troubleshooter.md" />
-    <File Path=".claude/agents/scowl-nest-verifier.md" />
-  </Folder>
-  <Folder Name="/Solution Items/.claude/commands/">
-    <File Path=".claude/commands/task-archive.md" />
-    <File Path=".claude/commands/task-plan.md" />
-    <File Path=".claude/commands/task-run.md" />
-    <File Path=".claude/commands/task-status.md" />
-  </Folder>
-  <Folder Name="/Solution Items/.claude/skills/task-board/">
-    <File Path=".claude/skills/task-board/SKILL.md" />
-    <File Path=".claude/skills/task-board/TASK-TEMPLATE.md" />
-    <File Path=".claude/skills/task-board/Test-TaskBoard.ps1" />
-    <File Path=".claude/skills/task-board/publish-status.ps1" />
-    <File Path=".claude/skills/task-board/task-board.ps1" />
-  </Folder>
-  <Folder Name="/Solution Items/.github/board/">
-    <File Path=".github/board/Export-DockerReleases.ps1" />
-    <File Path=".github/board/Export-ShippedPackages.ps1" />
-  </Folder>
-  <Folder Name="/Solution Items/.github/board/site/">
-    <File Path=".github/board/site/index.html" />
-  </Folder>
   <Folder Name="/Solution Items/.github/coverage/">
     <File Path=".github/coverage/Directory.Build.props" />
     <File Path=".github/coverage/Directory.Build.targets" />
@@ -177,19 +146,6 @@
   </Folder>
   <Folder Name="/Solution Items/.github/download/">
     <File Path=".github/download/pack.sh" />
-  </Folder>
-  <Folder Name="/Solution Items/.github/gource/">
-    <File Path=".github/gource/Directory.Build.props" />
-    <File Path=".github/gource/Directory.Build.targets" />
-    <File Path=".github/gource/Directory.Packages.props" />
-    <File Path=".github/gource/make-captions.cs" />
-    <File Path=".github/gource/make-log.cs" />
-    <File Path=".github/gource/make-master-playlist.cs" />
-    <File Path=".github/gource/make-stats.cs" />
-    <File Path=".github/gource/render.sh" />
-  </Folder>
-  <Folder Name="/Solution Items/.github/gource/site/">
-    <File Path=".github/gource/site/index.html" />
   </Folder>
   <Folder Name="/Solution Items/.github/nuget/">
     <File Path=".github/nuget/Data.csproj" />
@@ -204,5 +160,4 @@
   <Project Path="Tool/ScOWL.Nest.IntegrationTests/ScOWL.Nest.IntegrationTests.csproj" />
   <Project Path="Tool/ScOWL.Nest.UnitLibrary/ScOWL.Nest.UnitLibrary.csproj" />
   <Project Path="Tool/ScOWL.Nest.UnitTests/ScOWL.Nest.UnitTests.csproj" />
-  <Project Path="Tasks/Tasks.shproj" />
 </Solution>

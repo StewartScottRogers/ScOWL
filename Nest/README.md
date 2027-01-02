@@ -2,7 +2,7 @@
 
 Loaded, throwaway test databases for AI programming agents. An agent starts any mix of them in seconds, several agents can do so at once, and every copy cleans itself up.
 
-It is part of the [ScOWL](https://github.com/StewartScottRogers/ScOWL) family. [ScOWL-Wisdom](https://github.com/StewartScottRogers/ScOWL-Wisdom) says what the well-known databases here mean.
+It is part of [ScOWL](../README.md), and was the repository ScOWL-Nest. [`Wisdom/`](../Wisdom/README.md) says what the well-known databases here mean.
 
 ```sh
 ./scowl-nest list
@@ -31,21 +31,13 @@ Oracle cannot store an empty text or put a double quote in a name. So in `oracle
 
 **[AGENTS.md](AGENTS.md) has every command and rule**, for people as well as agents. [Docs/Adding.md](Docs/Adding.md) says how to add a dataset or an engine.
 
-<p align="center">
-<a href="https://stewartscottrogers.github.io/ScOWL-Nest/"><img src="https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/gource.gif" alt="Gource animation of ScOWL-Nest's commit history - click to watch in 4K" width="800"></a>
-</p>
-
-### [▶ Watch the history in 4K](https://stewartscottrogers.github.io/ScOWL-Nest/)
-
-### [▦ Live task board](https://stewartscottrogers.github.io/ScOWL-Nest/board/)
-
-What is planned, in progress and done, with charts of tasks completed, NuGet packages shipped and Docker images released. The [live task board](https://stewartscottrogers.github.io/ScOWL-Nest/board/) reads the files in [`Tasks/`](Tasks/README.md) and the open pull requests, and refreshes itself.
+The [live task board](https://stewartscottrogers.github.io/ScOWL/board/) of ScOWL shows what is planned here, and the images released per day.
 
 ### Code coverage
 
-[![Code coverage](https://github.com/StewartScottRogers/ScOWL-Nest/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/ScOWL-Nest/coverage/)
+[![Code coverage](https://github.com/StewartScottRogers/ScOWL/raw/gource/coverage/nest/badge.svg)](https://stewartscottrogers.github.io/ScOWL/coverage/nest/)
 
-[Downloads](https://github.com/StewartScottRogers/ScOWL-Nest/releases) · [Image package](https://github.com/StewartScottRogers/ScOWL-Nest/pkgs/container/scowl-nest)
+[Downloads](https://github.com/StewartScottRogers/ScOWL-Nest/releases) · [Image package](https://github.com/users/StewartScottRogers/packages/container/package/scowl-nest)
 
 ## Docker images
 

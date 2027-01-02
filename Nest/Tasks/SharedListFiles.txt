@@ -1,3 +1,0 @@
-# Files with one line for each entry, which .gitattributes marks merge=union. Tasks that
-# each add a line to one of these can run at the same time. A * is anything but a slash.
-ScOWL-Nest.slnx

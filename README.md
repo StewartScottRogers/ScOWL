@@ -421,6 +421,7 @@ Projects are grouped by what they do. Each `.UnitTests` project sits beside the 
 | `Databases/` | `Abstractions` has the `IDatabaseProvider` that every database implements. `Sql` and `Odbc` are shared help for providers. Each other folder is one database |
 | `Samples/` | Ontologies to try |
 | `Wisdom/` | [Ontologies for well-known databases](Wisdom/README.md), with checked questions and their tests. It was the repository ScOWL-Wisdom |
+| `Nest/` | [Loaded, throwaway test databases](Nest/README.md) for AI agents. It was the repository ScOWL-Nest |
 | `Tasks/` | The [task board](Tasks/README.md): one file for each task |
 | `Audit/`, `Gap/` | The rules for [audit findings](Audit/README.md) and [gaps](Gap/README.md), which have tabs of their own on the live board |
 | `.claude/` | The rules, commands and script of the task board, and the job descriptions of the sub-agents, for Claude Code |
@@ -461,3 +462,6 @@ MIT. See [LICENSE.txt](LICENSE.txt). It covers everything here but what is liste
 | `Wisdom/` | MIT, in [Wisdom/LICENSE.txt](Wisdom/LICENSE.txt) |
 | Files copied into `Wisdom/compat/` | Apache 2.0, as [Wisdom/compat/NOTICE.md](Wisdom/compat/NOTICE.md) lists them |
 | Files copied into `Wisdom/hooks/` | Apache 2.0, as [Wisdom/hooks/NOTICE.md](Wisdom/hooks/NOTICE.md) lists them |
+| `Nest/` | MIT, in [Nest/LICENSE.txt](Nest/LICENSE.txt). Each `Datasets/*/dataset.json` names the licence of its data |
+| Files copied into `Nest/compat/` | As [Nest/compat/LICENSE](Nest/compat/LICENSE) says |
+| Files copied into `Nest/hooks/` | As [Nest/hooks/session-sync/LICENSE](Nest/hooks/session-sync/LICENSE) says |

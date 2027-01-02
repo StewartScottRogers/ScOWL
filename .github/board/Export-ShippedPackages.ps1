@@ -5,7 +5,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$OutputPath,
-    [string[]]$IdPrefix = @('ScOWLy.ScOWL')
+    [string[]]$IdPrefix = @('ScOWLy.ScOWL', 'ScOWLy.Nest')
 )
 $ErrorActionPreference = 'Stop'
 

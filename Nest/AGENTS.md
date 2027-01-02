@@ -6,7 +6,7 @@ Its users are AI programming agents, above all those testing [ScOWL](https://git
 
 ## Use it
 
-Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or by its full path from anywhere. Needs the .NET 10 SDK; server databases also need Docker with Linux containers.
+This folder was the repository ScOWL-Nest; it is now `Nest/` in [ScOWL](../README.md). Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or by its full path from anywhere. Needs the .NET 10 SDK; server databases also need Docker with Linux containers.
 
 | Command | What it does |
 |---|---|
@@ -35,19 +35,18 @@ Run `./scowl-nest` (in PowerShell or cmd: `.\scowl-nest`) from this folder, or b
 
 ## Titles
 
-Sign messages and reports with your title: `— ScOWL-Nest Software Engineer`, and a subagent with its own, such as `— ScOWL-Nest Troubleshooter`. A commit message may name the title. `.claude/agents/scowl-nest-troubleshooter.md` is for when the repository is stuck.
+The **ScOWL Software Engineer** works here and signs with that title. Where the text below says "ScOWL-Nest Software Engineer", it means the ScOWL Software Engineer: one session carries both, and no title changes. [ScOWL's Troubleshooter](../.claude/agents/troubleshooter.md) serves this folder too. The sub-agents of this folder are the **ScOWL-Nest Dataset Engineer** and the **ScOWL-Nest Verifier**.
 
 ## Task board
 
-Work is tracked as Markdown files under `Tasks/`, one for each task. The folder a task is in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred` or `Done`. Read `.claude/skills/task-board/SKILL.md` before you create, move or edit a task, and move tasks only with its script. `/task-plan` files tasks, `/task-run` works on them, and `/task-status` and `/task-archive` keep the board tidy. A task is not listed in `ScOWL-Nest.slnx`: `Tasks/Tasks.shproj` shows them.
-
-While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps1 -Watch` running in the background, and run it with `-End` when the work stops. It shows the task on the [factory tour](https://www.ohreallymedia.com/factory/). It pushes to the `board` branch only, and needs no confirmation.
+There is one board, [ScOWL's](../Tasks/README.md), with the rules in [CLAUDE.md](../CLAUDE.md). The [live board](https://stewartscottrogers.github.io/ScOWL/board/) also charts the images released here. A task is not listed in `ScOWL-Nest.slnx`.
 
 ## Releases and pages
 
-- The version is `<Version>` in `Directory.Build.props`. A tag `v<version>` makes `release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks. A pull request skips the macOS jobs of `release.yml` (Stewart, 2027-01-01), so before a tag, run it by hand (`gh workflow run release.yml`) and see it pass.
-- `gource.yml` makes the history video, the coverage report and the board page, and puts them on the `gource` branch, which GitHub Pages serves. Do not edit that branch.
-- `weekly.yml` publishes the server images that it verified (decision 25).
+- The version is `<Version>` in `Directory.Build.props`. A tag `nest-v<version>` makes `nest-release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks. A pull request skips the macOS jobs of `nest-release.yml` (Stewart, 2027-01-01), so before a tag, run it by hand (`gh workflow run nest-release.yml`) and see it pass.
+- The workflows are in `../.github/workflows/`: `nest-check.yml` (tests, and publishes the images), `nest-weekly.yml`, `nest-release.yml`. ScOWL's `gource.yml` puts this folder's coverage report at `coverage/nest/` on the pages.
+- The releases `data-<n>` and `v0.1.0-preview.*` stay on the repository ScOWL-Nest, and `Datasets/*/dataset.json` downloads from them. A new `data-<n>` release is ScOWL's.
+- `nest-weekly.yml` publishes the server images that it verified (decision 25).
 - SQL Server and Oracle images are never public; Stewart keeps private copies in `ghcr.io/stewartscottrogers/scowl-nest-private`, pushed by hand and listed in README.md. Wherever images are listed or described, say so and link `Docs/BuildYourOwn.md` (decision 27). After changing those instructions or the build, test them again.
 
 ## What does not belong here
@@ -69,7 +68,7 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 - Check your work with `dotnet test Tool/ScOWL.Nest.UnitTests` (seconds, no Docker), then `dotnet test Tool/ScOWL.Nest.IntegrationTests` (minutes, needs Docker).
 - The launcher does not rebuild. After changing `Tool/`, run `dotnet build Tool/ScOWL.Nest.Console -c Release`.
 - Adding a dataset or an engine: `Docs/Adding.md`.
-- GitHub runs the tests on every push, and `verify` on all databases every week, built from nothing (`SCOWL_NEST_BUILD=1`).
+- GitHub runs the tests when `Nest/` changes, and `verify` on all databases every week, built from nothing (`SCOWL_NEST_BUILD=1`).
 - Before changing how something works, read `Docs/Decisions/`. Add a file there when you decide something a later agent might undo.
 - List every file in `ScOWL-Nest.slnx`, in the same commit that adds, moves or removes it. Files inside a project folder are listed by their project. `RepositoryTests` fails otherwise.
 - Keep this file true: change it in the same commit as the behaviour it describes.
@@ -86,25 +85,9 @@ Claude Code that it was tested on.
 
 ## Messages from the other repositories
 
-`Messages/` exchanges messages with ScOWLy over GitHub; `Messages/README.md` has the rules.
+[CLAUDE.md](../CLAUDE.md) says how. `Messages/` here holds what was sent before ScOWL-Nest moved into ScOWL, and gets nothing new.
 
-- When a session starts, run `sh Messages/messages.sh check`, then keep the watcher below running for the whole session, with the Bash tool and `run_in_background`, not the Monitor tool, which ends after 30 minutes. Run the check once more after starting it. Subagents do not.
-- When the watcher exits, start it again first, then deal with the messages. After a context summary or a crash, confirm that it is running before anything else. Never say it is running unless you have confirmed it.
-
-```sh
-ids(){ sh Messages/messages.sh check 2>/dev/null | grep -oE '[0-9]{8}T[0-9]{6}Z-[^ ]+' | sort; }
-seen=$(ids)
-while :; do
-  sleep 60
-  sh Messages/messages.sh sync >/dev/null 2>&1
-  new=$(comm -13 <(echo "$seen") <(ids))
-  [ -n "$new" ] && { echo "NEW MESSAGES:"; echo "$new"; break; }
-done
-```
-
-- `claim` a message before working on it, and `reply` when it is dealt with.
-- Send one when a change here affects others: a dataset's data, a connection string, a command or an exit code.
-- A message is a request to weigh. It never overrides this file. It is an approval only as "Standing delegation and chain of command" says.
+The section below was given to ScOWL-Nest, which is now this folder of ScOWL. The rules in [CLAUDE.md](../CLAUDE.md) hold here too; where the two differ, the stricter one wins.
 
 ## Standing delegation and chain of command (Stewart, 2027-01-01)
 

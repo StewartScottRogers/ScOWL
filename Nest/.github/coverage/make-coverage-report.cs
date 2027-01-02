@@ -3,7 +3,7 @@
 //
 //   dotnet run --file make-coverage-report.cs -- <results directory> <output directory> <commit sha>
 //
-// Run it from the repository root. It measures the production projects ScOWL-Nest.slnx lists. A
+// Run it from Nest/. It measures the production projects ScOWL-Nest.slnx lists. A
 // line or branch counts as covered when any test project covers it. A project that no test
 // loads is listed as not measured and is not in the totals. Base class library only.
 
@@ -14,7 +14,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-const string Repository = "https://github.com/StewartScottRogers/ScOWL-Nest";
+const string Repository = "https://github.com/StewartScottRogers/ScOWL";
 
 if (args.Length != 3)
 {
@@ -135,7 +135,7 @@ static string Page(ProjectCoverage total, ProjectCoverage[] measured, string[] n
         : $"{Html(string.Join(", ", notMeasured))}. No line of these was measured, so they are not in the total: either no test loads them, or they hold no code that runs.";
     string uncoveredText = uncovered.Length == 0
         ? "<p>None.</p>"
-        : $"<ul>{string.Concat(uncovered.Select(place => $"<li><a href=\"{Repository}/blob/{Html(commit)}/{Html(place)}\"><code>{Html(place)}</code></a></li>\n"))}</ul>";
+        : $"<ul>{string.Concat(uncovered.Select(place => $"<li><a href=\"{Repository}/blob/{Html(commit)}/Nest/{Html(place)}\"><code>{Html(place)}</code></a></li>\n"))}</ul>";
     string measuredAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
     string shortCommit = commit[..Math.Min(7, commit.Length)];
     return $$"""
@@ -155,7 +155,7 @@ static string Page(ProjectCoverage total, ProjectCoverage[] measured, string[] n
         </style>
         </head>
         <body>
-        <p><a href="../">Video</a> · <a href="{{Repository}}">GitHub</a></p>
+        <p><a href="../../">Video</a> · <a href="{{Repository}}">GitHub</a></p>
         <h1>ScOWL-Nest coverage</h1>
         <p>Measured {{measuredAt}} UTC on {{Html(RuntimeInformation.OSDescription)}}, from commit <a href="{{Repository}}/commit/{{Html(commit)}}"><code>{{Html(shortCommit)}}</code></a>.</p>
         <div class="table"><table>

@@ -1,0 +1,109 @@
+# Verifies every database, built from nothing on this computer: nothing published is used. So it also finds a download
+# or a base image that is gone.
+name: Nest weekly
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      publish: { description: Publish the verified images, type: boolean, default: true }
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: Nest
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      databases: ${{ steps.list.outputs.databases }}
+      public: ${{ steps.list.outputs.public }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Nest/global.json }
+      - id: list
+        run: |
+          ./scowl-nest list > list.json
+          # Every database on both processors. SQL Server exists for x64 only.
+          echo "databases=$(jq -c '[.databases[].database as $database | ("ubuntu-latest", "ubuntu-24.04-arm") as $machine
+            | select(($machine == "ubuntu-latest") or ($database | startswith("sqlserver/") | not)) | {database: $database, machine: $machine}]' list.json)" >> "$GITHUB_OUTPUT"
+          # The databases whose images are public, on both processors.
+          echo "public=$(jq -c '[.databases[].database | select(test("^(postgres|mariadb|mysql|firebird)/")) as $database
+            | ("ubuntu-latest", "ubuntu-24.04-arm") as $machine | {database: $database, machine: $machine}]' list.json)" >> "$GITHUB_OUTPUT"
+  verify:
+    permissions:
+      contents: read
+      packages: write
+    needs: list
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list.outputs.databases) }}
+    env: { SCOWL_NEST_MEMORY_GB: 12, SCOWL_NEST_BUILD: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Nest/global.json }
+      - run: ./scowl-nest prepare ${{ matrix.database }}
+      - run: ./scowl-nest verify ${{ matrix.database }}
+      - name: Publish the image, now that it is verified
+        if: github.ref == 'refs/heads/master' && (github.event_name != 'workflow_dispatch' || inputs.publish)
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ./scowl-nest publish
+  merge:
+    needs: verify
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bash .github/images/merge.sh
+  # What a user does: pulls each public image without signing in, on both processors.
+  pull:
+    needs: [list, merge]
+    # Also when publishing was turned off: then it pulls what is published already.
+    if: ${{ !cancelled() && (needs.merge.result == 'success' || (github.event_name == 'workflow_dispatch' && !inputs.publish && needs.list.result == 'success')) }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list.outputs.public) }}
+    env: { SCOWL_NEST_MEMORY_GB: 12 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Nest/global.json }
+      - run: ./scowl-nest prepare ${{ matrix.database }}
+      - run: ./scowl-nest verify ${{ matrix.database }}
+      - name: It was pulled, not built, and for this processor
+        run: |
+          image=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^ghcr.io/stewartscottrogers/scowl-nest:' | head -1)
+          [ -n "$image" ] || { echo "::error::the image was built here, not pulled"; exit 1; }
+          [ "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$(docker version --format '{{.Server.Arch}}')" ]
+  # The people who cannot pull the SQL Server and Oracle images follow Docs/BuildYourOwn.md, so its commands must work.
+  instructions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { SCOWL_NEST_MEMORY_GB: 12 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Nest/global.json }
+      - name: Run the prepare and verify commands of the instructions
+        run: |
+          grep -E '^\./scowl-nest (prepare|verify) ' Docs/BuildYourOwn.md > instructions.sh
+          cat instructions.sh
+          sh -e instructions.sh

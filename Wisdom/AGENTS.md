@@ -18,7 +18,7 @@ Each folder in `Ontologies/` is about one database and has the name of its datas
 
 To ask a question:
 
-1. In a ScOWL-Nest checkout, run `./scowl-nest prepare sqlite/chinook` once, then `./scowl-nest up sqlite/chinook`. It prints an ID and how to connect. SQLite needs no Docker.
+1. In [`Nest/`](../Nest/README.md), which was the repository ScOWL-Nest, run `./scowl-nest prepare sqlite/chinook` once, then `./scowl-nest up sqlite/chinook`. It prints an ID and how to connect. SQLite needs no Docker.
 2. In the root of ScOWL. `<connection>` is `parts.file` for SQLite, and `connection` for the others. PostgreSQL is `postgres` in ScOWL-Nest but `--database postgresql` in ScOWL. SQL Server also needs Microsoft's ODBC Driver 17 or 18:
 
    ```sh
@@ -82,7 +82,7 @@ see `hooks/session-sync/README.md`.
 
 ## Titles
 
-The **ScOWL Software Engineer** works here. The sub-agents of this folder are the **ScOWL-Wisdom Answer Checker**, who reviews ontologies and answers, and the **ScOWL-Wisdom Database Tester**, who runs the tests on the databases.
+The **ScOWL Software Engineer** works here. Where the text below says "ScOWL-Wisdom Software Engineer", it means the ScOWL Software Engineer: one session carries both, and no title changes. The sub-agents of this folder are the **ScOWL-Wisdom Answer Checker**, who reviews ontologies and answers, and the **ScOWL-Wisdom Database Tester**, who runs the tests on the databases. [ScOWL's Troubleshooter](../.claude/agents/troubleshooter.md) serves this folder too.
 
 ## Messages from the other repositories
 

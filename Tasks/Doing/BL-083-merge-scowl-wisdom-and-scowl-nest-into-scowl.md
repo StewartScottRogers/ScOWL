@@ -55,6 +55,16 @@ Where the two sets of rules differed (ScOWL's holds, being the same or stricter)
 - Watching for messages: Wisdom ran `Messages/wait.sh` with a backstop at 17 and 47 minutes; ScOWL runs `.claude/watch-messages.sh` at 7 and 37. ScOWL's holds.
 - Only ScOWL requires claims through `task-board.ps1` with a published status and pull requests; Wisdom moved tasks on `master`. ScOWL's holds.
 
+
+The Nest step, from a76f964:
+
+- Tasks BL-001 to BL-019 are BL-111 to BL-129.
+- The workflows are `nest-check.yml`, `nest-weekly.yml` and `nest-release.yml`; releases are tagged `nest-v*` and are never marked as ScOWL's latest.
+- Nest's board page and history video are gone: ScOWL's board charts the images, ScOWL's video has Nest's history, and Nest's coverage report is at `coverage/nest/`.
+- The task board step of Nest's check is gone: `check.yml` checks the one board.
+- Rules that differed (ScOWL's holds or the stricter one): releases are tagged only when Stewart asks (both); watching for messages is ScOWL's way; claims and status are ScOWL's way.
+- Left: the image label in `Engines/*/Dockerfile` still names ScOWL-Nest (changing it rebuilds the images); PR #25 of ScOWL-Nest to carry over; nuget.org policy for `nest-release.yml` before a release.
+
 ## Log
 
 - 2027-01-01: Created.
