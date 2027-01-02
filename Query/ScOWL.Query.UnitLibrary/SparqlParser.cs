@@ -538,9 +538,10 @@ public sealed class SparqlParser
     private void ReadPatterns(List<GroupElement> elements)
     {
         QuestionTerm subject = ReadTerm();
-        if (subject is Known { Term: Literal })
+        bool isText = subject is Known { Term: Literal };
+        if (isText && _scanner.Next is ';' or '.' or '}')
         {
-            throw _scanner.Error("a statement cannot be about a text or a number.");
+            throw TextAsSubject();
         }
 
         do
@@ -556,6 +557,11 @@ public sealed class SparqlParser
             }
 
             PropertyPath path = ReadPath();
+            if (isText && !StartsBackwards(path, isTurned: false))
+            {
+                throw TextAsSubject();
+            }
+
             do
             {
                 // A plain property is one statement, which the question may make as often as it likes.
@@ -571,6 +577,18 @@ public sealed class SparqlParser
         }
         while (_scanner.TryTake(";"));
     }
+
+    private Exception TextAsSubject() => _scanner.Error("a statement cannot be about a text or a number.");
+
+    // Whether every way along the path begins with a property that is turned round, so that what the path starts
+    // at is the value of a statement and not what it is about.
+    private static bool StartsBackwards(PropertyPath path, bool isTurned) => path switch
+    {
+        PathBackwards backwards => StartsBackwards(backwards.Path, !isTurned),
+        PathSequence sequence => StartsBackwards(sequence.Steps[isTurned ? sequence.Steps.Count - 1 : 0], isTurned),
+        PathChoice choice => choice.Paths.All(side => StartsBackwards(side, isTurned)),
+        _ => isTurned,
+    };
 
     private QuestionTerm ReadObject()
     {
