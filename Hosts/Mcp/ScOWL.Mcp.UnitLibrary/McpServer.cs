@@ -435,24 +435,33 @@ public sealed class McpServer
         StringWriter error = new();
         CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, stop.Token);
-        stop.CancelAfter(_timeLimit);
         Task<int> call = Task.Factory.StartNew(() => ScOWLCli.Run(_commands, invocation), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        // This thread, which is the server's own, measures the time. A timer would wait for a free thread of .NET's
+        // pool, and on a busy computer the command can end before the timer runs.
+        bool isLate = false;
         try
         {
-            _ = Task.WaitAny([call], stop.Token);
+            isLate = Task.WaitAny([call], (int)_timeLimit.TotalMilliseconds, cancellation) < 0;
         }
         catch (OperationCanceledException)
         {
-            if (Task.WaitAny([call], _timeToStop) < 0)
-            {
-                _faults++;
-                _error.WriteLine($"scowl-mcp: '{tool.Name}' did not stop when asked to, and was left behind.");
-                cancellation.ThrowIfCancellationRequested();
-                return CreateToolResult($"'{tool.Name}' did not stop when its time was up, so ScOWL no longer waits for it. {HostIsFine}", isError: true);
-            }
+            // The client gave the call up.
         }
 
-        bool isLate = stop.IsCancellationRequested && !cancellation.IsCancellationRequested;
+        if (isLate)
+        {
+            // The command is told on another thread, so that one that answers slowly does not hold up this one.
+            _ = stop.CancelAsync();
+        }
+
+        if ((isLate || cancellation.IsCancellationRequested) && Task.WaitAny([call], _timeToStop) < 0)
+        {
+            _faults++;
+            _error.WriteLine($"scowl-mcp: '{tool.Name}' did not stop when asked to, and was left behind.");
+            cancellation.ThrowIfCancellationRequested();
+            return CreateToolResult($"'{tool.Name}' did not stop when its time was up, so ScOWL no longer waits for it. {HostIsFine}", isError: true);
+        }
+
         double seconds = _timeLimit.TotalSeconds;
         string what = tool.Name == "ask" ? "the question" : $"'{tool.Name}'";
         string late = $"{what} took longer than {seconds} {(seconds == 1 ? "second" : "seconds")} and was stopped. Start scowl-mcp with --timeout to allow more.";

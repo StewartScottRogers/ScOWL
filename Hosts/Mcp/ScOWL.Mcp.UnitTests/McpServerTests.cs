@@ -402,6 +402,38 @@ public sealed class McpServerTests
         }
     }
 
+    // It fills the thread pool, so no other test runs beside it.
+    [TestMethod]
+    [DoNotParallelize]
+    public void Run_ToolOverItsTimeWhileThePoolIsBusy_SaysThatItTookTooLong()
+    {
+        using ManualResetEventSlim release = new();
+        ThreadPool.GetMaxThreads(out int workers, out int completions);
+        int most = Math.Max(ThreadPool.ThreadCount, Environment.ProcessorCount);
+        Assert.IsTrue(ThreadPool.SetMaxThreads(most, completions));
+        try
+        {
+            for (int i = 0; i < most * 2; i++)
+            {
+                _ = ThreadPool.QueueUserWorkItem(_ => release.Wait(TimeSpan.FromSeconds(30)));
+            }
+
+            // The threads need a moment to take the work.
+            Thread.Sleep(2000);
+            using Conversation conversation = new(_error, [new FakeCommand("describe")], ["--ontology", "a.ttl", "--database", "db", "--timeout", "1"]);
+
+            string late = TextOf(Call(conversation, 1, "describe", "late"));
+
+            Assert.StartsWith("'describe' took longer than 1 second and was stopped.", late);
+            Assert.IsNull(conversation.End());
+        }
+        finally
+        {
+            release.Set();
+            _ = ThreadPool.SetMaxThreads(workers, completions);
+        }
+    }
+
     [TestMethod]
     [Timeout(60_000)]
     public void Run_ToolOverItsTime_IsStoppedAndTheNextCallIsAnswered()
@@ -718,6 +750,15 @@ public sealed class McpServerTests
                 case "hang":
                     _ = started!.Wait(TimeSpan.FromSeconds(60));
                     return ScOWLExitCodes.Success;
+                // Ends by itself after its time limit, with an error of its own, as a database that gives no answer does.
+                case "late":
+                    using (ManualResetEventSlim never = new())
+                    {
+                        _ = never.Wait(TimeSpan.FromSeconds(4));
+                    }
+
+                    invocation.Error.Write("the database did not answer");
+                    return ScOWLExitCodes.Failure;
                 case "crash":
                     throw new InvalidOperationException("A mistake in a command.");
                 case "fail":
