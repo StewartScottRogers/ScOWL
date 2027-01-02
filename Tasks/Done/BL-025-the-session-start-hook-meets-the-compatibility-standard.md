@@ -6,7 +6,7 @@ assignee: Claude
 depends-on: []
 touches: [.claude/settings.json, Messages]
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-025: The session-start hook meets the compatibility standard
 
@@ -28,11 +28,11 @@ that inject faults. Holding back host updates in the start script is built once 
 
 ## Acceptance criteria
 
-- [ ] With the shared switch set, the hook does nothing and the session starts.
-- [ ] After three failures in a row the hook stops trying and says so, until it is reset or the tool or host changes.
-- [ ] The shared test kit passes the hook, and a test here runs it with a missing `sh`, a missing script, a hang and a failing
+- [x] With the shared switch set, the hook does nothing and the session starts.
+- [x] After three failures in a row the hook stops trying and says so, until it is reset or the tool or host changes.
+- [x] The shared test kit passes the hook, and a test here runs it with a missing `sh`, a missing script, a hang and a failing
   fetch: the session starts each time. (The kit itself injects no missing `sh` and no failing fetch.)
-- [ ] A file in the repository names the Claude Code releases the hook was tested on.
+- [x] A file in the repository names the Claude Code releases the hook was tested on.
 
 ## Notes
 
@@ -46,3 +46,6 @@ that inject faults. Holding back host updates in the start script is built once 
 - 2027-01-01: Blocked -> Backlog. The shared kit exists (AgentJig.Claude, hooks/session-sync) and wraps the hook with no change to the Messages files.
 - 2027-01-01: Backlog -> Doing. Criteria at claim: 47133ad2 2a792d7a 68e8eeed 9a173e78.
 - 2027-01-01: Doing -> Blocked. Pull request #3 is ready but not to be merged: whether AgentJig.Claude's Apache 2.0 files may be copied here is a licence question, which is Stewart's. Sent up by the ScOWLy Cookbook Author, 2027-01-01.
+- 2027-01-01: Blocked -> Backlog. Stewart allowed the Apache 2.0 files beside our MIT code, with the licence text (2027-01-01); pull request #3 is merged.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 47133ad2 2a792d7a 68e8eeed 9a173e78.
+- 2027-01-01: Doing -> Done. The session-start hook runs behind the compatibility front door; the kit and four fault tests pass (GitHub run 53238009858, pull request #3).
