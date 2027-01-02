@@ -192,6 +192,11 @@ public sealed class SparqlParserTests
     [DataRow("?a <p:p>?b", "?a p:p ?b")]
     [DataRow("?a <p:p>/<p:q>?b; <p:r> ?c", "?a p:p ?path 1 . ?path 1 p:q ?b . ?a p:r ?c")]
     [DataRow("?a <p:p> +5", "?a p:p +5")]
+    [DataRow("'Bell' ^<p:p> ?a", "?a p:p Bell")]
+    [DataRow("12 ^<p:p> ?a", "?a p:p 12")]
+    [DataRow("'Bell' ^<p:p>/<p:q> ?b", "?path 1 p:p Bell . ?path 1 p:q ?b")]
+    [DataRow("'Bell' ^(<p:p>/<p:q>) ?b", "?b p:p ?path 1 . ?path 1 p:q Bell")]
+    [DataRow("'Bell' ^<p:p>|^<p:q> ?a", "{ ?a p:p Bell } UNION { ?a p:q Bell }")]
     public void Parse_Path_BecomesStatements(string pattern, string expected)
     {
         Question question = SparqlParser.Parse($"SELECT * {{ {pattern} }}");
@@ -330,6 +335,12 @@ public sealed class SparqlParserTests
     [DataRow("SELECT ?s { ?s <p:p> ?o FILTER(?o +) }", "expected")]
     [DataRow("SELECT ?s { ?s <p:p> [] }", "does not support blank nodes")]
     [DataRow("SELECT ?s { ?s <p:p> 1 . 1 <p:p> ?s }", "cannot be about a text or a number")]
+    [DataRow("SELECT ?s { 'Bell' <p:p> ?s }", "cannot be about a text or a number")]
+    [DataRow("SELECT ?s { 'Bell' . ?s <p:p> 1 }", "cannot be about a text or a number")]
+    [DataRow("SELECT ?s { 'Bell' ^<p:p> ?s ; <p:q> ?s }", "cannot be about a text or a number")]
+    [DataRow("SELECT ?s { 'Bell' ^<p:p>|<p:q> ?s }", "cannot be about a text or a number")]
+    [DataRow("SELECT ?s { 'Bell' ^^<p:p> ?s }", "expected an IRI")]
+    [DataRow("SELECT ?s { 'Bell' ^(^<p:p>) ?s }", "cannot be about a text or a number")]
     [DataRow("SELECT ?s { ?s <p:p> 1 ?s <p:q> 2 }", "expected '.' or '}'")]
     [DataRow("SELECT { ?s <p:p> 1 }", "expected * or a variable")]
     [DataRow("SELECT ?s { ?s <p:p> 1 } nonsense", "expected the question to end here")]
