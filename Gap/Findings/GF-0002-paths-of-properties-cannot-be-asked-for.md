@@ -3,7 +3,7 @@ title: Paths of properties cannot be asked for
 status: accepted
 area: SPARQL
 severity: High
-tasks: BL-054
+tasks: BL-054, BL-081
 ---
 
 | Asked | ScOWL says |
