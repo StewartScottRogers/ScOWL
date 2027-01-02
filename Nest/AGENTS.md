@@ -44,7 +44,7 @@ There is one board, [ScOWL's](../Tasks/README.md), with the rules in [CLAUDE.md]
 ## Releases and pages
 
 - The version is `<Version>` in `Directory.Build.props`. A tag `nest-v<version>` makes `nest-release.yml` publish the downloads on GitHub and `ScOWLy.Nest.Sqlite` and `ScOWLy.Nest.DuckDb` on nuget.org. A published version cannot be taken back, so tag only when Stewart asks. A pull request skips the macOS jobs of `nest-release.yml` (Stewart, 2027-01-01), so before a tag, run it by hand (`gh workflow run nest-release.yml`) and see it pass.
-- The workflows are in `../.github/workflows/`: `nest-check.yml` (tests, and publishes the images), `nest-weekly.yml`, `nest-release.yml`. ScOWL's `gource.yml` puts this folder's coverage report at `coverage/nest/` on the pages.
+- The workflows are in `../.github/workflows/`: `nest-check.yml` (tests, and publishes the images), `nest-weekly.yml`, `nest-release.yml`. To check only some databases on GitHub, run `gh workflow run nest-weekly.yml -f 'only=^firebird/airline$'`. ScOWL's `gource.yml` puts this folder's coverage report at `coverage/nest/` on the pages.
 - The releases `data-<n>` and `v0.1.0-preview.*` stay on the repository ScOWL-Nest, and `Datasets/*/dataset.json` downloads from them. A new `data-<n>` release is ScOWL's.
 - `nest-weekly.yml` publishes the server images that it verified (decision 25).
 - SQL Server and Oracle images are never public; Stewart keeps private copies in `ghcr.io/stewartscottrogers/scowl-nest-private`, pushed by hand and listed in README.md. Wherever images are listed or described, say so and link `Docs/BuildYourOwn.md` (decision 27). After changing those instructions or the build, test them again.
