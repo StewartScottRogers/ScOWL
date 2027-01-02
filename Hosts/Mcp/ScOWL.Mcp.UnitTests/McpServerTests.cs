@@ -608,7 +608,7 @@ public sealed class McpServerTests
                 using (input)
                 using (output)
                 {
-                    McpServer.Run(commands, options, input, output, error, TimeSpan.FromSeconds(1), offSwitch ?? NoSwitch, timeToStop);
+                    McpServer.Run(commands, options, input, output, error, TimeSpan.FromSeconds(1), offSwitch ?? NoSwitch, timeToStop ?? TimeSpan.FromSeconds(45));
                 }
             })
             { IsBackground = true };

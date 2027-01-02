@@ -51,7 +51,6 @@ public sealed class McpServer
     private readonly string _offSwitch;
     private readonly TimeSpan _timeToStop;
     private readonly TimeSpan _timeLimit;
-    private readonly bool _isLimitGiven;
 
     // Only the thread that runs the tools counts these.
     private int _faults;
@@ -79,10 +78,10 @@ public sealed class McpServer
             .Where(option => option[0] == "--timeout")
             .SelectMany(option => option)
             .ToArray();
-        // 'ask' says what is wrong with a limit that is no number of seconds.
-        _isLimitGiven = limitOptions.Length > 0
-            && int.TryParse(limitOptions[^1], NumberStyles.None, CultureInfo.InvariantCulture, out int given) && given is > 0 and <= LongestSeconds;
-        _timeLimit = TimeSpan.FromSeconds(_isLimitGiven ? int.Parse(limitOptions[^1], CultureInfo.InvariantCulture) : DefaultSeconds);
+        // The server keeps the time, for every tool. A limit that is no number of seconds is left to 'ask', which says so.
+        bool isLimit = int.TryParse(limitOptions.LastOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out int given) && given is > 0 and <= LongestSeconds;
+        _timeLimit = TimeSpan.FromSeconds(isLimit ? given : DefaultSeconds);
+        limitOptions = isLimit ? [] : limitOptions;
         options = [.. ontologyOptions, .. databaseOptions];
         _tools =
         [
@@ -436,8 +435,7 @@ public sealed class McpServer
         StringWriter error = new();
         CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         ScOWLInvocation invocation = new(tool.CreateCommandLine(text), TextReader.Null, output, error, stop.Token);
-        // A limit that 'ask' was given is its own to report, also when the database takes a while to stop.
-        stop.CancelAfter(tool.Name == "ask" && _isLimitGiven ? _timeLimit + _timeToStop : _timeLimit);
+        stop.CancelAfter(_timeLimit);
         Task<int> call = Task.Factory.StartNew(() => ScOWLCli.Run(_commands, invocation), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         try
         {
@@ -456,7 +454,8 @@ public sealed class McpServer
 
         bool isLate = stop.IsCancellationRequested && !cancellation.IsCancellationRequested;
         double seconds = _timeLimit.TotalSeconds;
-        string late = $"'{tool.Name}' took longer than {seconds} {(seconds == 1 ? "second" : "seconds")} and was stopped. Start scowl-mcp with --timeout to allow more.";
+        string what = tool.Name == "ask" ? "the question" : $"'{tool.Name}'";
+        string late = $"{what} took longer than {seconds} {(seconds == 1 ? "second" : "seconds")} and was stopped. Start scowl-mcp with --timeout to allow more.";
         int exitCode;
         try
         {
@@ -472,7 +471,7 @@ public sealed class McpServer
             throw;
         }
 
-        if (exitCode != ScOWLExitCodes.Success && isLate && !(tool.Name == "ask" && _isLimitGiven))
+        if (exitCode != ScOWLExitCodes.Success && isLate)
         {
             return CreateToolResult(late, isError: true);
         }
