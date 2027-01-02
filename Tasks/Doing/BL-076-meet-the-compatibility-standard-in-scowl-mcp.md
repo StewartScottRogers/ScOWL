@@ -32,3 +32,4 @@ Stewart, 2027-01-01, in the Chief of Staff's session: "approve the compatibility
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 0fa2fee2 a9277ed4 8469ea59 43b0a44f.
