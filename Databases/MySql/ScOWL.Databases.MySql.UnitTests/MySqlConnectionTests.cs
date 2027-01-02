@@ -86,7 +86,9 @@ public sealed class MySqlConnectionTests
 
     // The second connection, which asks the server to stop, is taken into the listener's queue and never answered. With a
     // token of the session, closing the signed-in connection also ends the call.
+    // It measures time, so no other test runs beside it.
     [TestMethod]
+    [DoNotParallelize]
     [Timeout(60_000)]
     [DataRow(false, false)]
     [DataRow(true, false)]
