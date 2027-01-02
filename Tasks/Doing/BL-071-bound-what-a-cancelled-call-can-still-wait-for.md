@@ -29,3 +29,4 @@ Found in the review of pull request #94 (BL-060); read from the code, not reprod
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: d4761c72 f8478f8f 1e9c1b2f.
