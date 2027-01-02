@@ -49,6 +49,7 @@ internal sealed class SqliteConnection : IDisposable
 
             LetterCaseFunctions.AddTo(database);
             RoundingFunction.AddTo(database);
+            NumberFunction.AddTo(database);
             TextNumberFunctions.AddTo(database);
             _ = NativeSqlite.sqlite3_busy_timeout(database, MillisecondsToWaitForOthers);
             return connection;
