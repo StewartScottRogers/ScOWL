@@ -76,6 +76,14 @@ While you work on a task, keep `pwsh .claude/skills/task-board/publish-status.ps
 - Data must have a licence that lets us publish it, and `dataset.json` names it. Use made-up people only.
 - Never delete with a wildcard or a variable. Name each file.
 
+## The SessionStart hook
+
+A session's start pulls through `compat/door.js` and `hooks/session-sync`, copied from AgentJig.Claude with its
+`compat/install.js`: change them there, not here. A failure never stops Claude Code. It is said, and after three the
+hook stays off. The file `%LOCALAPPDATA%\darkfactory\tools-off` turns it off. `hooks/session-sync/README.md` has the
+rest, and `hooks/session-sync/nest.test.js` is this repository's own test of it. `tool.json` lists the releases of
+Claude Code that it was tested on.
+
 ## Messages from the other repositories
 
 `Messages/` exchanges messages with ScOWLy over GitHub; `Messages/README.md` has the rules.
