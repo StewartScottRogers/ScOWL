@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish: { description: Publish the verified images, type: boolean, default: true }
+      only: { description: 'Only the databases this regular expression matches, such as ^firebird/airline$', type: string, default: '' }
 permissions:
   contents: read
 defaults:
@@ -24,8 +25,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: Nest/global.json }
       - id: list
+        env: { ONLY: "${{ inputs.only }}" }
         run: |
-          ./scowl-nest list > list.json
+          ./scowl-nest list | jq --arg only "$ONLY" '.databases |= map(select(.database | test($only)))' > list.json
           # Every database on both processors. SQL Server exists for x64 only.
           echo "databases=$(jq -c '[.databases[].database as $database | ("ubuntu-latest", "ubuntu-24.04-arm") as $machine
             | select(($machine == "ubuntu-latest") or ($database | startswith("sqlserver/") | not)) | {database: $database, machine: $machine}]' list.json)" >> "$GITHUB_OUTPUT"
@@ -74,7 +76,7 @@ jobs:
   pull:
     needs: [list, merge]
     # Also when publishing was turned off: then it pulls what is published already.
-    if: ${{ !cancelled() && (needs.merge.result == 'success' || (github.event_name == 'workflow_dispatch' && !inputs.publish && needs.list.result == 'success')) }}
+    if: ${{ !cancelled() && needs.list.outputs.public != '[]' && (needs.merge.result == 'success' || (github.event_name == 'workflow_dispatch' && !inputs.publish && needs.list.result == 'success')) }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     strategy:
@@ -95,6 +97,7 @@ jobs:
           [ "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$(docker version --format '{{.Server.Arch}}')" ]
   # The people who cannot pull the SQL Server and Oracle images follow Docs/BuildYourOwn.md, so its commands must work.
   instructions:
+    if: ${{ !inputs.only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { SCOWL_NEST_MEMORY_GB: 12 }
