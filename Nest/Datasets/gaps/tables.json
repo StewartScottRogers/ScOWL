@@ -1,0 +1,38 @@
+[
+  {
+    "name": "author",
+    "rows": 4,
+    "columns": [
+      { "name": "id", "type": "int" },
+      { "name": "name", "type": "text(100)" },
+      { "name": "born", "type": "date", "nullable": true },
+      { "name": "died", "type": "date", "nullable": true }
+    ],
+    "primaryKey": ["id"]
+  },
+  {
+    "name": "book",
+    "rows": 5,
+    "columns": [
+      { "name": "id", "type": "int" },
+      { "name": "title", "type": "text(200)" },
+      { "name": "subtitle", "type": "text(200)", "nullable": true },
+      { "name": "author_id", "type": "int", "nullable": true },
+      { "name": "price", "type": "decimal(9,2)", "nullable": true },
+      { "name": "in_print", "type": "bool", "nullable": true }
+    ],
+    "primaryKey": ["id"],
+    "foreignKeys": [ { "columns": ["author_id"], "table": "author", "references": ["id"] } ]
+  },
+  {
+    "name": "loan",
+    "rows": 0,
+    "columns": [
+      { "name": "id", "type": "int" },
+      { "name": "book_id", "type": "int" },
+      { "name": "lent_at", "type": "datetime" }
+    ],
+    "primaryKey": ["id"],
+    "foreignKeys": [ { "columns": ["book_id"], "table": "book", "references": ["id"] } ]
+  }
+]

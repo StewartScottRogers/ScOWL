@@ -1,0 +1,166 @@
+{
+  "about": "Postgres Professional's airline bookings: airports, airplanes, routes, flights, bookings, tickets and boarding passes, for three months. About 11 million rows. Passengers' names are generated.",
+  "tests": "Millions of rows, and what only PostgreSQL has: JSON names in two languages, points, time ranges and views.",
+  "licence": "MIT, Postgres Professional (github.com/postgrespro/demodb)",
+  "backup": {
+    "engine": "postgres",
+    "database": "demo",
+    "url": "https://edu.postgrespro.ru/demo-20250901-3m.sql.gz",
+    "sha256": "fe341811a2f8e19765b9841accda7652ee897cbc7e7f749496d82a32e9729e9b"
+  },
+  "export": {
+    "url": "https://github.com/StewartScottRogers/ScOWL-Nest/releases/download/data-1/airline.zip",
+    "sha256": "a26cb3380cbd53898a6ae1c129e23f9dfee6395a02d676be2aa4dccf70492927"
+  },
+  "differences": {
+    "sqlite": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"bookings.airplanes_data\", is one name in double quotes. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only.",
+    "duckdb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only.",
+    "mariadb": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only.",
+    "mysql": "Only PostgreSQL has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only.",
+    "sqlserver": "Only PostgreSQL has this data's own types: here JSON, points, ranges and arrays are text, and a moment is in UTC with at most 6 digits of a second. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only.",
+    "firebird": "Only PostgreSQL has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only.",
+    "oracle": "Only PostgreSQL has this data's own types: here special values are text, a moment is in UTC with at most 6 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes. Oracle takes empty text for a missing value; where a column must have a value, empty text is one space. The views bookings.airports, bookings.airplanes and bookings.timetable are in PostgreSQL only."
+  },
+  "facts": [
+    {
+      "about": "Airports",
+      "sql": "SELECT COUNT(*) FROM bookings.airports_data",
+      "answer": "5501",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\""
+        }
+      }
+    },
+    {
+      "about": "Airports that no route leaves from",
+      "sql": "SELECT COUNT(*) FROM bookings.airports_data a WHERE a.airport_code NOT IN (SELECT departure_airport FROM bookings.routes)",
+      "answer": "5428",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.airport_code NOT IN (SELECT departure_airport FROM \"bookings.routes\")"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.\"airport_code\" NOT IN (SELECT \"departure_airport\" FROM \"bookings.routes\")"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.airports_data\" a WHERE a.\"airport_code\" NOT IN (SELECT \"departure_airport\" FROM \"bookings.routes\")"
+        }
+      }
+    },
+    {
+      "about": "Flights that were cancelled",
+      "sql": "SELECT COUNT(*) FROM bookings.flights WHERE status = 'Cancelled'",
+      "answer": "121",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE status = 'Cancelled'"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE \"status\" = 'Cancelled'"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE \"status\" = 'Cancelled'"
+        }
+      }
+    },
+    {
+      "about": "Flights that have not departed: no actual departure",
+      "sql": "SELECT COUNT(*) FROM bookings.flights WHERE actual_departure IS NULL",
+      "answer": "10772",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE actual_departure IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE \"actual_departure\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.flights\" WHERE \"actual_departure\" IS NULL"
+        }
+      }
+    },
+    {
+      "about": "The largest total of a booking",
+      "sql": "SELECT MAX(total_amount) FROM bookings.bookings",
+      "answer": "915250.00",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT MAX(total_amount) FROM \"bookings.bookings\""
+        },
+        "firebird": {
+          "sql": "SELECT MAX(\"total_amount\") FROM \"bookings.bookings\""
+        },
+        "oracle": {
+          "sql": "SELECT MAX(\"total_amount\") FROM \"bookings.bookings\""
+        }
+      }
+    },
+    {
+      "about": "The airplane model with the longest range, in English",
+      "sql": "SELECT model ->> 'en' FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1",
+      "answer": "Airbus A350-1000",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT json_extract(model, '$.en') FROM \"bookings.airplanes_data\" ORDER BY range DESC LIMIT 1"
+        },
+        "duckdb": {
+          "sql": "SELECT json_extract_string(model, '$.en') FROM bookings.airplanes_data ORDER BY range DESC LIMIT 1"
+        },
+        "mariadb": {
+          "sql": "SELECT JSON_UNQUOTE(JSON_EXTRACT(model, '$.en')) FROM bookings.airplanes_data ORDER BY \"range\" DESC LIMIT 1"
+        },
+        "mysql": {
+          "sql": "SELECT JSON_UNQUOTE(JSON_EXTRACT(model, '$.en')) FROM bookings.airplanes_data ORDER BY \"range\" DESC LIMIT 1"
+        },
+        "sqlserver": {
+          "sql": "SELECT TOP 1 JSON_VALUE(model, '$.en') FROM bookings.airplanes_data ORDER BY \"range\" DESC"
+        },
+        "firebird": {
+          "sql": "SELECT CAST(SUBSTRING(\"model\" FROM POSITION('\"en\": \"' IN \"model\") + 7 FOR POSITION('\"', \"model\", POSITION('\"en\": \"' IN \"model\") + 7) - POSITION('\"en\": \"' IN \"model\") - 7) AS VARCHAR(100)) FROM \"bookings.airplanes_data\" ORDER BY \"range\" DESC FETCH FIRST 1 ROWS ONLY"
+        },
+        "oracle": {
+          "sql": "SELECT JSON_VALUE(\"model\", '$.en') FROM \"bookings.airplanes_data\" ORDER BY \"range\" DESC FETCH FIRST 1 ROWS ONLY"
+        }
+      }
+    },
+    {
+      "about": "Tickets without a boarding pass",
+      "sql": "SELECT COUNT(*) FROM bookings.tickets t WHERE NOT EXISTS (SELECT 1 FROM bookings.boarding_passes b WHERE b.ticket_no = t.ticket_no)",
+      "answer": "1032282",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.ticket_no = t.ticket_no)"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.\"ticket_no\" = t.\"ticket_no\")"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.tickets\" t WHERE NOT EXISTS (SELECT 1 FROM \"bookings.boarding_passes\" b WHERE b.\"ticket_no\" = t.\"ticket_no\")"
+        }
+      }
+    },
+    {
+      "about": "Seats of business class in all airplanes",
+      "sql": "SELECT COUNT(*) FROM bookings.seats WHERE fare_conditions = 'Business'",
+      "answer": "207",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE fare_conditions = 'Business'"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE \"fare_conditions\" = 'Business'"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"bookings.seats\" WHERE \"fare_conditions\" = 'Business'"
+        }
+      }
+    }
+  ]
+}

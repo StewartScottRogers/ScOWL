@@ -1,0 +1,8 @@
+{
+  "about": "Firebird 5, in a Linux container",
+  "version": "5",
+  "kind": "container",
+  "memoryMb": 512,
+  "registry": "ghcr.io/stewartscottrogers/scowl-nest",
+  "diskMb": {"default": 500, "contoso": 1000, "adventureworks": 1000, "wideworldimporters": 2000, "airline": 4000}
+}

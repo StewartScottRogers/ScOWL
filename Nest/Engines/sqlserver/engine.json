@@ -1,0 +1,7 @@
+{
+  "about": "Microsoft SQL Server 2022, Developer edition, in a Linux container",
+  "version": "2022",
+  "kind": "container",
+  "memoryMb": 2560,
+  "diskMb": {"default": 3000, "contoso": 4000, "adventureworks": 4000, "wideworldimporters": 9000, "airline": 8000}
+}

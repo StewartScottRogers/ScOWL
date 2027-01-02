@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>scowl-nest</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScOWL.Nest.UnitLibrary\ScOWL.Nest.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

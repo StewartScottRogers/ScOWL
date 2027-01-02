@@ -1,0 +1,168 @@
+[
+  {
+    "name": "Genre",
+    "rows": 25,
+    "columns": [
+      {"name": "GenreId", "type": "int"},
+      {"name": "Name", "type": "text(120)", "nullable": true}
+    ],
+    "primaryKey": ["GenreId"]
+  },
+  {
+    "name": "MediaType",
+    "rows": 5,
+    "columns": [
+      {"name": "MediaTypeId", "type": "int"},
+      {"name": "Name", "type": "text(120)", "nullable": true}
+    ],
+    "primaryKey": ["MediaTypeId"]
+  },
+  {
+    "name": "Artist",
+    "rows": 275,
+    "columns": [
+      {"name": "ArtistId", "type": "int"},
+      {"name": "Name", "type": "text(120)", "nullable": true}
+    ],
+    "primaryKey": ["ArtistId"]
+  },
+  {
+    "name": "Album",
+    "rows": 347,
+    "columns": [
+      {"name": "AlbumId", "type": "int"},
+      {"name": "Title", "type": "text(160)"},
+      {"name": "ArtistId", "type": "int"}
+    ],
+    "primaryKey": ["AlbumId"],
+    "foreignKeys": [
+      {"columns": ["ArtistId"], "table": "Artist", "references": ["ArtistId"]}
+    ]
+  },
+  {
+    "name": "Track",
+    "rows": 3503,
+    "columns": [
+      {"name": "TrackId", "type": "int"},
+      {"name": "Name", "type": "text(200)"},
+      {"name": "AlbumId", "type": "int", "nullable": true},
+      {"name": "MediaTypeId", "type": "int"},
+      {"name": "GenreId", "type": "int", "nullable": true},
+      {"name": "Composer", "type": "text(220)", "nullable": true},
+      {"name": "Milliseconds", "type": "int"},
+      {"name": "Bytes", "type": "int", "nullable": true},
+      {"name": "UnitPrice", "type": "decimal(10,2)"}
+    ],
+    "primaryKey": ["TrackId"],
+    "foreignKeys": [
+      {"columns": ["AlbumId"], "table": "Album", "references": ["AlbumId"]},
+      {"columns": ["GenreId"], "table": "Genre", "references": ["GenreId"]},
+      {"columns": ["MediaTypeId"], "table": "MediaType", "references": ["MediaTypeId"]}
+    ]
+  },
+  {
+    "name": "Employee",
+    "rows": 8,
+    "columns": [
+      {"name": "EmployeeId", "type": "int"},
+      {"name": "LastName", "type": "text(20)"},
+      {"name": "FirstName", "type": "text(20)"},
+      {"name": "Title", "type": "text(30)", "nullable": true},
+      {"name": "ReportsTo", "type": "int", "nullable": true},
+      {"name": "BirthDate", "type": "datetime", "nullable": true},
+      {"name": "HireDate", "type": "datetime", "nullable": true},
+      {"name": "Address", "type": "text(70)", "nullable": true},
+      {"name": "City", "type": "text(40)", "nullable": true},
+      {"name": "State", "type": "text(40)", "nullable": true},
+      {"name": "Country", "type": "text(40)", "nullable": true},
+      {"name": "PostalCode", "type": "text(10)", "nullable": true},
+      {"name": "Phone", "type": "text(24)", "nullable": true},
+      {"name": "Fax", "type": "text(24)", "nullable": true},
+      {"name": "Email", "type": "text(60)", "nullable": true}
+    ],
+    "primaryKey": ["EmployeeId"],
+    "foreignKeys": [
+      {"columns": ["ReportsTo"], "table": "Employee", "references": ["EmployeeId"]}
+    ]
+  },
+  {
+    "name": "Customer",
+    "rows": 59,
+    "columns": [
+      {"name": "CustomerId", "type": "int"},
+      {"name": "FirstName", "type": "text(40)"},
+      {"name": "LastName", "type": "text(20)"},
+      {"name": "Company", "type": "text(80)", "nullable": true},
+      {"name": "Address", "type": "text(70)", "nullable": true},
+      {"name": "City", "type": "text(40)", "nullable": true},
+      {"name": "State", "type": "text(40)", "nullable": true},
+      {"name": "Country", "type": "text(40)", "nullable": true},
+      {"name": "PostalCode", "type": "text(10)", "nullable": true},
+      {"name": "Phone", "type": "text(24)", "nullable": true},
+      {"name": "Fax", "type": "text(24)", "nullable": true},
+      {"name": "Email", "type": "text(60)"},
+      {"name": "SupportRepId", "type": "int", "nullable": true}
+    ],
+    "primaryKey": ["CustomerId"],
+    "foreignKeys": [
+      {"columns": ["SupportRepId"], "table": "Employee", "references": ["EmployeeId"]}
+    ]
+  },
+  {
+    "name": "Invoice",
+    "rows": 412,
+    "columns": [
+      {"name": "InvoiceId", "type": "int"},
+      {"name": "CustomerId", "type": "int"},
+      {"name": "InvoiceDate", "type": "datetime"},
+      {"name": "BillingAddress", "type": "text(70)", "nullable": true},
+      {"name": "BillingCity", "type": "text(40)", "nullable": true},
+      {"name": "BillingState", "type": "text(40)", "nullable": true},
+      {"name": "BillingCountry", "type": "text(40)", "nullable": true},
+      {"name": "BillingPostalCode", "type": "text(10)", "nullable": true},
+      {"name": "Total", "type": "decimal(10,2)"}
+    ],
+    "primaryKey": ["InvoiceId"],
+    "foreignKeys": [
+      {"columns": ["CustomerId"], "table": "Customer", "references": ["CustomerId"]}
+    ]
+  },
+  {
+    "name": "InvoiceLine",
+    "rows": 2240,
+    "columns": [
+      {"name": "InvoiceLineId", "type": "int"},
+      {"name": "InvoiceId", "type": "int"},
+      {"name": "TrackId", "type": "int"},
+      {"name": "UnitPrice", "type": "decimal(10,2)"},
+      {"name": "Quantity", "type": "int"}
+    ],
+    "primaryKey": ["InvoiceLineId"],
+    "foreignKeys": [
+      {"columns": ["InvoiceId"], "table": "Invoice", "references": ["InvoiceId"]},
+      {"columns": ["TrackId"], "table": "Track", "references": ["TrackId"]}
+    ]
+  },
+  {
+    "name": "Playlist",
+    "rows": 18,
+    "columns": [
+      {"name": "PlaylistId", "type": "int"},
+      {"name": "Name", "type": "text(120)", "nullable": true}
+    ],
+    "primaryKey": ["PlaylistId"]
+  },
+  {
+    "name": "PlaylistTrack",
+    "rows": 8715,
+    "columns": [
+      {"name": "PlaylistId", "type": "int"},
+      {"name": "TrackId", "type": "int"}
+    ],
+    "primaryKey": ["PlaylistId", "TrackId"],
+    "foreignKeys": [
+      {"columns": ["PlaylistId"], "table": "Playlist", "references": ["PlaylistId"]},
+      {"columns": ["TrackId"], "table": "Track", "references": ["TrackId"]}
+    ]
+  }
+]

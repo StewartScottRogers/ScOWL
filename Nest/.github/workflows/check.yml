@@ -1,0 +1,50 @@
+name: check
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: global.json }
+      - run: dotnet test Tool/ScOWL.Nest.UnitTests
+      - name: Check that the SessionStart hook never takes Claude Code down
+        run: |
+          node --test hooks/session-sync/nest.test.js
+          node compat/kit.js --all hooks
+      - name: Check the task board
+        shell: pwsh
+        run: |
+          ./.claude/skills/task-board/task-board.ps1 check
+          ./.claude/skills/task-board/Test-TaskBoard.ps1
+      - name: Verify every database that is a file, and start some together
+        run: |
+          for database in {sqlite,duckdb}/{gaps,names,chinook,northwind,sakila,contoso}; do
+            ./scowl-nest prepare $database && ./scowl-nest verify $database || exit 1
+          done
+          ./scowl-nest up sqlite/gaps sqlite/names sqlite/chinook duckdb/chinook duckdb/northwind
+  integration:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 30
+    env: { SCOWL_NEST_MEMORY_GB: 12 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: global.json }
+      - run: dotnet test Tool/ScOWL.Nest.IntegrationTests
+      - name: Publish the images whose licence allows it
+        if: github.event_name == 'push'
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ./scowl-nest publish
+          bash .github/images/merge.sh

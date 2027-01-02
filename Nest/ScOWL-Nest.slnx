@@ -1,0 +1,208 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="hrdrClaudeNative.cmd" />
+    <File Path="LICENSE.txt" />
+    <File Path="README.md" />
+    <File Path="scowl-nest" />
+    <File Path="scowl-nest.cmd" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/">
+    <File Path=".claude/settings.json" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/skills/message/">
+    <File Path=".claude/skills/message/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/images/">
+    <File Path=".github/images/merge.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github/workflows/gource.yml" />
+    <File Path=".github/workflows/release.yml" />
+    <File Path=".github/workflows/check.yml" />
+    <File Path=".github/workflows/weekly.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/adventureworks/">
+    <File Path="Datasets/adventureworks/dataset.json" />
+    <File Path="Datasets/adventureworks/hashes.json" />
+    <File Path="Datasets/adventureworks/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/airline/">
+    <File Path="Datasets/airline/dataset.json" />
+    <File Path="Datasets/airline/hashes.json" />
+    <File Path="Datasets/airline/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/chinook/">
+    <File Path="Datasets/chinook/dataset.json" />
+    <File Path="Datasets/chinook/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/contoso/">
+    <File Path="Datasets/contoso/dataset.json" />
+    <File Path="Datasets/contoso/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/gaps/">
+    <File Path="Datasets/gaps/dataset.json" />
+    <File Path="Datasets/gaps/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/gaps/rows/">
+    <File Path="Datasets/gaps/rows/author.jsonl" />
+    <File Path="Datasets/gaps/rows/book.jsonl" />
+    <File Path="Datasets/gaps/rows/loan.jsonl" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/names/">
+    <File Path="Datasets/names/dataset.json" />
+    <File Path="Datasets/names/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/names/rows/">
+    <File Path="Datasets/names/rows/employee.jsonl" />
+    <File Path="Datasets/names/rows/order-line.jsonl" />
+    <File Path="Datasets/names/rows/order.jsonl" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/northwind/">
+    <File Path="Datasets/northwind/dataset.json" />
+    <File Path="Datasets/northwind/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/sakila/">
+    <File Path="Datasets/sakila/dataset.json" />
+    <File Path="Datasets/sakila/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Datasets/wideworldimporters/">
+    <File Path="Datasets/wideworldimporters/dataset.json" />
+    <File Path="Datasets/wideworldimporters/hashes.json" />
+    <File Path="Datasets/wideworldimporters/tables.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/">
+    <File Path="Docs/Adding.md" />
+    <File Path="Docs/BuildYourOwn.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/Decisions/">
+    <File Path="Docs/Decisions/README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/duckdb/">
+    <File Path="Engines/duckdb/engine.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/firebird/">
+    <File Path="Engines/firebird/Dockerfile" />
+    <File Path="Engines/firebird/engine.json" />
+    <File Path="Engines/firebird/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/mariadb/">
+    <File Path="Engines/mariadb/Dockerfile" />
+    <File Path="Engines/mariadb/engine.json" />
+    <File Path="Engines/mariadb/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/mysql/">
+    <File Path="Engines/mysql/Dockerfile" />
+    <File Path="Engines/mysql/engine.json" />
+    <File Path="Engines/mysql/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/oracle/">
+    <File Path="Engines/oracle/Dockerfile" />
+    <File Path="Engines/oracle/engine.json" />
+    <File Path="Engines/oracle/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/postgres/">
+    <File Path="Engines/postgres/Dockerfile" />
+    <File Path="Engines/postgres/engine.json" />
+    <File Path="Engines/postgres/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/sqlite/">
+    <File Path="Engines/sqlite/engine.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Engines/sqlserver/">
+    <File Path="Engines/sqlserver/describe.py" />
+    <File Path="Engines/sqlserver/describe.sql" />
+    <File Path="Engines/sqlserver/Dockerfile" />
+    <File Path="Engines/sqlserver/engine.json" />
+    <File Path="Engines/sqlserver/load.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/compat/">
+    <File Path="compat/LICENSE" />
+    <File Path="compat/README.md" />
+    <File Path="compat/door.js" />
+    <File Path="compat/hosts.json" />
+    <File Path="compat/install.js" />
+    <File Path="compat/kit.js" />
+  </Folder>
+  <Folder Name="/Solution Items/hooks/session-sync/">
+    <File Path="hooks/session-sync/LICENSE" />
+    <File Path="hooks/session-sync/README.md" />
+    <File Path="hooks/session-sync/nest.test.js" />
+    <File Path="hooks/session-sync/sync.js" />
+    <File Path="hooks/session-sync/tool.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Messages/">
+    <File Path="Messages/.gitattributes" />
+    <File Path="Messages/Links.md" />
+    <File Path="Messages/messages.sh" />
+    <File Path="Messages/README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/agents/">
+    <File Path=".claude/agents/scowl-nest-dataset-engineer.md" />
+    <File Path=".claude/agents/scowl-nest-troubleshooter.md" />
+    <File Path=".claude/agents/scowl-nest-verifier.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/commands/">
+    <File Path=".claude/commands/task-archive.md" />
+    <File Path=".claude/commands/task-plan.md" />
+    <File Path=".claude/commands/task-run.md" />
+    <File Path=".claude/commands/task-status.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/skills/task-board/">
+    <File Path=".claude/skills/task-board/SKILL.md" />
+    <File Path=".claude/skills/task-board/TASK-TEMPLATE.md" />
+    <File Path=".claude/skills/task-board/Test-TaskBoard.ps1" />
+    <File Path=".claude/skills/task-board/publish-status.ps1" />
+    <File Path=".claude/skills/task-board/task-board.ps1" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/board/">
+    <File Path=".github/board/Export-DockerReleases.ps1" />
+    <File Path=".github/board/Export-ShippedPackages.ps1" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/board/site/">
+    <File Path=".github/board/site/index.html" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/coverage/">
+    <File Path=".github/coverage/Directory.Build.props" />
+    <File Path=".github/coverage/Directory.Build.targets" />
+    <File Path=".github/coverage/Directory.Packages.props" />
+    <File Path=".github/coverage/make-coverage-report.cs" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/download/">
+    <File Path=".github/download/pack.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/gource/">
+    <File Path=".github/gource/Directory.Build.props" />
+    <File Path=".github/gource/Directory.Build.targets" />
+    <File Path=".github/gource/Directory.Packages.props" />
+    <File Path=".github/gource/make-captions.cs" />
+    <File Path=".github/gource/make-log.cs" />
+    <File Path=".github/gource/make-master-playlist.cs" />
+    <File Path=".github/gource/make-stats.cs" />
+    <File Path=".github/gource/render.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/gource/site/">
+    <File Path=".github/gource/site/index.html" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/nuget/">
+    <File Path=".github/nuget/Data.csproj" />
+    <File Path=".github/nuget/Data.targets" />
+    <File Path=".github/nuget/Directory.Build.props" />
+    <File Path=".github/nuget/README.md" />
+    <File Path=".github/nuget/THIRD-PARTY-LICENSES.txt" />
+    <File Path=".github/nuget/try.sh" />
+    <File Path=".github/nuget/pack.sh" />
+  </Folder>
+  <Project Path="Tool/ScOWL.Nest.Console/ScOWL.Nest.Console.csproj" />
+  <Project Path="Tool/ScOWL.Nest.IntegrationTests/ScOWL.Nest.IntegrationTests.csproj" />
+  <Project Path="Tool/ScOWL.Nest.UnitLibrary/ScOWL.Nest.UnitLibrary.csproj" />
+  <Project Path="Tool/ScOWL.Nest.UnitTests/ScOWL.Nest.UnitTests.csproj" />
+  <Project Path="Tasks/Tasks.shproj" />
+</Solution>

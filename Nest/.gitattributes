@@ -1,0 +1,11 @@
+* text=auto
+
+# Read by a Unix shell or put into a Linux image on every platform.
+*.sh text eol=lf
+/scowl-nest text eol=lf
+Dockerfile text eol=lf
+*.jsonl text eol=lf
+
+# cmd.exe misreads a script with Unix line ends.
+*.cmd text eol=crlf
+ScOWL-Nest.slnx merge=union

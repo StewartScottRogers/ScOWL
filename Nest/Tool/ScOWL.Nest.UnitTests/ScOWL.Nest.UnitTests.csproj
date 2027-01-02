@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+    <ProjectReference Include="..\ScOWL.Nest.UnitLibrary\ScOWL.Nest.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
