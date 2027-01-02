@@ -28,3 +28,4 @@ Reported by ScOWLy (message 20270101T223821Z) on 0.4.0-preview.8 with SQLite: th
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-02: Backlog -> Doing. Claimed. Criteria at claim: 14fd94df e74439ce.
