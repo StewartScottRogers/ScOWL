@@ -30,7 +30,8 @@ that inject faults. Holding back host updates in the start script is built once 
 
 - [ ] With the shared switch set, the hook does nothing and the session starts.
 - [ ] After three failures in a row the hook stops trying and says so, until it is reset or the tool or host changes.
-- [ ] The shared test kit runs the hook with a missing `sh`, a missing script, a hang and a failing fetch, and the session starts each time.
+- [ ] The shared test kit passes the hook, and a test here runs it with a missing `sh`, a missing script, a hang and a failing
+  fetch: the session starts each time. (The kit itself injects no missing `sh` and no failing fetch.)
 - [ ] A file in the repository names the Claude Code releases the hook was tested on.
 
 ## Notes
@@ -42,3 +43,5 @@ that inject faults. Holding back host updates in the start script is built once 
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Blocked. Waits for the shared test kit (AgentJig.Claude, when Stewart directs it) and one change to the shared Messages files.
+- 2027-01-01: Blocked -> Backlog. The shared kit exists (AgentJig.Claude, hooks/session-sync) and wraps the hook with no change to the Messages files.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 47133ad2 2a792d7a 68e8eeed 9a173e78.
