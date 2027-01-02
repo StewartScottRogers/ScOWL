@@ -19,7 +19,9 @@ This repository exchanges messages with its book, ScOWLy, over GitHub, whichever
 - When a session starts, start `sh .claude/watch-messages.sh` with the Bash tool in the background, then run
   `sh Messages/messages.sh check`. Do not use the Monitor tool for it, which stops after 30 minutes (Stewart, 2026-12-31).
 - The watcher ends when a message arrives. Start it again first, run the check, and then deal with the messages.
-- As a backstop, schedule a job with CronCreate, `7,37 * * * *`: run the check, and start the watcher if it is not running.
+- As a backstop, schedule a job with CronCreate, `7 */2 * * *`: run the check, and start the watcher if it is not running.
+- Spend few tokens: follow [Token-Use.md](https://github.com/StewartScottRogers/ohreallymedia/blob/main/Standards/Token-Use.md)
+  (Stewart, 2027-01-02).
 - After a context summary or a crash, make sure that the watcher runs before anything else. Never say that it runs without having looked.
 - `claim` a message before working on it, and `reply` when it is dealt with.
 - Send one when work here changes something the book depends on: a release, a fix it reported, a changed command, option or exit code.

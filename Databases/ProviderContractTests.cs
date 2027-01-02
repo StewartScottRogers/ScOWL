@@ -660,11 +660,14 @@ public abstract class ProviderContractTests
         using IDatabaseSession session = Provider.Open(ConnectionInformation);
         using CancellationTokenSource cancellation = new();
         Stopwatch time = Stopwatch.StartNew();
+        double cancelledAt = 0;
+        TimeSpan workBefore = Environment.CpuUsage.TotalTime;
 
         // A thread of its own. A timer waits for the shared pool, which other tests can fill for many seconds.
         Thread canceller = new(() =>
         {
             Thread.Sleep(TimeSpan.FromSeconds(2));
+            cancelledAt = time.Elapsed.TotalSeconds;
             cancellation.Cancel();
         })
         { IsBackground = true };
@@ -672,8 +675,13 @@ public abstract class ProviderContractTests
 
         Assert.ThrowsExactly<OperationCanceledException>(() => session.Run(endless, cancellation.Token).ToArray());
 
-        Assert.IsInRange(1.5, 30, time.Elapsed.TotalSeconds);
+        double endedAt = time.Elapsed.TotalSeconds;
+        double work = (Environment.CpuUsage.TotalTime - workBefore).TotalSeconds;
         canceller.Join();
+
+        // Should this fail once more, the message says whether the cancel came late or the stop took long, and whether
+        // this program was working meanwhile.
+        Assert.IsInRange(1.5, 30, endedAt, $"Cancelled after {cancelledAt:F1} s, ended after {endedAt:F1} s, with {work:F1} s of processor time.");
         Assert.HasCount(3, session.Run(Select(["Id"]), CancellationToken.None));
     }
 
