@@ -165,13 +165,14 @@ The question does not say that some buyers are people and others are stores, or 
 | `--query <SPARQL>` or `--query-file <file>` | The question |
 | `--format csv` or `json` | The W3C's formats for SPARQL answers. CSV unless you say otherwise |
 | `--most-answers <number>` | Stops after that many answers, and says so |
+| `--timeout <seconds>` | Stops a question that takes longer, in the database too, and fails. `ask` and `test` take it; `test` gives each question that long. Without it, a question can take any time |
 
 Answers go to standard output, and messages go to standard error. The exit codes are:
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The command succeeded |
-| 1 | The work could not be done, `check` found a missing column or texts where the ontology files say numbers, or `test` found a wrong answer |
+| 1 | The work could not be done, `check` found a missing column, texts where the ontology files say numbers or a column whose type cannot hold its datatype, or `test` found a wrong answer |
 | 2 | The command line was not understood |
 
 Ctrl+C, and Ctrl+Break on Windows, stop a question, also in the database, and also while `scowl` is still connecting or reading the tables. `scowl` then says `scowl: stopped.` It ends with the exit code that an interrupted program has anyway: 130, or `0xC000013A` on Windows. A command that has not stopped after 2 seconds is ended, as it is by a second press. The question of a program that is killed outright can go on in the database.
@@ -350,7 +351,7 @@ A `ScOWLResult` holds the `ExitCode`, the `StandardOutput` and the `StandardErro
 
 ## Using ScOWL from an AI agent
 
-`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. Each takes at most one argument, a text: `name` for `describe`, `query` for `ask` and `explain`, `base` for `draft` and `table` for `coverage`. Only `query` must be there. An argument that the tool does not have, or that is not a text, gets an error result that names it. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command:
+`scowl-mcp` is an MCP server with five tools, `describe`, `ask`, `explain`, `draft` and `coverage`. All of them only read, and `ask` gives at most 200 answers at a time. Each takes at most one argument, a text: `name` for `describe`, `query` for `ask` and `explain`, `base` for `draft` and `table` for `coverage`. Only `query` must be there. An argument that the tool does not have, or that is not a text, gets an error result that names it. It is in the [download](#download) too. Get or build it, set `SCOWL_CONNECTION`, and give your agent this command: Add `--timeout <seconds>` to its command to stop a question of `ask` that takes longer.
 
 ```
 Hosts/Mcp/ScOWL.Mcp/bin/Debug/net10.0/scowl-mcp --ontology Samples/AdventureWorks --database sqlserver

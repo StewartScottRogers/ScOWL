@@ -14,6 +14,8 @@ Put the connection information in the variable `SCOWL_CONNECTION`, and give your
 scowl-mcp --ontology my-ontology --database sqlite
 ```
 
+Add `--timeout <seconds>` to stop a question that takes longer.
+
 Give ScOWL a database login that can only read.
 
 A tool's answer is the first text block of its result. When there are warnings, they are in a second block, so the Turtle that `draft` answers can be saved as it is.

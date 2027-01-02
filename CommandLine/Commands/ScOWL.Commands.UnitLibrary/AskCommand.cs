@@ -1,6 +1,7 @@
 using System.Globalization;
 using ScOWL.Command.Abstractions;
 using ScOWL.Databases.Abstractions;
+using ScOWL.Foundation;
 using ScOWL.Mapping;
 using ScOWL.Ontology;
 using ScOWL.Query;
@@ -26,14 +27,14 @@ public sealed class AskCommand(
     public override string Name => "ask";
 
     /// <inheritdoc/>
-    public override string Summary => "Answer a SPARQL question: ask --ontology <file or folder>... --database <kind> --connection <information> --query <SPARQL> [--format csv|json] [--most-answers <number>]";
+    public override string Summary => "Answer a SPARQL question: ask --ontology <file or folder>... --database <kind> --connection <information> --query <SPARQL> [--format csv|json] [--most-answers <number>] [--timeout <seconds>]";
 
     /// <inheritdoc/>
     protected override int RunOnOntology(ScOWLInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
         CommandOptions options = CommandOptions.Parse(
-            invocation.Arguments, OntologyOption, DatabaseOptions.DatabaseOption, DatabaseOptions.ConnectionOption, QuestionOptions.QueryOption, QuestionOptions.QueryFileOption, FormatOption, MostAnswersOption);
+            invocation.Arguments, OntologyOption, DatabaseOptions.DatabaseOption, DatabaseOptions.ConnectionOption, QuestionOptions.QueryOption, QuestionOptions.QueryFileOption, FormatOption, MostAnswersOption, TimeLimit.Option);
         if (options.Others.Count > 0)
         {
             throw new UsageException($"unexpected argument '{options.Others[0]}'.");
@@ -46,20 +47,29 @@ public sealed class AskCommand(
             string other => throw new UsageException($"unknown format '{other}'. Supported: csv, json."),
         };
         int? mostAnswers = ReadMostAnswers(options);
+        int? seconds = TimeLimit.Read(options);
         Question question = SparqlParser.Parse(QuestionOptions.Read(options, Files));
         (OntologyModel ontology, DatabaseMapping mapping) = Load(options.All(OntologyOption), invocation.Error);
         QuestionPlan plan = new QuestionPlanner(ontology, mapping).Plan(question);
-        using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, invocation.Cancellation);
-        IEnumerable<IReadOnlyList<RdfTerm?>> answers = QuestionAnswerer.Answer(plan, session, invocation.Cancellation);
-        if (mostAnswers is int most)
+        using TimeLimit limit = new(seconds, invocation.Cancellation);
+        try
         {
-            answers = Shorten(answers, most, invocation.Error);
-        }
+            using IDatabaseSession session = DatabaseOptions.Open(options, providers, readVariable, limit.Token);
+            IEnumerable<IReadOnlyList<RdfTerm?>> answers = QuestionAnswerer.Answer(plan, session, limit.Token);
+            if (mostAnswers is int most)
+            {
+                answers = Shorten(answers, most, invocation.Error);
+            }
 
-        // A database that refuses the question says so on the way to the first answer, so nothing is printed before that.
-        using IEnumerator<IReadOnlyList<RdfTerm?>> answer = answers.GetEnumerator();
-        writer.Write(question.Variables, answer.MoveNext() ? FromCurrent(answer) : []);
-        return ScOWLExitCodes.Success;
+            // A database that refuses the question says so on the way to the first answer, so nothing is printed before that.
+            using IEnumerator<IReadOnlyList<RdfTerm?>> answer = answers.GetEnumerator();
+            writer.Write(question.Variables, answer.MoveNext() ? FromCurrent(answer) : []);
+            return ScOWLExitCodes.Success;
+        }
+        catch (Exception exception) when (limit.HasPassed && exception is OperationCanceledException or ScOWLException)
+        {
+            throw new ScOWLException($"{limit.Message} Any answers printed are not all of them. Narrow the question, or give a longer {TimeLimit.Option}.");
+        }
     }
 
     private static IEnumerable<IReadOnlyList<RdfTerm?>> FromCurrent(IEnumerator<IReadOnlyList<RdfTerm?>> answer)

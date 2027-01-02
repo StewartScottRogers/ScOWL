@@ -32,7 +32,7 @@ public sealed class McpServer
     private const int UnsupportedVersion = -32022;
 
     private static readonly string[] HandshakeVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-    private static readonly string[] KnownOptions = ["--ontology", "--database", "--connection"];
+    private static readonly string[] KnownOptions = ["--ontology", "--database", "--connection", "--timeout"];
 
     private readonly IReadOnlyList<IScOWLCommand> _commands;
     private readonly McpTool[] _tools;
@@ -53,9 +53,16 @@ public sealed class McpServer
             .ToArray();
         string[] databaseOptions = options
             .Chunk(2)
-            .Where(option => option[0] != "--ontology")
+            .Where(option => option[0] is "--database" or "--connection")
             .SelectMany(option => option)
             .ToArray();
+        // Only 'ask' runs a question, so only it takes the time limit.
+        string[] limitOptions = options
+            .Chunk(2)
+            .Where(option => option[0] == "--timeout")
+            .SelectMany(option => option)
+            .ToArray();
+        options = [.. ontologyOptions, .. databaseOptions];
         _tools =
         [
             new McpTool(
@@ -71,7 +78,7 @@ public sealed class McpServer
                 "query",
                 "The SPARQL question.",
                 IsRequired: true,
-                query => ["ask", .. options, "--most-answers", MostAnswers, "--query", query!]),
+                query => ["ask", .. options, .. limitOptions, "--most-answers", MostAnswers, "--query", query!]),
             new McpTool(
                 "explain",
                 "Shows the SQL that a SPARQL question becomes, without running it, and warns about variables that look misspelled. Use it when an answer from 'ask' is surprising or empty.",
@@ -118,7 +125,7 @@ public sealed class McpServer
         bool isUnderstood = arguments.Count % 2 == 0 && arguments.Chunk(2).All(option => KnownOptions.Contains(option[0]));
         if (!isUnderstood || !arguments.Contains("--ontology") || !arguments.Contains("--database"))
         {
-            error.WriteLine("Usage: scowl-mcp --ontology <file or folder>... --database <kind> [--connection <information>]");
+            error.WriteLine("Usage: scowl-mcp --ontology <file or folder>... --database <kind> [--connection <information>] [--timeout <seconds>]");
             return ScOWLExitCodes.UsageError;
         }
 
