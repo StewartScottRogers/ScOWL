@@ -34,3 +34,4 @@ The likely cure is to give `dotnet test` a file instead of the pipe, and to prin
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 6242e5b5 b00941d0.

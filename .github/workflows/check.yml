@@ -164,9 +164,14 @@ jobs:
           SCOWL_TEST_ORACLE: Host=localhost;Port=${{ job.services.oracle.ports[1521] }};Database=FREEPDB1;Username=system;Password=ScOWL-test-1
           SCOWL_TEST_FIREBIRD: Host=localhost;Port=${{ job.services.firebird.ports[3050] }};Username=SYSDBA;Password=scowl-test
           SCOWL_TEST_SQLSERVER: Server=localhost,${{ job.services.sqlserver.ports[1433] }};UID=sa;PWD=ScOWL-test-1;TrustServerCertificate=yes
-        # This shell notices a failure on the left of a pipe. The usual one does not.
         shell: bash
-        run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
+        run: dotnet test ScOWL.slnx --no-build > "$RUNNER_TEMP/tests.txt" 2>&1
+
+      # The test console can crash on a pipe, so it writes to a file, which is printed here however the tests ended.
+      - name: Print what the tests said
+        if: always()
+        shell: bash
+        run: if [ -f "$RUNNER_TEMP/tests.txt" ]; then cat "$RUNNER_TEMP/tests.txt"; fi
 
       # Without a server these tests are skipped, and that would look like success.
       # MySQL and MariaDB share their tests, so either one missing shows there.
@@ -248,7 +253,13 @@ jobs:
 
       - name: Test
         shell: bash
-        run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
+        run: dotnet test ScOWL.slnx --no-build > "$RUNNER_TEMP/tests.txt" 2>&1
+
+      # The test console can crash on a pipe, so it writes to a file, which is printed here however the tests ended.
+      - name: Print what the tests said
+        if: always()
+        shell: bash
+        run: if [ -f "$RUNNER_TEMP/tests.txt" ]; then cat "$RUNNER_TEMP/tests.txt"; fi
 
       - name: Make sure that DuckDB was asked
         run: |
@@ -309,7 +320,13 @@ jobs:
         shell: bash
         env:
           SCOWL_TEST_POSTGRESQL: Host=localhost;Username=postgres;Password=root
-        run: dotnet test ScOWL.slnx --no-build | tee "$RUNNER_TEMP/tests.txt"
+        run: dotnet test ScOWL.slnx --no-build > "$RUNNER_TEMP/tests.txt" 2>&1
+
+      # The test console can crash on a pipe, so it writes to a file, which is printed here however the tests ended.
+      - name: Print what the tests said
+        if: always()
+        shell: bash
+        run: if [ -f "$RUNNER_TEMP/tests.txt" ]; then cat "$RUNNER_TEMP/tests.txt"; fi
 
       # The SQL Server is the LocalDB that these machines include, which the tests find by themselves.
       - name: Make sure that these databases were asked
