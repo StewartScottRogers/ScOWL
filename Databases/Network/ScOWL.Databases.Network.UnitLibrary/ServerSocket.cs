@@ -16,13 +16,13 @@ internal static class ServerSocket
     internal const int SecondsToStop = 5;
 
     /// <summary>Reaches the server, within a time that is short enough to wait for.</summary>
-    internal static Socket Connect(ConnectionSettings settings, string product, CancellationToken cancellationToken = default)
+    internal static Socket Connect(ConnectionSettings settings, string product, CancellationToken cancellationToken = default, int seconds = SecondsToConnect)
     {
         try
         {
             using ConnectionRace race = new(settings.Host, settings.Port);
-            Socket socket = race.WaitForFirst(TimeSpan.FromSeconds(SecondsToConnect), cancellationToken)
-                ?? throw new DatabaseException($"The {product} server did not answer within {SecondsToConnect} seconds.");
+            Socket socket = race.WaitForFirst(TimeSpan.FromSeconds(seconds), cancellationToken)
+                ?? throw new DatabaseException($"The {product} server did not answer within {seconds} seconds.");
             socket.NoDelay = true;
             socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
             return socket;
@@ -67,16 +67,26 @@ internal static class ServerSocket
         new Closing(socket, patience, cancellationToken);
 
     /// <summary>
-    /// Watches for a cancellation, and then asks the server to stop. When it cannot be asked, this closes the connection
-    /// instead, so that nobody waits for an answer that no longer matters. The server may go on with the question.
+    /// Watches for a cancellation, and then asks the server to stop. When it cannot be asked, or does not stop in
+    /// <see cref="SecondsToStop"/> seconds, this closes the connection instead, so that nobody waits for an answer that no
+    /// longer matters. The server may go on with the question.
     /// </summary>
     internal static Interruption StopWhenCancelled(Socket socket, Action askToStop, CancellationToken cancellationToken)
     {
         // Asking can mean to sign in once more, so it leaves the server some time.
+        long? asked = null;
         return new Interruption(AskOrClose, TimeSpan.FromSeconds(1), cancellationToken);
 
         void AskOrClose()
         {
+            // A request to stop can get no reply, and a server can take it and answer nothing more.
+            asked ??= Environment.TickCount64;
+            if (Environment.TickCount64 - asked >= SecondsToStop * 1_000)
+            {
+                socket.Dispose();
+                return;
+            }
+
             try
             {
                 askToStop();

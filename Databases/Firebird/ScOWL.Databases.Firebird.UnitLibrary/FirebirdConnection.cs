@@ -111,11 +111,13 @@ internal sealed class FirebirdConnection : IDisposable
         }
 
         _isBusy = true;
-        int statement = Ask(new WireWriter().Number(AllocateStatement).Number(_database)).Handle;
+        int? allocated = null;
         const int StopTheQuestion = 3;
         Interruption interruption = ServerSocket.StopWhenCancelled(_socket, () => SendCancel(StopTheQuestion), cancellationToken);
         try
         {
+            int statement = Ask(new WireWriter().Number(AllocateStatement).Number(_database)).Handle;
+            allocated = statement;
             ResultColumn[] columns = PrepareStatement(statement, sql);
             _ = Ask(WriteExecute(statement, parameters));
             bool hasMore = columns.Length > 0;
@@ -133,7 +135,7 @@ internal sealed class FirebirdConnection : IDisposable
         finally
         {
             interruption.Dispose();
-            Finish(statement, interruption.WasUsed);
+            Finish(allocated, interruption.WasUsed);
             _isBusy = false;
         }
     }
@@ -470,7 +472,7 @@ internal sealed class FirebirdConnection : IDisposable
     // Firebird reads this even while it works on a question, and does not answer it.
     private void SendCancel(int kind) => _stream.Send(new WireWriter().Number(Cancel).Number(kind));
 
-    private void Finish(int statement, bool wasStopped)
+    private void Finish(int? statement, bool wasStopped)
     {
         if (_stream.IsLost)
         {
@@ -489,7 +491,11 @@ internal sealed class FirebirdConnection : IDisposable
             }
 
             const int Drop = 2;
-            _ = Ask(new WireWriter().Number(FreeStatement).Number(statement).Number(Drop));
+            if (statement is int allocated)
+            {
+                _ = Ask(new WireWriter().Number(FreeStatement).Number(allocated).Number(Drop));
+            }
+
             if (!_isReadOnly)
             {
                 _ = Ask(new WireWriter().Number(CommitAndGoOn).Number(_transaction));

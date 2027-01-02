@@ -89,7 +89,7 @@ internal sealed class MySqlConnection : IDisposable
 
     private static MySqlConnection SignIn(ConnectionSettings settings, bool isMariaDb, int secondsToAnswer, CancellationToken session)
     {
-        Socket socket = ServerSocket.Connect(settings, isMariaDb ? "MariaDB" : "MySQL", session);
+        Socket socket = ServerSocket.Connect(settings, isMariaDb ? "MariaDB" : "MySQL", session, secondsToAnswer);
         try
         {
             // While signing in, there is nothing that the server could be told to stop.

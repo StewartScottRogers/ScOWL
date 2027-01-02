@@ -20,7 +20,7 @@ public sealed class MySqlConnectionTests
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         using ManualResetEventSlim over = new();
-        Thread server = new(() => Play(listener, isMariaDb, over)) { IsBackground = true };
+        Thread server = new(() => Play(listener, isMariaDb, over, refusesTheSecond: true)) { IsBackground = true };
         server.Start();
         string information = $"Host=127.0.0.1;Port={((IPEndPoint)listener.LocalEndpoint).Port};Database=shop;Username=me;Password=secret;SslMode=disable";
         try
@@ -84,8 +84,51 @@ public sealed class MySqlConnectionTests
         server.Join();
     }
 
+    // The second connection, which asks the server to stop, is taken into the listener's queue and never answered. With a
+    // token of the session, closing the signed-in connection also ends the call.
+    [TestMethod]
+    [Timeout(60_000)]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    public void Query_CancelledAndTheRequestToStopGetsNoReply_Ends(bool isMariaDb, bool isSessionCancelled)
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using ManualResetEventSlim over = new();
+        Thread server = new(() => Play(listener, isMariaDb, over, refusesTheSecond: false)) { IsBackground = true };
+        server.Start();
+        string information = $"Host=127.0.0.1;Port={((IPEndPoint)listener.LocalEndpoint).Port};Database=shop;Username=me;Password=secret;SslMode=disable";
+        try
+        {
+            using CancellationTokenSource cancellation = new();
+            using MySqlConnection connection = MySqlConnection.Open(
+                MySqlProvider.ReadSettings(information), isMariaDb, isReadOnly: true, isSessionCancelled ? cancellation.Token : default);
+            Stopwatch time = new();
+            Thread canceller = new(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1));
+                time.Start();
+                cancellation.Cancel();
+            })
+            { IsBackground = true };
+            canceller.Start();
+
+            _ = Assert.ThrowsExactly<OperationCanceledException>(
+                () => connection.Query("SELECT 1", [], isSessionCancelled ? default : cancellation.Token).ToArray());
+
+            Assert.IsLessThan(8, time.Elapsed.TotalSeconds);
+        }
+        finally
+        {
+            over.Set();
+            server.Join();
+        }
+    }
+
     // Lets the first sign in and then never answers its question. Refuses the second, as a server does at a user's limit.
-    private static void Play(TcpListener listener, bool isMariaDb, ManualResetEventSlim over)
+    private static void Play(TcpListener listener, bool isMariaDb, ManualResetEventSlim over, bool refusesTheSecond)
     {
         using TcpClient first = listener.AcceptTcpClient();
         NetworkStream stream = first.GetStream();
@@ -100,9 +143,12 @@ public sealed class MySqlConnectionTests
             Send(stream, 1, Fine);
         }
 
-        using TcpClient second = listener.AcceptTcpClient();
-        Greet(second.GetStream(), isMariaDb);
-        Send(second.GetStream(), 2, [0xFF, 0xB3, 0x04, .. "#42000Too many connections for this user."u8]);
+        using TcpClient? second = refusesTheSecond ? listener.AcceptTcpClient() : null;
+        if (second is not null)
+        {
+            Greet(second.GetStream(), isMariaDb);
+            Send(second.GetStream(), 2, [0xFF, 0xB3, 0x04, .. "#42000Too many connections for this user."u8]);
+        }
 
         // Silent and open, as a server is that goes on with the question.
         _ = over.Wait(TimeSpan.FromSeconds(60));
