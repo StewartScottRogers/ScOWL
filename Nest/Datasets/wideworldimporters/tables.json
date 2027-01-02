@@ -1,0 +1,1051 @@
+[
+  {
+    "name": "Application.Cities",
+    "rows": 37940,
+    "columns": [
+      {"name": "CityID", "type": "int"},
+      {"name": "CityName", "type": "nvarchar(50)"},
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "Location", "type": "geography", "nullable": true},
+      {"name": "LatestRecordedPopulation", "type": "bigint", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["CityID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["StateProvinceID"], "table": "Application.StateProvinces", "references": ["StateProvinceID"]}
+    ]
+  },
+  {
+    "name": "Application.Cities_Archive",
+    "rows": 28,
+    "columns": [
+      {"name": "CityID", "type": "int"},
+      {"name": "CityName", "type": "nvarchar(50)"},
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "Location", "type": "geography", "nullable": true},
+      {"name": "LatestRecordedPopulation", "type": "bigint", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Application.Countries",
+    "rows": 190,
+    "columns": [
+      {"name": "CountryID", "type": "int"},
+      {"name": "CountryName", "type": "nvarchar(60)"},
+      {"name": "FormalName", "type": "nvarchar(60)"},
+      {"name": "IsoAlpha3Code", "type": "nvarchar(3)", "nullable": true},
+      {"name": "IsoNumericCode", "type": "int", "nullable": true},
+      {"name": "CountryType", "type": "nvarchar(20)", "nullable": true},
+      {"name": "LatestRecordedPopulation", "type": "bigint", "nullable": true},
+      {"name": "Continent", "type": "nvarchar(30)"},
+      {"name": "Region", "type": "nvarchar(30)"},
+      {"name": "Subregion", "type": "nvarchar(30)"},
+      {"name": "Border", "type": "geography", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["CountryID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Application.Countries_Archive",
+    "rows": 37,
+    "columns": [
+      {"name": "CountryID", "type": "int"},
+      {"name": "CountryName", "type": "nvarchar(60)"},
+      {"name": "FormalName", "type": "nvarchar(60)"},
+      {"name": "IsoAlpha3Code", "type": "nvarchar(3)", "nullable": true},
+      {"name": "IsoNumericCode", "type": "int", "nullable": true},
+      {"name": "CountryType", "type": "nvarchar(20)", "nullable": true},
+      {"name": "LatestRecordedPopulation", "type": "bigint", "nullable": true},
+      {"name": "Continent", "type": "nvarchar(30)"},
+      {"name": "Region", "type": "nvarchar(30)"},
+      {"name": "Subregion", "type": "nvarchar(30)"},
+      {"name": "Border", "type": "geography", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Application.DeliveryMethods",
+    "rows": 10,
+    "columns": [
+      {"name": "DeliveryMethodID", "type": "int"},
+      {"name": "DeliveryMethodName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["DeliveryMethodID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Application.DeliveryMethods_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "DeliveryMethodID", "type": "int"},
+      {"name": "DeliveryMethodName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Application.PaymentMethods",
+    "rows": 4,
+    "columns": [
+      {"name": "PaymentMethodID", "type": "int"},
+      {"name": "PaymentMethodName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["PaymentMethodID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Application.PaymentMethods_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "PaymentMethodID", "type": "int"},
+      {"name": "PaymentMethodName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Application.People",
+    "rows": 1111,
+    "columns": [
+      {"name": "PersonID", "type": "int"},
+      {"name": "FullName", "type": "nvarchar(50)"},
+      {"name": "PreferredName", "type": "nvarchar(50)"},
+      {"name": "SearchName", "type": "nvarchar(101)"},
+      {"name": "IsPermittedToLogon", "type": "bit"},
+      {"name": "LogonName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "IsExternalLogonProvider", "type": "bit"},
+      {"name": "HashedPassword", "type": "varbinary(max)", "nullable": true},
+      {"name": "IsSystemUser", "type": "bit"},
+      {"name": "IsEmployee", "type": "bit"},
+      {"name": "IsSalesperson", "type": "bit"},
+      {"name": "UserPreferences", "type": "nvarchar(max)", "nullable": true},
+      {"name": "PhoneNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "FaxNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "EmailAddress", "type": "nvarchar(256)", "nullable": true},
+      {"name": "Photo", "type": "varbinary(max)", "nullable": true},
+      {"name": "CustomFields", "type": "nvarchar(max)", "nullable": true},
+      {"name": "OtherLanguages", "type": "nvarchar(max)", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["PersonID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Application.People_Archive",
+    "rows": 961,
+    "columns": [
+      {"name": "PersonID", "type": "int"},
+      {"name": "FullName", "type": "nvarchar(50)"},
+      {"name": "PreferredName", "type": "nvarchar(50)"},
+      {"name": "SearchName", "type": "nvarchar(101)"},
+      {"name": "IsPermittedToLogon", "type": "bit"},
+      {"name": "LogonName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "IsExternalLogonProvider", "type": "bit"},
+      {"name": "HashedPassword", "type": "varbinary(max)", "nullable": true},
+      {"name": "IsSystemUser", "type": "bit"},
+      {"name": "IsEmployee", "type": "bit"},
+      {"name": "IsSalesperson", "type": "bit"},
+      {"name": "UserPreferences", "type": "nvarchar(max)", "nullable": true},
+      {"name": "PhoneNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "FaxNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "EmailAddress", "type": "nvarchar(256)", "nullable": true},
+      {"name": "Photo", "type": "varbinary(max)", "nullable": true},
+      {"name": "CustomFields", "type": "nvarchar(max)", "nullable": true},
+      {"name": "OtherLanguages", "type": "nvarchar(max)", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Application.StateProvinces",
+    "rows": 53,
+    "columns": [
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "StateProvinceCode", "type": "nvarchar(5)"},
+      {"name": "StateProvinceName", "type": "nvarchar(50)"},
+      {"name": "CountryID", "type": "int"},
+      {"name": "SalesTerritory", "type": "nvarchar(50)"},
+      {"name": "Border", "type": "geography", "nullable": true},
+      {"name": "LatestRecordedPopulation", "type": "bigint", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["StateProvinceID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["CountryID"], "table": "Application.Countries", "references": ["CountryID"]}
+    ]
+  },
+  {
+    "name": "Application.StateProvinces_Archive",
+    "rows": 104,
+    "columns": [
+      {"name": "StateProvinceID", "type": "int"},
+      {"name": "StateProvinceCode", "type": "nvarchar(5)"},
+      {"name": "StateProvinceName", "type": "nvarchar(50)"},
+      {"name": "CountryID", "type": "int"},
+      {"name": "SalesTerritory", "type": "nvarchar(50)"},
+      {"name": "Border", "type": "geography", "nullable": true},
+      {"name": "LatestRecordedPopulation", "type": "bigint", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Application.SystemParameters",
+    "rows": 1,
+    "columns": [
+      {"name": "SystemParameterID", "type": "int"},
+      {"name": "DeliveryAddressLine1", "type": "nvarchar(60)"},
+      {"name": "DeliveryAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "DeliveryCityID", "type": "int"},
+      {"name": "DeliveryPostalCode", "type": "nvarchar(10)"},
+      {"name": "DeliveryLocation", "type": "geography"},
+      {"name": "PostalAddressLine1", "type": "nvarchar(60)"},
+      {"name": "PostalAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "PostalCityID", "type": "int"},
+      {"name": "PostalPostalCode", "type": "nvarchar(10)"},
+      {"name": "ApplicationSettings", "type": "nvarchar(max)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["SystemParameterID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["DeliveryCityID"], "table": "Application.Cities", "references": ["CityID"]},
+      {"columns": ["PostalCityID"], "table": "Application.Cities", "references": ["CityID"]}
+    ]
+  },
+  {
+    "name": "Application.TransactionTypes",
+    "rows": 13,
+    "columns": [
+      {"name": "TransactionTypeID", "type": "int"},
+      {"name": "TransactionTypeName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["TransactionTypeID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Application.TransactionTypes_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "TransactionTypeID", "type": "int"},
+      {"name": "TransactionTypeName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Purchasing.PurchaseOrderLines",
+    "rows": 8367,
+    "columns": [
+      {"name": "PurchaseOrderLineID", "type": "int"},
+      {"name": "PurchaseOrderID", "type": "int"},
+      {"name": "StockItemID", "type": "int"},
+      {"name": "OrderedOuters", "type": "int"},
+      {"name": "Description", "type": "nvarchar(100)"},
+      {"name": "ReceivedOuters", "type": "int"},
+      {"name": "PackageTypeID", "type": "int"},
+      {"name": "ExpectedUnitPricePerOuter", "type": "decimal(18,2)", "nullable": true},
+      {"name": "LastReceiptDate", "type": "date", "nullable": true},
+      {"name": "IsOrderLineFinalized", "type": "bit"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["PurchaseOrderLineID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["PackageTypeID"], "table": "Warehouse.PackageTypes", "references": ["PackageTypeID"]},
+      {"columns": ["PurchaseOrderID"], "table": "Purchasing.PurchaseOrders", "references": ["PurchaseOrderID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.PurchaseOrders",
+    "rows": 2074,
+    "columns": [
+      {"name": "PurchaseOrderID", "type": "int"},
+      {"name": "SupplierID", "type": "int"},
+      {"name": "OrderDate", "type": "date"},
+      {"name": "DeliveryMethodID", "type": "int"},
+      {"name": "ContactPersonID", "type": "int"},
+      {"name": "ExpectedDeliveryDate", "type": "date", "nullable": true},
+      {"name": "SupplierReference", "type": "nvarchar(20)", "nullable": true},
+      {"name": "IsOrderFinalized", "type": "bit"},
+      {"name": "Comments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["PurchaseOrderID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["ContactPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["DeliveryMethodID"], "table": "Application.DeliveryMethods", "references": ["DeliveryMethodID"]},
+      {"columns": ["SupplierID"], "table": "Purchasing.Suppliers", "references": ["SupplierID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.SupplierCategories",
+    "rows": 9,
+    "columns": [
+      {"name": "SupplierCategoryID", "type": "int"},
+      {"name": "SupplierCategoryName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["SupplierCategoryID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.SupplierCategories_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "SupplierCategoryID", "type": "int"},
+      {"name": "SupplierCategoryName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Purchasing.Suppliers",
+    "rows": 13,
+    "columns": [
+      {"name": "SupplierID", "type": "int"},
+      {"name": "SupplierName", "type": "nvarchar(100)"},
+      {"name": "SupplierCategoryID", "type": "int"},
+      {"name": "PrimaryContactPersonID", "type": "int"},
+      {"name": "AlternateContactPersonID", "type": "int"},
+      {"name": "DeliveryMethodID", "type": "int", "nullable": true},
+      {"name": "DeliveryCityID", "type": "int"},
+      {"name": "PostalCityID", "type": "int"},
+      {"name": "SupplierReference", "type": "nvarchar(20)", "nullable": true},
+      {"name": "BankAccountName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "BankAccountBranch", "type": "nvarchar(50)", "nullable": true},
+      {"name": "BankAccountCode", "type": "nvarchar(20)", "nullable": true},
+      {"name": "BankAccountNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "BankInternationalCode", "type": "nvarchar(20)", "nullable": true},
+      {"name": "PaymentDays", "type": "int"},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "PhoneNumber", "type": "nvarchar(20)"},
+      {"name": "FaxNumber", "type": "nvarchar(20)"},
+      {"name": "WebsiteURL", "type": "nvarchar(256)"},
+      {"name": "DeliveryAddressLine1", "type": "nvarchar(60)"},
+      {"name": "DeliveryAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "DeliveryPostalCode", "type": "nvarchar(10)"},
+      {"name": "DeliveryLocation", "type": "geography", "nullable": true},
+      {"name": "PostalAddressLine1", "type": "nvarchar(60)"},
+      {"name": "PostalAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "PostalPostalCode", "type": "nvarchar(10)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["SupplierID"],
+    "foreignKeys": [
+      {"columns": ["AlternateContactPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["DeliveryCityID"], "table": "Application.Cities", "references": ["CityID"]},
+      {"columns": ["DeliveryMethodID"], "table": "Application.DeliveryMethods", "references": ["DeliveryMethodID"]},
+      {"columns": ["PostalCityID"], "table": "Application.Cities", "references": ["CityID"]},
+      {"columns": ["PrimaryContactPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["SupplierCategoryID"], "table": "Purchasing.SupplierCategories", "references": ["SupplierCategoryID"]}
+    ]
+  },
+  {
+    "name": "Purchasing.Suppliers_Archive",
+    "rows": 13,
+    "columns": [
+      {"name": "SupplierID", "type": "int"},
+      {"name": "SupplierName", "type": "nvarchar(100)"},
+      {"name": "SupplierCategoryID", "type": "int"},
+      {"name": "PrimaryContactPersonID", "type": "int"},
+      {"name": "AlternateContactPersonID", "type": "int"},
+      {"name": "DeliveryMethodID", "type": "int", "nullable": true},
+      {"name": "DeliveryCityID", "type": "int"},
+      {"name": "PostalCityID", "type": "int"},
+      {"name": "SupplierReference", "type": "nvarchar(20)", "nullable": true},
+      {"name": "BankAccountName", "type": "nvarchar(50)", "nullable": true},
+      {"name": "BankAccountBranch", "type": "nvarchar(50)", "nullable": true},
+      {"name": "BankAccountCode", "type": "nvarchar(20)", "nullable": true},
+      {"name": "BankAccountNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "BankInternationalCode", "type": "nvarchar(20)", "nullable": true},
+      {"name": "PaymentDays", "type": "int"},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "PhoneNumber", "type": "nvarchar(20)"},
+      {"name": "FaxNumber", "type": "nvarchar(20)"},
+      {"name": "WebsiteURL", "type": "nvarchar(256)"},
+      {"name": "DeliveryAddressLine1", "type": "nvarchar(60)"},
+      {"name": "DeliveryAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "DeliveryPostalCode", "type": "nvarchar(10)"},
+      {"name": "DeliveryLocation", "type": "geography", "nullable": true},
+      {"name": "PostalAddressLine1", "type": "nvarchar(60)"},
+      {"name": "PostalAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "PostalPostalCode", "type": "nvarchar(10)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Purchasing.SupplierTransactions",
+    "rows": 2438,
+    "columns": [
+      {"name": "SupplierTransactionID", "type": "int"},
+      {"name": "SupplierID", "type": "int"},
+      {"name": "TransactionTypeID", "type": "int"},
+      {"name": "PurchaseOrderID", "type": "int", "nullable": true},
+      {"name": "PaymentMethodID", "type": "int", "nullable": true},
+      {"name": "SupplierInvoiceNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "TransactionDate", "type": "date"},
+      {"name": "AmountExcludingTax", "type": "decimal(18,2)"},
+      {"name": "TaxAmount", "type": "decimal(18,2)"},
+      {"name": "TransactionAmount", "type": "decimal(18,2)"},
+      {"name": "OutstandingBalance", "type": "decimal(18,2)"},
+      {"name": "FinalizationDate", "type": "date", "nullable": true},
+      {"name": "IsFinalized", "type": "bit", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["SupplierTransactionID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["PaymentMethodID"], "table": "Application.PaymentMethods", "references": ["PaymentMethodID"]},
+      {"columns": ["PurchaseOrderID"], "table": "Purchasing.PurchaseOrders", "references": ["PurchaseOrderID"]},
+      {"columns": ["SupplierID"], "table": "Purchasing.Suppliers", "references": ["SupplierID"]},
+      {"columns": ["TransactionTypeID"], "table": "Application.TransactionTypes", "references": ["TransactionTypeID"]}
+    ]
+  },
+  {
+    "name": "Sales.BuyingGroups",
+    "rows": 2,
+    "columns": [
+      {"name": "BuyingGroupID", "type": "int"},
+      {"name": "BuyingGroupName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["BuyingGroupID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Sales.BuyingGroups_Archive",
+    "rows": 0,
+    "columns": [
+      {"name": "BuyingGroupID", "type": "int"},
+      {"name": "BuyingGroupName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Sales.CustomerCategories",
+    "rows": 8,
+    "columns": [
+      {"name": "CustomerCategoryID", "type": "int"},
+      {"name": "CustomerCategoryName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["CustomerCategoryID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Sales.CustomerCategories_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "CustomerCategoryID", "type": "int"},
+      {"name": "CustomerCategoryName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Sales.Customers",
+    "rows": 663,
+    "columns": [
+      {"name": "CustomerID", "type": "int"},
+      {"name": "CustomerName", "type": "nvarchar(100)"},
+      {"name": "BillToCustomerID", "type": "int"},
+      {"name": "CustomerCategoryID", "type": "int"},
+      {"name": "BuyingGroupID", "type": "int", "nullable": true},
+      {"name": "PrimaryContactPersonID", "type": "int"},
+      {"name": "AlternateContactPersonID", "type": "int", "nullable": true},
+      {"name": "DeliveryMethodID", "type": "int"},
+      {"name": "DeliveryCityID", "type": "int"},
+      {"name": "PostalCityID", "type": "int"},
+      {"name": "CreditLimit", "type": "decimal(18,2)", "nullable": true},
+      {"name": "AccountOpenedDate", "type": "date"},
+      {"name": "StandardDiscountPercentage", "type": "decimal(18,3)"},
+      {"name": "IsStatementSent", "type": "bit"},
+      {"name": "IsOnCreditHold", "type": "bit"},
+      {"name": "PaymentDays", "type": "int"},
+      {"name": "PhoneNumber", "type": "nvarchar(20)"},
+      {"name": "FaxNumber", "type": "nvarchar(20)"},
+      {"name": "DeliveryRun", "type": "nvarchar(5)", "nullable": true},
+      {"name": "RunPosition", "type": "nvarchar(5)", "nullable": true},
+      {"name": "WebsiteURL", "type": "nvarchar(256)"},
+      {"name": "DeliveryAddressLine1", "type": "nvarchar(60)"},
+      {"name": "DeliveryAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "DeliveryPostalCode", "type": "nvarchar(10)"},
+      {"name": "DeliveryLocation", "type": "geography", "nullable": true},
+      {"name": "PostalAddressLine1", "type": "nvarchar(60)"},
+      {"name": "PostalAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "PostalPostalCode", "type": "nvarchar(10)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["CustomerID"],
+    "foreignKeys": [
+      {"columns": ["AlternateContactPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["BillToCustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["BuyingGroupID"], "table": "Sales.BuyingGroups", "references": ["BuyingGroupID"]},
+      {"columns": ["CustomerCategoryID"], "table": "Sales.CustomerCategories", "references": ["CustomerCategoryID"]},
+      {"columns": ["DeliveryCityID"], "table": "Application.Cities", "references": ["CityID"]},
+      {"columns": ["DeliveryMethodID"], "table": "Application.DeliveryMethods", "references": ["DeliveryMethodID"]},
+      {"columns": ["PostalCityID"], "table": "Application.Cities", "references": ["CityID"]},
+      {"columns": ["PrimaryContactPersonID"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Sales.Customers_Archive",
+    "rows": 51,
+    "columns": [
+      {"name": "CustomerID", "type": "int"},
+      {"name": "CustomerName", "type": "nvarchar(100)"},
+      {"name": "BillToCustomerID", "type": "int"},
+      {"name": "CustomerCategoryID", "type": "int"},
+      {"name": "BuyingGroupID", "type": "int", "nullable": true},
+      {"name": "PrimaryContactPersonID", "type": "int"},
+      {"name": "AlternateContactPersonID", "type": "int", "nullable": true},
+      {"name": "DeliveryMethodID", "type": "int"},
+      {"name": "DeliveryCityID", "type": "int"},
+      {"name": "PostalCityID", "type": "int"},
+      {"name": "CreditLimit", "type": "decimal(18,2)", "nullable": true},
+      {"name": "AccountOpenedDate", "type": "date"},
+      {"name": "StandardDiscountPercentage", "type": "decimal(18,3)"},
+      {"name": "IsStatementSent", "type": "bit"},
+      {"name": "IsOnCreditHold", "type": "bit"},
+      {"name": "PaymentDays", "type": "int"},
+      {"name": "PhoneNumber", "type": "nvarchar(20)"},
+      {"name": "FaxNumber", "type": "nvarchar(20)"},
+      {"name": "DeliveryRun", "type": "nvarchar(5)", "nullable": true},
+      {"name": "RunPosition", "type": "nvarchar(5)", "nullable": true},
+      {"name": "WebsiteURL", "type": "nvarchar(256)"},
+      {"name": "DeliveryAddressLine1", "type": "nvarchar(60)"},
+      {"name": "DeliveryAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "DeliveryPostalCode", "type": "nvarchar(10)"},
+      {"name": "DeliveryLocation", "type": "geography", "nullable": true},
+      {"name": "PostalAddressLine1", "type": "nvarchar(60)"},
+      {"name": "PostalAddressLine2", "type": "nvarchar(60)", "nullable": true},
+      {"name": "PostalPostalCode", "type": "nvarchar(10)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Sales.CustomerTransactions",
+    "rows": 97147,
+    "columns": [
+      {"name": "CustomerTransactionID", "type": "int"},
+      {"name": "CustomerID", "type": "int"},
+      {"name": "TransactionTypeID", "type": "int"},
+      {"name": "InvoiceID", "type": "int", "nullable": true},
+      {"name": "PaymentMethodID", "type": "int", "nullable": true},
+      {"name": "TransactionDate", "type": "date"},
+      {"name": "AmountExcludingTax", "type": "decimal(18,2)"},
+      {"name": "TaxAmount", "type": "decimal(18,2)"},
+      {"name": "TransactionAmount", "type": "decimal(18,2)"},
+      {"name": "OutstandingBalance", "type": "decimal(18,2)"},
+      {"name": "FinalizationDate", "type": "date", "nullable": true},
+      {"name": "IsFinalized", "type": "bit", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["CustomerTransactionID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["CustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["InvoiceID"], "table": "Sales.Invoices", "references": ["InvoiceID"]},
+      {"columns": ["PaymentMethodID"], "table": "Application.PaymentMethods", "references": ["PaymentMethodID"]},
+      {"columns": ["TransactionTypeID"], "table": "Application.TransactionTypes", "references": ["TransactionTypeID"]}
+    ]
+  },
+  {
+    "name": "Sales.InvoiceLines",
+    "rows": 228265,
+    "columns": [
+      {"name": "InvoiceLineID", "type": "int"},
+      {"name": "InvoiceID", "type": "int"},
+      {"name": "StockItemID", "type": "int"},
+      {"name": "Description", "type": "nvarchar(100)"},
+      {"name": "PackageTypeID", "type": "int"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "UnitPrice", "type": "decimal(18,2)", "nullable": true},
+      {"name": "TaxRate", "type": "decimal(18,3)"},
+      {"name": "TaxAmount", "type": "decimal(18,2)"},
+      {"name": "LineProfit", "type": "decimal(18,2)"},
+      {"name": "ExtendedPrice", "type": "decimal(18,2)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["InvoiceLineID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["InvoiceID"], "table": "Sales.Invoices", "references": ["InvoiceID"]},
+      {"columns": ["PackageTypeID"], "table": "Warehouse.PackageTypes", "references": ["PackageTypeID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]}
+    ]
+  },
+  {
+    "name": "Sales.Invoices",
+    "rows": 70510,
+    "columns": [
+      {"name": "InvoiceID", "type": "int"},
+      {"name": "CustomerID", "type": "int"},
+      {"name": "BillToCustomerID", "type": "int"},
+      {"name": "OrderID", "type": "int", "nullable": true},
+      {"name": "DeliveryMethodID", "type": "int"},
+      {"name": "ContactPersonID", "type": "int"},
+      {"name": "AccountsPersonID", "type": "int"},
+      {"name": "SalespersonPersonID", "type": "int"},
+      {"name": "PackedByPersonID", "type": "int"},
+      {"name": "InvoiceDate", "type": "date"},
+      {"name": "CustomerPurchaseOrderNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "IsCreditNote", "type": "bit"},
+      {"name": "CreditNoteReason", "type": "nvarchar(max)", "nullable": true},
+      {"name": "Comments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "DeliveryInstructions", "type": "nvarchar(max)", "nullable": true},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "TotalDryItems", "type": "int"},
+      {"name": "TotalChillerItems", "type": "int"},
+      {"name": "DeliveryRun", "type": "nvarchar(5)", "nullable": true},
+      {"name": "RunPosition", "type": "nvarchar(5)", "nullable": true},
+      {"name": "ReturnedDeliveryData", "type": "nvarchar(max)", "nullable": true},
+      {"name": "ConfirmedDeliveryTime", "type": "datetime2", "nullable": true},
+      {"name": "ConfirmedReceivedBy", "type": "nvarchar(4000)", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["InvoiceID"],
+    "foreignKeys": [
+      {"columns": ["AccountsPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["BillToCustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["ContactPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["CustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["DeliveryMethodID"], "table": "Application.DeliveryMethods", "references": ["DeliveryMethodID"]},
+      {"columns": ["OrderID"], "table": "Sales.Orders", "references": ["OrderID"]},
+      {"columns": ["PackedByPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["SalespersonPersonID"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Sales.OrderLines",
+    "rows": 231412,
+    "columns": [
+      {"name": "OrderLineID", "type": "int"},
+      {"name": "OrderID", "type": "int"},
+      {"name": "StockItemID", "type": "int"},
+      {"name": "Description", "type": "nvarchar(100)"},
+      {"name": "PackageTypeID", "type": "int"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "UnitPrice", "type": "decimal(18,2)", "nullable": true},
+      {"name": "TaxRate", "type": "decimal(18,3)"},
+      {"name": "PickedQuantity", "type": "int"},
+      {"name": "PickingCompletedWhen", "type": "datetime2", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["OrderLineID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["OrderID"], "table": "Sales.Orders", "references": ["OrderID"]},
+      {"columns": ["PackageTypeID"], "table": "Warehouse.PackageTypes", "references": ["PackageTypeID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]}
+    ]
+  },
+  {
+    "name": "Sales.Orders",
+    "rows": 73595,
+    "columns": [
+      {"name": "OrderID", "type": "int"},
+      {"name": "CustomerID", "type": "int"},
+      {"name": "SalespersonPersonID", "type": "int"},
+      {"name": "PickedByPersonID", "type": "int", "nullable": true},
+      {"name": "ContactPersonID", "type": "int"},
+      {"name": "BackorderOrderID", "type": "int", "nullable": true},
+      {"name": "OrderDate", "type": "date"},
+      {"name": "ExpectedDeliveryDate", "type": "date"},
+      {"name": "CustomerPurchaseOrderNumber", "type": "nvarchar(20)", "nullable": true},
+      {"name": "IsUndersupplyBackordered", "type": "bit"},
+      {"name": "Comments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "DeliveryInstructions", "type": "nvarchar(max)", "nullable": true},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "PickingCompletedWhen", "type": "datetime2", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["OrderID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["BackorderOrderID"], "table": "Sales.Orders", "references": ["OrderID"]},
+      {"columns": ["ContactPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["CustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["PickedByPersonID"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["SalespersonPersonID"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Sales.SpecialDeals",
+    "rows": 2,
+    "columns": [
+      {"name": "SpecialDealID", "type": "int"},
+      {"name": "StockItemID", "type": "int", "nullable": true},
+      {"name": "CustomerID", "type": "int", "nullable": true},
+      {"name": "BuyingGroupID", "type": "int", "nullable": true},
+      {"name": "CustomerCategoryID", "type": "int", "nullable": true},
+      {"name": "StockGroupID", "type": "int", "nullable": true},
+      {"name": "DealDescription", "type": "nvarchar(30)"},
+      {"name": "StartDate", "type": "date"},
+      {"name": "EndDate", "type": "date"},
+      {"name": "DiscountAmount", "type": "decimal(18,2)", "nullable": true},
+      {"name": "DiscountPercentage", "type": "decimal(18,3)", "nullable": true},
+      {"name": "UnitPrice", "type": "decimal(18,2)", "nullable": true},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["SpecialDealID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["BuyingGroupID"], "table": "Sales.BuyingGroups", "references": ["BuyingGroupID"]},
+      {"columns": ["CustomerCategoryID"], "table": "Sales.CustomerCategories", "references": ["CustomerCategoryID"]},
+      {"columns": ["CustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["StockGroupID"], "table": "Warehouse.StockGroups", "references": ["StockGroupID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.ColdRoomTemperatures",
+    "rows": 4,
+    "columns": [
+      {"name": "ColdRoomTemperatureID", "type": "bigint"},
+      {"name": "ColdRoomSensorNumber", "type": "int"},
+      {"name": "RecordedWhen", "type": "datetime2"},
+      {"name": "Temperature", "type": "decimal(10,2)"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["ColdRoomTemperatureID"]
+  },
+  {
+    "name": "Warehouse.ColdRoomTemperatures_Archive",
+    "rows": 3654736,
+    "columns": [
+      {"name": "ColdRoomTemperatureID", "type": "bigint"},
+      {"name": "ColdRoomSensorNumber", "type": "int"},
+      {"name": "RecordedWhen", "type": "datetime2"},
+      {"name": "Temperature", "type": "decimal(10,2)"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Warehouse.Colors",
+    "rows": 36,
+    "columns": [
+      {"name": "ColorID", "type": "int"},
+      {"name": "ColorName", "type": "nvarchar(20)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["ColorID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.Colors_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "ColorID", "type": "int"},
+      {"name": "ColorName", "type": "nvarchar(20)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Warehouse.PackageTypes",
+    "rows": 14,
+    "columns": [
+      {"name": "PackageTypeID", "type": "int"},
+      {"name": "PackageTypeName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["PackageTypeID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.PackageTypes_Archive",
+    "rows": 0,
+    "columns": [
+      {"name": "PackageTypeID", "type": "int"},
+      {"name": "PackageTypeName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Warehouse.StockGroups",
+    "rows": 10,
+    "columns": [
+      {"name": "StockGroupID", "type": "int"},
+      {"name": "StockGroupName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["StockGroupID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.StockGroups_Archive",
+    "rows": 1,
+    "columns": [
+      {"name": "StockGroupID", "type": "int"},
+      {"name": "StockGroupName", "type": "nvarchar(50)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Warehouse.StockItemHoldings",
+    "rows": 227,
+    "columns": [
+      {"name": "StockItemID", "type": "int"},
+      {"name": "QuantityOnHand", "type": "int"},
+      {"name": "BinLocation", "type": "nvarchar(20)"},
+      {"name": "LastStocktakeQuantity", "type": "int"},
+      {"name": "LastCostPrice", "type": "decimal(18,2)"},
+      {"name": "ReorderLevel", "type": "int"},
+      {"name": "TargetStockLevel", "type": "int"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["StockItemID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.StockItems",
+    "rows": 227,
+    "columns": [
+      {"name": "StockItemID", "type": "int"},
+      {"name": "StockItemName", "type": "nvarchar(100)"},
+      {"name": "SupplierID", "type": "int"},
+      {"name": "ColorID", "type": "int", "nullable": true},
+      {"name": "UnitPackageID", "type": "int"},
+      {"name": "OuterPackageID", "type": "int"},
+      {"name": "Brand", "type": "nvarchar(50)", "nullable": true},
+      {"name": "Size", "type": "nvarchar(20)", "nullable": true},
+      {"name": "LeadTimeDays", "type": "int"},
+      {"name": "QuantityPerOuter", "type": "int"},
+      {"name": "IsChillerStock", "type": "bit"},
+      {"name": "Barcode", "type": "nvarchar(50)", "nullable": true},
+      {"name": "TaxRate", "type": "decimal(18,3)"},
+      {"name": "UnitPrice", "type": "decimal(18,2)"},
+      {"name": "RecommendedRetailPrice", "type": "decimal(18,2)", "nullable": true},
+      {"name": "TypicalWeightPerUnit", "type": "decimal(18,3)"},
+      {"name": "MarketingComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "Photo", "type": "varbinary(max)", "nullable": true},
+      {"name": "CustomFields", "type": "nvarchar(max)", "nullable": true},
+      {"name": "Tags", "type": "nvarchar(max)", "nullable": true},
+      {"name": "SearchDetails", "type": "nvarchar(max)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": ["StockItemID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["ColorID"], "table": "Warehouse.Colors", "references": ["ColorID"]},
+      {"columns": ["OuterPackageID"], "table": "Warehouse.PackageTypes", "references": ["PackageTypeID"]},
+      {"columns": ["SupplierID"], "table": "Purchasing.Suppliers", "references": ["SupplierID"]},
+      {"columns": ["UnitPackageID"], "table": "Warehouse.PackageTypes", "references": ["PackageTypeID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.StockItems_Archive",
+    "rows": 444,
+    "columns": [
+      {"name": "StockItemID", "type": "int"},
+      {"name": "StockItemName", "type": "nvarchar(100)"},
+      {"name": "SupplierID", "type": "int"},
+      {"name": "ColorID", "type": "int", "nullable": true},
+      {"name": "UnitPackageID", "type": "int"},
+      {"name": "OuterPackageID", "type": "int"},
+      {"name": "Brand", "type": "nvarchar(50)", "nullable": true},
+      {"name": "Size", "type": "nvarchar(20)", "nullable": true},
+      {"name": "LeadTimeDays", "type": "int"},
+      {"name": "QuantityPerOuter", "type": "int"},
+      {"name": "IsChillerStock", "type": "bit"},
+      {"name": "Barcode", "type": "nvarchar(50)", "nullable": true},
+      {"name": "TaxRate", "type": "decimal(18,3)"},
+      {"name": "UnitPrice", "type": "decimal(18,2)"},
+      {"name": "RecommendedRetailPrice", "type": "decimal(18,2)", "nullable": true},
+      {"name": "TypicalWeightPerUnit", "type": "decimal(18,3)"},
+      {"name": "MarketingComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "InternalComments", "type": "nvarchar(max)", "nullable": true},
+      {"name": "Photo", "type": "varbinary(max)", "nullable": true},
+      {"name": "CustomFields", "type": "nvarchar(max)", "nullable": true},
+      {"name": "Tags", "type": "nvarchar(max)", "nullable": true},
+      {"name": "SearchDetails", "type": "nvarchar(max)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "ValidFrom", "type": "datetime2"},
+      {"name": "ValidTo", "type": "datetime2"}
+    ],
+    "primaryKey": []
+  },
+  {
+    "name": "Warehouse.StockItemStockGroups",
+    "rows": 442,
+    "columns": [
+      {"name": "StockItemStockGroupID", "type": "int"},
+      {"name": "StockItemID", "type": "int"},
+      {"name": "StockGroupID", "type": "int"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["StockItemStockGroupID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["StockGroupID"], "table": "Warehouse.StockGroups", "references": ["StockGroupID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.StockItemTransactions",
+    "rows": 236667,
+    "columns": [
+      {"name": "StockItemTransactionID", "type": "int"},
+      {"name": "StockItemID", "type": "int"},
+      {"name": "TransactionTypeID", "type": "int"},
+      {"name": "CustomerID", "type": "int", "nullable": true},
+      {"name": "InvoiceID", "type": "int", "nullable": true},
+      {"name": "SupplierID", "type": "int", "nullable": true},
+      {"name": "PurchaseOrderID", "type": "int", "nullable": true},
+      {"name": "TransactionOccurredWhen", "type": "datetime2"},
+      {"name": "Quantity", "type": "decimal(18,3)"},
+      {"name": "LastEditedBy", "type": "int"},
+      {"name": "LastEditedWhen", "type": "datetime2"}
+    ],
+    "primaryKey": ["StockItemTransactionID"],
+    "foreignKeys": [
+      {"columns": ["LastEditedBy"], "table": "Application.People", "references": ["PersonID"]},
+      {"columns": ["CustomerID"], "table": "Sales.Customers", "references": ["CustomerID"]},
+      {"columns": ["InvoiceID"], "table": "Sales.Invoices", "references": ["InvoiceID"]},
+      {"columns": ["PurchaseOrderID"], "table": "Purchasing.PurchaseOrders", "references": ["PurchaseOrderID"]},
+      {"columns": ["StockItemID"], "table": "Warehouse.StockItems", "references": ["StockItemID"]},
+      {"columns": ["SupplierID"], "table": "Purchasing.Suppliers", "references": ["SupplierID"]},
+      {"columns": ["TransactionTypeID"], "table": "Application.TransactionTypes", "references": ["TransactionTypeID"]}
+    ]
+  },
+  {
+    "name": "Warehouse.VehicleTemperatures",
+    "rows": 65998,
+    "columns": [
+      {"name": "VehicleTemperatureID", "type": "bigint"},
+      {"name": "VehicleRegistration", "type": "nvarchar(20)"},
+      {"name": "ChillerSensorNumber", "type": "int"},
+      {"name": "RecordedWhen", "type": "datetime2"},
+      {"name": "Temperature", "type": "decimal(10,2)"},
+      {"name": "IsCompressed", "type": "bit"},
+      {"name": "FullSensorData", "type": "nvarchar(1000)", "nullable": true},
+      {"name": "CompressedSensorData", "type": "varbinary(max)", "nullable": true}
+    ],
+    "primaryKey": ["VehicleTemperatureID"]
+  }
+]

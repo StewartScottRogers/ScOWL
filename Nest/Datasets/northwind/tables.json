@@ -1,0 +1,206 @@
+[
+  {
+    "name": "Categories",
+    "rows": 8,
+    "columns": [
+      {"name": "CategoryID", "type": "int"},
+      {"name": "CategoryName", "type": "text(15)"},
+      {"name": "Description", "type": "text(1000)", "nullable": true}
+    ],
+    "primaryKey": ["CategoryID"]
+  },
+  {
+    "name": "Customers",
+    "rows": 91,
+    "columns": [
+      {"name": "CustomerID", "type": "text(5)"},
+      {"name": "CompanyName", "type": "text(40)"},
+      {"name": "ContactName", "type": "text(30)", "nullable": true},
+      {"name": "ContactTitle", "type": "text(30)", "nullable": true},
+      {"name": "Address", "type": "text(60)", "nullable": true},
+      {"name": "City", "type": "text(15)", "nullable": true},
+      {"name": "Region", "type": "text(15)", "nullable": true},
+      {"name": "PostalCode", "type": "text(10)", "nullable": true},
+      {"name": "Country", "type": "text(15)", "nullable": true},
+      {"name": "Phone", "type": "text(24)", "nullable": true},
+      {"name": "Fax", "type": "text(24)", "nullable": true}
+    ],
+    "primaryKey": ["CustomerID"]
+  },
+  {
+    "name": "Employees",
+    "rows": 9,
+    "columns": [
+      {"name": "EmployeeID", "type": "int"},
+      {"name": "LastName", "type": "text(20)"},
+      {"name": "FirstName", "type": "text(10)"},
+      {"name": "Title", "type": "text(30)", "nullable": true},
+      {"name": "TitleOfCourtesy", "type": "text(25)", "nullable": true},
+      {"name": "BirthDate", "type": "datetime", "nullable": true},
+      {"name": "HireDate", "type": "datetime", "nullable": true},
+      {"name": "Address", "type": "text(60)", "nullable": true},
+      {"name": "City", "type": "text(15)", "nullable": true},
+      {"name": "Region", "type": "text(15)", "nullable": true},
+      {"name": "PostalCode", "type": "text(10)", "nullable": true},
+      {"name": "Country", "type": "text(15)", "nullable": true},
+      {"name": "HomePhone", "type": "text(24)", "nullable": true},
+      {"name": "Extension", "type": "text(4)", "nullable": true},
+      {"name": "Notes", "type": "text(2000)", "nullable": true},
+      {"name": "ReportsTo", "type": "int", "nullable": true},
+      {"name": "PhotoPath", "type": "text(255)", "nullable": true}
+    ],
+    "primaryKey": ["EmployeeID"],
+    "foreignKeys": [
+      {"columns": ["ReportsTo"], "table": "Employees", "references": ["EmployeeID"]}
+    ]
+  },
+  {
+    "name": "Shippers",
+    "rows": 3,
+    "columns": [
+      {"name": "ShipperID", "type": "int"},
+      {"name": "CompanyName", "type": "text(40)"},
+      {"name": "Phone", "type": "text(24)", "nullable": true}
+    ],
+    "primaryKey": ["ShipperID"]
+  },
+  {
+    "name": "Suppliers",
+    "rows": 29,
+    "columns": [
+      {"name": "SupplierID", "type": "int"},
+      {"name": "CompanyName", "type": "text(40)"},
+      {"name": "ContactName", "type": "text(30)", "nullable": true},
+      {"name": "ContactTitle", "type": "text(30)", "nullable": true},
+      {"name": "Address", "type": "text(60)", "nullable": true},
+      {"name": "City", "type": "text(15)", "nullable": true},
+      {"name": "Region", "type": "text(15)", "nullable": true},
+      {"name": "PostalCode", "type": "text(10)", "nullable": true},
+      {"name": "Country", "type": "text(15)", "nullable": true},
+      {"name": "Phone", "type": "text(24)", "nullable": true},
+      {"name": "Fax", "type": "text(24)", "nullable": true},
+      {"name": "HomePage", "type": "text(500)", "nullable": true}
+    ],
+    "primaryKey": ["SupplierID"]
+  },
+  {
+    "name": "Products",
+    "rows": 77,
+    "columns": [
+      {"name": "ProductID", "type": "int"},
+      {"name": "ProductName", "type": "text(40)"},
+      {"name": "SupplierID", "type": "int", "nullable": true},
+      {"name": "CategoryID", "type": "int", "nullable": true},
+      {"name": "QuantityPerUnit", "type": "text(20)", "nullable": true},
+      {"name": "UnitPrice", "type": "decimal(10,4)", "nullable": true},
+      {"name": "UnitsInStock", "type": "int", "nullable": true},
+      {"name": "UnitsOnOrder", "type": "int", "nullable": true},
+      {"name": "ReorderLevel", "type": "int", "nullable": true},
+      {"name": "Discontinued", "type": "bool"}
+    ],
+    "primaryKey": ["ProductID"],
+    "foreignKeys": [
+      {"columns": ["CategoryID"], "table": "Categories", "references": ["CategoryID"]},
+      {"columns": ["SupplierID"], "table": "Suppliers", "references": ["SupplierID"]}
+    ]
+  },
+  {
+    "name": "Orders",
+    "rows": 830,
+    "columns": [
+      {"name": "OrderID", "type": "int"},
+      {"name": "CustomerID", "type": "text(5)", "nullable": true},
+      {"name": "EmployeeID", "type": "int", "nullable": true},
+      {"name": "OrderDate", "type": "datetime", "nullable": true},
+      {"name": "RequiredDate", "type": "datetime", "nullable": true},
+      {"name": "ShippedDate", "type": "datetime", "nullable": true},
+      {"name": "ShipVia", "type": "int", "nullable": true},
+      {"name": "Freight", "type": "decimal(10,4)", "nullable": true},
+      {"name": "ShipName", "type": "text(40)", "nullable": true},
+      {"name": "ShipAddress", "type": "text(60)", "nullable": true},
+      {"name": "ShipCity", "type": "text(15)", "nullable": true},
+      {"name": "ShipRegion", "type": "text(15)", "nullable": true},
+      {"name": "ShipPostalCode", "type": "text(10)", "nullable": true},
+      {"name": "ShipCountry", "type": "text(15)", "nullable": true}
+    ],
+    "primaryKey": ["OrderID"],
+    "foreignKeys": [
+      {"columns": ["CustomerID"], "table": "Customers", "references": ["CustomerID"]},
+      {"columns": ["EmployeeID"], "table": "Employees", "references": ["EmployeeID"]},
+      {"columns": ["ShipVia"], "table": "Shippers", "references": ["ShipperID"]}
+    ]
+  },
+  {
+    "name": "Order Details",
+    "rows": 2155,
+    "columns": [
+      {"name": "OrderID", "type": "int"},
+      {"name": "ProductID", "type": "int"},
+      {"name": "UnitPrice", "type": "decimal(10,4)"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "Discount", "type": "decimal(4,2)"}
+    ],
+    "primaryKey": ["OrderID", "ProductID"],
+    "foreignKeys": [
+      {"columns": ["OrderID"], "table": "Orders", "references": ["OrderID"]},
+      {"columns": ["ProductID"], "table": "Products", "references": ["ProductID"]}
+    ]
+  },
+  {
+    "name": "Region",
+    "rows": 4,
+    "columns": [
+      {"name": "RegionID", "type": "int"},
+      {"name": "RegionDescription", "type": "text(50)"}
+    ],
+    "primaryKey": ["RegionID"]
+  },
+  {
+    "name": "Territories",
+    "rows": 53,
+    "columns": [
+      {"name": "TerritoryID", "type": "text(20)"},
+      {"name": "TerritoryDescription", "type": "text(50)"},
+      {"name": "RegionID", "type": "int"}
+    ],
+    "primaryKey": ["TerritoryID"],
+    "foreignKeys": [
+      {"columns": ["RegionID"], "table": "Region", "references": ["RegionID"]}
+    ]
+  },
+  {
+    "name": "EmployeeTerritories",
+    "rows": 49,
+    "columns": [
+      {"name": "EmployeeID", "type": "int"},
+      {"name": "TerritoryID", "type": "text(20)"}
+    ],
+    "primaryKey": ["EmployeeID", "TerritoryID"],
+    "foreignKeys": [
+      {"columns": ["EmployeeID"], "table": "Employees", "references": ["EmployeeID"]},
+      {"columns": ["TerritoryID"], "table": "Territories", "references": ["TerritoryID"]}
+    ]
+  },
+  {
+    "name": "CustomerDemographics",
+    "rows": 0,
+    "columns": [
+      {"name": "CustomerTypeID", "type": "text(10)"},
+      {"name": "CustomerDesc", "type": "text(1000)", "nullable": true}
+    ],
+    "primaryKey": ["CustomerTypeID"]
+  },
+  {
+    "name": "CustomerCustomerDemo",
+    "rows": 0,
+    "columns": [
+      {"name": "CustomerID", "type": "text(5)"},
+      {"name": "CustomerTypeID", "type": "text(10)"}
+    ],
+    "primaryKey": ["CustomerID", "CustomerTypeID"],
+    "foreignKeys": [
+      {"columns": ["CustomerID"], "table": "Customers", "references": ["CustomerID"]},
+      {"columns": ["CustomerTypeID"], "table": "CustomerDemographics", "references": ["CustomerTypeID"]}
+    ]
+  }
+]

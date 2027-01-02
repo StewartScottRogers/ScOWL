@@ -10,7 +10,7 @@
   The lanes above the columns come from status.json on the branch `board`, which
   .claude/skills/task-board/publish-status.ps1 writes while somebody works on a task.
 
-  The two charts come from completed.json and packages.json beside this page, which
+  The three charts come from completed.json, packages.json and images.json beside this page, which
   .github/workflows/gource.yml writes. They come from Curl's page.
 
   The tabs: #tasks (also without a hash) shows the tasks, #audit the findings in Audit/Findings
@@ -23,7 +23,7 @@
     ?branch=name       the branch to read (default master)
     ?refresh=seconds   the time between refreshes, at least 60 s for each API call
     ?tree=url&pulls=url&status=url  read these files instead, for trying the page without GitHub
-    ?completed=url&packages=url     the same for the two charts
+    ?completed=url&packages=url&images=url  the same for the three charts
     ?raw=url           read the README and the findings from this folder instead
 
   Local preview: open this file in a browser. It reads GitHub from there too. The charts need a
@@ -109,6 +109,8 @@
   #parts { border-collapse: collapse; margin-top: 12px; }
   #parts th, #parts td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
   @media (max-width: 700px) { .findings { grid-template-columns: minmax(0, 1fr); } }
+  .chart .crate.private { background-color: var(--numbered); }
+  .chart .key i.private { background: var(--numbered); }
 </style>
 </head>
 <body>
@@ -127,6 +129,7 @@
 <section id="lanes" aria-label="Lanes"></section>
 <section id="completed" class="chart" aria-label="Tasks completed per day" hidden></section>
 <section id="shipped" class="chart" aria-label="NuGet packages shipped per day" hidden></section>
+<section id="images" class="chart" aria-label="Docker images released per day" hidden></section>
 <main id="board"></main>
 </div>
 <div id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
@@ -218,13 +221,103 @@ let shippedDays = null;
 let completedDays = [];
 let completedCounts = null;
 
-// Each chart covers the days of both, so the two can be compared day for day.
+// Each chart covers the days of all three, so they can be compared day for day.
+const chartDays = () => [...completedDays, ...Object.keys(shippedDays || {}), ...Object.values(images || {}).map(image => image.day)];
+
 function renderCharts() {
   if (completedCounts) {
-    const shipped = Object.keys(shippedDays || {}).map(date => [date, 0]);
-    renderCompleted({ ...Object.fromEntries(shipped), ...completedCounts });
+    const others = chartDays().map(date => [date, 0]);
+    renderCompleted({ ...Object.fromEntries(others), ...completedCounts });
   }
   renderShipped();
+  renderImages();
+}
+
+// Docker images released per day, from images.json beside the page, which the Gource workflow writes with
+// .github/board/Export-DockerReleases.ps1. One image is one database with its data and build; the private ones
+// have their own colour. A day holds too many images for a crate each, so each colour is one crate.
+const imagesUrl = resolveOverride('images', 'images.json');
+let imagesText = null;
+let images = null;
+
+function renderImages() {
+  const section = document.getElementById('images');
+  const entries = Object.entries(images || {});
+  if (!entries.length) return;
+  const series = completedSeries(Object.fromEntries(chartDays().map(date => [date, 1]))).map(day => {
+    const released = entries.filter(([, image]) => image.day === day.date);
+    const secret = released.filter(([, image]) => image.private).length;
+    return { date: day.date, released, open: released.length - secret, secret, count: released.length };
+  });
+  section.hidden = false;
+  const peak = Math.max(...series.map(day => day.count));
+  const label = day => `${day.date}: ${day.count} ${day.count === 1 ? 'image' : 'images'}` +
+    (day.count ? ` (public: ${day.open}, private: ${day.secret})` : '');
+
+  const heading = element('h2', null, 'Docker images released per day');
+  heading.append(element('span', 'muted', `${entries.length} images, most in one day ${peak}`));
+  const plot = element('div', 'plot');
+  const tip = element('div', 'tip');
+  const ticks = countTicks(peak);
+  const top = ticks[ticks.length - 1] || 1;
+  plot.append(element('span', 'unit muted', 'images'));
+  for (const tick of ticks) {
+    const gridline = element('div', 'gridline');
+    gridline.style.bottom = `${100 * tick / top}%`;
+    gridline.append(element('span', 'muted', String(tick)));
+    plot.append(gridline);
+  }
+  for (const day of series) {
+    const column = element('div', 'day stack');
+    for (const [kind, count] of [['crate', day.open], ['crate private', day.secret]]) {
+      if (!count) continue;
+      const crate = element('i', kind);
+      crate.style.height = `${100 * count / top}%`;
+      column.append(crate);
+    }
+    column.addEventListener('pointerenter', () => {
+      tip.textContent = label(day);
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2;
+      const middle = column.offsetLeft + column.offsetWidth / 2;
+      tip.style.left = `${Math.min(Math.max(middle, half), plot.clientWidth - half)}px`;
+    });
+    plot.append(column);
+  }
+  tip.hidden = true;
+  plot.append(tip);
+  plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+  const key = element('div', 'key muted');
+  key.append(element('i'), 'public image', element('i', 'private'), 'private image');
+  const details = element('details');
+  details.open = section.querySelector('details')?.open || false;
+  const table = element('table');
+  for (const day of [...series].reverse()) {
+    for (const [name, image] of day.released) {
+      const row = element('tr');
+      row.append(element('td', null, day.date), element('td', null, name), element('td', null, image.private ? 'private' : 'public'));
+      table.append(row);
+    }
+  }
+  details.append(element('summary', null, 'Table'), table);
+  section.replaceChildren(heading, plot, dateAxis(series), key, details);
+}
+
+async function refreshImages() {
+  try {
+    const response = await fetch(imagesUrl, { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    if (text === imagesText) return;
+    const data = JSON.parse(text);
+    if (data.schema !== 1) return;
+    images = data.images;
+    renderCharts();
+    imagesText = text;
+  } catch {
+    // The next refresh tries again.
+  }
 }
 
 function renderShipped() {
@@ -232,8 +325,7 @@ function renderShipped() {
   if (!shippedDays) return;
   const dates = Object.keys(shippedDays).sort();
   if (!dates.length) return;
-  const counted = Object.fromEntries(dates.map(date => [date, 1]));
-  for (const date of completedDays) counted[date] = 1;
+  const counted = Object.fromEntries(chartDays().map(date => [date, 1]));
   const series = completedSeries(counted).map(day => {
     const versions = Object.entries(shippedDays[day.date] || {});
     return { date: day.date, versions, count: versions.reduce((sum, [, count]) => sum + count, 0) };
@@ -760,6 +852,7 @@ async function refresh() {
   await refreshParts();
   await refreshCompleted();
   await refreshShipped();
+  await refreshImages();
   let delayMs = refreshSeconds * 1000;
   const limitReached = rateLimit.exhausted || (rateLimit.remaining !== null && rateLimit.remaining < apiCalls);
   if (limitReached) {

@@ -1,0 +1,234 @@
+{
+  "about": "Microsoft's sample wholesaler, Wide World Importers: customers, suppliers, stock, orders and invoices. Its row security is off and its masked columns are readable.",
+  "tests": "A second real-sized schema, newer than AdventureWorks: history tables, computed columns and geography.",
+  "licence": "MIT, Microsoft (github.com/microsoft/sql-server-samples)",
+  "backup": {
+    "engine": "sqlserver",
+    "database": "WideWorldImporters",
+    "url": "https://github.com/microsoft/sql-server-samples/releases/download/wide-world-importers-v1.0/WideWorldImporters-Standard.bak",
+    "sha256": "066279a8cd28c8d85cbd8215ea71a5d672b420cfbc19756b635c27bd8027dada",
+    "files": {
+      "WWI_Primary": "wwi.mdf",
+      "WWI_UserData": "wwi_userdata.ndf",
+      "WWI_Log": "wwi_log.ldf"
+    }
+  },
+  "export": {
+    "url": "https://github.com/StewartScottRogers/ScOWL-Nest/releases/download/data-1/wideworldimporters.zip",
+    "sha256": "8cdd1ed4b597f6bce58bd4058c68096b6d12063b49e64cc07b30e051b014a9e2"
+  },
+  "differences": {
+    "sqlite": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"Application.Cities\", is one name in double quotes.",
+    "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
+    "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mariadb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mysql": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "firebird": "Only SQL Server has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes.",
+    "oracle": "Only SQL Server has this data's own types: here special values are text, a moment is in UTC with at most 6 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes. Oracle takes empty text for a missing value; where a column must have a value, empty text is one space."
+  },
+  "facts": [
+    {
+      "about": "Customers: all of them, though the backup hides them by sales territory",
+      "sql": "SELECT COUNT(*) FROM Sales.Customers",
+      "answer": "663",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\""
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\""
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\""
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\""
+        }
+      }
+    },
+    {
+      "about": "Customers in no buying group",
+      "sql": "SELECT COUNT(*) FROM Sales.Customers WHERE BuyingGroupID IS NULL",
+      "answer": "261",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE BuyingGroupID IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BuyingGroupID\" IS NULL"
+        }
+      }
+    },
+    {
+      "about": "Customers whose bills go to another customer",
+      "sql": "SELECT COUNT(*) FROM Sales.Customers WHERE BillToCustomerID <> CustomerID",
+      "answer": "400",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE BillToCustomerID <> CustomerID"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customers\" WHERE \"BillToCustomerID\" <> \"CustomerID\""
+        }
+      }
+    },
+    {
+      "about": "Orders that have no invoice",
+      "sql": "SELECT COUNT(*) FROM Sales.Orders o WHERE NOT EXISTS (SELECT 1 FROM Sales.Invoices i WHERE i.OrderID = o.OrderID)",
+      "answer": "3085",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales.Invoices\" i WHERE i.OrderID = o.OrderID)"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales\".\"Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales\".\"Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales\".\"Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales.Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" o WHERE NOT EXISTS (SELECT 1 FROM \"Sales.Invoices\" i WHERE i.\"OrderID\" = o.\"OrderID\")"
+        }
+      }
+    },
+    {
+      "about": "Orders that have a backorder",
+      "sql": "SELECT COUNT(*) FROM Sales.Orders WHERE BackorderOrderID IS NOT NULL",
+      "answer": "7538",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE BackorderOrderID IS NOT NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Orders\" WHERE \"BackorderOrderID\" IS NOT NULL"
+        }
+      }
+    },
+    {
+      "about": "All invoice lines together",
+      "sql": "SELECT CAST(SUM(ExtendedPrice) AS decimal(18,2)) FROM Sales.InvoiceLines",
+      "answer": "198043439.45",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT CAST(SUM(ExtendedPrice) AS decimal(18,2)) FROM \"Sales.InvoiceLines\""
+        },
+        "postgres": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales\".\"InvoiceLines\""
+        },
+        "mariadb": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales\".\"InvoiceLines\""
+        },
+        "mysql": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales\".\"InvoiceLines\""
+        },
+        "firebird": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales.InvoiceLines\""
+        },
+        "oracle": {
+          "sql": "SELECT CAST(SUM(\"ExtendedPrice\") AS decimal(18,2)) FROM \"Sales.InvoiceLines\""
+        }
+      }
+    },
+    {
+      "about": "Stock items without a colour",
+      "sql": "SELECT COUNT(*) FROM Warehouse.StockItems WHERE ColorID IS NULL",
+      "answer": "99",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE ColorID IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse\".\"StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE \"ColorID\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Warehouse.StockItems\" WHERE \"ColorID\" IS NULL"
+        }
+      }
+    },
+    {
+      "about": "The customer invoiced for the most",
+      "sql": "SELECT TOP 1 c.CustomerName FROM Sales.Customers c JOIN Sales.Invoices i ON i.CustomerID = c.CustomerID JOIN Sales.InvoiceLines l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC",
+      "answer": "Tailspin Toys (Inguadona, MN)",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT c.CustomerName FROM \"Sales.Customers\" c JOIN \"Sales.Invoices\" i ON i.CustomerID = c.CustomerID JOIN \"Sales.InvoiceLines\" l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC LIMIT 1"
+        },
+        "duckdb": {
+          "sql": "SELECT c.CustomerName FROM Sales.Customers c JOIN Sales.Invoices i ON i.CustomerID = c.CustomerID JOIN Sales.InvoiceLines l ON l.InvoiceID = i.InvoiceID GROUP BY c.CustomerName ORDER BY SUM(l.ExtendedPrice) DESC LIMIT 1"
+        },
+        "postgres": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
+        },
+        "mariadb": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
+        },
+        "mysql": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales\".\"Customers\" c JOIN \"Sales\".\"Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales\".\"InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC LIMIT 1"
+        },
+        "firebird": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales.Customers\" c JOIN \"Sales.Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales.InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC FETCH FIRST 1 ROWS ONLY"
+        },
+        "oracle": {
+          "sql": "SELECT c.\"CustomerName\" FROM \"Sales.Customers\" c JOIN \"Sales.Invoices\" i ON i.\"CustomerID\" = c.\"CustomerID\" JOIN \"Sales.InvoiceLines\" l ON l.\"InvoiceID\" = i.\"InvoiceID\" GROUP BY c.\"CustomerName\" ORDER BY SUM(l.\"ExtendedPrice\") DESC FETCH FIRST 1 ROWS ONLY"
+        }
+      }
+    }
+  ]
+}

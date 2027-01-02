@@ -1,0 +1,230 @@
+{
+  "about": "Microsoft's sample bicycle maker, AdventureWorks 2022: people, products, purchases and about 31,000 sales orders.",
+  "tests": "A real-sized schema that many readers already know.",
+  "licence": "MIT, Microsoft (github.com/microsoft/sql-server-samples)",
+  "backup": {
+    "engine": "sqlserver",
+    "database": "AdventureWorks2022",
+    "url": "https://github.com/microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks2022.bak",
+    "sha256": "d17567adb1521f972e1dc183a7216cea869c4580b5d75632425bcadbaf82ce5e",
+    "files": {
+      "AdventureWorks2022": "aw.mdf",
+      "AdventureWorks2022_log": "aw_log.ldf"
+    }
+  },
+  "export": {
+    "url": "https://github.com/StewartScottRogers/ScOWL-Nest/releases/download/data-1/adventureworks.zip",
+    "sha256": "9344a20fa370bf9d31853a4a71a6c3f3af19c93e776e56fb1f806b1e2ce83266"
+  },
+  "differences": {
+    "sqlite": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. SQLite has no schemas, so a table's whole name, such as \"dbo.AWBuildVersion\", is one name in double quotes.",
+    "duckdb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, and a moment is in UTC with at most 6 digits of a second. Foreign keys between schemas, to the same table, or in a circle are left out.",
+    "postgres": "Only SQL Server has this data's own types: here geography, XML and other special values are text, and a moment has at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mariadb": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "mysql": "Only SQL Server has this data's own types: here geography, XML, JSON and other special values are text, long texts are LONGTEXT, a schema is a database of its own, and a moment is in UTC with at most 6 digits of a second. Foreign keys to columns that are not the other table's key are left out.",
+    "firebird": "Only SQL Server has this data's own types: here special values are text, long texts are blobs, a moment is in UTC with at most 4 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes.",
+    "oracle": "Only SQL Server has this data's own types: here special values are text, a moment is in UTC with at most 6 digits of a second, and there are no schemas, so a table's whole name is one name in double quotes. Every name is case-sensitive: put it in double quotes. Oracle takes empty text for a missing value; where a column must have a value, empty text is one space."
+  },
+  "facts": [
+    {
+      "about": "Customers who are a person and buy for a store",
+      "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE PersonID IS NOT NULL AND StoreID IS NOT NULL",
+      "answer": "635",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE PersonID IS NOT NULL AND StoreID IS NOT NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"PersonID\" IS NOT NULL AND \"StoreID\" IS NOT NULL"
+        }
+      }
+    },
+    {
+      "about": "Customers that are a store with no person",
+      "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE PersonID IS NULL",
+      "answer": "701",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE PersonID IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"PersonID\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"PersonID\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"PersonID\" IS NULL"
+        }
+      }
+    },
+    {
+      "about": "Customers who are only a person",
+      "sql": "SELECT COUNT(*) FROM Sales.Customer WHERE StoreID IS NULL",
+      "answer": "18484",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE StoreID IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"StoreID\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"StoreID\" IS NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"Customer\" WHERE \"StoreID\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"StoreID\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.Customer\" WHERE \"StoreID\" IS NULL"
+        }
+      }
+    },
+    {
+      "about": "Customers who ordered at least once",
+      "sql": "SELECT COUNT(DISTINCT CustomerID) FROM Sales.SalesOrderHeader",
+      "answer": "19119",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(DISTINCT CustomerID) FROM \"Sales.SalesOrderHeader\""
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales.SalesOrderHeader\""
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(DISTINCT \"CustomerID\") FROM \"Sales.SalesOrderHeader\""
+        }
+      }
+    },
+    {
+      "about": "Orders for more than 100000 in total",
+      "sql": "SELECT COUNT(*) FROM Sales.SalesOrderHeader WHERE TotalDue > 100000",
+      "answer": "108",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.SalesOrderHeader\" WHERE TotalDue > 100000"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Sales\".\"SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Sales.SalesOrderHeader\" WHERE \"TotalDue\" > 100000"
+        }
+      }
+    },
+    {
+      "about": "The largest total of an order",
+      "sql": "SELECT MAX(TotalDue) FROM Sales.SalesOrderHeader",
+      "answer": "187487.8250",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT MAX(TotalDue) FROM \"Sales.SalesOrderHeader\""
+        },
+        "postgres": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "mariadb": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "mysql": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales\".\"SalesOrderHeader\""
+        },
+        "firebird": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales.SalesOrderHeader\""
+        },
+        "oracle": {
+          "sql": "SELECT MAX(\"TotalDue\") FROM \"Sales.SalesOrderHeader\""
+        }
+      }
+    },
+    {
+      "about": "The store behind the largest order",
+      "sql": "SELECT s.Name FROM Sales.Store s JOIN Sales.Customer c ON c.StoreID = s.BusinessEntityID JOIN Sales.SalesOrderHeader h ON h.CustomerID = c.CustomerID WHERE h.SalesOrderID = 51131",
+      "answer": "Westside Plaza",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT s.Name FROM \"Sales.Store\" s JOIN \"Sales.Customer\" c ON c.StoreID = s.BusinessEntityID JOIN \"Sales.SalesOrderHeader\" h ON h.CustomerID = c.CustomerID WHERE h.SalesOrderID = 51131"
+        },
+        "postgres": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales\".\"Store\" s JOIN \"Sales\".\"Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales\".\"SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        },
+        "mariadb": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales\".\"Store\" s JOIN \"Sales\".\"Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales\".\"SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        },
+        "mysql": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales\".\"Store\" s JOIN \"Sales\".\"Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales\".\"SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        },
+        "firebird": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales.Store\" s JOIN \"Sales.Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales.SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        },
+        "oracle": {
+          "sql": "SELECT s.\"Name\" FROM \"Sales.Store\" s JOIN \"Sales.Customer\" c ON c.\"StoreID\" = s.\"BusinessEntityID\" JOIN \"Sales.SalesOrderHeader\" h ON h.\"CustomerID\" = c.\"CustomerID\" WHERE h.\"SalesOrderID\" = 51131"
+        }
+      }
+    },
+    {
+      "about": "Products without a colour",
+      "sql": "SELECT COUNT(*) FROM Production.Product WHERE Color IS NULL",
+      "answer": "248",
+      "engines": {
+        "sqlite": {
+          "sql": "SELECT COUNT(*) FROM \"Production.Product\" WHERE Color IS NULL"
+        },
+        "postgres": {
+          "sql": "SELECT COUNT(*) FROM \"Production\".\"Product\" WHERE \"Color\" IS NULL"
+        },
+        "mariadb": {
+          "sql": "SELECT COUNT(*) FROM \"Production\".\"Product\" WHERE \"Color\" IS NULL"
+        },
+        "mysql": {
+          "sql": "SELECT COUNT(*) FROM \"Production\".\"Product\" WHERE \"Color\" IS NULL"
+        },
+        "firebird": {
+          "sql": "SELECT COUNT(*) FROM \"Production.Product\" WHERE \"Color\" IS NULL"
+        },
+        "oracle": {
+          "sql": "SELECT COUNT(*) FROM \"Production.Product\" WHERE \"Color\" IS NULL"
+        }
+      }
+    }
+  ]
+}

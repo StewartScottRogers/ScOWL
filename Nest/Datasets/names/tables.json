@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Employé",
+    "rows": 3,
+    "rowsFile": "employee.jsonl",
+    "columns": [
+      { "name": "Id", "type": "int" },
+      { "name": "Full Name", "type": "text(100)" },
+      { "name": "Reports To", "type": "int", "nullable": true }
+    ],
+    "primaryKey": ["Id"],
+    "foreignKeys": [ { "columns": ["Reports To"], "table": "Employé", "references": ["Id"] } ]
+  },
+  {
+    "name": "Order",
+    "rows": 3,
+    "rowsFile": "order.jsonl",
+    "columns": [
+      { "name": "Shop", "type": "text(10)" },
+      { "name": "Number", "type": "int" },
+      { "name": "Select", "type": "datetime" },
+      { "name": "Sold By", "type": "int" }
+    ],
+    "primaryKey": ["Shop", "Number"],
+    "foreignKeys": [ { "columns": ["Sold By"], "table": "Employé", "references": ["Id"] } ]
+  },
+  {
+    "name": "Order Line",
+    "rows": 4,
+    "rowsFile": "order-line.jsonl",
+    "columns": [
+      { "name": "Shop", "type": "text(10)" },
+      { "name": "Number", "type": "int" },
+      { "name": "Line", "type": "int" },
+      { "name": "Say \"What\"]", "type": "text(100)" },
+      { "name": "Prix €", "type": "decimal(9,2)" }
+    ],
+    "primaryKey": ["Shop", "Number", "Line"],
+    "foreignKeys": [ { "columns": ["Shop", "Number"], "table": "Order", "references": ["Shop", "Number"] } ]
+  }
+]

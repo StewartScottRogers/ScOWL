@@ -1,0 +1,128 @@
+[
+  {
+    "name": "bookings.airplanes_data",
+    "rows": 10,
+    "columns": [
+      {"name": "airplane_code", "type": "character(3)"},
+      {"name": "model", "type": "jsonb"},
+      {"name": "range", "type": "integer"},
+      {"name": "speed", "type": "integer"}
+    ],
+    "primaryKey": ["airplane_code"]
+  },
+  {
+    "name": "bookings.airports_data",
+    "rows": 5501,
+    "columns": [
+      {"name": "airport_code", "type": "character(3)"},
+      {"name": "airport_name", "type": "jsonb"},
+      {"name": "city", "type": "jsonb"},
+      {"name": "country", "type": "jsonb"},
+      {"name": "coordinates", "type": "point"},
+      {"name": "timezone", "type": "text"}
+    ],
+    "primaryKey": ["airport_code"]
+  },
+  {
+    "name": "bookings.boarding_passes",
+    "rows": 2463832,
+    "columns": [
+      {"name": "ticket_no", "type": "text"},
+      {"name": "flight_id", "type": "integer"},
+      {"name": "seat_no", "type": "text"},
+      {"name": "boarding_no", "type": "integer", "nullable": true},
+      {"name": "boarding_time", "type": "timestamp with time zone", "nullable": true}
+    ],
+    "primaryKey": ["ticket_no", "flight_id"],
+    "foreignKeys": [
+      {"columns": ["ticket_no", "flight_id"], "table": "bookings.segments", "references": ["ticket_no", "flight_id"]}
+    ]
+  },
+  {
+    "name": "bookings.bookings",
+    "rows": 1292893,
+    "columns": [
+      {"name": "book_ref", "type": "character(6)"},
+      {"name": "book_date", "type": "timestamp with time zone"},
+      {"name": "total_amount", "type": "numeric(10,2)"}
+    ],
+    "primaryKey": ["book_ref"]
+  },
+  {
+    "name": "bookings.flights",
+    "rows": 21758,
+    "columns": [
+      {"name": "flight_id", "type": "integer"},
+      {"name": "route_no", "type": "text"},
+      {"name": "status", "type": "text"},
+      {"name": "scheduled_departure", "type": "timestamp with time zone"},
+      {"name": "scheduled_arrival", "type": "timestamp with time zone"},
+      {"name": "actual_departure", "type": "timestamp with time zone", "nullable": true},
+      {"name": "actual_arrival", "type": "timestamp with time zone", "nullable": true}
+    ],
+    "primaryKey": ["flight_id"]
+  },
+  {
+    "name": "bookings.routes",
+    "rows": 1162,
+    "columns": [
+      {"name": "route_no", "type": "text"},
+      {"name": "validity", "type": "tstzrange"},
+      {"name": "departure_airport", "type": "character(3)"},
+      {"name": "arrival_airport", "type": "character(3)"},
+      {"name": "airplane_code", "type": "character(3)"},
+      {"name": "days_of_week", "type": "integer[]"},
+      {"name": "scheduled_time", "type": "time without time zone"},
+      {"name": "duration", "type": "interval"}
+    ],
+    "primaryKey": [],
+    "foreignKeys": [
+      {"columns": ["airplane_code"], "table": "bookings.airplanes_data", "references": ["airplane_code"]},
+      {"columns": ["arrival_airport"], "table": "bookings.airports_data", "references": ["airport_code"]},
+      {"columns": ["departure_airport"], "table": "bookings.airports_data", "references": ["airport_code"]}
+    ]
+  },
+  {
+    "name": "bookings.seats",
+    "rows": 1741,
+    "columns": [
+      {"name": "airplane_code", "type": "character(3)"},
+      {"name": "seat_no", "type": "text"},
+      {"name": "fare_conditions", "type": "text"}
+    ],
+    "primaryKey": ["airplane_code", "seat_no"],
+    "foreignKeys": [
+      {"columns": ["airplane_code"], "table": "bookings.airplanes_data", "references": ["airplane_code"]}
+    ]
+  },
+  {
+    "name": "bookings.segments",
+    "rows": 3941249,
+    "columns": [
+      {"name": "ticket_no", "type": "text"},
+      {"name": "flight_id", "type": "integer"},
+      {"name": "fare_conditions", "type": "text"},
+      {"name": "price", "type": "numeric(10,2)"}
+    ],
+    "primaryKey": ["ticket_no", "flight_id"],
+    "foreignKeys": [
+      {"columns": ["flight_id"], "table": "bookings.flights", "references": ["flight_id"]},
+      {"columns": ["ticket_no"], "table": "bookings.tickets", "references": ["ticket_no"]}
+    ]
+  },
+  {
+    "name": "bookings.tickets",
+    "rows": 2973937,
+    "columns": [
+      {"name": "ticket_no", "type": "text"},
+      {"name": "book_ref", "type": "character(6)"},
+      {"name": "passenger_id", "type": "text"},
+      {"name": "passenger_name", "type": "text"},
+      {"name": "outbound", "type": "boolean"}
+    ],
+    "primaryKey": ["ticket_no"],
+    "foreignKeys": [
+      {"columns": ["book_ref"], "table": "bookings.bookings", "references": ["book_ref"]}
+    ]
+  }
+]

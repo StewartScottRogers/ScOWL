@@ -1,0 +1,8 @@
+{
+  "about": "MariaDB 12, in a Linux container",
+  "version": "12.3",
+  "kind": "container",
+  "memoryMb": 512,
+  "registry": "ghcr.io/stewartscottrogers/scowl-nest",
+  "diskMb": {"default": 1000, "contoso": 1500, "adventureworks": 2000, "wideworldimporters": 3000, "airline": 6000}
+}

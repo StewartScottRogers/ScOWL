@@ -1,0 +1,52 @@
+{
+  "about": "Northwind, Microsoft's small trading company: customers, suppliers, products, employees and orders. All are made up. Its pictures are left out.",
+  "tests": "The sample that many people already know, the same in every engine: a name with a space, two tables without rows, and accented names.",
+  "licence": "MIT, Microsoft (github.com/microsoft/sql-server-samples)",
+  "download": {
+    "url": "https://raw.githubusercontent.com/microsoft/sql-server-samples/7f0630c531f83af7b78e371e55401c71b2c0de9c/samples/databases/northwind-pubs/instnwnd.sql",
+    "sha256": "3cc62b3fca6d244a47dbde698b809331e4f85988a0685b2b370717d431e94871",
+    "format": "sql"
+  },
+  "facts": [
+    {
+      "about": "Customers who never ordered",
+      "sql": "SELECT COUNT(*) FROM \"Customers\" c WHERE NOT EXISTS (SELECT 1 FROM \"Orders\" o WHERE o.\"CustomerID\" = c.\"CustomerID\")",
+      "answer": "2"
+    },
+    {
+      "about": "Orders that are not shipped",
+      "sql": "SELECT COUNT(*) FROM \"Orders\" WHERE \"ShippedDate\" IS NULL",
+      "answer": "21"
+    },
+    {
+      "about": "All order lines together after discount, in cents",
+      "sql": "SELECT ROUND(SUM(\"UnitPrice\" * \"Quantity\" * (1 - \"Discount\")) * 100, 0) FROM \"Order Details\"",
+      "answer": "126579304"
+    },
+    {
+      "about": "Products with no units in stock",
+      "sql": "SELECT COUNT(*) FROM \"Products\" WHERE \"UnitsInStock\" = 0",
+      "answer": "5"
+    },
+    {
+      "about": "The employee who reports to nobody",
+      "sql": "SELECT \"LastName\" FROM \"Employees\" WHERE \"ReportsTo\" IS NULL",
+      "answer": "Fuller"
+    },
+    {
+      "about": "Customers in Germany",
+      "sql": "SELECT COUNT(*) FROM \"Customers\" WHERE \"Country\" = 'Germany'",
+      "answer": "11"
+    },
+    {
+      "about": "Order lines of the product Chai",
+      "sql": "SELECT COUNT(*) FROM \"Order Details\" d JOIN \"Products\" p ON p.\"ProductID\" = d.\"ProductID\" WHERE p.\"ProductName\" = 'Chai'",
+      "answer": "38"
+    },
+    {
+      "about": "Customers without a region",
+      "sql": "SELECT COUNT(*) FROM \"Customers\" WHERE \"Region\" IS NULL",
+      "answer": "60"
+    }
+  ]
+}

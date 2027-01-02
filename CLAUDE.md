@@ -6,6 +6,11 @@
 
 `Wisdom/` was the repository ScOWL-Wisdom: ontologies for well-known databases, with their tests. Read `Wisdom/AGENTS.md` before you change it, and run `dotnet run check.cs` there before you commit (BL-083).
 
+## Nest
+
+`Nest/` was the repository ScOWL-Nest: loaded, throwaway test databases. Read `Nest/AGENTS.md` before you change it, and
+run `dotnet test Tool/ScOWL.Nest.UnitTests` there before you commit (BL-083). Its release tags are `nest-v*`.
+
 ## Messages from the other repositories
 
 This repository exchanges messages with its book, ScOWLy, over GitHub, whichever computer each is on.

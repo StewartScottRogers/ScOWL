@@ -1,0 +1,8 @@
+{
+  "about": "MySQL 8.4, in a Linux container",
+  "version": "8.4",
+  "kind": "container",
+  "memoryMb": 1024,
+  "registry": "ghcr.io/stewartscottrogers/scowl-nest",
+  "diskMb": {"default": 1500, "contoso": 2000, "adventureworks": 2500, "wideworldimporters": 4000, "airline": 8000}
+}

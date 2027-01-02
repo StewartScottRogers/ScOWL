@@ -1,0 +1,169 @@
+[
+  {
+    "name": "date",
+    "rows": 3653,
+    "columns": [
+      {"name": "Date", "type": "date"},
+      {"name": "DateKey", "type": "int"},
+      {"name": "Year", "type": "int"},
+      {"name": "YearQuarter", "type": "text(7)"},
+      {"name": "YearQuarterNumber", "type": "int"},
+      {"name": "Quarter", "type": "text(2)"},
+      {"name": "YearMonth", "type": "text(14)"},
+      {"name": "YearMonthShort", "type": "text(8)"},
+      {"name": "YearMonthNumber", "type": "int"},
+      {"name": "Month", "type": "text(9)"},
+      {"name": "MonthShort", "type": "text(3)"},
+      {"name": "MonthNumber", "type": "int"},
+      {"name": "DayofWeek", "type": "text(9)"},
+      {"name": "DayofWeekShort", "type": "text(3)"},
+      {"name": "DayofWeekNumber", "type": "int"},
+      {"name": "WorkingDay", "type": "int"},
+      {"name": "WorkingDayNumber", "type": "int"}
+    ],
+    "primaryKey": ["Date"]
+  },
+  {
+    "name": "currencyexchange",
+    "rows": 91325,
+    "columns": [
+      {"name": "Date", "type": "date"},
+      {"name": "FromCurrency", "type": "text(3)"},
+      {"name": "ToCurrency", "type": "text(3)"},
+      {"name": "Exchange", "type": "decimal(10,5)"}
+    ],
+    "primaryKey": ["Date", "FromCurrency", "ToCurrency"]
+  },
+  {
+    "name": "customer",
+    "rows": 104990,
+    "columns": [
+      {"name": "CustomerKey", "type": "int"},
+      {"name": "GeoAreaKey", "type": "int"},
+      {"name": "StartDT", "type": "date"},
+      {"name": "EndDT", "type": "date"},
+      {"name": "Continent", "type": "text(20)"},
+      {"name": "Gender", "type": "text(10)"},
+      {"name": "Title", "type": "text(10)"},
+      {"name": "GivenName", "type": "text(50)"},
+      {"name": "MiddleInitial", "type": "text(1)"},
+      {"name": "Surname", "type": "text(50)"},
+      {"name": "StreetAddress", "type": "text(100)"},
+      {"name": "City", "type": "text(50)"},
+      {"name": "State", "type": "text(50)"},
+      {"name": "StateFull", "type": "text(50)"},
+      {"name": "ZipCode", "type": "text(10)"},
+      {"name": "Country", "type": "text(2)"},
+      {"name": "CountryFull", "type": "text(50)"},
+      {"name": "Birthday", "type": "date"},
+      {"name": "Age", "type": "int"},
+      {"name": "Occupation", "type": "text(100)"},
+      {"name": "Company", "type": "text(50)", "nullable": true},
+      {"name": "Vehicle", "type": "text(50)"},
+      {"name": "Latitude", "type": "decimal(9,6)"},
+      {"name": "Longitude", "type": "decimal(21,18)"}
+    ],
+    "primaryKey": ["CustomerKey"]
+  },
+  {
+    "name": "product",
+    "rows": 2517,
+    "columns": [
+      {"name": "ProductKey", "type": "int"},
+      {"name": "ProductCode", "type": "int"},
+      {"name": "ProductName", "type": "text(100)"},
+      {"name": "Manufacturer", "type": "text(50)"},
+      {"name": "Brand", "type": "text(50)"},
+      {"name": "Color", "type": "text(20)"},
+      {"name": "WeightUnit", "type": "text(10)", "nullable": true},
+      {"name": "Weight", "type": "decimal(10,2)", "nullable": true},
+      {"name": "Cost", "type": "decimal(10,2)"},
+      {"name": "Price", "type": "decimal(10,3)"},
+      {"name": "CategoryKey", "type": "int"},
+      {"name": "CategoryName", "type": "text(50)"},
+      {"name": "SubCategoryKey", "type": "int"},
+      {"name": "SubCategoryName", "type": "text(50)"}
+    ],
+    "primaryKey": ["ProductKey"]
+  },
+  {
+    "name": "store",
+    "rows": 74,
+    "columns": [
+      {"name": "StoreKey", "type": "int"},
+      {"name": "StoreCode", "type": "int"},
+      {"name": "GeoAreaKey", "type": "int"},
+      {"name": "CountryCode", "type": "text(2)"},
+      {"name": "CountryName", "type": "text(50)"},
+      {"name": "State", "type": "text(50)"},
+      {"name": "OpenDate", "type": "date"},
+      {"name": "CloseDate", "type": "date", "nullable": true},
+      {"name": "Description", "type": "text(100)"},
+      {"name": "SquareMeters", "type": "int", "nullable": true},
+      {"name": "Status", "type": "text(20)", "nullable": true}
+    ],
+    "primaryKey": ["StoreKey"]
+  },
+  {
+    "name": "orders",
+    "rows": 83130,
+    "columns": [
+      {"name": "OrderKey", "type": "int"},
+      {"name": "CustomerKey", "type": "int"},
+      {"name": "StoreKey", "type": "int"},
+      {"name": "OrderDate", "type": "date"},
+      {"name": "DeliveryDate", "type": "date"},
+      {"name": "CurrencyCode", "type": "text(3)"}
+    ],
+    "primaryKey": ["OrderKey"],
+    "foreignKeys": [
+      {"columns": ["CustomerKey"], "table": "customer", "references": ["CustomerKey"]},
+      {"columns": ["StoreKey"], "table": "store", "references": ["StoreKey"]},
+      {"columns": ["OrderDate"], "table": "date", "references": ["Date"]}
+    ]
+  },
+  {
+    "name": "orderrows",
+    "rows": 199873,
+    "columns": [
+      {"name": "OrderKey", "type": "int"},
+      {"name": "LineNumber", "type": "int"},
+      {"name": "ProductKey", "type": "int"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "UnitPrice", "type": "decimal(10,4)"},
+      {"name": "NetPrice", "type": "decimal(12,6)"},
+      {"name": "UnitCost", "type": "decimal(10,4)"}
+    ],
+    "primaryKey": ["OrderKey", "LineNumber"],
+    "foreignKeys": [
+      {"columns": ["OrderKey"], "table": "orders", "references": ["OrderKey"]},
+      {"columns": ["ProductKey"], "table": "product", "references": ["ProductKey"]}
+    ]
+  },
+  {
+    "name": "sales",
+    "rows": 199873,
+    "columns": [
+      {"name": "OrderKey", "type": "int"},
+      {"name": "LineNumber", "type": "int"},
+      {"name": "OrderDate", "type": "date"},
+      {"name": "DeliveryDate", "type": "date"},
+      {"name": "CustomerKey", "type": "int"},
+      {"name": "StoreKey", "type": "int"},
+      {"name": "ProductKey", "type": "int"},
+      {"name": "Quantity", "type": "int"},
+      {"name": "UnitPrice", "type": "decimal(10,4)"},
+      {"name": "NetPrice", "type": "decimal(12,6)"},
+      {"name": "UnitCost", "type": "decimal(10,4)"},
+      {"name": "CurrencyCode", "type": "text(3)"},
+      {"name": "ExchangeRate", "type": "decimal(10,5)"}
+    ],
+    "primaryKey": ["OrderKey", "LineNumber"],
+    "foreignKeys": [
+      {"columns": ["OrderKey"], "table": "orders", "references": ["OrderKey"]},
+      {"columns": ["CustomerKey"], "table": "customer", "references": ["CustomerKey"]},
+      {"columns": ["StoreKey"], "table": "store", "references": ["StoreKey"]},
+      {"columns": ["ProductKey"], "table": "product", "references": ["ProductKey"]}
+    ]
+  }
+]
