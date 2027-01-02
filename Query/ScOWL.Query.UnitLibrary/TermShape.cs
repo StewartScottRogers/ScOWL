@@ -76,8 +76,13 @@ public sealed record LiteralShape(string? Datatype, string? Language) : TermShap
     {
         ArgumentNullException.ThrowIfNull(values);
         (string text, string ownDatatype) = Write(values[0]);
-        return Language is null
-            ? new Literal(text, Datatype ?? ownDatatype)
-            : new Literal(text, Vocabulary.RdfLangString, Language);
+        if (Language is not null)
+        {
+            return new Literal(text, Vocabulary.RdfLangString, Language);
+        }
+
+        return Datatype is null
+            ? new Literal(text, ownDatatype)
+            : new Literal(DatatypeValues.Write(values[0], Datatype) ?? throw new QuestionException($"holds '{text}', which is no {Datatype}."), Datatype);
     }
 }

@@ -168,6 +168,15 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
         .OfType<(TableName Table, string Column)>()
         .Distinct();
 
+    /// <summary>Lists the columns that the mapping gives a datatype, with that datatype.</summary>
+    /// <returns>The tables, columns and datatypes, once each.</returns>
+    public IEnumerable<(TableName Table, string Column, string Datatype)> FindDatatypeColumns() => mapping.Tables
+        .SelectMany(map => map.Properties.Select(link => link.Value is ColumnValue { Datatype: string datatype } value
+            ? (map.Table, value.Column, datatype)
+            : ((TableName Table, string Column, string Datatype)?)null))
+        .OfType<(TableName Table, string Column, string Datatype)>()
+        .Distinct();
+
     // Sorting, and every calculation but counting, needs the numbers themselves.
     private static void UseSortedNumbers(Question question, List<PlanBlock> blocks)
     {
@@ -405,6 +414,13 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
     private string? FindDatatype(string property) =>
         Arithmetic.DatatypeAmong(ontology.Properties.Where(item => item.Iri == property).SelectMany(item => item.Ranges));
 
+    private static (TableName Table, string Column)[] ColumnsOf(string? variable, List<PlanBlock> blocks) => variable is null
+        ? []
+        : [.. blocks
+            .SelectMany(block => block.Find(variable)?.Values.OfType<ColumnOperand>().Select(value => block.OriginOf(value.Column)) ?? [])
+            .OfType<(TableName Table, string Column)>()
+            .Distinct()];
+
     private static QuestionPlan CreatePlan(Question question, List<PlanBlock> found)
     {
         List<PlanBlock> blocks = AlignNumbers(question, found);
@@ -419,7 +435,8 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             if (question.Calculations.FirstOrDefault(item => item.Name == name) is Calculation calculation)
             {
                 TermShape shape = ShapeOf(calculation, groups);
-                answers.Add(new AnswerVariable(name, [new AnswerSource(shape, projection.Count, 1)], WhenNothingMatches(calculation)));
+                AnswerSource calculated = new(shape, projection.Count, 1) { Columns = ColumnsOf(calculation.Variable, blocks) };
+                answers.Add(new AnswerVariable(name, [calculated], WhenNothingMatches(calculation)));
                 projection.Add(CreateOutput(calculation, groups, blocks));
                 continue;
             }
@@ -427,7 +444,7 @@ public sealed class QuestionPlanner(OntologyModel ontology, DatabaseMapping mapp
             List<AnswerSource> sources = [];
             foreach (SlotGroup group in groups.Where(group => group.Variable == name))
             {
-                sources.Add(new AnswerSource(group.Shape, projection.Count, group.Count));
+                sources.Add(new AnswerSource(group.Shape, projection.Count, group.Count) { Columns = ColumnsOf(name, blocks) });
                 projection.AddRange(group.Slots.Select(slot => new SlotOutput(slot)));
             }
 

@@ -65,6 +65,16 @@ public static class QuestionAnswerer
         object[] values = Enumerable.Range(source.FirstPosition, source.Count)
             .Select(position => row[position]!)
             .ToArray();
-        return source.Shape.CreateTerm(values);
+        try
+        {
+            return source.Shape.CreateTerm(values);
+        }
+        catch (QuestionException exception)
+        {
+            string place = source.Columns.Count == 0
+                ? $"The value of ?{variable.Name}"
+                : string.Join(" or ", source.Columns.Select(column => $"The column {column.Column} of the table {column.Table}"));
+            throw new QuestionException($"{place} {exception.Message} Correct the rr:datatype in the mapping, or the data.");
+        }
     }
 }

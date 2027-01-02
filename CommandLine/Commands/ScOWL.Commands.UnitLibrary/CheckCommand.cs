@@ -54,7 +54,8 @@ public sealed class CheckCommand(
             invocation.Output.WriteLine($"Missing: {table}");
         }
 
-        (TableName Table, string Column)[] texts = new QuestionPlanner(ontology, mapping).FindNumberColumns()
+        QuestionPlanner planner = new(ontology, mapping);
+        (TableName Table, string Column)[] texts = planner.FindNumberColumns()
             .Where(link => session.HoldsTexts(link.Table, link.Column))
             .ToArray();
         foreach ((TableName table, string column) in texts)
@@ -62,7 +63,20 @@ public sealed class CheckCommand(
             invocation.Output.WriteLine($"Texts, not numbers: {table}, column {column}. A question cannot compare, sort or calculate with it.");
         }
 
+        bool dateHoldsTime = options.All(DatabaseOptions.DatabaseOption).Contains("oracle", StringComparer.OrdinalIgnoreCase);
+        int wrong = 0;
+        foreach ((TableName table, string column, string datatype) in planner.FindDatatypeColumns())
+        {
+            TableName found = LinkedNames.Find(existing, table, own);
+            DatabaseColumn? real = existing.FirstOrDefault(candidate => LinkedNames.IsSame(candidate, (found, column), own));
+            if (real is not null && !texts.Contains((table, column)) && ColumnFit.IsWrong(real.DataType, datatype, dateHoldsTime))
+            {
+                wrong++;
+                invocation.Output.WriteLine($"Wrong type: {table}, column {column} is {real.DataType}, but the mapping calls it {datatype}.");
+            }
+        }
+
         invocation.Output.WriteLine($"{used.Length - missing.Length} of {used.Length} linked columns are in the database.");
-        return missing.Length + missingTables.Length + texts.Length == 0 ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure;
+        return missing.Length + missingTables.Length + texts.Length + wrong == 0 ? ScOWLExitCodes.Success : ScOWLExitCodes.Failure;
     }
 }

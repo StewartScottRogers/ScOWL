@@ -13,17 +13,17 @@ public sealed class MissingNumberTests : IDisposable
     public void Dispose() => File.Delete(_ontology);
 
     [TestMethod]
-    [DataRow("decimal")]
-    [DataRow("double")]
-    [DataRow("float")]
-    [DataRow("int")]
-    [DataRow("long")]
-    [DataRow("integer")]
-    public void Ask_TotalOfPricesWithSomeMissing_CountsThemAsZero(string datatype)
+    [DataRow("decimal", "1.5", "2.25", "13.75,2.75")]
+    [DataRow("double", "1.5", "2.25", "13.75,2.75")]
+    [DataRow("float", "1.5", "2.25", "13.75,2.75")]
+    [DataRow("int", "1", "2", "13,2.6")]
+    [DataRow("long", "1", "2", "13,2.6")]
+    [DataRow("integer", "1", "2", "13,2.6")]
+    public void Ask_TotalOfPricesWithSomeMissing_CountsThemAsZero(string datatype, string first, string second, string total)
     {
         using TestFile file = new(
             "CREATE TABLE Item (Id INTEGER PRIMARY KEY, Name TEXT, Price REAL)",
-            "INSERT INTO Item VALUES (1, 'a', 1.5), (2, 'b', NULL), (3, 'c', 2.25), (4, 'd', 10), (5, 'e', NULL)");
+            $"INSERT INTO Item VALUES (1, 'a', {first}), (2, 'b', NULL), (3, 'c', {second}), (4, 'd', 10), (5, 'e', NULL)");
         File.WriteAllText(_ontology, $$"""
             @prefix rr: <http://www.w3.org/ns/r2rml#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . @prefix e: <http://example.com/> .
             e:Items rr:logicalTable [ rr:tableName "Item" ] ; rr:subjectMap [ rr:template "http://example.com/item/{Id}" ; rr:class e:Item ] ;
@@ -33,7 +33,7 @@ public sealed class MissingNumberTests : IDisposable
 
         string[] answer = Ask(file, "SELECT (SUM(COALESCE(?p, 0)) AS ?s) (AVG(COALESCE(?p, 0)) AS ?a) { ?i e:name ?n OPTIONAL { ?i e:price ?p } }");
 
-        CollectionAssert.AreEqual(new[] { "s,a", "13.75,2.75" }, answer);
+        CollectionAssert.AreEqual(new[] { "s,a", total }, answer);
     }
 
     private string[] Ask(TestFile file, string question)
