@@ -28,3 +28,4 @@ Gap GF-0013.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing. Criteria at claim: 260fd07e 59075cf2.
